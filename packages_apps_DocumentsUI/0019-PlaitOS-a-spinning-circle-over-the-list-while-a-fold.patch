@@ -1,0 +1,56 @@
+From 03db53d77b4d73fae33464c7479c388fa3524023 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 12:01:54 -0600
+Subject: [PATCH] PlaitOS: a spinning circle over the list while a folder
+ loads, not a bar on top
+
+fragment_directory_m3: the list and a centred CircularProgressIndicator (48 dp, colorPrimary)
+share a FrameLayout; the id stays progressbar, so DirectoryFragment shows and hides it as before.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../layout/fragment_directory_m3.xml          | 22 ++++++++++++++-----
+ 1 file changed, 16 insertions(+), 6 deletions(-)
+
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/layout/fragment_directory_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/layout/fragment_directory_m3.xml
+index 26ba5fe..f763c43 100644
+--- a/res/flag(com.android.documentsui.flags.use_material3)/layout/fragment_directory_m3.xml
++++ b/res/flag(com.android.documentsui.flags.use_material3)/layout/fragment_directory_m3.xml
+@@ -21,13 +21,10 @@
+     android:layout_height="match_parent"
+     android:orientation="vertical">
+ 
+-    <com.google.android.material.progressindicator.LinearProgressIndicator
+-        android:id="@+id/progressbar"
++    <!-- PlaitOS: the list with a spinning circle over it while a folder loads (was a bar on top) -->
++    <FrameLayout
+         android:layout_width="match_parent"
+-        android:layout_height="wrap_content"
+-        android:indeterminate="true"
+-        app:trackColor="?attr/colorSecondaryContainer"
+-        android:visibility="gone" />
++        android:layout_height="match_parent">
+ 
+     <com.android.documentsui.dirlist.DocumentsSwipeRefreshLayout
+         android:id="@+id/refresh_layout"
+@@ -54,4 +51,17 @@
+ 
+     </com.android.documentsui.dirlist.DocumentsSwipeRefreshLayout>
+ 
++    <com.google.android.material.progressindicator.CircularProgressIndicator
++        android:id="@+id/progressbar"
++        android:layout_width="wrap_content"
++        android:layout_height="wrap_content"
++        android:layout_gravity="center"
++        android:indeterminate="true"
++        app:indicatorSize="48dp"
++        app:trackThickness="4dp"
++        app:indicatorColor="?attr/colorPrimary"
++        android:visibility="gone" />
++
++    </FrameLayout>
++
+ </com.android.documentsui.dirlist.AnimationView>
+-- 
+2.56.1
+

@@ -1,0 +1,280 @@
+From 4b2641d61e021368a6b21da232072eca39454f51 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 08:53:36 -0600
+Subject: [PATCH] PlaitOS: retain the Files text draft and serialize saves
+
+---
+ .../documentsui/text/PlaitTextActivity.kt     | 128 ++++++++++--------
+ 1 file changed, 73 insertions(+), 55 deletions(-)
+
+diff --git a/src/com/android/documentsui/text/PlaitTextActivity.kt b/src/com/android/documentsui/text/PlaitTextActivity.kt
+index b0eabec..3c6063b 100644
+--- a/src/com/android/documentsui/text/PlaitTextActivity.kt
++++ b/src/com/android/documentsui/text/PlaitTextActivity.kt
+@@ -55,6 +55,8 @@ import androidx.compose.ui.text.input.TextFieldValue
+ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.unit.sp
++import androidx.lifecycle.ViewModel
++import androidx.lifecycle.ViewModelProvider
+ import androidx.core.view.WindowCompat
+ import app.plait.design.PlaitFilledButton
+ import app.plait.design.PlaitIcon
+@@ -69,19 +71,10 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
+  * Save as. Text is read as UTF-8; files over [MAX_BYTES] are refused rather than loaded.
+  */
+ class PlaitTextActivity : ComponentActivity() {
+-    private var uri by mutableStateOf<Uri?>(null)
+-    private var name by mutableStateOf("")
+-    private var text by mutableStateOf(TextFieldValue(""))
+-    private var saved by mutableStateOf("")
+-    private var editing by mutableStateOf(false)
+-    private var writable by mutableStateOf(false)
+-    private var loading by mutableStateOf(true)
+-    private var error by mutableStateOf<String?>(null)
+-
+-    private val dirty get() = text.text != saved || uri == null
++    private val draft by lazy { ViewModelProvider(this)[TextDraft::class.java] }
+ 
+     private val saveAs = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { target ->
+-        if (target != null) write(target) { uri = target; name = displayName(target) ?: name; writable = true }
++        if (target != null) write(target) { draft.uri = target; draft.name = displayName(target) ?: draft.name; draft.writable = true }
+     }
+ 
+     override fun onCreate(savedInstanceState: Bundle?) {
+@@ -90,26 +83,29 @@ class PlaitTextActivity : ComponentActivity() {
+         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+             override fun handleOnBackPressed() = leave()
+         })
+-        load(intent)
++        if (!draft.started) {
++            draft.started = true
++            load(intent)
++        }
+         setContent { PlaitTheme { Screen() } }
+     }
+ 
+     private fun load(intent: Intent) {
+-        editing = intent.action == Intent.ACTION_EDIT || intent.action == Intent.ACTION_SEND
++        draft.editing = intent.action == Intent.ACTION_EDIT || intent.action == Intent.ACTION_SEND
+         val stream = if (intent.action == Intent.ACTION_SEND)
+             intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) else intent.data
+         if (stream == null) {
+             // Shared text: nothing on disk yet, Save as names it
+             val shared = intent.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString().orEmpty()
+-            name = (intent.getStringExtra(Intent.EXTRA_SUBJECT)?.takeIf { it.isNotBlank() }
++            draft.name = (intent.getStringExtra(Intent.EXTRA_SUBJECT)?.takeIf { it.isNotBlank() }
+                 ?: getString(R.string.plait_text_shared_name)).let { if ('.' in it) it else "$it.txt" }
+-            text = TextFieldValue(shared)
+-            saved = shared
+-            uri = null
+-            loading = false
++            draft.text = TextFieldValue(shared)
++            draft.saved = shared
++            draft.uri = null
++            draft.loading = false
+             return
+         }
+-        uri = stream
++        draft.uri = stream
+         Thread {
+             val label = displayName(stream) ?: stream.lastPathSegment.orEmpty()
+             val size = runCatching {
+@@ -133,14 +129,14 @@ class PlaitTextActivity : ComponentActivity() {
+             }
+             val canWrite = canWrite(stream)
+             runOnUiThread {
+-                name = label
+-                writable = canWrite
+-                result.onSuccess { text = TextFieldValue(it, androidx.compose.ui.text.TextRange(it.length)); saved = it }
++                draft.name = label
++                draft.writable = canWrite
++                result.onSuccess { draft.text = TextFieldValue(it, androidx.compose.ui.text.TextRange(it.length)); draft.saved = it }
+                     .onFailure {
+-                        error = getString(if (it.message == "large") R.string.plait_text_too_large
++                        draft.error = getString(if (it.message == "large") R.string.plait_text_too_large
+                             else R.string.plait_text_unreadable)
+                     }
+-                loading = false
++                draft.loading = false
+             }
+         }.start()
+     }
+@@ -165,23 +161,27 @@ class PlaitTextActivity : ComponentActivity() {
+     }
+ 
+     private fun save() {
+-        val target = uri
+-        if (target == null || !writable) {
+-            saveAs.launch(name)
++        if (draft.saving) return
++        val target = draft.uri
++        if (target == null || !draft.writable) {
++            saveAs.launch(draft.name)
+             return
+         }
+         write(target) {}
+     }
+ 
+     private fun write(target: Uri, done: () -> Unit) {
+-        val content = text.text
++        if (draft.saving) return
++        draft.saving = true
++        val content = draft.text.text
+         Thread {
+             val ok = runCatching {
+                 contentResolver.openOutputStream(target, "wt")!!.use { it.write(content.toByteArray(Charsets.UTF_8)) }
+             }.isSuccess
+             runOnUiThread {
++                draft.saving = false
+                 if (ok) {
+-                    saved = content
++                    draft.saved = content
+                     done()
+                     Toast.makeText(this, R.string.plait_text_saved, Toast.LENGTH_SHORT).show()
+                 } else {
+@@ -192,7 +192,8 @@ class PlaitTextActivity : ComponentActivity() {
+     }
+ 
+     private fun leave() {
+-        if (!editing || !dirty || (uri == null && text.text.isEmpty())) {
++        if (draft.saving) return
++        if (!draft.editing || !draft.dirty || (draft.uri == null && draft.text.text.isEmpty())) {
+             finish()
+             return
+         }
+@@ -205,14 +206,14 @@ class PlaitTextActivity : ComponentActivity() {
+     }
+ 
+     private fun share() {
+-        val target = uri
++        val target = draft.uri
+         val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+-        if (target != null && !dirty) {
++        if (target != null && !draft.dirty) {
+             send.putExtra(Intent.EXTRA_STREAM, target).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+         } else {
+-            send.putExtra(Intent.EXTRA_TEXT, text.text)
++            send.putExtra(Intent.EXTRA_TEXT, draft.text.text)
+         }
+-        startActivity(Intent.createChooser(send, name))
++        startActivity(Intent.createChooser(send, draft.name))
+     }
+ 
+     @Composable
+@@ -225,16 +226,16 @@ class PlaitTextActivity : ComponentActivity() {
+             TopBar()
+             Box(Modifier.fillMaxSize()) {
+                 when {
+-                    loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+-                    error != null -> Text(error!!, Modifier.align(Alignment.Center).padding(24.dp),
++                    draft.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
++                    draft.error != null -> Text(draft.error!!, Modifier.align(Alignment.Center).padding(24.dp),
+                         color = colors.onSurfaceVariant)
+-                    editing -> {
++                    draft.editing -> {
+                         // The editor takes focus (and the keyboard) as soon as it shows
+                         val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+                         androidx.compose.runtime.LaunchedEffect(Unit) { focus.requestFocus() }
+                         BasicTextField(
+-                        value = text,
+-                        onValueChange = { text = it },
++                        value = draft.text,
++                        onValueChange = { draft.text = it },
+                         modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)
+                             .focusRequester(focus),
+                         textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 14.sp,
+@@ -244,7 +245,7 @@ class PlaitTextActivity : ComponentActivity() {
+                     }
+                     else -> SelectionContainer {
+                         Text(
+-                            text.text,
++                            draft.text.text,
+                             Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+                                 .padding(horizontal = 16.dp, vertical = 8.dp),
+                             fontFamily = FontFamily.Monospace, fontSize = 14.sp, lineHeight = 20.sp,
+@@ -268,27 +269,27 @@ class PlaitTextActivity : ComponentActivity() {
+                 app.plait.design.PlaitIcon(PlaitIcon.Back, getString(R.string.plait_up), tint = colors.onSurface)
+             }
+             Column(Modifier.weight(1f).padding(horizontal = 4.dp)) {
+-                Text(name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
++                Text(draft.name, style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
+                     color = colors.onSurface, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                 val state = when {
+-                    loading || error != null -> null
+-                    uri == null -> getString(R.string.plait_text_not_saved)
+-                    !writable -> getString(R.string.plait_text_read_only)
+-                    editing && dirty -> getString(R.string.plait_text_edited)
+-                    editing -> getString(R.string.plait_text_editing)
++                    draft.loading || draft.error != null -> null
++                    draft.uri == null -> getString(R.string.plait_text_not_saved)
++                    !draft.writable -> getString(R.string.plait_text_read_only)
++                    draft.editing && draft.dirty -> getString(R.string.plait_text_edited)
++                    draft.editing -> getString(R.string.plait_text_editing)
+                     else -> null
+                 }
+                 state?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant) }
+             }
+-            if (!loading && error == null) {
+-                if (editing) {
+-                    PlaitFilledButton(onClick = ::save, enabled = dirty) {
++            if (!draft.loading && draft.error == null) {
++                if (draft.editing) {
++                    PlaitFilledButton(onClick = ::save, enabled = draft.dirty && !draft.saving) {
+                         app.plait.design.PlaitIcon(PlaitIcon.Check, null)
+                         Text(getString(R.string.plait_text_save), Modifier.padding(start = 6.dp))
+                     }
+                 } else {
+                     // A file this app can't write still edits; Save goes to Save as
+-                    IconButton(onClick = { editing = true }) {
++                    IconButton(onClick = { draft.editing = true }) {
+                         app.plait.design.PlaitIcon(PlaitIcon.Edit, getString(R.string.plait_text_edit),
+                             tint = colors.onSurface)
+                     }
+@@ -302,20 +303,20 @@ class PlaitTextActivity : ComponentActivity() {
+                     app.plait.design.PlaitIcon(PlaitIcon.MoreVert, getString(R.string.plait_more), tint = colors.onSurface)
+                 }
+                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+-                    if (!loading && error == null) {
++                    if (!draft.loading && draft.error == null) {
+                         DropdownMenuItem(text = { Text(getString(R.string.plait_text_save_as)) },
+-                            onClick = { menu = false; saveAs.launch(name) })
+-                        if (editing) {
++                            onClick = { menu = false; saveAs.launch(draft.name) }, enabled = !draft.saving)
++                        if (draft.editing) {
+                             DropdownMenuItem(text = { Text(getString(R.string.menu_share)) },
+                                 onClick = { menu = false; share() })
+                         }
+                     }
+-                    uri?.let { target ->
++                    draft.uri?.let { target ->
+                         DropdownMenuItem(text = { Text(getString(R.string.plait_open_with_app)) }, onClick = {
+                             menu = false
+                             startActivity(Intent.createChooser(Intent(Intent.ACTION_VIEW)
+                                 .setDataAndType(target, "text/plain")
+-                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), name))
++                                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION), draft.name))
+                         })
+                     }
+                 }
+@@ -338,3 +339,20 @@ class PlaitTextActivity : ComponentActivity() {
+         }
+     }
+ }
++
++/** Retains the draft and any in-flight save across activity recreation. */
++internal class TextDraft : ViewModel() {
++    var uri by mutableStateOf<Uri?>(null)
++    var name by mutableStateOf("")
++    var text by mutableStateOf(TextFieldValue(""))
++    var saved by mutableStateOf("")
++    var editing by mutableStateOf(false)
++    var writable by mutableStateOf(false)
++    var loading by mutableStateOf(true)
++    var error by mutableStateOf<String?>(null)
++
++    val dirty get() = text.text != saved || uri == null
++
++    var started = false
++    var saving by mutableStateOf(false)
++}

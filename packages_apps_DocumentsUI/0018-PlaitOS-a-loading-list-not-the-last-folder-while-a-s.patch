@@ -1,0 +1,126 @@
+From e0d18e7946816e09ef04a1290d7ca404f291f672 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 10:51:05 -0600
+Subject: [PATCH] PlaitOS: a loading list, not the last folder, while a storage
+ provider opens
+
+Tapping a provider hid Home and showed the directory list right away, still holding the previous
+folder's files (the model is shared), until the provider returned its root document; a slow
+cloud provider showed the wrong files under its own name for seconds. onRootPicked and
+onShortcutPicked now empty the model and mark it loading (Model.plaitAwaitNewFolder) before
+asking the provider, and a new DirectoryFragment does the same until its first result. The
+progress bar shows; the 'No items' message waits for a real result. Any result, error or reset
+ends it.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/com/android/documentsui/BaseActivity.java |  3 +++
+ src/com/android/documentsui/Model.java        | 20 ++++++++++++++++++-
+ .../dirlist/DirectoryFragment.java            |  3 ++-
+ .../android/documentsui/dirlist/Message.java  |  3 ++-
+ 4 files changed, 26 insertions(+), 3 deletions(-)
+
+diff --git a/src/com/android/documentsui/BaseActivity.java b/src/com/android/documentsui/BaseActivity.java
+index af93be4..e24828d 100644
+--- a/src/com/android/documentsui/BaseActivity.java
++++ b/src/com/android/documentsui/BaseActivity.java
+@@ -1154,6 +1154,8 @@ public abstract class BaseActivity
+         if (mProviders.isRecentsRoot(root)) {
+             refreshCurrentRootAndDirectory(AnimationView.ANIM_NONE);
+         } else {
++            // PlaitOS: until the provider answers, a loading list, not the last folder's files
++            mInjector.getModel().plaitAwaitNewFolder();
+             mInjector.actions.getDocument(
+                     root.authority,
+                     root.documentId,
+@@ -1196,6 +1198,7 @@ public abstract class BaseActivity
+ 
+         updateColumnHeaders(shortcut.getRoot());
+ 
++        mInjector.getModel().plaitAwaitNewFolder();   // PlaitOS: as in onRootPicked
+         mInjector.actions.getDocument(
+                 shortcut.getRoot().authority,
+                 shortcut.getDocumentId(),
+diff --git a/src/com/android/documentsui/Model.java b/src/com/android/documentsui/Model.java
+index 4a17f5c..b54d89a 100644
+--- a/src/com/android/documentsui/Model.java
++++ b/src/com/android/documentsui/Model.java
+@@ -69,6 +69,8 @@ public class Model {
+     private final Set<String> mSyncInProgressModelIds = new HashSet<>();
+ 
+     private boolean mIsLoading;
++    /** PlaitOS: a new folder or root is on its way; nothing of the last one is shown meanwhile. */
++    private boolean mPlaitAwaiting;
+     private boolean mHasLimitedFunctionalityWhenOffline;
+ 
+     private List<EventListener<Update>> mUpdateListeners = new ArrayList<>();
+@@ -135,6 +137,7 @@ public class Model {
+         error = null;
+         doc = null;
+         mIsLoading = false;
++        mPlaitAwaiting = false;
+         mHasLimitedFunctionalityWhenOffline = false;
+         mFileNames.clear();
+         mSummariesUpdate.reset();
+@@ -155,6 +158,7 @@ public class Model {
+             return;
+         }
+ 
++        mPlaitAwaiting = false;
+         mCursor = result.getCursor();
+         mCursorCount = mCursor.getCount();
+         doc = result.doc;
+@@ -247,7 +251,21 @@ public class Model {
+     }
+ 
+     public boolean isLoading() {
+-        return mIsLoading;
++        return mIsLoading || mPlaitAwaiting;
++    }
++
++    /**
++     * PlaitOS: empties the list and shows it as loading until the next result (or error) arrives,
++     * so a slow storage provider never shows the previous folder's files under its own name.
++     */
++    public boolean plaitAwaiting() {
++        return mPlaitAwaiting;
++    }
++
++    public void plaitAwaitNewFolder() {
++        reset();   // notifies (an empty list); then again as loading
++        mPlaitAwaiting = true;
++        notifyUpdateListeners();
+     }
+ 
+     public List<DocumentInfo> getDocuments(Selection<String> selection) {
+diff --git a/src/com/android/documentsui/dirlist/DirectoryFragment.java b/src/com/android/documentsui/dirlist/DirectoryFragment.java
+index f960b0e..d21381c 100644
+--- a/src/com/android/documentsui/dirlist/DirectoryFragment.java
++++ b/src/com/android/documentsui/dirlist/DirectoryFragment.java
+@@ -576,7 +576,8 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
+         // updated (reset) when necessary things are ready.
+         mSelectionMgr = mInjector.selectionMgr;
+         mModel = mInjector.getModel();
+-        mModel.reset();
++        // PlaitOS: loading (a progress bar, not "No items") until this folder's first result
++        mModel.plaitAwaitNewFolder();
+ 
+         mInjector.actions.registerDisplayStateChangedListener(mOnDisplayStateChanged);
+ 
+diff --git a/src/com/android/documentsui/dirlist/Message.java b/src/com/android/documentsui/dirlist/Message.java
+index 3a7f761..3bdfcae 100644
+--- a/src/com/android/documentsui/dirlist/Message.java
++++ b/src/com/android/documentsui/dirlist/Message.java
+@@ -337,7 +337,8 @@ abstract class Message {
+             } else if (event.hasAuthenticationException()) {
+                 updateToCantDisplayContentMessage();
+             } else if (mEnv.getModel().getModelIds().length == 0
+-                    && (!isSearchV2Enabled() || !mEnv.getModel().isLoading())) {
++                    && (!isSearchV2Enabled() || !mEnv.getModel().isLoading())
++                    && !mEnv.getModel().plaitAwaiting()) {   // PlaitOS: not "empty" while it loads
+                 updateToInflatedEmptyMessage();
+             }
+         }
+-- 
+2.56.1
+

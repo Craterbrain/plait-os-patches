@@ -1,0 +1,184 @@
+From a0deee6d034942b7ef26bc8718a4ad0302e8d430 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 17:43:09 -0600
+Subject: [PATCH] PlaitOS: Home in groups: Places, Media, Network, Storage
+ providers
+
+Places starts with the phone's storage (Pixel 8 Pro), then Download, Documents, Recent, other
+storage and shortcuts; Media has Pictures, Camera and the image, video and audio libraries;
+Network has the Network shares roots and "Add a share" (opens Network shares); the rest stay
+under Storage providers. The storage card is the meter again (Internal storage, not a second
+way into the same place).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ res/values/plait_files.xml                 |  3 +
+ src/com/android/documentsui/PlaitPlaces.kt | 87 ++++++++++++++--------
+ 2 files changed, 60 insertions(+), 30 deletions(-)
+
+diff --git a/res/values/plait_files.xml b/res/values/plait_files.xml
+index 6c5a148..a09fc26 100644
+--- a/res/values/plait_files.xml
++++ b/res/values/plait_files.xml
+@@ -1,6 +1,9 @@
+ <resources>
+     <item name="plait_places_action" type="id" />
+     <string name="plait_places">Places</string>
++    <string name="plait_media">Media</string>
++    <string name="plait_network">Network</string>
++    <string name="plait_add_share">Add a share</string>
+     <string name="plait_files_version">v%1$s</string>
+     <string name="plait_new_tab">New tab</string>
+     <string name="plait_close_tab">Close %1$s tab</string>
+diff --git a/src/com/android/documentsui/PlaitPlaces.kt b/src/com/android/documentsui/PlaitPlaces.kt
+index 4f2e9cf..5fbd8db 100644
+--- a/src/com/android/documentsui/PlaitPlaces.kt
++++ b/src/com/android/documentsui/PlaitPlaces.kt
+@@ -111,16 +111,19 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+         fun folder(path: String, label: Int, icon: Int) =
+             Place(activity.getString(label), icon, null) { activity.openPlaitFolder(checkNotNull(internal), path) }
+ 
++        // PlaitOS: Home in groups. Places: the phone's storage and its everyday folders; Media: the libraries;
++        // Network: shares on other computers (Network shares); Storage providers: the apps' own roots.
++        val network = rootsForUser.filter { it.authority in NETWORK_AUTHORITIES }
+         val local = buildList {
+             if (internal != null) {
++                add(Place(internal.title?.takeIf { it.isNotBlank() } ?: activity.getString(R.string.plait_internal_storage),
++                    PlaitIcon.Smartphone, null) { activity.onRootPicked(internal) })
+                 add(folder("Download", R.string.plait_download, PlaitIcon.Download))
+                 add(folder("Documents", R.string.plait_group_documents, PlaitIcon.Document))
+-                add(folder("Pictures", R.string.plait_pictures, PlaitIcon.Image))
+-                add(folder("DCIM/Camera", R.string.plait_camera, PlaitIcon.Camera))
+             }
+             addAll(rootsForUser.filter {
+-                it != internal && (it.isLibrary || it.isStorage || it.isDownloads) &&
+-                    (internal == null || (!it.isDownloads && !it.isDocuments))
++                it != internal && (it.isRecents || it.isStorage || it.isDownloads) &&
++                    (internal == null || !it.isDownloads)
+             }.sortedBy { it.isRecents }.map(::tile))
+             shortcuts.filter {
+                 it.root.userId == user && (internal == null || it.documentId != "primary:Download")
+@@ -128,11 +131,28 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+                 add(Place(it.title.orEmpty(), PlaitIcon.Folder, null) { activity.onShortcutPicked(it) })
+             }
+         }
++        val media = buildList {
++            if (internal != null) {
++                add(folder("Pictures", R.string.plait_pictures, PlaitIcon.Image))
++                add(folder("DCIM/Camera", R.string.plait_camera, PlaitIcon.Camera))
++            }
++            addAll(rootsForUser.filter { it.isLibrary && !it.isRecents && (internal == null || !it.isDocuments) }.map(::tile))
++        }
++        val networkTiles = buildList {
++            addAll(network.map { Place(it.title.orEmpty(), PlaitIcon.Lan, null) { activity.onRootPicked(it) } })
++            // Adding a share happens in Network shares; offered here when it is installed
++            activity.packageManager.getLaunchIntentForPackage(SHARES_PACKAGE)?.let { launch ->
++                add(Place(activity.getString(R.string.plait_add_share), PlaitIcon.Add, null) { activity.startActivity(launch) })
++            }
++        }
+         places = PlacesUi(
+             storage = internal?.let(::readUsage),
+             local = local,
+-            providers = rootsForUser.filter { !it.isLibrary && !it.isStorage && !it.isDownloads }
+-                .map(::tile),
++            media = media,
++            network = networkTiles,
++            providers = rootsForUser.filter {
++                !it.isLibrary && !it.isStorage && !it.isDownloads && it.authority !in NETWORK_AUTHORITIES
++            }.map(::tile),
+             externalApps = externalApps.mapNotNull { app ->
+                 app.action?.let { Place(app.label, 0, app.drawable, it::run) }
+             },
+@@ -153,9 +173,8 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+             else -> null
+         }
+         val used = if (total > 0 && available >= 0) ((total - available) / total.toFloat()).coerceIn(0f, 1f) else 0f
+-        // The phone's own name for its storage ("Pixel 8 Pro"), as the path bar and the storage's tab show it
+-        val title = root.title?.takeIf { it.isNotBlank() } ?: activity.getString(R.string.plait_internal_storage)
+-        return Storage(title, summary, used) { activity.onRootPicked(root) }
++        val title = activity.getString(R.string.plait_internal_storage)
++        return Storage(title, summary, used)
+     }
+ 
+     @Composable
+@@ -166,40 +185,41 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+         ) {
+             // The shared top bar shows Home, the title and the version (PlaitPathBar)
+             ui.storage?.let { storage ->
+-                PlaitCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp), onClick = storage.open) {
++                // How full the phone is; the storage itself opens from Places (Pixel 8 Pro)
++                PlaitCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                     Row(
+                         Modifier.padding(14.dp),
+                         verticalAlignment = Alignment.CenterVertically,
+                         horizontalArrangement = Arrangement.spacedBy(14.dp),
+                     ) {
+                         val colors = MaterialTheme.colorScheme
+-                        // PlaitOS: the phone's storage, opened from here (the ring is how full it is)
+-                        Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) {
+-                            Canvas(Modifier.size(46.dp)) {
+-                                val width = 5.dp.toPx()
+-                                inset(width / 2) {
+-                                    drawArc(colors.surfaceContainerHighest, -90f, 360f, false,
+-                                        style = Stroke(width = width, cap = StrokeCap.Round))
+-                                    drawArc(colors.primary, -90f, 360f * storage.used, false,
+-                                        style = Stroke(width = width, cap = StrokeCap.Round))
+-                                }
++                        Canvas(Modifier.size(46.dp)) {
++                            val width = 5.dp.toPx()
++                            inset(width / 2) {
++                                drawArc(colors.surfaceContainerHighest, -90f, 360f, false,
++                                    style = Stroke(width = width, cap = StrokeCap.Round))
++                                drawArc(colors.primary, -90f, 360f * storage.used, false,
++                                    style = Stroke(width = width, cap = StrokeCap.Round))
+                             }
+-                            PlaitIcon(app.plait.design.R.drawable.ps_smartphone, null, Modifier.size(22.dp), tint = colors.onSurface)
+                         }
+-                        Column(Modifier.weight(1f)) {
+-                            Text(storage.title, style = MaterialTheme.typography.titleMedium, maxLines = 1,
+-                                overflow = TextOverflow.Ellipsis)
+-                            Text(
+-                                listOfNotNull(stringResource(R.string.plait_internal_storage), storage.summary).joinToString(" · "),
+-                                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
+-                            )
++                        Column {
++                            Text(storage.title, style = MaterialTheme.typography.titleMedium)
++                            storage.summary?.let { Text(it, style = MaterialTheme.typography.bodySmall,
++                                color = colors.onSurfaceVariant) }
+                         }
+-                        PlaitIcon(app.plait.design.R.drawable.ps_chevron_right, null, Modifier.size(24.dp), tint = colors.onSurfaceVariant)
+                     }
+                 }
+             }
+             SectionLabel(stringResource(R.string.plait_places))
+             PlaceRows(ui.local)
++            if (ui.media.isNotEmpty()) {
++                SectionLabel(stringResource(R.string.plait_media))
++                PlaceRows(ui.media)
++            }
++            if (ui.network.isNotEmpty()) {
++                SectionLabel(stringResource(R.string.plait_network))
++                PlaceRows(ui.network)
++            }
+             if (ui.providers.isNotEmpty()) {
+                 SectionLabel(stringResource(R.string.plait_storage_providers))
+                 PlaceRows(ui.providers)
+@@ -238,7 +258,14 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+     }
+ 
+     private data class Place(val label: String, val icon: Int, val drawable: Drawable?, val open: () -> Unit)
+-    private data class Storage(val title: String, val summary: String?, val used: Float, val open: () -> Unit)
++    private data class Storage(val title: String, val summary: String?, val used: Float)
+     private data class PlacesUi(val storage: Storage? = null, val local: List<Place> = emptyList(),
++        val media: List<Place> = emptyList(), val network: List<Place> = emptyList(),
+         val providers: List<Place> = emptyList(), val externalApps: List<Place> = emptyList())
++
++    private companion object {
++        /** Storage roots that are folders on other computers: Network shares (SMB, NFS, SFTP, FTP, WebDAV). */
++        val NETWORK_AUTHORITIES = setOf("app.plait.shares.documents")
++        const val SHARES_PACKAGE = "app.plait.shares"
++    }
+ }
+-- 
+2.56.1
+

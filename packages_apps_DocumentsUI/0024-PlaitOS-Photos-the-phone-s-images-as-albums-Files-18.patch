@@ -1,0 +1,459 @@
+From f5892a7be7aa5a6366373492c410540af6d98e80 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 18:14:49 -0600
+Subject: [PATCH] PlaitOS: Photos: the phone's images as albums (Files 18.3)
+
+Media's Pictures and Images become one Photos tile. It shows the media provider's image folders
+as albums (a cover, the name and how many photos), newest first; folders with one or two photos
+outside the usual photo places (app backups' user_0 folders) go together into Other at the end.
+An album opens in the folder view as a grid of photos without file names, so select, share, copy
+and delete work as anywhere; Other is a photo grid of its own, a tap opens the viewer. Back goes
+from an album to the albums, then to Home. Read through the provider's documents: no media
+permission.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ AndroidManifest.xml                           |   4 +-
+ res/values/plait_files.xml                    |   8 +
+ src/com/android/documentsui/BaseActivity.java |  15 +-
+ src/com/android/documentsui/PlaitGallery.kt   | 220 ++++++++++++++++++
+ src/com/android/documentsui/PlaitPlaces.kt    |  86 ++++++-
+ .../dirlist/GridDocumentHolder.java           |   5 +-
+ 6 files changed, 328 insertions(+), 10 deletions(-)
+ create mode 100644 src/com/android/documentsui/PlaitGallery.kt
+
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index dcd7065..cb520ba 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -18,8 +18,8 @@
+ -->
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+         xmlns:tools="http://schemas.android.com/tools"
+-        android:versionCode="49"
+-        android:versionName="18.2"
++        android:versionCode="50"
++        android:versionName="18.3"
+         package="com.android.documentsui">
+ 
+     <uses-sdk android:minSdkVersion="30"/>
+diff --git a/res/values/plait_files.xml b/res/values/plait_files.xml
+index a09fc26..2912649 100644
+--- a/res/values/plait_files.xml
++++ b/res/values/plait_files.xml
+@@ -4,6 +4,14 @@
+     <string name="plait_media">Media</string>
+     <string name="plait_network">Network</string>
+     <string name="plait_add_share">Add a share</string>
++    <string name="plait_photos">Photos</string>
++    <string name="plait_other_photos">Other</string>
++    <string name="plait_no_photos">No photos on this phone yet.</string>
++    <string name="plait_back">Back</string>
++    <plurals name="plait_photo_count">
++        <item quantity="one">%d photo</item>
++        <item quantity="other">%d photos</item>
++    </plurals>
+     <string name="plait_files_version">v%1$s</string>
+     <string name="plait_new_tab">New tab</string>
+     <string name="plait_close_tab">Close %1$s tab</string>
+diff --git a/src/com/android/documentsui/BaseActivity.java b/src/com/android/documentsui/BaseActivity.java
+index 2c3e143..639c069 100644
+--- a/src/com/android/documentsui/BaseActivity.java
++++ b/src/com/android/documentsui/BaseActivity.java
+@@ -1007,8 +1007,13 @@ public abstract class BaseActivity
+     }
+ 
+     final void openPlaitFolder(RootInfo root, String folder) {
++        openPlaitDocument(root, root.documentId + folder);
++    }
++
++    /** PlaitOS: opens one of a root's folders by its document id (a Places folder, a Photos album). */
++    final void openPlaitDocument(RootInfo root, String documentId) {
+         final int navigation = ++mRootNavigationGeneration;
+-        Uri uri = DocumentsContract.buildDocumentUri(root.authority, root.documentId + folder);
++        Uri uri = DocumentsContract.buildDocumentUri(root.authority, documentId);
+         mInjector.actions.loadDocument(uri, root.userId, stack -> {
+                     if (navigation != mRootNavigationGeneration || !isPlaitPlacesVisible()) return;
+                     if (stack == null || stack.peek() == null || !stack.peek().isDirectory()) {
+@@ -1051,7 +1056,12 @@ public abstract class BaseActivity
+     }
+ 
+     /** PlaitOS: Places (Home) over the folder view; the top bar stays and shows Home. */
++    /** PlaitOS: set by Back from a folder, so Home comes back on the page (Photos) the folder was opened from. */
++    private boolean mPlaitKeepPage;
++
+     public final void showPlaitPlaces() {
++        if (mPlaitPlaces != null && !mPlaitKeepPage) mPlaitPlaces.resetPage();
++        mPlaitKeepPage = false;
+         if (mPlaitPlaces == null || isPlaitPlacesVisible()) return;
+         mSearchManager.cancelSearch();
+         for (int id : new int[] {R.id.collapsing_content, R.id.container_directory,
+@@ -1095,8 +1105,11 @@ public abstract class BaseActivity
+ 
+     @Override
+     public void onBackPressed() {
++        // PlaitOS: inside Photos, Back goes up a page before it leaves Home
++        if (isPlaitPlacesVisible() && mPlaitPlaces.back()) return;
+         if (mPlaitBackToPlaces && mPlaitPlaces != null && !isPlaitPlacesVisible()
+                 && !mSearchManager.isSearching()) {
++            mPlaitKeepPage = true;   // back from an album: to the albums it was opened from
+             showPlaitPlaces();
+             return;
+         }
+diff --git a/src/com/android/documentsui/PlaitGallery.kt b/src/com/android/documentsui/PlaitGallery.kt
+new file mode 100644
+index 0000000..53c69e6
+--- /dev/null
++++ b/src/com/android/documentsui/PlaitGallery.kt
+@@ -0,0 +1,220 @@
++/*
++ * SPDX-FileCopyrightText: PlaitOS
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.documentsui
++
++import android.content.ContentResolver
++import android.content.Intent
++import android.graphics.Bitmap
++import android.graphics.Point
++import android.net.Uri
++import android.provider.DocumentsContract
++import android.provider.DocumentsContract.Document
++import android.util.LruCache
++import androidx.compose.foundation.Image
++import androidx.compose.foundation.background
++import androidx.compose.foundation.clickable
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.layout.Box
++import androidx.compose.foundation.layout.Column
++import androidx.compose.foundation.layout.PaddingValues
++import androidx.compose.foundation.layout.Row
++import androidx.compose.foundation.layout.aspectRatio
++import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.padding
++import androidx.compose.foundation.layout.size
++import androidx.compose.foundation.lazy.grid.GridCells
++import androidx.compose.foundation.lazy.grid.GridItemSpan
++import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
++import androidx.compose.foundation.lazy.grid.items
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.material3.CircularProgressIndicator
++import androidx.compose.material3.IconButton
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.LaunchedEffect
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.produceState
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.graphics.asImageBitmap
++import androidx.compose.ui.layout.ContentScale
++import androidx.compose.ui.text.style.TextOverflow
++import androidx.compose.ui.unit.Dp
++import androidx.compose.ui.unit.dp
++import app.plait.design.PlaitIcon
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.withContext
++
++/** PlaitOS: a photo in the media provider's images root (its document, and when it was taken or changed). */
++data class GalleryPhoto(val documentId: String, val name: String, val modified: Long)
++
++/** An album: a folder of photos as the media provider groups them, or "Other" (scattered single photos). */
++data class GalleryAlbum(
++    val title: String,
++    /** The bucket's document, opened in the folder view; null for Other, which has no single folder. */
++    val documentId: String?,
++    val photos: List<GalleryPhoto>,
++)
++
++/**
++ * PlaitOS: the photos on the phone as albums, read through the media provider's documents (Images root), so Files
++ * needs no media permission of its own. Folders that hold only one or two photos and aren't the phone's usual photo
++ * places (app backups' "user_0" folders, icons saved with an app) go together into one Other album at the end.
++ */
++object PlaitGallery {
++    private val STANDARD = setOf("camera", "screenshots", "pictures", "download", "downloads", "dcim",
++        "screen recordings", "whatsapp images", "telegram", "signal", "instagram", "messenger", "snapchat",
++        "restored", "raw", "edited", "bluetooth", "photos")
++    private const val SMALL = 2
++
++    fun load(resolver: ContentResolver, authority: String, rootDocumentId: String, otherTitle: String): List<GalleryAlbum> {
++        val buckets = children(resolver, authority, rootDocumentId).filter { it.mime == Document.MIME_TYPE_DIR }
++        val albums = ArrayList<GalleryAlbum>()
++        val scattered = ArrayList<GalleryPhoto>()
++        for (bucket in buckets) {
++            val photos = children(resolver, authority, bucket.id).filter { it.mime.startsWith("image/") }
++                .map { GalleryPhoto(it.id, it.name, it.modified) }
++                .sortedByDescending { it.modified }
++            if (photos.isEmpty()) continue
++            if (photos.size <= SMALL && bucket.name.lowercase() !in STANDARD) scattered += photos
++            else albums += GalleryAlbum(bucket.name, bucket.id, photos)
++        }
++        albums.sortByDescending { it.photos.first().modified }
++        if (scattered.isNotEmpty()) albums += GalleryAlbum(otherTitle, null, scattered.sortedByDescending { it.modified })
++        return albums
++    }
++
++    private class Child(val id: String, val name: String, val mime: String, val modified: Long)
++
++    private fun children(resolver: ContentResolver, authority: String, parent: String): List<Child> {
++        val uri = DocumentsContract.buildChildDocumentsUri(authority, parent)
++        return resolver.query(uri, arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME,
++            Document.COLUMN_MIME_TYPE, Document.COLUMN_LAST_MODIFIED), null, null, null)?.use { c ->
++            buildList {
++                while (c.moveToNext()) add(Child(c.getString(0), c.getString(1).orEmpty(), c.getString(2).orEmpty(),
++                    if (c.isNull(3)) 0L else c.getLong(3)))
++            }
++        }.orEmpty()
++    }
++
++    private val thumbs = object : LruCache<String, Bitmap>(24 * 1024 * 1024) {
++        override fun sizeOf(key: String, value: Bitmap) = value.byteCount
++    }
++
++    fun thumbnail(resolver: ContentResolver, authority: String, documentId: String, px: Int): Bitmap? {
++        val key = "$documentId@$px"
++        thumbs.get(key)?.let { return it }
++        val bmp = runCatching {
++            DocumentsContract.getDocumentThumbnail(resolver, DocumentsContract.buildDocumentUri(authority, documentId), Point(px, px), null)
++        }.getOrNull() ?: return null
++        thumbs.put(key, bmp)
++        return bmp
++    }
++}
++
++/** Where the gallery is: the albums, or the photos of the Other album. */
++internal enum class GalleryPage { ALBUMS, OTHER }
++
++@Composable
++internal fun GalleryAlbums(
++    albums: List<GalleryAlbum>?,
++    thumbnail: suspend (String, Int) -> Bitmap?,
++    bottomPadding: Dp,
++    back: () -> Unit,
++    open: (GalleryAlbum) -> Unit,
++) {
++    Column(Modifier.fillMaxSize()) {
++        GalleryHeader(stringResourceCompat(R.string.plait_photos), back)
++        if (albums == null) {
++            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
++            return
++        }
++        if (albums.isEmpty()) {
++            Text(stringResourceCompat(R.string.plait_no_photos), Modifier.padding(24.dp),
++                color = MaterialTheme.colorScheme.onSurfaceVariant)
++            return
++        }
++        LazyVerticalGrid(
++            GridCells.Adaptive(150.dp),
++            Modifier.fillMaxSize(),
++            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp + bottomPadding),
++            horizontalArrangement = Arrangement.spacedBy(12.dp),
++            verticalArrangement = Arrangement.spacedBy(16.dp),
++        ) {
++            items(albums, key = { it.documentId ?: "other" }) { album ->
++                Column(Modifier.clip(RoundedCornerShape(16.dp)).clickable { open(album) }) {
++                    Thumb(album.photos.first().documentId, thumbnail, 320,
++                        Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp)))
++                    Text(album.title, Modifier.padding(top = 8.dp, start = 2.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
++                        style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
++                    Text(pluralPhotos(album.photos.size), Modifier.padding(start = 2.dp), style = MaterialTheme.typography.bodySmall,
++                        color = MaterialTheme.colorScheme.onSurfaceVariant)
++                }
++            }
++        }
++    }
++}
++
++/** A grid of photos without names (the Other album); a tap opens the photo in the phone's viewer. */
++@Composable
++internal fun GalleryPhotos(
++    title: String,
++    photos: List<GalleryPhoto>,
++    thumbnail: suspend (String, Int) -> Bitmap?,
++    bottomPadding: Dp,
++    back: () -> Unit,
++    view: (GalleryPhoto) -> Unit,
++) {
++    Column(Modifier.fillMaxSize()) {
++        GalleryHeader(title, back)
++        LazyVerticalGrid(
++            GridCells.Adaptive(110.dp),
++            Modifier.fillMaxSize(),
++            contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 24.dp + bottomPadding),
++            horizontalArrangement = Arrangement.spacedBy(3.dp),
++            verticalArrangement = Arrangement.spacedBy(3.dp),
++        ) {
++            items(photos, key = { it.documentId }) { p ->
++                Thumb(p.documentId, thumbnail, 256, Modifier.fillMaxWidth().aspectRatio(1f).clickable { view(p) })
++            }
++        }
++    }
++}
++
++@Composable
++private fun GalleryHeader(title: String, back: () -> Unit) {
++    Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
++        verticalAlignment = Alignment.CenterVertically) {
++        IconButton(back) {
++            app.plait.design.PlaitIcon(PlaitIcon.Back, stringResourceCompat(R.string.plait_back), tint = MaterialTheme.colorScheme.onSurface)
++        }
++        Text(title, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis,
++            color = MaterialTheme.colorScheme.onSurface)
++    }
++}
++
++@Composable
++private fun Thumb(documentId: String, thumbnail: suspend (String, Int) -> Bitmap?, px: Int, modifier: Modifier) {
++    val bmp by produceState<Bitmap?>(null, documentId) { value = withContext(Dispatchers.IO) { thumbnail(documentId, px) } }
++    Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
++        val b = bmp
++        if (b != null) Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
++        else app.plait.design.PlaitIcon(PlaitIcon.Image, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
++    }
++}
++
++@Composable
++private fun pluralPhotos(n: Int): String =
++    androidx.compose.ui.platform.LocalContext.current.resources.getQuantityString(R.plurals.plait_photo_count, n, n)
++
++@Composable
++private fun stringResourceCompat(id: Int) = androidx.compose.ui.res.stringResource(id)
+diff --git a/src/com/android/documentsui/PlaitPlaces.kt b/src/com/android/documentsui/PlaitPlaces.kt
+index 99f0557..aa1fd55 100644
+--- a/src/com/android/documentsui/PlaitPlaces.kt
++++ b/src/com/android/documentsui/PlaitPlaces.kt
+@@ -59,6 +59,64 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+         navBarPx = px
+     }
+ 
++    // ------------------------------------------------------------------ Photos (PlaitGallery)
++
++    /** Null: Home; else the gallery page shown over it. */
++    private var galleryPage by mutableStateOf<GalleryPage?>(null)
++    private var albums by mutableStateOf<List<GalleryAlbum>?>(null)
++    private var imagesRoot: RootInfo? = null
++    /** How albums are read; the screenshot mock puts sample albums in. */
++    internal var galleryLoader: (RootInfo) -> List<GalleryAlbum> = { root ->
++        root.documentId?.let { top ->
++            PlaitGallery.load(activity.contentResolver, root.authority, top, activity.getString(R.string.plait_other_photos))
++        }.orEmpty()
++    }
++    internal var thumbnailLoader: (RootInfo, String, Int) -> android.graphics.Bitmap? = { root, id, px ->
++        PlaitGallery.thumbnail(activity.contentResolver, root.authority, id, px)
++    }
++
++    internal fun openPhotos(root: RootInfo) {
++        imagesRoot = root
++        galleryPage = GalleryPage.ALBUMS
++        albums = null
++        Thread {
++            val loaded = runCatching { galleryLoader(root) }.getOrDefault(emptyList())
++            post { albums = loaded }
++        }.start()
++    }
++
++    internal fun openAlbum(album: GalleryAlbum) {
++        val root = imagesRoot ?: return
++        if (album.documentId == null) { galleryPage = GalleryPage.OTHER; return }
++        // An album is the Images root's folder for it, shown as a grid of photos
++        com.android.documentsui.prefs.LocalPreferences.setViewMode(activity, root, com.android.documentsui.base.State.MODE_GRID)
++        activity.openPlaitDocument(root, album.documentId)
++    }
++
++    private fun viewPhoto(photo: GalleryPhoto) {
++        val root = imagesRoot ?: return
++        val uri = android.provider.DocumentsContract.buildDocumentUri(root.authority, photo.documentId)
++        runCatching {
++            activity.startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW)
++                .setDataAndType(uri, "image/*").addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION))
++        }
++    }
++
++    /** Back inside the gallery: Other -> albums -> Home. True when it was handled here. */
++    fun back(): Boolean {
++        when (galleryPage) {
++            GalleryPage.OTHER -> galleryPage = GalleryPage.ALBUMS
++            GalleryPage.ALBUMS -> galleryPage = null
++            null -> return false
++        }
++        return true
++    }
++
++    /** Home itself (the Home button), not the gallery page left open. */
++    fun resetPage() {
++        galleryPage = null
++    }
++
+     init {
+         visibility = GONE
+         addView(
+@@ -69,7 +127,20 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+                     PlaitTheme {
+                         // Transparent: the screen's own background shows, the same under the bar, Places and footer
+                         Surface(Modifier.fillMaxSize(), color = androidx.compose.ui.graphics.Color.Transparent) {
+-                            PlacesContent(places)
++                            val bottom = with(androidx.compose.ui.platform.LocalDensity.current) { navBarPx.toDp() }
++                            val root = imagesRoot
++                            val thumb: suspend (String, Int) -> android.graphics.Bitmap? = { id, px ->
++                                root?.let { thumbnailLoader(it, id, px) }
++                            }
++                            when (galleryPage) {
++                                null -> PlacesContent(places)
++                                GalleryPage.ALBUMS -> GalleryAlbums(albums, thumb, bottom, ::back, ::openAlbum)
++                                GalleryPage.OTHER -> {
++                                    val other = albums?.firstOrNull { it.documentId == null }
++                                    if (other == null) galleryPage = GalleryPage.ALBUMS
++                                    else GalleryPhotos(other.title, other.photos, thumb, bottom, ::back, ::viewPhoto)
++                                }
++                            }
+                         }
+                     }
+                 }
+@@ -137,12 +208,15 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+                 add(Place(it.title.orEmpty(), PlaitIcon.Folder, null) { activity.onShortcutPicked(it) })
+             }
+         }
++        // Photos: every image on the phone as albums (the Images root); the Pictures folder is one of them
++        val images = rootsForUser.firstOrNull { it.isImages }
+         val media = buildList {
+-            if (internal != null) {
+-                add(folder("Pictures", R.string.plait_pictures, PlaitIcon.Image))
+-                add(folder("DCIM/Camera", R.string.plait_camera, PlaitIcon.Camera))
+-            }
+-            addAll(rootsForUser.filter { it.isLibrary && !it.isRecents && (internal == null || !it.isDocuments) }.map(::tile))
++            if (images != null) add(Place(activity.getString(R.string.plait_photos), PlaitIcon.Image, null) { openPhotos(images) })
++            else if (internal != null) add(folder("Pictures", R.string.plait_pictures, PlaitIcon.Image))
++            if (internal != null) add(folder("DCIM/Camera", R.string.plait_camera, PlaitIcon.Camera))
++            addAll(rootsForUser.filter {
++                it.isLibrary && !it.isRecents && !it.isImages && (internal == null || !it.isDocuments)
++            }.map(::tile))
+         }
+         val networkTiles = buildList {
+             addAll(network.map { Place(it.title.orEmpty(), PlaitIcon.Lan, null) { activity.onRootPicked(it) } })
+diff --git a/src/com/android/documentsui/dirlist/GridDocumentHolder.java b/src/com/android/documentsui/dirlist/GridDocumentHolder.java
+index e45517e..6773f6d 100644
+--- a/src/com/android/documentsui/dirlist/GridDocumentHolder.java
++++ b/src/com/android/documentsui/dirlist/GridDocumentHolder.java
+@@ -336,7 +336,10 @@ final class GridDocumentHolder extends DocumentHolder {
+         } else {
+             mTitle.setText(mDoc.displayName, TextView.BufferType.SPANNABLE);
+         }
+-        mTitle.setVisibility(View.VISIBLE);
++        // PlaitOS: a Photos album (the media provider's images) is a grid of photos, without file names
++        boolean photo = com.android.documentsui.base.Providers.AUTHORITY_MEDIA.equals(mDoc.authority)
++                && mDoc.mimeType != null && mDoc.mimeType.startsWith("image/");
++        mTitle.setVisibility(photo ? View.GONE : View.VISIBLE);
+         // Show the full name in a tooltip.
+         itemView.setTooltipText(mDoc.displayName);
+ 
+-- 
+2.56.1
+

@@ -1,0 +1,183 @@
+From 06aab8ec74b5dff27e65359972c44db9280f3e23 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 08:53:36 -0600
+Subject: [PATCH] PlaitOS: show the full-by-alarm charge and let users keep the
+ limit
+
+---
+ core/res/res/values/plait_charging.xml        |  4 ++
+ core/res/res/values/symbols.xml               |  2 +
+ .../server/plait/PlaitChargeLimitService.java | 67 ++++++++++++++-----
+ 3 files changed, 57 insertions(+), 16 deletions(-)
+
+diff --git a/core/res/res/values/plait_charging.xml b/core/res/res/values/plait_charging.xml
+index fda4a2754..f6a4ab920 100644
+--- a/core/res/res/values/plait_charging.xml
++++ b/core/res/res/values/plait_charging.xml
+@@ -5,4 +5,8 @@
+     <string name="plait_charge_notification_limit">Charge limit is %1$d%%</string>
+     <string name="plait_charge_notification_override">Charging to 100% for this session</string>
+     <string name="plait_charge_notification_action">Charge to 100% once</string>
++    <!-- While "Full before my alarm" lifts the limit: %1$s is the alarm time -->
++    <string name="plait_charge_notification_alarm">Charging to 100%% by %1$s, for your alarm</string>
++    <!-- Its button: keep the limit for this charge; %1$d is the limit -->
++    <string name="plait_charge_notification_keep">Keep at %1$d%%</string>
+ </resources>
+diff --git a/core/res/res/values/symbols.xml b/core/res/res/values/symbols.xml
+index 09c48ef20..59f862d7e 100644
+--- a/core/res/res/values/symbols.xml
++++ b/core/res/res/values/symbols.xml
+@@ -6636,4 +6636,6 @@
+   <java-symbol type="string" name="plait_charge_notification_limit" />
+   <java-symbol type="string" name="plait_charge_notification_override" />
+   <java-symbol type="string" name="plait_charge_notification_action" />
++  <java-symbol type="string" name="plait_charge_notification_alarm" />
++  <java-symbol type="string" name="plait_charge_notification_keep" />
+ </resources>
+diff --git a/services/core/java/com/android/server/plait/PlaitChargeLimitService.java b/services/core/java/com/android/server/plait/PlaitChargeLimitService.java
+index 84d4d7ea6..0362648a5 100644
+--- a/services/core/java/com/android/server/plait/PlaitChargeLimitService.java
++++ b/services/core/java/com/android/server/plait/PlaitChargeLimitService.java
+@@ -46,6 +46,8 @@ public final class PlaitChargeLimitService extends SystemService {
+     static final String LIMIT = "plait_charge_limit";
+     static final String BY_ALARM = "plait_charge_limit_by_alarm";
+     private static final String ACTION_CHARGE_ONCE = "com.android.server.plait.CHARGE_ONCE";
++    /** "Keep at N%": no full-by-alarm charge for this plug-in (the limit stays). */
++    private static final String ACTION_KEEP_LIMIT = "com.android.server.plait.KEEP_LIMIT";
+     private static final String EXTRA_SESSION = "session";
+     private static final String CHANNEL = "PLAIT_CHARGING_LIMIT";
+     private static final int NOTIFICATION_ID = 1;
+@@ -70,10 +72,13 @@ public final class PlaitChargeLimitService extends SystemService {
+     private long mAppliedTarget = 0;
+ 
+     private boolean mChargeOnce;
++    /** The user chose to keep the limit tonight instead of charging full for the alarm (this plug-in). */
++    private boolean mSkipAlarm;
++    /** What the notification shows: 0 none, 1 the limit, 2 charging once, 3 charging for the alarm. */
++    private int mNotifiedMode;
+     private int mSession;
+     private PendingIntent mChargeAction;
+     private int mNotifiedLimit;
+-    private boolean mNotifiedOverride;
+ 
+     private final ContentObserver mObserver = new ContentObserver(mHandler) {
+         @Override
+@@ -94,7 +99,16 @@ public final class PlaitChargeLimitService extends SystemService {
+     private final BroadcastReceiver mChargeReceiver = new BroadcastReceiver() {
+         @Override
+         public void onReceive(Context context, Intent intent) {
+-            apply(false, true, intent.getIntExtra(EXTRA_SESSION, -1));
++            final int session = intent.getIntExtra(EXTRA_SESSION, -1);
++            if (ACTION_KEEP_LIMIT.equals(intent.getAction())) {
++                if (session == mSession && mChargeAction != null) {
++                    mSkipAlarm = true;
++                    invalidateChargeAction();
++                }
++                apply();
++                return;
++            }
++            apply(false, true, session);
+         }
+     };
+ 
+@@ -132,8 +146,10 @@ public final class PlaitChargeLimitService extends SystemService {
+         filter.addAction(Intent.ACTION_TIME_CHANGED);
+         filter.addAction(Intent.ACTION_TIMEZONE_CHANGED);
+         mContext.registerReceiverAsUser(mReceiver, UserHandle.ALL, filter, null, mHandler);
+-        mContext.registerReceiverAsUser(mChargeReceiver, UserHandle.SYSTEM,
+-                new IntentFilter(ACTION_CHARGE_ONCE), null, mHandler, Context.RECEIVER_NOT_EXPORTED);
++        final IntentFilter actions = new IntentFilter(ACTION_CHARGE_ONCE);
++        actions.addAction(ACTION_KEEP_LIMIT);
++        mContext.registerReceiverAsUser(mChargeReceiver, UserHandle.SYSTEM, actions, null, mHandler,
++                Context.RECEIVER_NOT_EXPORTED);
+         apply();
+     }
+ 
+@@ -152,6 +168,7 @@ public final class PlaitChargeLimitService extends SystemService {
+             final boolean available = plugged && enabled && limit < 100;
+             if (powerChanged || !available) {
+                 mChargeOnce = false;
++                mSkipAlarm = false;
+                 invalidateChargeAction();
+             }
+             if (available && overrideRequested && session == mSession && mChargeAction != null) {
+@@ -173,41 +190,59 @@ public final class PlaitChargeLimitService extends SystemService {
+         mSession++;
+     }
+ 
++    /**
++     * The charging notification says what the charger is doing: the limit (with Charge to 100% once),
++     * charging once to 100%, or charging to 100% for the alarm (with Keep at N%, for this plug-in).
++     */
+     private void updateChargingNotification(int limit) {
+-        if (mNotifiedLimit == limit && mNotifiedOverride == mChargeOnce
+-                && (limit == 0 || mChargeOnce || mChargeAction != null)) {
++        final int mode = limit == 0 ? 0 : mChargeOnce ? 2 : mAppliedTarget != 0 ? 3 : 1;
++        if (mode != mNotifiedMode && mNotifiedMode != 0 && mode != 0) {
++            // The button changes with the mode: the old one must not act any more
++            invalidateChargeAction();
++        }
++        if (mNotifiedLimit == limit && mNotifiedMode == mode
++                && (mode == 0 || mode == 2 || mChargeAction != null)) {
+             return;
+         }
+         final NotificationManager notifications = mContext.getSystemService(NotificationManager.class);
+-        if (limit == 0) {
++        if (mode == 0) {
+             notifications.cancelAsUser(TAG, NOTIFICATION_ID, UserHandle.SYSTEM);
+         } else {
+             notifications.createNotificationChannel(new NotificationChannel(CHANNEL,
+                     mContext.getText(R.string.plait_charge_notification_channel),
+                     NotificationManager.IMPORTANCE_LOW));
++            final CharSequence text;
++            if (mode == 2) {
++                text = mContext.getText(R.string.plait_charge_notification_override);
++            } else if (mode == 3) {
++                text = mContext.getString(R.string.plait_charge_notification_alarm,
++                        android.text.format.DateFormat.getTimeFormat(mContext)
++                                .format(new java.util.Date(mAppliedTarget)));
++            } else {
++                text = mContext.getString(R.string.plait_charge_notification_limit, limit);
++            }
+             final Notification.Builder builder = new Notification.Builder(mContext, CHANNEL)
+                     .setSmallIcon(R.drawable.stat_sys_battery_charge)
+                     .setContentTitle(mContext.getText(R.string.plait_charge_notification_title))
+-                    .setContentText(mChargeOnce
+-                            ? mContext.getText(R.string.plait_charge_notification_override)
+-                            : mContext.getString(R.string.plait_charge_notification_limit, limit))
++                    .setContentText(text)
+                     .setOnlyAlertOnce(true)
+                     .setShowWhen(false);
+-            if (!mChargeOnce) {
++            if (mode != 2) {
+                 if (mChargeAction == null) {
+-                    final Intent action = new Intent(ACTION_CHARGE_ONCE)
++                    final Intent action = new Intent(mode == 3 ? ACTION_KEEP_LIMIT : ACTION_CHARGE_ONCE)
+                             .setPackage(mContext.getPackageName())
+                             .putExtra(EXTRA_SESSION, mSession);
+                     mChargeAction = PendingIntent.getBroadcastAsUser(mContext, mSession, action,
+                             PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_ONE_SHOT, UserHandle.SYSTEM);
+                 }
+-                builder.addAction(new Notification.Action.Builder(null,
+-                        mContext.getText(R.string.plait_charge_notification_action), mChargeAction).build());
++                builder.addAction(new Notification.Action.Builder(null, mode == 3
++                        ? mContext.getString(R.string.plait_charge_notification_keep, limit)
++                        : mContext.getText(R.string.plait_charge_notification_action), mChargeAction).build());
+             }
+             notifications.notifyAsUser(TAG, NOTIFICATION_ID, builder.build(), UserHandle.SYSTEM);
+         }
+         mNotifiedLimit = limit;
+-        mNotifiedOverride = mChargeOnce;
++        mNotifiedMode = mode;
+     }
+ 
+     private void applyLimit(boolean enabled, int limit) {
+@@ -220,7 +255,7 @@ public final class PlaitChargeLimitService extends SystemService {
+         if (enabled && !mChargeOnce) {
+             stop = limit;
+             start = stop == 100 ? 0 : stop - MARGIN;
+-            if (stop < 100 && Settings.System.getIntForUser(mContext.getContentResolver(),
++            if (stop < 100 && !mSkipAlarm && Settings.System.getIntForUser(mContext.getContentResolver(),
+                     BY_ALARM, 0, UserHandle.USER_SYSTEM) == 1) {
+                 target = alarmTargetInWindow(alarms);
+                 if (target != 0) {

@@ -1,0 +1,158 @@
+From c7b7cff266bd298ce32e30167adde4f2c912277b Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 10:41:10 -0600
+Subject: [PATCH] PlaitOS: icons in the More menu
+
+Every More menu item has its design-guide icon (list/grid view, new folder, new file, sort,
+select all, show/hide hidden files, get info, paste, new window, settings, storage), tinted
+onSurfaceVariant; the overflow shows them (MenuBuilder.setOptionalIconsVisible). Show hidden
+files switches to the crossed-out eye with its title.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../menu/activity_m3.xml                      | 28 ++++++++++++++++---
+ src/com/android/documentsui/BaseActivity.java |  4 +++
+ src/com/android/documentsui/MenuManager.java  |  6 ++++
+ 3 files changed, 34 insertions(+), 4 deletions(-)
+
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/menu/activity_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/menu/activity_m3.xml
+index 79875d8..4fb1623 100644
+--- a/res/flag(com.android.documentsui.flags.use_material3)/menu/activity_m3.xml
++++ b/res/flag(com.android.documentsui.flags.use_material3)/menu/activity_m3.xml
+@@ -59,45 +59,55 @@
+         app:showAsAction="always" />
+     <item
+         android:id="@+id/sub_menu_grid"
++            android:icon="@drawable/ps_grid"
++            app:iconTint="?attr/colorOnSurfaceVariant"
+         android:title="@string/menu_grid"
+-        android:icon="@drawable/ic_menu_view_grid_m3"
+         app:showAsAction="never" /> <!-- PlaitOS: in More, like the mock -->
+     <item
+         android:id="@+id/sub_menu_list"
++            android:icon="@drawable/ps_list"
++            app:iconTint="?attr/colorOnSurfaceVariant"
+         android:title="@string/menu_list"
+-        android:icon="@drawable/ic_menu_view_list_m3"
+         app:showAsAction="never" /> <!-- PlaitOS: in More, like the mock -->
+ <!-- The following groups are being hidden when searching is in full bar mode-->
+     <group
+         android:id="@+id/menu_clipboard_group">
+         <item
+             android:id="@+id/option_menu_paste_from_clipboard"
++            android:icon="@drawable/ps_paste"
++            app:iconTint="?attr/colorOnSurfaceVariant"
+             android:title="@string/menu_paste_from_clipboard"
+             android:visible="false" />
+     </group>
+     <group android:id="@+id/menu_folder_manage_group">
+         <item
+             android:id="@+id/option_menu_new_window"
++            android:icon="@drawable/ps_open_in_new"
++            app:iconTint="?attr/colorOnSurfaceVariant"
+             android:alphabeticShortcut="n"
+             android:title="@string/menu_new_window"
+             android:visible="false"
+             app:showAsAction="never" />
+         <item
+             android:id="@+id/option_menu_create_dir"
++            android:icon="@drawable/ps_new_folder"
++            app:iconTint="?attr/colorOnSurfaceVariant"
+             android:alphabeticShortcut="e"
+-            android:icon="@drawable/ic_create_new_folder_m3"
+             android:title="@string/menu_create_dir"
+             android:visible="false"
+             app:showAsAction="never" />
+         <!-- PlaitOS: an empty file (a text file by default) in this folder -->
+         <item
+             android:id="@+id/plait_menu_create_file"
++            android:icon="@drawable/ps_file"
++            app:iconTint="?attr/colorOnSurfaceVariant"
+             android:title="@string/plait_new_file"
+             android:visible="false"
+             app:showAsAction="never" />
+         <item
+             android:id="@+id/option_menu_sort"
+-            android:icon="@drawable/ic_sort_m3"
++            android:icon="@drawable/ps_sort"
++            app:iconTint="?attr/colorOnSurfaceVariant"
+             app:showAsAction="never"
+             android:title="@string/menu_sort"
+             android:visible="false" />
+@@ -105,17 +115,23 @@
+     <group android:id="@+id/menu_modifier_group">
+         <item
+             android:id="@+id/option_menu_select_all"
++            android:icon="@drawable/ps_select_all"
++            app:iconTint="?attr/colorOnSurfaceVariant"
+             android:alphabeticShortcut="a"
+             android:title="@string/menu_select_all"
+             android:visible="false"
+             app:showAsAction="never" />
+         <item
+             android:id="@+id/option_menu_show_hidden_files"
++            android:icon="@drawable/ps_visibility"
++            app:iconTint="?attr/colorOnSurfaceVariant"
+             android:title="@string/menu_show_hidden_files"
+             android:visible="false"
+             app:showAsAction="never" />
+         <item
+             android:id="@+id/option_menu_inspect"
++            android:icon="@drawable/ps_info"
++            app:iconTint="?attr/colorOnSurfaceVariant"
+             android:title="@string/menu_inspect"
+             android:visible="false"
+             app:showAsAction="never" />
+@@ -123,6 +139,8 @@
+     <group android:id="@+id/menu_settings_group">
+         <item
+             android:id="@+id/option_menu_settings"
++            android:icon="@drawable/ps_settings"
++            app:iconTint="?attr/colorOnSurfaceVariant"
+             android:title="@string/menu_settings"
+             android:visible="false"
+             app:showAsAction="never" />
+@@ -130,6 +148,8 @@
+     <group android:id="@+id/menu_manage_device_group">
+         <item
+             android:id="@+id/option_menu_manage_device"
++            android:icon="@drawable/ps_storage"
++            app:iconTint="?attr/colorOnSurfaceVariant"
+             android:title="@string/manage_device"
+             android:visible="false"
+             app:showAsAction="never"/>
+diff --git a/src/com/android/documentsui/BaseActivity.java b/src/com/android/documentsui/BaseActivity.java
+index aa8dc47..af93be4 100644
+--- a/src/com/android/documentsui/BaseActivity.java
++++ b/src/com/android/documentsui/BaseActivity.java
+@@ -697,6 +697,10 @@ public abstract class BaseActivity
+         getMenuInflater().inflate(getRes(R.menu.activity), menu);
+         if (isUseMaterial3FlagEnabled()) {
+             MenuCompat.setGroupDividerEnabled(menu, true);
++            // PlaitOS: icons beside the More menu's items (an overflow menu hides them by default)
++            if (menu instanceof androidx.appcompat.view.menu.MenuBuilder) {
++                ((androidx.appcompat.view.menu.MenuBuilder) menu).setOptionalIconsVisible(true);
++            }
+         }
+         mNavigator.update();
+         boolean fullBarSearch = getResources().getBoolean(getRes(R.bool.full_bar_search_view));
+diff --git a/src/com/android/documentsui/MenuManager.java b/src/com/android/documentsui/MenuManager.java
+index 89b0784..efbc16d 100644
+--- a/src/com/android/documentsui/MenuManager.java
++++ b/src/com/android/documentsui/MenuManager.java
+@@ -508,6 +508,12 @@ public abstract class MenuManager {
+                 mState.shouldShowHiddenFiles()
+                         ? getRes(R.string.menu_hide_hidden_files)
+                         : getRes(R.string.menu_show_hidden_files));
++        if (isUseMaterial3FlagEnabled()) {
++            // PlaitOS: the icon says what the item does, like its title
++            showHidden.setIcon(mState.shouldShowHiddenFiles()
++                    ? app.plait.design.R.drawable.ps_visibility_off
++                    : app.plait.design.R.drawable.ps_visibility);
++        }
+     }
+ 
+     protected void updateShowSummaryColumn(@Nullable MenuItem showSummary) {
+-- 
+2.56.1
+

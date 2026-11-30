@@ -1,0 +1,55 @@
+From 1f34c9c63e395a88c2f5af7d1ac948f380330f03 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 08:53:36 -0600
+Subject: [PATCH] PlaitOS: cancel pending Photos navigation on Back
+
+---
+ src/com/android/documentsui/PlaitPlaces.kt | 9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/src/com/android/documentsui/PlaitPlaces.kt b/src/com/android/documentsui/PlaitPlaces.kt
+index e4e8600..4a1d761 100644
+--- a/src/com/android/documentsui/PlaitPlaces.kt
++++ b/src/com/android/documentsui/PlaitPlaces.kt
+@@ -65,6 +65,7 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+     private var galleryPage by mutableStateOf<GalleryPage?>(null)
+     private var albums by mutableStateOf<List<GalleryAlbum>?>(null)
+     private var imagesRoot: RootInfo? = null
++    private var galleryLoadGeneration = 0
+     /** How albums are read; the screenshot mock puts sample albums in. */
+     internal var galleryLoader: (RootInfo) -> List<GalleryAlbum> = { root ->
+         root.documentId?.let { top ->
+@@ -76,12 +77,14 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+     }
+ 
+     internal fun openPhotos(root: RootInfo) {
++        activity.invalidatePendingRootNavigation()
++        val generation = ++galleryLoadGeneration
+         imagesRoot = root
+         galleryPage = GalleryPage.ALBUMS
+         albums = null
+         Thread {
+             val loaded = runCatching { galleryLoader(root) }.getOrDefault(emptyList())
+-            post { albums = loaded }
++            post { if (generation == galleryLoadGeneration) albums = loaded }
+         }.start()
+     }
+ 
+@@ -106,7 +109,7 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+     fun back(): Boolean {
+         when (galleryPage) {
+             GalleryPage.OTHER -> galleryPage = GalleryPage.ALBUMS
+-            GalleryPage.ALBUMS -> galleryPage = null
++            GalleryPage.ALBUMS -> resetPage()
+             null -> return false
+         }
+         return true
+@@ -114,6 +117,8 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+ 
+     /** Home itself (the Home button), not the gallery page left open. */
+     fun resetPage() {
++        activity.invalidatePendingRootNavigation()
++        galleryLoadGeneration++
+         galleryPage = null
+     }
+ 

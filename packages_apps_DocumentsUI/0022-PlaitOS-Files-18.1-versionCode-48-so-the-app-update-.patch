@@ -1,0 +1,29 @@
+From 9ff8db0eded63ca6a89c4f4ac86de698f0d23dc7 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 17:48:21 -0600
+Subject: [PATCH] PlaitOS: Files 18.1 (versionCode 48), so the app update
+ installs over 47
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ AndroidManifest.xml | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index 4ea872b..e6e9a9d 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -18,8 +18,8 @@
+ -->
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+         xmlns:tools="http://schemas.android.com/tools"
+-        android:versionCode="47"
+-        android:versionName="18.0"
++        android:versionCode="48"
++        android:versionName="18.1"
+         package="com.android.documentsui">
+ 
+     <uses-sdk android:minSdkVersion="30"/>
+-- 
+2.56.1
+

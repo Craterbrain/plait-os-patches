@@ -1,0 +1,270 @@
+From 68547e793e77e79d8a681400ac8f430dd8ca6bfb Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 20:02:40 -0600
+Subject: [PATCH] PlaitOS: Photos as album cards, with where each album is
+ (Files 18.5)
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Each album is a full-width card: three of its photos across, its name and folder (Main
+Storage/DCIM/Camera) over a shade, the count on the right; the heading says how many photos and
+albums. With READ_MEDIA_IMAGES (granted by default in PlaitOS) the albums come from the media
+index: real folder paths, and Other is folders with one or two photos outside DCIM, Pictures,
+Download and Movies, described by their top folder (App backups · 23 folders). Without it, the
+provider's documents as before, without folders.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ AndroidManifest.xml                         |   6 +-
+ res/values/plait_files.xml                  |   9 ++
+ src/com/android/documentsui/PlaitGallery.kt | 119 +++++++++++++++++---
+ src/com/android/documentsui/PlaitPlaces.kt  |   4 +-
+ 4 files changed, 118 insertions(+), 20 deletions(-)
+
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index ba7ff1b..5955d80 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -18,8 +18,8 @@
+ -->
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+         xmlns:tools="http://schemas.android.com/tools"
+-        android:versionCode="51"
+-        android:versionName="18.4"
++        android:versionCode="52"
++        android:versionName="18.5"
+         package="com.android.documentsui">
+ 
+     <uses-sdk android:minSdkVersion="30"/>
+@@ -35,6 +35,8 @@
+     <uses-permission android:name="android.permission.INTERACT_ACROSS_USERS" />
+     <uses-permission android:name="android.permission.MODIFY_QUIET_MODE" />
+     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES" />
++    <!-- PlaitOS: Home's Photos reads the media index (album folders, counts); granted by default (vendor/plait/permissions) -->
++    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+     <uses-permission android:name="android.permission.HIDE_OVERLAY_WINDOWS"/>
+diff --git a/res/values/plait_files.xml b/res/values/plait_files.xml
+index 2912649..e2bf5e1 100644
+--- a/res/values/plait_files.xml
++++ b/res/values/plait_files.xml
+@@ -8,6 +8,15 @@
+     <string name="plait_other_photos">Other</string>
+     <string name="plait_no_photos">No photos on this phone yet.</string>
+     <string name="plait_back">Back</string>
++    <string name="plait_main_storage">Main Storage</string>
++    <plurals name="plait_album_count">
++        <item quantity="one">%d album</item>
++        <item quantity="other">%d albums</item>
++    </plurals>
++    <plurals name="plait_folder_count">
++        <item quantity="one">%d folder</item>
++        <item quantity="other">%d folders</item>
++    </plurals>
+     <plurals name="plait_photo_count">
+         <item quantity="one">%d photo</item>
+         <item quantity="other">%d photos</item>
+diff --git a/src/com/android/documentsui/PlaitGallery.kt b/src/com/android/documentsui/PlaitGallery.kt
+index 53c69e6..fbbb4fc 100644
+--- a/src/com/android/documentsui/PlaitGallery.kt
++++ b/src/com/android/documentsui/PlaitGallery.kt
+@@ -24,6 +24,8 @@ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.aspectRatio
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.fillMaxHeight
++import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.foundation.lazy.grid.GridCells
+@@ -63,6 +65,8 @@ data class GalleryAlbum(
+     /** The bucket's document, opened in the folder view; null for Other, which has no single folder. */
+     val documentId: String?,
+     val photos: List<GalleryPhoto>,
++    /** Where it is ("Main Storage/DCIM/Camera"; Other: "App backups · 23 folders"); null when Files can't tell. */
++    val place: String? = null,
+ )
+ 
+ /**
+@@ -76,6 +80,56 @@ object PlaitGallery {
+         "restored", "raw", "edited", "bluetooth", "photos")
+     private const val SMALL = 2
+ 
++    /**
++     * The albums from the media index (with each album's folder), when Files may read it (READ_MEDIA_IMAGES, granted
++     * by default in PlaitOS); else from the provider's documents, without folders.
++     */
++    fun load(context: android.content.Context, authority: String, rootDocumentId: String, otherTitle: String): List<GalleryAlbum> {
++        val canRead = context.checkSelfPermission(android.Manifest.permission.READ_MEDIA_IMAGES) ==
++            android.content.pm.PackageManager.PERMISSION_GRANTED
++        if (canRead) runCatching { return fromMediaIndex(context, otherTitle) }
++        return load(context.contentResolver, authority, rootDocumentId, otherTitle)
++    }
++
++    /** Folders under these (the phone's usual photo places) are albums even with one photo. */
++    private val STANDARD_TOP = setOf("dcim", "pictures", "download", "movies")
++    /** What a folder of scattered photos is, by its top folder. */
++    private val KNOWN_TOP = mapOf("plaitbackup" to "App backups", "android" to "Apps")
++
++    private fun fromMediaIndex(context: android.content.Context, otherTitle: String): List<GalleryAlbum> {
++        val volume = context.getString(R.string.plait_main_storage)
++        class Row(val id: Long, val bucket: Long, val name: String, val path: String, val modified: Long)
++        val rows = ArrayList<Row>()
++        context.contentResolver.query(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
++            arrayOf(android.provider.MediaStore.Images.Media._ID, android.provider.MediaStore.Images.Media.BUCKET_ID,
++                android.provider.MediaStore.Images.Media.BUCKET_DISPLAY_NAME,
++                android.provider.MediaStore.Images.Media.RELATIVE_PATH, android.provider.MediaStore.Images.Media.DATE_MODIFIED),
++            null, null, null)?.use { c ->
++            while (c.moveToNext()) rows += Row(c.getLong(0), c.getLong(1), c.getString(2).orEmpty(),
++                c.getString(3).orEmpty().trimEnd('/'), c.getLong(4) * 1000)
++        } ?: error("media index unavailable")
++        val albums = ArrayList<GalleryAlbum>()
++        val scattered = ArrayList<Pair<String, GalleryPhoto>>()
++        for ((bucket, list) in rows.groupBy { it.bucket }) {
++            val photos = list.sortedByDescending { it.modified }.map { GalleryPhoto("image:${it.id}", it.name, it.modified) }
++            val path = list.first().path
++            val top = path.substringBefore('/').lowercase()
++            if (photos.size <= SMALL && top !in STANDARD_TOP) scattered += photos.map { path to it }
++            else albums += GalleryAlbum(list.first().name.ifEmpty { path.substringAfterLast('/') }, "images_bucket:$bucket",
++                photos, if (path.isEmpty()) volume else "$volume/$path")
++        }
++        albums.sortByDescending { it.photos.first().modified }
++        if (scattered.isNotEmpty()) {
++            val folders = scattered.map { it.first }.distinct()
++            val tops = folders.map { it.substringBefore('/') }.distinct()
++            val what = tops.singleOrNull()?.let { KNOWN_TOP[it.lowercase()] ?: it }
++            val count = context.resources.getQuantityString(R.plurals.plait_folder_count, folders.size, folders.size)
++            albums += GalleryAlbum(otherTitle, null, scattered.map { it.second }.sortedByDescending { it.modified },
++                listOfNotNull(what, count).joinToString(" · "))
++        }
++        return albums
++    }
++
+     fun load(resolver: ContentResolver, authority: String, rootDocumentId: String, otherTitle: String): List<GalleryAlbum> {
+         val buckets = children(resolver, authority, rootDocumentId).filter { it.mime == Document.MIME_TYPE_DIR }
+         val albums = ArrayList<GalleryAlbum>()
+@@ -129,11 +183,21 @@ internal fun GalleryAlbums(
+     albums: List<GalleryAlbum>?,
+     thumbnail: suspend (String, Int) -> Bitmap?,
+     bottomPadding: Dp,
+-    back: () -> Unit,
+     open: (GalleryAlbum) -> Unit,
+ ) {
++    val context = androidx.compose.ui.platform.LocalContext.current
+     Column(Modifier.fillMaxSize()) {
+-        GalleryHeader(stringResourceCompat(R.string.plait_photos), back)
++        // Photos, and how many: like a folder's heading (Back is the system's)
++        Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 8.dp)) {
++            Text(stringResourceCompat(R.string.plait_photos), style = MaterialTheme.typography.headlineSmall,
++                color = MaterialTheme.colorScheme.onSurface)
++            if (albums != null && albums.isNotEmpty()) {
++                val photos = albums.sumOf { it.photos.size }
++                Text(context.resources.getQuantityString(R.plurals.plait_photo_count, photos, photos) + " · " +
++                    context.resources.getQuantityString(R.plurals.plait_album_count, albums.size, albums.size),
++                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
++            }
++        }
+         if (albums == null) {
+             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+             return
+@@ -143,23 +207,45 @@ internal fun GalleryAlbums(
+                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+             return
+         }
+-        LazyVerticalGrid(
+-            GridCells.Adaptive(150.dp),
++        androidx.compose.foundation.lazy.LazyColumn(
+             Modifier.fillMaxSize(),
+             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 24.dp + bottomPadding),
+-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+-            verticalArrangement = Arrangement.spacedBy(16.dp),
++            verticalArrangement = Arrangement.spacedBy(12.dp),
+         ) {
+-            items(albums, key = { it.documentId ?: "other" }) { album ->
+-                Column(Modifier.clip(RoundedCornerShape(16.dp)).clickable { open(album) }) {
+-                    Thumb(album.photos.first().documentId, thumbnail, 320,
+-                        Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(16.dp)))
+-                    Text(album.title, Modifier.padding(top = 8.dp, start = 2.dp), maxLines = 1, overflow = TextOverflow.Ellipsis,
+-                        style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+-                    Text(pluralPhotos(album.photos.size), Modifier.padding(start = 2.dp), style = MaterialTheme.typography.bodySmall,
+-                        color = MaterialTheme.colorScheme.onSurfaceVariant)
++            items(albums.size, key = { albums[it].documentId ?: "other" }) { i -> AlbumCard(albums[i], thumbnail) { open(albums[i]) } }
++        }
++    }
++}
++
++/** An album: three of its photos across, its name and where it is over a shade, the count on the right. */
++@Composable
++private fun AlbumCard(album: GalleryAlbum, thumbnail: suspend (String, Int) -> Bitmap?, open: () -> Unit) {
++    val shape = RoundedCornerShape(24.dp)
++    Box(Modifier.fillMaxWidth().height(120.dp).clip(shape).clickable(onClick = open)
++        .background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
++        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
++            for (k in 0 until 3) {
++                val photo = album.photos.getOrNull(k)
++                if (photo != null) Thumb(photo.documentId, thumbnail, 360, Modifier.weight(1f).fillMaxHeight(), placeholderIcon = false)
++                else Box(Modifier.weight(1f).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainerHigh))
++            }
++        }
++        // The shade the words sit on: always light text on dark, whatever the photos are
++        Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(
++            0.35f to androidx.compose.ui.graphics.Color.Transparent,
++            1f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.78f))))
++        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 14.dp),
++            verticalAlignment = Alignment.Bottom) {
++            Column(Modifier.weight(1f)) {
++                Text(album.title, style = MaterialTheme.typography.titleLarge, color = androidx.compose.ui.graphics.Color.White,
++                    maxLines = 1, overflow = TextOverflow.Ellipsis)
++                album.place?.let {
++                    Text(it, style = MaterialTheme.typography.bodyMedium, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f),
++                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+                 }
+             }
++            Text(album.photos.size.toString(), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.headlineMedium,
++                color = androidx.compose.ui.graphics.Color.White)
+         }
+     }
+ }
+@@ -203,12 +289,13 @@ private fun GalleryHeader(title: String, back: () -> Unit) {
+ }
+ 
+ @Composable
+-private fun Thumb(documentId: String, thumbnail: suspend (String, Int) -> Bitmap?, px: Int, modifier: Modifier) {
++private fun Thumb(documentId: String, thumbnail: suspend (String, Int) -> Bitmap?, px: Int, modifier: Modifier,
++    placeholderIcon: Boolean = true) {
+     val bmp by produceState<Bitmap?>(null, documentId) { value = withContext(Dispatchers.IO) { thumbnail(documentId, px) } }
+     Box(modifier.background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
+         val b = bmp
+         if (b != null) Image(b.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+-        else app.plait.design.PlaitIcon(PlaitIcon.Image, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
++        else if (placeholderIcon) app.plait.design.PlaitIcon(PlaitIcon.Image, null, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+     }
+ }
+ 
+diff --git a/src/com/android/documentsui/PlaitPlaces.kt b/src/com/android/documentsui/PlaitPlaces.kt
+index 7784105..1ca0cd2 100644
+--- a/src/com/android/documentsui/PlaitPlaces.kt
++++ b/src/com/android/documentsui/PlaitPlaces.kt
+@@ -68,7 +68,7 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+     /** How albums are read; the screenshot mock puts sample albums in. */
+     internal var galleryLoader: (RootInfo) -> List<GalleryAlbum> = { root ->
+         root.documentId?.let { top ->
+-            PlaitGallery.load(activity.contentResolver, root.authority, top, activity.getString(R.string.plait_other_photos))
++            PlaitGallery.load(activity, root.authority, top, activity.getString(R.string.plait_other_photos))
+         }.orEmpty()
+     }
+     internal var thumbnailLoader: (RootInfo, String, Int) -> android.graphics.Bitmap? = { root, id, px ->
+@@ -134,7 +134,7 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+                             }
+                             when (galleryPage) {
+                                 null -> PlacesContent(places)
+-                                GalleryPage.ALBUMS -> GalleryAlbums(albums, thumb, bottom, ::back, ::openAlbum)
++                                GalleryPage.ALBUMS -> GalleryAlbums(albums, thumb, bottom, ::openAlbum)
+                                 GalleryPage.OTHER -> {
+                                     val other = albums?.firstOrNull { it.documentId == null }
+                                     if (other == null) galleryPage = GalleryPage.ALBUMS
+-- 
+2.56.1
+

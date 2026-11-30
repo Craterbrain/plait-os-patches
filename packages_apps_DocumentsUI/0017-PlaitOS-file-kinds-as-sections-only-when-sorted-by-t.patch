@@ -1,0 +1,93 @@
+From 1e9b7c7dfe29cf0b492168c717538e4fd9e3a1b0 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 10:45:36 -0600
+Subject: [PATCH] PlaitOS: file kinds as sections only when sorted by type
+
+Sorting by name (or date, or size) grouped the files by kind first (Images, Videos,
+Documents...) and only then by name. Now those sections appear only for Sort by type; any other
+sort shows Folders, then one Files list in that order alone (groupsByType, FileGroup.FILES).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ res/values/plait_files.xml                    |  1 +
+ .../dirlist/DirectoryAddonsAdapter.java       |  3 ++-
+ .../dirlist/ModelBackedDocumentsAdapter.java  | 21 ++++++++++++++++++-
+ 3 files changed, 23 insertions(+), 2 deletions(-)
+
+diff --git a/res/values/plait_files.xml b/res/values/plait_files.xml
+index d6c7171..6c5a148 100644
+--- a/res/values/plait_files.xml
++++ b/res/values/plait_files.xml
+@@ -13,6 +13,7 @@
+     <string name="plait_binary_preview">First %1$d bytes</string>
+     <string name="plait_binary_unavailable">This file could not be read.</string>
+     <string name="plait_group_folders">Folders</string>
++    <string name="plait_group_files">Files</string>
+     <string name="plait_group_images">Images</string>
+     <string name="plait_group_videos">Videos</string>
+     <string name="plait_group_audio">Audio</string>
+diff --git a/src/com/android/documentsui/dirlist/DirectoryAddonsAdapter.java b/src/com/android/documentsui/dirlist/DirectoryAddonsAdapter.java
+index 59a9511..747fcec 100644
+--- a/src/com/android/documentsui/dirlist/DirectoryAddonsAdapter.java
++++ b/src/com/android/documentsui/dirlist/DirectoryAddonsAdapter.java
+@@ -258,9 +258,10 @@ final class DirectoryAddonsAdapter extends DocumentsAdapter {
+         if (ModelBackedDocumentsAdapter.usesFileGroups(mEnv)) {
+             ModelBackedDocumentsAdapter.FileGroup previous = null;
+             List<String> ids = mDelegate.getStableIds();
++            final boolean byType = ModelBackedDocumentsAdapter.groupsByType(mEnv);
+             for (int i = 0; i < ids.size(); i++) {
+                 ModelBackedDocumentsAdapter.FileGroup group =
+-                        ModelBackedDocumentsAdapter.fileGroup(mEnv.getModel(), ids.get(i));
++                        ModelBackedDocumentsAdapter.fileGroup(mEnv.getModel(), ids.get(i), byType);
+                 if (group != previous) {
+                     mFileGroups.append(i + mFileGroups.size(), group.label);
+                     previous = group;
+diff --git a/src/com/android/documentsui/dirlist/ModelBackedDocumentsAdapter.java b/src/com/android/documentsui/dirlist/ModelBackedDocumentsAdapter.java
+index d29f2dc..2116610 100644
+--- a/src/com/android/documentsui/dirlist/ModelBackedDocumentsAdapter.java
++++ b/src/com/android/documentsui/dirlist/ModelBackedDocumentsAdapter.java
+@@ -259,7 +259,8 @@ final class ModelBackedDocumentsAdapter extends DocumentsAdapter {
+         if (usesFileGroups(mEnv)) {
+             List<List<String>> groups = new ArrayList<>(FileGroup.values().length);
+             for (FileGroup group : FileGroup.values()) groups.add(new ArrayList<>());
+-            for (String id : modelIds) groups.get(fileGroup(model, id).ordinal()).add(id);
++            final boolean byType = groupsByType(mEnv);
++            for (String id : modelIds) groups.get(fileGroup(model, id, byType).ordinal()).add(id);
+             for (List<String> group : groups) mModelIds.addAll(group);
+         } else {
+             for (String id : modelIds) mModelIds.add(id);
+@@ -394,6 +395,8 @@ final class ModelBackedDocumentsAdapter extends DocumentsAdapter {
+ 
+     enum FileGroup {
+         FOLDERS(com.android.documentsui.R.string.plait_group_folders),
++        /** Every file, when the list isn't sorted by type. */
++        FILES(com.android.documentsui.R.string.plait_group_files),
+         IMAGES(com.android.documentsui.R.string.plait_group_images),
+         VIDEOS(com.android.documentsui.R.string.plait_group_videos),
+         AUDIO(com.android.documentsui.R.string.plait_group_audio),
+@@ -405,6 +408,22 @@ final class ModelBackedDocumentsAdapter extends DocumentsAdapter {
+         FileGroup(int label) { this.label = label; }
+     }
+ 
++    /**
++     * PlaitOS: files are split by kind (Images, Videos, Documents…) only when sorted by type. Any
++     * other sort (name, date, size) is one list of files under the folders, in that order alone.
++     */
++    static boolean groupsByType(Environment env) {
++        final com.android.documentsui.base.State state = env.getDisplayState();
++        return state != null && state.sortModel != null
++                && state.sortModel.getSortedDimensionId()
++                        == com.android.documentsui.sorting.SortModel.SORT_DIMENSION_ID_FILE_TYPE;
++    }
++
++    static FileGroup fileGroup(Model model, String id, boolean byType) {
++        final FileGroup group = fileGroup(model, id);
++        return byType || group == FileGroup.FOLDERS ? group : FileGroup.FILES;
++    }
++
+     static FileGroup fileGroup(Model model, String id) {
+         Cursor cursor = model.getItem(id);
+         if (cursor == null) return FileGroup.OTHER;
+-- 
+2.56.1
+

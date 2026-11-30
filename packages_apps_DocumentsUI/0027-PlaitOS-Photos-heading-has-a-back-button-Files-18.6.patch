@@ -1,0 +1,83 @@
+From 5304470fa833efe3866fe82133ed9c2da424bdd8 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 20:24:56 -0600
+Subject: [PATCH] PlaitOS: Photos heading has a back button (Files 18.6)
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ AndroidManifest.xml                         |  4 ++--
+ src/com/android/documentsui/PlaitGallery.kt | 25 +++++++++++++--------
+ src/com/android/documentsui/PlaitPlaces.kt  |  2 +-
+ 3 files changed, 19 insertions(+), 12 deletions(-)
+
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index 5955d80..324e2a8 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -18,8 +18,8 @@
+ -->
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+         xmlns:tools="http://schemas.android.com/tools"
+-        android:versionCode="52"
+-        android:versionName="18.5"
++        android:versionCode="53"
++        android:versionName="18.6"
+         package="com.android.documentsui">
+ 
+     <uses-sdk android:minSdkVersion="30"/>
+diff --git a/src/com/android/documentsui/PlaitGallery.kt b/src/com/android/documentsui/PlaitGallery.kt
+index fbbb4fc..a3af460 100644
+--- a/src/com/android/documentsui/PlaitGallery.kt
++++ b/src/com/android/documentsui/PlaitGallery.kt
+@@ -183,19 +183,26 @@ internal fun GalleryAlbums(
+     albums: List<GalleryAlbum>?,
+     thumbnail: suspend (String, Int) -> Bitmap?,
+     bottomPadding: Dp,
++    back: () -> Unit,
+     open: (GalleryAlbum) -> Unit,
+ ) {
+     val context = androidx.compose.ui.platform.LocalContext.current
+     Column(Modifier.fillMaxSize()) {
+-        // Photos, and how many: like a folder's heading (Back is the system's)
+-        Column(Modifier.padding(start = 24.dp, end = 24.dp, top = 8.dp, bottom = 8.dp)) {
+-            Text(stringResourceCompat(R.string.plait_photos), style = MaterialTheme.typography.headlineSmall,
+-                color = MaterialTheme.colorScheme.onSurface)
+-            if (albums != null && albums.isNotEmpty()) {
+-                val photos = albums.sumOf { it.photos.size }
+-                Text(context.resources.getQuantityString(R.plurals.plait_photo_count, photos, photos) + " · " +
+-                    context.resources.getQuantityString(R.plurals.plait_album_count, albums.size, albums.size),
+-                    style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
++        // Back, then Photos and how many
++        Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 24.dp, top = 8.dp, bottom = 8.dp),
++            verticalAlignment = Alignment.CenterVertically) {
++            IconButton(back) {
++                app.plait.design.PlaitIcon(PlaitIcon.Back, stringResourceCompat(R.string.plait_back), tint = MaterialTheme.colorScheme.onSurface)
++            }
++            Column(Modifier.padding(start = 4.dp)) {
++                Text(stringResourceCompat(R.string.plait_photos), style = MaterialTheme.typography.headlineSmall,
++                    color = MaterialTheme.colorScheme.onSurface)
++                if (albums != null && albums.isNotEmpty()) {
++                    val photos = albums.sumOf { it.photos.size }
++                    Text(context.resources.getQuantityString(R.plurals.plait_photo_count, photos, photos) + " · " +
++                        context.resources.getQuantityString(R.plurals.plait_album_count, albums.size, albums.size),
++                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
++                }
+             }
+         }
+         if (albums == null) {
+diff --git a/src/com/android/documentsui/PlaitPlaces.kt b/src/com/android/documentsui/PlaitPlaces.kt
+index 1ca0cd2..e4e8600 100644
+--- a/src/com/android/documentsui/PlaitPlaces.kt
++++ b/src/com/android/documentsui/PlaitPlaces.kt
+@@ -134,7 +134,7 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+                             }
+                             when (galleryPage) {
+                                 null -> PlacesContent(places)
+-                                GalleryPage.ALBUMS -> GalleryAlbums(albums, thumb, bottom, ::openAlbum)
++                                GalleryPage.ALBUMS -> GalleryAlbums(albums, thumb, bottom, ::back, ::openAlbum)
+                                 GalleryPage.OTHER -> {
+                                     val other = albums?.firstOrNull { it.documentId == null }
+                                     if (other == null) galleryPage = GalleryPage.ALBUMS
+-- 
+2.56.1
+

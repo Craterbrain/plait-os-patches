@@ -1,0 +1,73 @@
+From 21895c44e129dbae01790ab6c2bf0908cbe84f87 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 17:54:45 -0600
+Subject: [PATCH] PlaitOS: Home ends clear of the navigation bar (Files 18.2)
+
+BaseActivity consumes the window insets and pads its own lists; Home (PlaitPlaces, Compose)
+got none, so its last row ran under the navigation bar. It now gets the bottom inset and adds it
+to the end of its scrolling content.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ AndroidManifest.xml                           | 4 ++--
+ src/com/android/documentsui/BaseActivity.java | 2 ++
+ src/com/android/documentsui/PlaitPlaces.kt    | 8 +++++++-
+ 3 files changed, 11 insertions(+), 3 deletions(-)
+
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index e6e9a9d..dcd7065 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -18,8 +18,8 @@
+ -->
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+         xmlns:tools="http://schemas.android.com/tools"
+-        android:versionCode="48"
+-        android:versionName="18.1"
++        android:versionCode="49"
++        android:versionName="18.2"
+         package="com.android.documentsui">
+ 
+     <uses-sdk android:minSdkVersion="30"/>
+diff --git a/src/com/android/documentsui/BaseActivity.java b/src/com/android/documentsui/BaseActivity.java
+index e24828d..2c3e143 100644
+--- a/src/com/android/documentsui/BaseActivity.java
++++ b/src/com/android/documentsui/BaseActivity.java
+@@ -859,6 +859,8 @@ public abstract class BaseActivity
+                         // different bottom paddings for the left section (navigation tree area) and
+                         // the right section (picker saver container).
+                         v.setPadding(systemInsets.left, systemInsets.top, systemInsets.right, 0);
++                        // PlaitOS: Home (Places) scrolls under the navigation bar too: room for it at the end
++                        if (mPlaitPlaces != null) mPlaitPlaces.setBottomInset(systemInsets.bottom);
+                         // When Gesture navigation is used, we use its height (i.e.
+                         // systemInsets.bottom) as the bottom padding for the picker saver
+                         // without adding additional "getBottomPadding()" to avoid the total bottom
+diff --git a/src/com/android/documentsui/PlaitPlaces.kt b/src/com/android/documentsui/PlaitPlaces.kt
+index 5fbd8db..99f0557 100644
+--- a/src/com/android/documentsui/PlaitPlaces.kt
++++ b/src/com/android/documentsui/PlaitPlaces.kt
+@@ -52,6 +52,12 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+     private var shortcuts = emptyList<ShortcutInfo>()
+     private var externalApps = emptyList<PlaitCompose.SheetRow>()
+     private var places by mutableStateOf(PlacesUi())
++    /** The navigation bar's height (px), from BaseActivity's insets: the end of the list stays clear of it. */
++    private var navBarPx by mutableStateOf(0)
++
++    fun setBottomInset(px: Int) {
++        navBarPx = px
++    }
+ 
+     init {
+         visibility = GONE
+@@ -181,7 +187,7 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+     private fun PlacesContent(ui: PlacesUi) {
+         Column(
+             Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+-                .padding(top = 4.dp, bottom = 24.dp),
++                .padding(top = 4.dp, bottom = 24.dp + with(androidx.compose.ui.platform.LocalDensity.current) { navBarPx.toDp() }),
+         ) {
+             // The shared top bar shows Home, the title and the version (PlaitPathBar)
+             ui.storage?.let { storage ->
+-- 
+2.56.1
+

@@ -1,0 +1,140 @@
+From dde1c2747301e59373d7dbb1a3982eb257c0f276 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 10:01:13 -0600
+Subject: [PATCH] PlaitOS: file type icons in their type's colour on the grey
+ tile
+
+PDFs red, documents blue, spreadsheets green, presentations orange, images pink, video purple,
+audio teal, APKs lime and archives amber, with lighter tones in the dark theme, so a file's
+type reads at a glance. The tile stays neutral grey; folders and unknown types keep their tints.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ res/values-night/plait_type_colors.xml        | 17 +++++++++++
+ res/values/plait_type_colors.xml              | 18 +++++++++++
+ .../android/documentsui/PlaitTypeIcons.java   | 30 ++++++++++++++-----
+ 3 files changed, 58 insertions(+), 7 deletions(-)
+ create mode 100644 res/values-night/plait_type_colors.xml
+ create mode 100644 res/values/plait_type_colors.xml
+
+diff --git a/res/values-night/plait_type_colors.xml b/res/values-night/plait_type_colors.xml
+new file mode 100644
+index 0000000..188395c
+--- /dev/null
++++ b/res/values-night/plait_type_colors.xml
+@@ -0,0 +1,17 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++  SPDX-FileCopyrightText: PlaitOS
++  SPDX-License-Identifier: Apache-2.0
++-->
++<!-- PlaitOS: file type icon colours for the dark theme (about tone 80, on the dark tile). -->
++<resources>
++    <color name="plait_type_pdf">#FF8A80</color>
++    <color name="plait_type_document">#8AB4F8</color>
++    <color name="plait_type_spreadsheet">#81C995</color>
++    <color name="plait_type_presentation">#FDBA68</color>
++    <color name="plait_type_image">#F48FB1</color>
++    <color name="plait_type_video">#D7AEFB</color>
++    <color name="plait_type_audio">#80CBC4</color>
++    <color name="plait_type_apk">#B8DC6E</color>
++    <color name="plait_type_archive">#E8C35E</color>
++</resources>
+diff --git a/res/values/plait_type_colors.xml b/res/values/plait_type_colors.xml
+new file mode 100644
+index 0000000..b425a4f
+--- /dev/null
++++ b/res/values/plait_type_colors.xml
+@@ -0,0 +1,18 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!--
++  SPDX-FileCopyrightText: PlaitOS
++  SPDX-License-Identifier: Apache-2.0
++-->
++<!-- PlaitOS: file type icon colours, so a type reads at a glance. The tile behind stays neutral grey.
++     Light theme: dark tones (about tone 40) on the light tile; values-night has the light tones. -->
++<resources>
++    <color name="plait_type_pdf">#C5221F</color>
++    <color name="plait_type_document">#1A5FC4</color>
++    <color name="plait_type_spreadsheet">#137333</color>
++    <color name="plait_type_presentation">#C25E00</color>
++    <color name="plait_type_image">#B3195E</color>
++    <color name="plait_type_video">#7B2BA6</color>
++    <color name="plait_type_audio">#00796B</color>
++    <color name="plait_type_apk">#4E7D00</color>
++    <color name="plait_type_archive">#8A6100</color>
++</resources>
+diff --git a/src/com/android/documentsui/PlaitTypeIcons.java b/src/com/android/documentsui/PlaitTypeIcons.java
+index 52b9cdf..decc07f 100644
+--- a/src/com/android/documentsui/PlaitTypeIcons.java
++++ b/src/com/android/documentsui/PlaitTypeIcons.java
+@@ -14,43 +14,59 @@ public final class PlaitTypeIcons {
+     private PlaitTypeIcons() {}
+ 
+     /**
+-     * PlaitOS: a file's type as a design-guide icon (Material Symbols via plait-design), tinted
+-     * for the tile it sits on: folders on the tonal tile, files on the neutral one.
++     * PlaitOS: a file's type as a design-guide icon (Material Symbols via plait-design). Folders are
++     * tinted for their tonal tile; files keep the neutral grey tile, with the icon in its type's
++     * colour (plait_type_colors.xml, light and night) so PDFs, documents, sheets, media and archives read
++     * at a glance. An unknown type stays grey.
+      */
+     public static Drawable forMime(Context context, String mimeType) {
+         final String mime = mimeType == null ? "" : mimeType.toLowerCase(java.util.Locale.ROOT);
+         final int icon;
++        int color = 0;   // a colour resource; 0 = the theme's tint below
+         boolean folder = false;
+         if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) {
+             icon = app.plait.design.R.drawable.ps_folder;
+             folder = true;
+         } else if (mime.startsWith("image/")) {
+             icon = app.plait.design.R.drawable.ps_image;
++            color = R.color.plait_type_image;
+         } else if (mime.startsWith("video/")) {
+             icon = app.plait.design.R.drawable.ps_movie;
++            color = R.color.plait_type_video;
+         } else if (mime.startsWith("audio/") || mime.equals("application/ogg")) {
+             icon = app.plait.design.R.drawable.ps_music;
++            color = R.color.plait_type_audio;
+         } else if (mime.equals("application/pdf")) {
+             icon = app.plait.design.R.drawable.ps_pdf;
++            color = R.color.plait_type_pdf;
+         } else if (mime.equals("application/vnd.android.package-archive")) {
+             icon = app.plait.design.R.drawable.ps_apk;
++            color = R.color.plait_type_apk;
+         } else if (mime.contains("zip") || mime.contains("compressed") || mime.contains("x-tar")
+                 || mime.contains("gzip") || mime.contains("x-7z") || mime.contains("x-rar")
+                 || mime.contains("x-bzip") || mime.contains("x-xz")) {
+             icon = app.plait.design.R.drawable.ps_zip;
++            color = R.color.plait_type_archive;
++        } else if (mime.contains("spreadsheet") || mime.contains("ms-excel") || mime.equals("text/csv")
++                || mime.equals("text/comma-separated-values") || mime.equals("text/tab-separated-values")) {
++            icon = app.plait.design.R.drawable.ps_document;
++            color = R.color.plait_type_spreadsheet;
++        } else if (mime.contains("presentation") || mime.contains("ms-powerpoint")) {
++            icon = app.plait.design.R.drawable.ps_document;
++            color = R.color.plait_type_presentation;
+         } else if (mime.startsWith("text/") || mime.contains("document") || mime.contains("msword")
+                 || mime.contains("opendocument") || mime.contains("rtf") || mime.contains("epub")
+-                || mime.contains("spreadsheet") || mime.contains("presentation")
+-                || mime.contains("ms-excel") || mime.contains("ms-powerpoint")
+                 || mime.equals("application/json") || mime.equals("application/xml")) {
+             icon = app.plait.design.R.drawable.ps_document;
++            color = R.color.plait_type_document;
+         } else {
+             icon = app.plait.design.R.drawable.ps_file;
+         }
+         Drawable drawable = context.getDrawable(icon).mutate();
+-        drawable.setTint(com.google.android.material.color.MaterialColors.getColor(context,
+-                folder ? com.google.android.material.R.attr.colorOnPrimaryContainer
+-                        : com.google.android.material.R.attr.colorOnSurfaceVariant, 0xff888888));
++        drawable.setTint(color != 0 ? context.getColor(color)
++                : com.google.android.material.color.MaterialColors.getColor(context,
++                        folder ? com.google.android.material.R.attr.colorOnPrimaryContainer
++                                : com.google.android.material.R.attr.colorOnSurfaceVariant, 0xff888888));
+         return drawable;
+     }
+ }
+-- 
+2.56.1
+

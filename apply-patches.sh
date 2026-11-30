@@ -47,7 +47,12 @@ for dir in "${!MAP[@]}"; do
       # a plain diff, not a mail: no commit to match, so it counts as present when it already applies in reverse
       if git -C "$repo" apply --check --reverse "$p" 2>/dev/null; then skipped=$((skipped+1)); continue; fi
       if [ "$CHECK" = 1 ]; then echo "would apply: ${MAP[$dir]}: $(basename "$p")"; applied=$((applied+1)); continue; fi
+      if ! git -C "$repo" diff --cached --quiet; then
+        echo "ERROR: ${MAP[$dir]} has staged changes; cannot commit $(basename "$p") separately" >&2
+        exit 1
+      fi
       git -C "$repo" apply --3way "$p" || { echo "ERROR: $(basename "$p") does not apply to ${MAP[$dir]}" >&2; exit 1; }
+      git -C "$repo" commit --quiet -m "Apply $(basename "$p" .patch)"
       applied=$((applied+1)); continue
     fi
     # the Subject header may be folded over several lines

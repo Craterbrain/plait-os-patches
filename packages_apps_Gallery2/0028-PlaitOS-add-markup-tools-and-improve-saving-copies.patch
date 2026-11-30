@@ -1,0 +1,2418 @@
+From d77dd091aa557004e668f46a5863769647560482 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 08:53:36 -0600
+Subject: [PATCH] PlaitOS: add Gallery markup tools and improve saving edited
+ copies
+
+---
+ res/drawable/ps_highlight.xml                 |   6 +
+ res/drawable/ps_redact.xml                    |   6 +
+ res/drawable/ps_text.xml                      |   6 +
+ res/values/plait_gallery.xml                  |   1 +
+ res/values/plait_markup.xml                   |  17 +
+ .../filtershow/FilterShowActivity.java        |  59 +-
+ .../filtershow/editors/EditorDraw.java        | 557 +++++++++++-------
+ .../editors/EditorDrawTabletUI.java           | 278 ---------
+ .../filtershow/editors/EditorPanel.java       |  17 +
+ .../filters/FilterDrawRepresentation.java     | 232 ++------
+ .../filtershow/filters/ImageFilterDraw.java   | 160 +++--
+ .../filtershow/imageshow/ImageDraw.java       | 398 +++++--------
+ .../gallery3d/filtershow/tools/SaveImage.java | 115 +++-
+ 13 files changed, 844 insertions(+), 1008 deletions(-)
+ create mode 100644 res/drawable/ps_highlight.xml
+ create mode 100644 res/drawable/ps_redact.xml
+ create mode 100644 res/drawable/ps_text.xml
+ create mode 100644 res/values/plait_markup.xml
+ delete mode 100644 src/com/android/gallery3d/filtershow/editors/EditorDrawTabletUI.java
+
+diff --git a/res/drawable/ps_highlight.xml b/res/drawable/ps_highlight.xml
+new file mode 100644
+index 0000000..dc88ae4
+--- /dev/null
++++ b/res/drawable/ps_highlight.xml
+@@ -0,0 +1,6 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp" android:viewportWidth="960" android:viewportHeight="960">
++    <group android:translateY="960">
++    <path android:fillColor="#FFFFFFFF" android:pathData="m198-667-30-29q-12-11-11.5-27.5T168-752q12-12 28.5-12.5T225-753l29 29q11 11 11.5 27.5T254-668q-11 11-27.5 11.5T198-667Zm242-133v-40q0-17 11.5-28.5T480-880q17 0 28.5 11.5T520-840v40q0 17-11.5 28.5T480-760q-17 0-28.5-11.5T440-800Zm268 75 28-28q11-11 27.5-11t28.5 12q11 11 11 28t-11 28l-28 28q-11 11-27.5 11.5T708-667q-12-12-12-29t12-29ZM360-160v-120l-97-97q-11-11-17-25.5t-6-30.5v-87q0-33 23.5-56.5T320-600h320q33 0 56.5 23.5T720-520v87q0 16-6 30.5T697-377l-97 97v120q0 33-23.5 56.5T520-80h-80q-33 0-56.5-23.5T360-160Zm80 0h80v-153l120-120v-87H320v87l120 120v153Zm40-180Z"/>
++    </group>
++</vector>
+diff --git a/res/drawable/ps_redact.xml b/res/drawable/ps_redact.xml
+new file mode 100644
+index 0000000..3583f74
+--- /dev/null
++++ b/res/drawable/ps_redact.xml
+@@ -0,0 +1,6 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp" android:viewportWidth="960" android:viewportHeight="960">
++    <group android:translateY="960">
++    <path android:fillColor="#FFFFFFFF" android:pathData="M120-380q-8 0-14-6t-6-14q0-8 6-14t14-6q8 0 14 6t6 14q0 8-6 14t-14 6Zm0-160q-8 0-14-6t-6-14q0-8 6-14t14-6q8 0 14 6t6 14q0 8-6 14t-14 6Zm120 340q-17 0-28.5-11.5T200-240q0-17 11.5-28.5T240-280q17 0 28.5 11.5T280-240q0 17-11.5 28.5T240-200Zm0-160q-17 0-28.5-11.5T200-400q0-17 11.5-28.5T240-440q17 0 28.5 11.5T280-400q0 17-11.5 28.5T240-360Zm0-160q-17 0-28.5-11.5T200-560q0-17 11.5-28.5T240-600q17 0 28.5 11.5T280-560q0 17-11.5 28.5T240-520Zm0-160q-17 0-28.5-11.5T200-720q0-17 11.5-28.5T240-760q17 0 28.5 11.5T280-720q0 17-11.5 28.5T240-680Zm160 340q-25 0-42.5-17.5T340-400q0-25 17.5-42.5T400-460q25 0 42.5 17.5T460-400q0 25-17.5 42.5T400-340Zm0-160q-25 0-42.5-17.5T340-560q0-25 17.5-42.5T400-620q25 0 42.5 17.5T460-560q0 25-17.5 42.5T400-500Zm0 300q-17 0-28.5-11.5T360-240q0-17 11.5-28.5T400-280q17 0 28.5 11.5T440-240q0 17-11.5 28.5T400-200Zm0-480q-17 0-28.5-11.5T360-720q0-17 11.5-28.5T400-760q17 0 28.5 11.5T440-720q0 17-11.5 28.5T400-680Zm0 580q-8 0-14-6t-6-14q0-8 6-14t14-6q8 0 14 6t6 14q0 8-6 14t-14 6Zm0-720q-8 0-14-6t-6-14q0-8 6-14t14-6q8 0 14 6t6 14q0 8-6 14t-14 6Zm160 480q-25 0-42.5-17.5T500-400q0-25 17.5-42.5T560-460q25 0 42.5 17.5T620-400q0 25-17.5 42.5T560-340Zm0-160q-25 0-42.5-17.5T500-560q0-25 17.5-42.5T560-620q25 0 42.5 17.5T620-560q0 25-17.5 42.5T560-500Zm0 300q-17 0-28.5-11.5T520-240q0-17 11.5-28.5T560-280q17 0 28.5 11.5T600-240q0 17-11.5 28.5T560-200Zm0-480q-17 0-28.5-11.5T520-720q0-17 11.5-28.5T560-760q17 0 28.5 11.5T600-720q0 17-11.5 28.5T560-680Zm0 580q-8 0-14-6t-6-14q0-8 6-14t14-6q8 0 14 6t6 14q0 8-6 14t-14 6Zm0-720q-8 0-14-6t-6-14q0-8 6-14t14-6q8 0 14 6t6 14q0 8-6 14t-14 6Zm160 620q-17 0-28.5-11.5T680-240q0-17 11.5-28.5T720-280q17 0 28.5 11.5T760-240q0 17-11.5 28.5T720-200Zm0-160q-17 0-28.5-11.5T680-400q0-17 11.5-28.5T720-440q17 0 28.5 11.5T760-400q0 17-11.5 28.5T720-360Zm0-160q-17 0-28.5-11.5T680-560q0-17 11.5-28.5T720-600q17 0 28.5 11.5T760-560q0 17-11.5 28.5T720-520Zm0-160q-17 0-28.5-11.5T680-720q0-17 11.5-28.5T720-760q17 0 28.5 11.5T760-720q0 17-11.5 28.5T720-680Zm120 300q-8 0-14-6t-6-14q0-8 6-14t14-6q8 0 14 6t6 14q0 8-6 14t-14 6Zm0-160q-8 0-14-6t-6-14q0-8 6-14t14-6q8 0 14 6t6 14q0 8-6 14t-14 6Z"/>
++    </group>
++</vector>
+diff --git a/res/drawable/ps_text.xml b/res/drawable/ps_text.xml
+new file mode 100644
+index 0000000..d98fa6c
+--- /dev/null
++++ b/res/drawable/ps_text.xml
+@@ -0,0 +1,6 @@
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp" android:viewportWidth="960" android:viewportHeight="960">
++    <group android:translateX="0" android:translateY="960">
++        <path android:fillColor="#FFFFFFFF" android:pathData="M340-160q-25 0-42.5-17.5T280-220v-460H140q-25 0-42.5-17.5T80-740q0-25 17.5-42.5T140-800h400q25 0 42.5 17.5T600-740q0 25-17.5 42.5T540-680H400v460q0 25-17.5 42.5T340-160Zm360 0q-25 0-42.5-17.5T640-220v-260h-60q-25 0-42.5-17.5T520-540q0-25 17.5-42.5T580-600h240q25 0 42.5 17.5T880-540q0 25-17.5 42.5T820-480h-60v260q0 25-17.5 42.5T700-160Z"/>
++    </group>
++</vector>
+diff --git a/res/values/plait_gallery.xml b/res/values/plait_gallery.xml
+index ec3b9e6..f9d1617 100644
+--- a/res/values/plait_gallery.xml
++++ b/res/values/plait_gallery.xml
+@@ -20,6 +20,7 @@
+     <string name="plait_gallery_back">Back</string>
+     <string name="plait_gallery_edit_photo">Edit photo</string>
+     <string name="plait_gallery_save_copy">Save copy</string>
++    <string name="plait_gallery_save_copy_failed">Couldn’t save a photo copy</string>
+     <string name="plait_gallery_markup">Markup</string>
+     <string name="plait_gallery_all">All</string>
+     <string name="plait_gallery_favorites">Favorites</string>
+diff --git a/res/values/plait_markup.xml b/res/values/plait_markup.xml
+new file mode 100644
+index 0000000..914de55
+--- /dev/null
++++ b/res/values/plait_markup.xml
+@@ -0,0 +1,17 @@
++<resources>
++    <string name="plait_markup_pen">Pen</string>
++    <string name="plait_markup_highlighter">Highlighter</string>
++    <string name="plait_markup_redact">Redact</string>
++    <string name="plait_markup_text">Text</string>
++    <string name="plait_markup_width">Width</string>
++    <string name="plait_markup_size">Size</string>
++    <string name="plait_markup_pixels">%1$d px</string>
++    <string name="plait_markup_add_text">Add text</string>
++    <string name="plait_markup_add">Add</string>
++    <string name="plait_markup_undo">Undo markup</string>
++    <string name="plait_markup_redo">Redo markup</string>
++    <string-array name="plait_markup_colors">
++        <item>White</item><item>Black</item><item>Red</item><item>Green</item>
++        <item>Blue</item><item>Yellow</item><item>Orange</item><item>Pink</item>
++    </string-array>
++</resources>
+diff --git a/src/com/android/gallery3d/filtershow/FilterShowActivity.java b/src/com/android/gallery3d/filtershow/FilterShowActivity.java
+index 8138d82..a045776 100644
+--- a/src/com/android/gallery3d/filtershow/FilterShowActivity.java
++++ b/src/com/android/gallery3d/filtershow/FilterShowActivity.java
+@@ -144,6 +144,8 @@ public class FilterShowActivity extends FragmentActivity implements OnItemClickL
+ 
+     private EditorPlaceHolder mEditorPlaceHolder = new EditorPlaceHolder(this);
+     private Editor mCurrentEditor = null;
++    private View mEditorHeader;
++    private ImagePreset mBeforeMarkup;
+ 
+     private static final int SELECT_PICTURE = 1;
+     private static final String LOGTAG = "FilterShowActivity";
+@@ -354,6 +356,7 @@ public class FilterShowActivity extends FragmentActivity implements OnItemClickL
+         ActionBar actionBar = getActionBar();
+         actionBar.setDisplayOptions(ActionBar.DISPLAY_SHOW_CUSTOM);
+         View header = getLayoutInflater().inflate(R.layout.filtershow_actionbar, null);
++        mEditorHeader = header;
+         actionBar.setCustomView(header, new ActionBar.LayoutParams(
+                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+         android.content.res.TypedArray colors = obtainStyledAttributes(
+@@ -713,13 +716,32 @@ public class FilterShowActivity extends FragmentActivity implements OnItemClickL
+                 return;
+             }
+         }
+-        useFilterRepresentation(representation);
++        if (representation instanceof FilterDrawRepresentation) {
++            PrimaryImage image = PrimaryImage.getImage();
++            mBeforeMarkup = image.getPreset();
++            ImagePreset draft = new ImagePreset(mBeforeMarkup);
++            FilterRepresentation existing = draft.getRepresentation(representation);
++            if (existing == null) {
++                draft.addFilter(representation.copy());
++            } else {
++                representation = existing;
++            }
++            image.setPreset(draft, representation, false);
++            image.setCurrentFilterRepresentation(representation);
++        } else {
++            useFilterRepresentation(representation);
++        }
+ 
+         // show representation
+         if (mCurrentEditor != null) {
+             mCurrentEditor.detach();
+         }
+         mCurrentEditor = mEditorPlaceHolder.showEditor(representation.getEditorId());
++        if (mCurrentEditor instanceof EditorDraw) {
++            View header = ((EditorDraw) mCurrentEditor).createHeader(this::onBackPressed);
++            getActionBar().setCustomView(header, new ActionBar.LayoutParams(
++                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
++        }
+         loadEditorPanel(representation, mCurrentEditor);
+     }
+ 
+@@ -977,6 +999,11 @@ public class FilterShowActivity extends FragmentActivity implements OnItemClickL
+     }
+ 
+     public void completeSaveImage(Uri saveUri) {
++        if (saveUri == null && !mSharingImage) {
++            hideSavingProgress();
++            Toast.makeText(this, R.string.plait_gallery_save_copy_failed, Toast.LENGTH_SHORT).show();
++            return;
++        }
+         if (mSharingImage && mSharedOutputFile != null) {
+             // Image saved, we unblock the content provider
+             Uri uri = Uri.withAppendedPath(SharedImageProvider.CONTENT_URI,
+@@ -1288,6 +1315,7 @@ public class FilterShowActivity extends FragmentActivity implements OnItemClickL
+         if (mPrimaryImage == null) {
+             return;
+         }
++        if (mBeforeMarkup != null) finishMarkup(true);
+         loadXML();
+         fillCategories();
+         loadMainPanel();
+@@ -1464,6 +1492,24 @@ public class FilterShowActivity extends FragmentActivity implements OnItemClickL
+         menu.show();
+     }
+ 
++    /** Markup uses its own history while open. Only accepted changes enter editor history. */
++    public void finishMarkup(boolean apply) {
++        if (mBeforeMarkup == null) return;
++        EditorDraw editor = (EditorDraw) mCurrentEditor;
++        if (apply && editor.markup() != null) editor.finalApplyCalled();
++        PrimaryImage image = PrimaryImage.getImage();
++        FilterRepresentation changed = editor.markup();
++        FilterRepresentation original = mBeforeMarkup.getRepresentation(new FilterDrawRepresentation());
++        boolean hasChanges = changed != null
++                && (original == null ? !changed.isNil() : !original.equals(changed));
++        if (apply && hasChanges) {
++            image.setPreset(image.getPreset(), changed, true);
++        } else {
++            image.setPreset(mBeforeMarkup, original, false);
++        }
++        mBeforeMarkup = null;
++    }
++
+     public void backToMain() {
+         mPlaitTune = false;
+         Fragment currentPanel = getSupportFragmentManager().findFragmentByTag(
+@@ -1471,6 +1517,9 @@ public class FilterShowActivity extends FragmentActivity implements OnItemClickL
+         if (currentPanel instanceof MainPanel) {
+             return;
+         }
++        if (getActionBar().getCustomView() != mEditorHeader) {
++            getActionBar().setCustomView(mEditorHeader);
++        }
+         loadMainPanel();
+         showDefaultImageView();
+     }
+@@ -1501,6 +1550,8 @@ public class FilterShowActivity extends FragmentActivity implements OnItemClickL
+                 });
+                 builder.show();
+             }
++        } else if (currentPanel instanceof EditorPanel && mCurrentEditor instanceof EditorDraw) {
++            ((EditorPanel) currentPanel).cancelMarkup();
+         } else {
+             backToMain();
+         }
+@@ -1548,11 +1599,7 @@ public class FilterShowActivity extends FragmentActivity implements OnItemClickL
+ 
+     public void saveImage() {
+         if (mImageShow.hasModifications()) {
+-            // Get the name of the album, to which the image will be saved
+-            File saveDir = SaveImage.getFinalSaveDirectory(this, mSelectedImageUri);
+-            // PlaitOS: the folder's own name (the legacy album lookup is gone)
+-            String albumName = saveDir.getName();
+-            showSavingProgress(albumName);
++            showSavingProgress(null);
+             mImageShow.saveImage(this, null);
+         } else {
+             done();
+diff --git a/src/com/android/gallery3d/filtershow/editors/EditorDraw.java b/src/com/android/gallery3d/filtershow/editors/EditorDraw.java
+index 29a7f06..d8d6e19 100644
+--- a/src/com/android/gallery3d/filtershow/editors/EditorDraw.java
++++ b/src/com/android/gallery3d/filtershow/editors/EditorDraw.java
+@@ -16,268 +16,423 @@
+ 
+ package com.android.gallery3d.filtershow.editors;
+ 
+-import android.app.ActionBar;
++import android.app.AlertDialog;
+ import android.content.Context;
+-import android.content.res.Resources;
+-import android.graphics.Bitmap;
+-import android.graphics.BitmapFactory;
+-import android.graphics.Color;
++import android.content.res.ColorStateList;
++import android.graphics.Typeface;
+ import android.graphics.drawable.GradientDrawable;
+-import android.view.LayoutInflater;
+-import android.view.Menu;
+-import android.view.MenuItem;
++import android.text.InputFilter;
++import android.view.Gravity;
+ import android.view.View;
+-import android.view.View.OnClickListener;
+-import android.view.ViewGroup;
+ import android.widget.Button;
++import android.widget.EditText;
+ import android.widget.FrameLayout;
++import android.widget.HorizontalScrollView;
+ import android.widget.ImageButton;
+ import android.widget.ImageView;
+ import android.widget.LinearLayout;
+-import android.widget.PopupMenu;
++import android.widget.ScrollView;
+ import android.widget.SeekBar;
++import android.widget.TextView;
+ 
+ import com.android.gallery3d.R;
+-import com.android.gallery3d.filtershow.FilterShowActivity;
+-import com.android.gallery3d.filtershow.colorpicker.ColorHueView;
+-import com.android.gallery3d.filtershow.colorpicker.ColorListener;
+-import com.android.gallery3d.filtershow.colorpicker.ColorOpacityView;
+-import com.android.gallery3d.filtershow.colorpicker.ColorSVRectView;
+-import com.android.gallery3d.filtershow.controller.BitmapCaller;
+-import com.android.gallery3d.filtershow.controller.ColorChooser;
+-import com.android.gallery3d.filtershow.controller.FilterView;
+-import com.android.gallery3d.filtershow.controller.ParameterColor;
+ import com.android.gallery3d.filtershow.filters.FilterDrawRepresentation;
+-import com.android.gallery3d.filtershow.filters.FilterRepresentation;
+-import com.android.gallery3d.filtershow.filters.ImageFilterDraw;
++import com.android.gallery3d.filtershow.filters.FilterDrawRepresentation.StrokeData;
+ import com.android.gallery3d.filtershow.imageshow.ImageDraw;
++import com.android.gallery3d.util.PlaitBars;
+ 
+-public class EditorDraw extends ParametricEditor implements FilterView {
+-    private static final String LOGTAG = "EditorDraw";
++import java.util.ArrayDeque;
++
++public class EditorDraw extends Editor {
+     public static final int ID = R.id.editorDraw;
+-    public ImageDraw mImageDraw;
+-    private static final int MODE_SIZE = FilterDrawRepresentation.PARAM_SIZE;
+-    private static final int MODE_SIZEE = FilterDrawRepresentation.PARAM_SIZE;
+-    private static final int MODE_STYLE = FilterDrawRepresentation.PARAM_STYLE;
+-    private static final int MODE_COLOR = FilterDrawRepresentation.PARAM_COLOR;
+-    int[] brushIcons = {
+-            R.drawable.brush_flat,
+-            R.drawable.brush_round,
+-            R.drawable.brush_gauss,
+-            R.drawable.brush_marker,
+-            R.drawable.brush_spatter
+-    };
+-
+-    int[] mBasColors = {
+-            FilterDrawRepresentation.DEFAULT_MENU_COLOR1,
+-            FilterDrawRepresentation.DEFAULT_MENU_COLOR2,
+-            FilterDrawRepresentation.DEFAULT_MENU_COLOR3,
+-            FilterDrawRepresentation.DEFAULT_MENU_COLOR4,
+-            FilterDrawRepresentation.DEFAULT_MENU_COLOR5,
+-    };
+-    private EditorDrawTabletUI mTabletUI;
+-    private String mParameterString;
+-    private int mSelectedColorButton;
+-    private String mDrawString = null;
++
++    private static final byte[] TOOLS = {FilterDrawRepresentation.PEN,
++            FilterDrawRepresentation.HIGHLIGHTER, FilterDrawRepresentation.REDACT,
++            FilterDrawRepresentation.TEXT};
++    private static final int[] ICONS = {R.drawable.ps_markup, R.drawable.ps_highlight,
++            R.drawable.ps_redact, R.drawable.ps_text};
++    private static final int[] LABELS = {R.string.plait_markup_pen, R.string.plait_markup_highlighter,
++            R.string.plait_markup_redact, R.string.plait_markup_text};
++    private static final int[] INKS = {0xffffffff, 0xff111111, 0xffff746f, 0xff55cf84,
++            0xff61aaff, 0xffffd257, 0xffffa053, 0xffff8fd2};
++
++    private final ArrayDeque<FilterDrawRepresentation> mUndo = new ArrayDeque<>();
++    private final ArrayDeque<FilterDrawRepresentation> mRedo = new ArrayDeque<>();
++    private final int[] mSizes = {5, 14, 18, 16};
++    private final LinearLayout[] mTools = new LinearLayout[TOOLS.length];
++    private final View[] mSwatches = new View[INKS.length];
++    private ImageDraw mImageDraw;
++    private FilterDrawRepresentation mMarkup;
++    private ImageButton mUndoButton;
++    private ImageButton mRedoButton;
++    private SeekBar mSize;
++    private TextView mSizeLabel;
++    private TextView mSizeValue;
++    private HorizontalScrollView mPalette;
++    private int mTool;
++    private int mInk;
++    private int mSelectedText;
++    private boolean mSizing;
++    private FilterDrawRepresentation mBeforeSize;
+ 
+     public EditorDraw() {
+         super(ID);
+     }
+ 
+-    @Override
+-    public String calculateUserMessage(Context context, String effectName, Object parameterValue) {
+-        FilterDrawRepresentation rep = getDrawRep();
+-        if (mDrawString != null) {
+-            mImageDraw.displayDrawLook();
+-            return mDrawString;
+-        }
+-        if (rep == null) {
+-            return "";
+-        }
+-        if (!ParametricEditor.useCompact(mContext)) {
+-
+-        }
+-        if (mParameterString == null) {
+-            mParameterString = "";
+-        }
+-        String paramString;
+-        String val = rep.getValueString();
+-
+-        mImageDraw.displayDrawLook();
+-        return mParameterString + val;
+-    }
+-
+     @Override
+     public void createEditor(Context context, FrameLayout frameLayout) {
+-        mView = mImageShow = mImageDraw = new ImageDraw(context);
+         super.createEditor(context, frameLayout);
+-        mImageDraw.setEditor(this);
+-
++        mView = mImageShow = mImageDraw = new ImageDraw(context, this);
++        mUndo.clear();
++        mRedo.clear();
++        mMarkup = null;
++        mSelectedText = -1;
++        mBeforeSize = null;
++        mSizing = false;
+     }
+ 
+     @Override
+     public void reflectCurrentFilter() {
+         super.reflectCurrentFilter();
+-        FilterRepresentation rep = getLocalRepresentation();
+-        if (rep != null && getLocalRepresentation() instanceof FilterDrawRepresentation) {
+-            FilterDrawRepresentation drawRep = (FilterDrawRepresentation) getLocalRepresentation();
+-            mImageDraw.setFilterDrawRepresentation(drawRep);
+-            if (!ParametricEditor.useCompact(mContext)) {
+-                if (mTabletUI != null) {
+-
+-                    mTabletUI.setDrawRepresentation(drawRep);
+-                }
+-                return;
+-            }
++        mMarkup = (FilterDrawRepresentation) getLocalRepresentation();
++        if (mMarkup == null) mMarkup = new FilterDrawRepresentation();
++    }
+ 
+-            drawRep.getParam(FilterDrawRepresentation.PARAM_STYLE).setFilterView(this);
+-            drawRep.setPramMode(FilterDrawRepresentation.PARAM_COLOR);
+-            mParameterString = mContext.getString(R.string.draw_color);
+-            control(drawRep.getCurrentParam(), mEditControl);
+-        }
++    public View createHeader(Runnable close) {
++        LinearLayout header = row();
++        header.setPadding(dp(4), 0, dp(8), 0);
++        ImageButton dismiss = PlaitBars.actionTile(mContext, R.drawable.ps_close,
++                mContext.getText(android.R.string.cancel), false, v -> close.run());
++        header.addView(dismiss, PlaitBars.tileParams(mContext));
++        TextView title = text(R.string.plait_gallery_markup, 24);
++        title.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
++        header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
++        mUndoButton = PlaitBars.actionTile(mContext, R.drawable.ps_undo,
++                mContext.getText(R.string.plait_markup_undo), false, v -> restore(mUndo, mRedo));
++        mRedoButton = PlaitBars.actionTile(mContext, R.drawable.ps_redo,
++                mContext.getText(R.string.plait_markup_redo), false, v -> restore(mRedo, mUndo));
++        header.addView(mUndoButton, PlaitBars.tileParams(mContext));
++        header.addView(mRedoButton, PlaitBars.tileParams(mContext));
++        updateHistoryButtons();
++        return header;
+     }
+ 
+-    @Override
+-    public void openUtilityPanel(final LinearLayout accessoryViewList) {
+-        Button view = (Button) accessoryViewList.findViewById(R.id.applyEffect);
++    View createSheet(Runnable cancel, Runnable save) {
++        ScrollView scroll = new ScrollView(mContext);
++        scroll.setFillViewport(false);
++        LinearLayout sheet = new LinearLayout(mContext);
++        sheet.setOrientation(LinearLayout.VERTICAL);
++        sheet.setPadding(dp(12), dp(10), dp(12), dp(12));
++        GradientDrawable surface = rounded(mContext.getColor(R.color.plait_sheet), 0);
++        int corner = dp(28);
++        surface.setCornerRadii(new float[] {corner, corner, corner, corner, 0, 0, 0, 0});
++        sheet.setBackground(surface);
++        scroll.addView(sheet);
++
++        View handle = new View(mContext);
++        handle.setBackground(rounded(mContext.getColor(R.color.plait_bar_icon), 2));
++        handle.setAlpha(0.4f);
++        LinearLayout.LayoutParams grip = new LinearLayout.LayoutParams(dp(32), dp(4));
++        grip.gravity = Gravity.CENTER_HORIZONTAL;
++        grip.bottomMargin = dp(8);
++        sheet.addView(handle, grip);
++
++        LinearLayout tools = row();
++        for (int i = 0; i < TOOLS.length; i++) {
++            final int index = i;
++            LinearLayout item = new LinearLayout(mContext);
++            item.setOrientation(LinearLayout.VERTICAL);
++            item.setGravity(Gravity.CENTER);
++            item.setContentDescription(mContext.getText(LABELS[i]));
++            item.setFocusable(true);
++            item.setOnClickListener(v -> {
++                mTool = index;
++                mSelectedText = -1;
++                updateControls();
++                mImageDraw.invalidate();
++            });
++            ImageView icon = new ImageView(mContext);
++            icon.setScaleType(ImageView.ScaleType.CENTER);
++            icon.setImageResource(ICONS[i]);
++            item.addView(icon, new LinearLayout.LayoutParams(dp(40), dp(40)));
++            TextView label = text(LABELS[i], 12);
++            label.setGravity(Gravity.CENTER);
++            label.setPadding(0, dp(4), 0, 0);
++            item.addView(label);
++            item.setMinimumHeight(dp(64));
++            tools.addView(item, new LinearLayout.LayoutParams(0, -2, 1));
++            mTools[i] = item;
++        }
++        sheet.addView(tools);
++
++        LinearLayout controls = new LinearLayout(mContext);
++        controls.setOrientation(LinearLayout.VERTICAL);
++        controls.setBackground(rounded(mContext.getColor(R.color.plait_bar), 14));
++        LinearLayout.LayoutParams group = new LinearLayout.LayoutParams(-1, -2);
++        group.topMargin = dp(8);
++        sheet.addView(controls, group);
++
++        LinearLayout slider = row();
++        slider.setPadding(dp(12), 0, dp(12), 0);
++        mSizeLabel = text(R.string.plait_markup_width, 14);
++        mSizeValue = text(0, 12);
++        mSize = new SeekBar(mContext);
++        mSize.setMin(2);
++        ColorStateList accent = ColorStateList.valueOf(mContext.getColor(R.color.plait_editor_accent));
++        mSize.setProgressTintList(accent);
++        mSize.setThumbTintList(accent);
++        slider.addView(mSizeLabel);
++        slider.addView(mSize, new LinearLayout.LayoutParams(0, dp(48), 1));
++        slider.addView(mSizeValue);
++        controls.addView(slider);
++        mSize.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
++            @Override public void onStartTrackingTouch(SeekBar bar) {
++                mSizing = true;
++                mBeforeSize = null;
++            }
+ 
+-        view.setText(mContext.getString(R.string.draw_color));
+-        view.setOnClickListener(new OnClickListener() {
++            @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
++                if (!fromUser) return;
++                mSizes[mTool] = value;
++                if (mSelectedText >= 0) {
++                    FilterDrawRepresentation before = mBeforeSize == null ? snapshot() : null;
++                    if (mSizing && mBeforeSize == null) mBeforeSize = before;
++                    StrokeData mark = mMarkup.getDrawing().get(mSelectedText);
++                    mark.mRadius = mImageDraw.textSize(value);
++                    mImageDraw.positionText(mSelectedText, mark.mPoints[0], mark.mPoints[1]);
++                    if (!mSizing) record(before);
++                    publish();
++                }
++                updateSizeLabel();
++            }
+ 
+-            @Override
+-            public void onClick(View arg0) {
+-                showPopupMenu(accessoryViewList);
++            @Override public void onStopTrackingTouch(SeekBar bar) {
++                mSizing = false;
++                if (mBeforeSize != null) record(mBeforeSize);
++                mBeforeSize = null;
+             }
+         });
+ 
+-    }
++        LinearLayout colors = row();
++        // Scroll on narrow displays so every swatch retains its 48 dp touch target.
++        mPalette = new HorizontalScrollView(mContext);
++        mPalette.setHorizontalScrollBarEnabled(false);
++        mPalette.setFillViewport(true);
++        mPalette.addView(colors);
++        controls.addView(mPalette);
++        String[] names = mContext.getResources().getStringArray(R.array.plait_markup_colors);
++        for (int i = 0; i < INKS.length; i++) {
++            final int index = i;
++            FrameLayout target = new FrameLayout(mContext);
++            target.setMinimumWidth(dp(48));
++            target.setContentDescription(names[i]);
++            target.setFocusable(true);
++            target.setOnClickListener(v -> {
++                mInk = index;
++                if (mSelectedText >= 0) {
++                    StrokeData mark = mMarkup.getDrawing().get(mSelectedText);
++                    if (mark.mColor != INKS[index]) {
++                        FilterDrawRepresentation before = snapshot();
++                        mark.mColor = INKS[index];
++                        record(before);
++                        publish();
++                    }
++                }
++                updateControls();
++            });
++            View swatch = new View(mContext);
++            target.addView(swatch, new FrameLayout.LayoutParams(dp(30), dp(30), Gravity.CENTER));
++            colors.addView(target, new LinearLayout.LayoutParams(dp(48), dp(48), 1));
++            mSwatches[i] = swatch;
++        }
+ 
+-    @Override
+-    public boolean showsSeekBar() {
+-        return false;
++        LinearLayout actions = row();
++        actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
++        actions.setPadding(0, dp(8), 0, 0);
++        actions.addView(action(android.R.string.cancel, false, cancel));
++        LinearLayout.LayoutParams saveParams = new LinearLayout.LayoutParams(-2, dp(48));
++        saveParams.setMarginStart(dp(8));
++        actions.addView(action(R.string.plait_gallery_save_copy, true, save), saveParams);
++        sheet.addView(actions);
++        updateControls();
++        return scroll;
+     }
+ 
+-    private void showPopupMenu(LinearLayout accessoryViewList) {
+-        final Button button = (Button) accessoryViewList.findViewById(
+-                R.id.applyEffect);
+-        if (button == null) {
+-            return;
++    private void updateControls() {
++        if (mSize == null) return;
++        for (int i = 0; i < mTools.length; i++) {
++            LinearLayout tool = mTools[i];
++            boolean selected = i == mTool;
++            tool.setSelected(selected);
++            ImageView icon = (ImageView) tool.getChildAt(0);
++            icon.setBackground(rounded(mContext.getColor(selected ? R.color.plait_editor_tone
++                    : R.color.plait_bar), 12));
++            icon.setImageTintList(ColorStateList.valueOf(mContext.getColor(
++                    selected ? R.color.plait_editor_on_tone : R.color.plait_editor_on_tile)));
++            ((TextView) tool.getChildAt(1)).setTextColor(mContext.getColor(
++                    selected ? R.color.plait_editor_accent : R.color.plait_bar_icon));
+         }
+-        final PopupMenu popupMenu = new PopupMenu(mImageShow.getActivity(), button);
+-        popupMenu.getMenuInflater().inflate(R.menu.filtershow_menu_draw, popupMenu.getMenu());
+-        if (!ParametricEditor.useCompact(mContext)) {
+-            Menu menu = popupMenu.getMenu();
+-            int count = menu.size();
+-            for (int i = 0; i < count; i++) {
+-                MenuItem item = menu.getItem(i);
+-                if (item.getItemId() != R.id.draw_menu_clear) {
+-                    item.setVisible(false);
+-                }
+-            }
+-            popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
++        mPalette.setVisibility(tool() == FilterDrawRepresentation.REDACT ? View.GONE : View.VISIBLE);
++        mSize.setMax(maxSize());
++        mSize.setProgress(mSizes[mTool]);
++        updateSizeLabel();
++        for (int i = 0; i < INKS.length; i++) {
++            GradientDrawable fill = rounded(INKS[i], 8);
++            fill.setStroke(dp(i == mInk ? 2 : 1), mContext.getColor(i == mInk
++                    ? R.color.plait_editor_accent : R.color.plait_bar_icon));
++            mSwatches[i].setBackground(fill);
++            ((View) mSwatches[i].getParent()).setSelected(i == mInk);
++        }
++    }
+ 
+-                @Override
+-                public boolean onMenuItemClick(MenuItem item) {
+-                    clearDrawing();
+-                    return true;
+-                }
+-            });
+-        } else {
+-            popupMenu.setOnMenuItemClickListener(new PopupMenu.OnMenuItemClickListener() {
++    private int maxSize() {
++        return tool() == FilterDrawRepresentation.TEXT ? 48 : 24;
++    }
+ 
+-                @Override
+-                public boolean onMenuItemClick(MenuItem item) {
+-                    selectMenuItem(item);
+-                    return true;
+-                }
+-            });
+-        }
+-        popupMenu.show();
+-        ((FilterShowActivity)mContext).onShowMenu(popupMenu);
++    private void updateSizeLabel() {
++        int label = tool() == FilterDrawRepresentation.TEXT
++                ? R.string.plait_markup_size : R.string.plait_markup_width;
++        mSizeLabel.setText(label);
++        mSize.setContentDescription(mContext.getText(label));
++        mSizeValue.setText(mContext.getString(R.string.plait_markup_pixels, mSizes[mTool]));
+     }
+ 
+-    protected void selectMenuItem(MenuItem item) {
+-        ImageFilterDraw filter = (ImageFilterDraw) mImageShow.getCurrentFilter();
+-        FilterDrawRepresentation rep = getDrawRep();
+-        if (rep == null) {
+-            return;
+-        }
++    public byte tool() {
++        return TOOLS[mTool];
++    }
+ 
+-        switch (item.getItemId()) {
+-            case R.id.draw_menu_clear:
+-                clearDrawing();
+-                break;
+-            case R.id.draw_menu_size:
+-                rep.setPramMode(FilterDrawRepresentation.PARAM_SIZE);
+-                break;
+-            case R.id.draw_menu_style:
+-                rep.setPramMode(FilterDrawRepresentation.PARAM_STYLE);
+-                break;
+-            case R.id.draw_menu_color:
+-                rep.setPramMode(FilterDrawRepresentation.PARAM_COLOR);
+-                break;
+-        }
+-        if (item.getItemId() != R.id.draw_menu_clear) {
+-            mParameterString = item.getTitle().toString();
+-            updateText();
+-        }
+-        if (mControl instanceof ColorChooser) {
+-            ColorChooser c = (ColorChooser) mControl;
+-            mBasColors = c.getColorSet();
+-        }
+-        control(rep.getCurrentParam(), mEditControl);
+-        if (mControl instanceof ColorChooser) {
+-            ColorChooser c = (ColorChooser) mControl;
+-            c.setColorSet(mBasColors);
+-        }
+-        mControl.updateUI();
+-        mView.invalidate();
++    public int size() {
++        return mSizes[mTool];
+     }
+ 
+-    public void clearDrawing(){
+-        ImageDraw idraw = (ImageDraw) mImageShow;
+-        idraw.resetParameter();
+-        commitLocalRepresentation();
++    public int ink() {
++        return INKS[mInk];
+     }
+ 
+-    @Override
+-    public void setUtilityPanelUI(View actionButton, View editControl) {
+-        if (ParametricEditor.useCompact(mContext)) {
+-            super.setUtilityPanelUI(actionButton, editControl);
+-            return;
+-        }
++    public FilterDrawRepresentation markup() {
++        return mMarkup;
++    }
++
++    public int selectedText() {
++        return mSelectedText;
++    }
+ 
+-        mSeekBar = (SeekBar) editControl.findViewById(R.id.primarySeekBar);
+-        if (mSeekBar != null) {
+-            mSeekBar.setVisibility(View.GONE);
++    public void selectText(int index) {
++        mSelectedText = index;
++        if (index >= 0) {
++            StrokeData mark = mMarkup.getDrawing().get(index);
++            mSizes[mTool] = Math.max(2, Math.min(maxSize(), mImageDraw.textSliderValue(mark.mRadius)));
++            for (int i = 0; i < INKS.length; i++) {
++                if (INKS[i] == mark.mColor) mInk = i;
++            }
+         }
+-        LayoutInflater inflater =
+-                (LayoutInflater) mContext.getSystemService(Context.LAYOUT_INFLATER_SERVICE);
+-        LinearLayout lp = (LinearLayout) inflater.inflate(
+-                R.layout.filtershow_draw_ui, (ViewGroup) editControl, true);
++        updateControls();
++        mImageDraw.invalidate();
++    }
++
++    public void addText(float x, float y) {
++        FrameLayout body = new FrameLayout(mContext);
++        body.setPadding(dp(20), 0, dp(20), 0);
++        EditText input = new EditText(mContext);
++        input.setSingleLine(true);
++        input.setFilters(new InputFilter[] {new InputFilter.LengthFilter(80)});
++        input.setContentDescription(mContext.getText(R.string.plait_markup_text));
++        body.addView(input, new FrameLayout.LayoutParams(-1, -2));
++        AlertDialog dialog = new AlertDialog.Builder(mContext).setTitle(R.string.plait_markup_add_text)
++                .setView(body).setNegativeButton(android.R.string.cancel, null)
++                .setPositiveButton(R.string.plait_markup_add, (ignored, which) -> {
++                    String value = input.getText().toString().trim();
++                    if (value.isEmpty()) return;
++                    FilterDrawRepresentation before = snapshot();
++                    mMarkup.addText(x, y, ink(), mImageDraw.textSize(size()), value);
++                    int index = mMarkup.getDrawing().size() - 1;
++                    mImageDraw.positionText(index, x, y);
++                    record(before);
++                    selectText(index);
++                    publish();
++                }).create();
++        input.requestFocus();
++        dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE);
++        dialog.show();
++    }
+ 
+-        mTabletUI = new EditorDrawTabletUI(this, mContext, lp);
+-        mDrawString = mContext.getResources().getString(R.string.imageDraw); // PlaitOS: sentence case
+-        setMenuIcon(true);
++    private void restore(ArrayDeque<FilterDrawRepresentation> from,
++            ArrayDeque<FilterDrawRepresentation> to) {
++        if (from.isEmpty()) return;
++        to.push(snapshot());
++        mMarkup = from.pop();
++        selectText(-1);
++        publish();
++    }
+ 
++    public FilterDrawRepresentation snapshot() {
++        return (FilterDrawRepresentation) mMarkup.copy();
+     }
+ 
+-    FilterDrawRepresentation getDrawRep() {
+-        FilterRepresentation rep = getLocalRepresentation();
+-        if (rep instanceof FilterDrawRepresentation) {
+-            return (FilterDrawRepresentation) rep;
++    public void record(FilterDrawRepresentation before) {
++        if (!before.equals(mMarkup)) {
++            mUndo.push(before);
++            mRedo.clear();
++            updateHistoryButtons();
+         }
+-        return null;
++    }
++
++    public void publish() {
++        commitLocalRepresentation(mMarkup);
++        mImageDraw.invalidate();
++        updateHistoryButtons();
++    }
++
++    private void updateHistoryButtons() {
++        if (mUndoButton == null || mRedoButton == null) return;
++        mUndoButton.setEnabled(!mUndo.isEmpty());
++        mRedoButton.setEnabled(!mRedo.isEmpty());
++        mUndoButton.setAlpha(mUndo.isEmpty() ? 0.4f : 1f);
++        mRedoButton.setAlpha(mRedo.isEmpty() ? 0.4f : 1f);
+     }
+ 
+     @Override
+-    public void computeIcon(int index, BitmapCaller caller) {
+-        Bitmap bitmap = BitmapFactory.decodeResource(mContext.getResources(), brushIcons[index]);
+-        caller.available(bitmap);
++    public void finalApplyCalled() {
++        mImageDraw.cancelGesture();
++        publish();
++    }
++
++    private LinearLayout row() {
++        LinearLayout row = new LinearLayout(mContext);
++        row.setGravity(Gravity.CENTER_VERTICAL);
++        return row;
++    }
++
++    private TextView text(int label, int size) {
++        TextView text = new TextView(mContext);
++        if (label != 0) text.setText(label);
++        text.setTextSize(size);
++        text.setTextColor(mContext.getColor(R.color.plait_editor_label));
++        return text;
++    }
++
++    private Button action(int label, boolean primary, Runnable click) {
++        Button button = new Button(mContext, null, android.R.attr.borderlessButtonStyle);
++        button.setAllCaps(false);
++        button.setText(label);
++        button.setMinHeight(dp(48));
++        button.setPadding(dp(16), 0, dp(16), 0);
++        button.setTextColor(mContext.getColor(primary ? R.color.plait_on_accent
++                : R.color.plait_editor_on_tone));
++        button.setBackground(rounded(mContext.getColor(primary ? R.color.plait_editor_accent
++                : R.color.plait_editor_tone), 10));
++        button.setOnClickListener(v -> click.run());
++        return button;
+     }
+ 
+-    public int getBrushIcon(int type) {
+-        return brushIcons[type];
++    private GradientDrawable rounded(int color, int radius) {
++        GradientDrawable shape = new GradientDrawable();
++        shape.setColor(color);
++        shape.setCornerRadius(dp(radius));
++        return shape;
+     }
+ 
++    private int dp(int value) {
++        return PlaitBars.dp(mContext, value);
++    }
+ }
+diff --git a/src/com/android/gallery3d/filtershow/editors/EditorDrawTabletUI.java b/src/com/android/gallery3d/filtershow/editors/EditorDrawTabletUI.java
+deleted file mode 100644
+index 83d89c9..0000000
+--- a/src/com/android/gallery3d/filtershow/editors/EditorDrawTabletUI.java
++++ /dev/null
+@@ -1,278 +0,0 @@
+-/*
+- * Copyright (C) 2013 The Android Open Source Project
+- *
+- * Licensed under the Apache License, Version 2.0 (the "License");
+- * you may not use this file except in compliance with the License.
+- * You may obtain a copy of the License at
+- *
+- *      http://www.apache.org/licenses/LICENSE-2.0
+- *
+- * Unless required by applicable law or agreed to in writing, software
+- * distributed under the License is distributed on an "AS IS" BASIS,
+- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+- * See the License for the specific language governing permissions and
+- * limitations under the License.
+- */
+-
+-package com.android.gallery3d.filtershow.editors;
+-
+-import android.app.ActionBar;
+-import android.content.Context;
+-import android.content.res.Resources;
+-import android.graphics.Bitmap;
+-import android.graphics.BitmapFactory;
+-import android.graphics.Color;
+-import android.graphics.drawable.GradientDrawable;
+-import android.view.View;
+-import android.widget.Button;
+-import android.widget.ImageButton;
+-import android.widget.ImageView;
+-import android.widget.LinearLayout;
+-import android.widget.SeekBar;
+-import android.widget.TextView;
+-
+-import com.android.gallery3d.R;
+-import com.android.gallery3d.filtershow.colorpicker.ColorCompareView;
+-import com.android.gallery3d.filtershow.colorpicker.ColorHueView;
+-import com.android.gallery3d.filtershow.colorpicker.ColorListener;
+-import com.android.gallery3d.filtershow.colorpicker.ColorOpacityView;
+-import com.android.gallery3d.filtershow.colorpicker.ColorSVRectView;
+-import com.android.gallery3d.filtershow.controller.BasicParameterInt;
+-import com.android.gallery3d.filtershow.controller.BasicParameterStyle;
+-import com.android.gallery3d.filtershow.controller.ParameterColor;
+-import com.android.gallery3d.filtershow.filters.FilterDrawRepresentation;
+-
+-import java.util.Arrays;
+-
+-public class EditorDrawTabletUI {
+-    private EditorDraw mEditorDraw;
+-    private int[] mBrushIcons;
+-    private static int sIconDim = 120;
+-    private int mSelectedColorButton;
+-    private int mSelectedStyleButton;
+-    private FilterDrawRepresentation mRep;
+-    private Button[] mColorButton;
+-    private ImageButton[] mStyleButton;
+-    private ColorHueView mHueView;
+-    private ColorSVRectView mSatValView;
+-    private ColorOpacityView mOpacityView;
+-    private ColorCompareView mColorCompareView;
+-    private TextView mDrawSizeValue;
+-
+-    private int[] mBasColors;
+-    private int mSelected;
+-    private int mTransparent;
+-    private SeekBar mdrawSizeSeekBar;
+-    private int[] ids = {
+-            R.id.draw_color_button01,
+-            R.id.draw_color_button02,
+-            R.id.draw_color_button03,
+-            R.id.draw_color_button04,
+-            R.id.draw_color_button05,
+-    };
+-
+-    public void setDrawRepresentation(FilterDrawRepresentation rep) {
+-        mRep = rep;
+-        BasicParameterInt size;
+-        size = (BasicParameterInt) mRep.getParam(FilterDrawRepresentation.PARAM_SIZE);
+-        mdrawSizeSeekBar.setMax(size.getMaximum() - size.getMinimum());
+-        mdrawSizeSeekBar.setProgress(size.getValue());
+-
+-        ParameterColor color;
+-        color = (ParameterColor) mRep.getParam(FilterDrawRepresentation.PARAM_COLOR);
+-        color.setValue(mBasColors[mSelectedColorButton]);
+-        BasicParameterStyle style;
+-        style = (BasicParameterStyle) mRep.getParam(FilterDrawRepresentation.PARAM_STYLE);
+-        style.setSelected(mSelectedStyleButton);
+-    }
+-
+-    public EditorDrawTabletUI(EditorDraw editorDraw, Context context, LinearLayout lp) {
+-        mEditorDraw = editorDraw;
+-        mBasColors = editorDraw.mBasColors;
+-        mBrushIcons = editorDraw.brushIcons;
+-        Resources res = context.getResources();
+-        sIconDim = res.getDimensionPixelSize(R.dimen.draw_style_icon_dim);
+-        LinearLayout buttonContainer = (LinearLayout) lp.findViewById(R.id.listStyles);
+-
+-        mdrawSizeSeekBar = (SeekBar) lp.findViewById(R.id.drawSizeSeekBar);
+-        mDrawSizeValue = (TextView) lp.findViewById(R.id.drawSizeValue);
+-
+-        Button clearButton = (Button) lp.findViewById(R.id.clearButton);
+-        clearButton.setOnClickListener(new View.OnClickListener() {
+-            @Override
+-            public void onClick(View view) {
+-                mEditorDraw.clearDrawing();
+-            }
+-        });
+-
+-        mdrawSizeSeekBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+-
+-            @Override
+-            public void onStopTrackingTouch(SeekBar seekBar) {
+-            }
+-
+-            @Override
+-            public void onStartTrackingTouch(SeekBar seekBar) {
+-            }
+-
+-            @Override
+-            public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+-                BasicParameterInt size;
+-                size = (BasicParameterInt) mRep.getParam(FilterDrawRepresentation.PARAM_SIZE);
+-                size.setValue(progress + size.getMinimum());
+-                mEditorDraw.commitLocalRepresentation();
+-                int val  = progress + size.getMinimum();
+-                mDrawSizeValue.setText(((val>0)?"+":"")+val);
+-            }
+-        });
+-
+-        ActionBar.LayoutParams params = new ActionBar.LayoutParams(sIconDim, sIconDim);
+-        mStyleButton = new ImageButton[mBrushIcons.length];
+-        for (int i = 0; i < mBrushIcons.length; i++) {
+-            final ImageButton button = new ImageButton(context);
+-            mStyleButton[i] = button;
+-            button.setScaleType(ImageView.ScaleType.CENTER_CROP);
+-            button.setLayoutParams(params);
+-            Bitmap bitmap = BitmapFactory.decodeResource(context.getResources(), mBrushIcons[i]);
+-            button.setImageBitmap(bitmap);
+-            button.setBackgroundResource(android.R.color.transparent);
+-            buttonContainer.addView(button);
+-            final int current = i;
+-            button.setOnClickListener(new View.OnClickListener() {
+-                @Override
+-                public void onClick(View view) {
+-                    mSelectedStyleButton = current;
+-                    if (mRep == null) {
+-                        return;
+-                    }
+-                    BasicParameterStyle style = (BasicParameterStyle)
+-                            mRep.getParam(FilterDrawRepresentation.PARAM_STYLE);
+-                    style.setSelected(current);
+-                    resetStyle();
+-                    mEditorDraw.commitLocalRepresentation();
+-                }
+-            });
+-        }
+-
+-        final LinearLayout ctls = (LinearLayout) lp.findViewById(R.id.controls);
+-        final LinearLayout pick = (LinearLayout) lp.findViewById(R.id.colorPicker);
+-        Button b = (Button) lp.findViewById(R.id.draw_color_popupbutton);
+-        b.setOnClickListener(new View.OnClickListener() {
+-            @Override
+-            public void onClick(View view) {
+-                boolean b = ctls.getVisibility() == View.VISIBLE;
+-                ctls.setVisibility((b) ? View.GONE : View.VISIBLE);
+-                pick.setVisibility((!b) ? View.GONE : View.VISIBLE);
+-            }
+-        }
+-        );
+-
+-        mTransparent = res.getColor(R.color.color_chooser_unslected_border);
+-        mSelected = res.getColor(R.color.color_chooser_slected_border);
+-
+-        mColorButton = new Button[ids.length];
+-        for (int i = 0; i < ids.length; i++) {
+-            mColorButton[i] = (Button) lp.findViewById(ids[i]);
+-
+-            float[] hsvo = new float[4];
+-            Color.colorToHSV(mBasColors[i], hsvo);
+-            hsvo[3] = (0xFF & (mBasColors[i] >> 24)) / (float) 255;
+-            mColorButton[i].setTag(hsvo);
+-            GradientDrawable sd = ((GradientDrawable) mColorButton[i].getBackground());
+-
+-            sd.setColor(mBasColors[i]);
+-            sd.setStroke(3, (0 == i) ? mSelected : mTransparent);
+-
+-            final int buttonNo = i;
+-            mColorButton[i].setOnClickListener(new View.OnClickListener() {
+-                @Override
+-                public void onClick(View arg0) {
+-
+-                    mSelectedColorButton = buttonNo;
+-                    float[] hsvo = Arrays.copyOf((float[]) mColorButton[buttonNo].getTag(), 4);
+-                    resetBorders();
+-                    if (mRep == null) {
+-                        return;
+-                    }
+-                    ParameterColor pram;
+-                    pram = (ParameterColor) mRep.getParam(FilterDrawRepresentation.PARAM_COLOR);
+-                    pram.setValue(mBasColors[mSelectedColorButton]);
+-                    mEditorDraw.commitLocalRepresentation();
+-                    mHueView.setColor(hsvo);
+-                    mSatValView.setColor(hsvo);
+-                    mOpacityView.setColor(hsvo);
+-                    mColorCompareView.setColor(hsvo);
+-                    mColorCompareView.setOrigColor(hsvo);
+-                }
+-            });
+-        }
+-
+-        mHueView = (ColorHueView) lp.findViewById(R.id.ColorHueView);
+-        mSatValView = (ColorSVRectView) lp.findViewById(R.id.colorRectView);
+-        mOpacityView = (ColorOpacityView) lp.findViewById(R.id.colorOpacityView);
+-        mColorCompareView = (ColorCompareView) lp.findViewById(R.id.btnSelect);
+-
+-        float[] hsvo = new float[4];
+-        Color.colorToHSV(mBasColors[0], hsvo);
+-        hsvo[3] = (0xFF & (mBasColors[0] >> 24)) / (float) 255;
+-
+-        mColorCompareView.setOrigColor(hsvo);
+-        ColorListener[] colorViews = {mHueView, mSatValView, mOpacityView, mColorCompareView};
+-        for (int i = 0; i < colorViews.length; i++) {
+-            colorViews[i].setColor(hsvo);
+-
+-            for (int j = 0; j < colorViews.length; j++) {
+-                if (i == j) {
+-                    continue;
+-                }
+-                colorViews[i].addColorListener(colorViews[j]);
+-            }
+-        }
+-        ColorListener colorListener = new ColorListener() {
+-
+-            @Override
+-            public void setColor(float[] hsvo) {
+-                int color = Color.HSVToColor((int) (hsvo[3] * 255), hsvo);
+-                Button b = mColorButton[mSelectedColorButton];
+-                float[] f = (float[]) b.getTag();
+-                System.arraycopy(hsvo, 0, f, 0, 4);
+-                mBasColors[mSelectedColorButton] = color;
+-                GradientDrawable sd = ((GradientDrawable) b.getBackground());
+-                sd.setColor(color);
+-                resetBorders();
+-                ParameterColor pram;
+-                pram = (ParameterColor) mRep.getParam(FilterDrawRepresentation.PARAM_COLOR);
+-                pram.setValue(color);
+-                mEditorDraw.commitLocalRepresentation();
+-            }
+-
+-            @Override
+-            public void addColorListener(ColorListener l) {
+-            }
+-        };
+-
+-        for (int i = 0; i < colorViews.length; i++) {
+-            colorViews[i].addColorListener(colorListener);
+-        }
+-
+-    }
+-
+-    public void resetStyle() {
+-        for (int i = 0; i < mStyleButton.length; i++) {
+-            int rid = (i == mSelectedStyleButton) ? android.R.color.holo_blue_light :
+-                    android.R.color.transparent;
+-            mStyleButton[i].setBackgroundResource(rid);
+-
+-        }
+-    }
+-
+-    private void resetBorders() {
+-        for (int i = 0; i < ids.length; i++) {
+-            final Button button = mColorButton[i];
+-
+-            GradientDrawable sd = ((GradientDrawable) button.getBackground());
+-            sd.setColor(mBasColors[i]);
+-            sd.setStroke(3, (mSelectedColorButton == i) ? mSelected : mTransparent);
+-        }
+-    }
+-}
+diff --git a/src/com/android/gallery3d/filtershow/editors/EditorPanel.java b/src/com/android/gallery3d/filtershow/editors/EditorPanel.java
+index 7273ee7..13d00de 100644
+--- a/src/com/android/gallery3d/filtershow/editors/EditorPanel.java
++++ b/src/com/android/gallery3d/filtershow/editors/EditorPanel.java
+@@ -73,6 +73,15 @@ public class EditorPanel extends Fragment {
+             showImageStatePanel(activity.isShowingImageStatePanel());
+             return mMainView;
+         }
++        if (mEditor instanceof EditorDraw) {
++            EditorDraw markup = (EditorDraw) mEditor;
++            markup.reflectCurrentFilter();
++            return markup.createSheet(this::cancelMarkup, () -> {
++                activity.finishMarkup(true);
++                activity.backToMain();
++                activity.saveImage();
++            });
++        }
+         mMainView = (LinearLayout) inflater.inflate(R.layout.filtershow_editor_panel, null);
+ 
+         View actionControl = mMainView.findViewById(R.id.panelAccessoryViewList);
+@@ -180,6 +189,13 @@ public class EditorPanel extends Fragment {
+                 activity.getString(description), false, null);
+     }
+ 
++    public void cancelMarkup() {
++        if (!(mEditor instanceof EditorDraw)) return;
++        FilterShowActivity activity = (FilterShowActivity) getActivity();
++        activity.finishMarkup(false);
++        activity.backToMain();
++    }
++
+     @Override
+     public void onDetach() {
+         if (mEditor != null) {
+@@ -189,6 +205,7 @@ public class EditorPanel extends Fragment {
+     }
+ 
+     public void showImageStatePanel(boolean show) {
++        if (mMainView == null) return;
+         View container = mMainView.findViewById(R.id.state_panel_container);
+         FragmentTransaction transaction = null;
+         boolean child = false;
+diff --git a/src/com/android/gallery3d/filtershow/filters/FilterDrawRepresentation.java b/src/com/android/gallery3d/filtershow/filters/FilterDrawRepresentation.java
+index ac672b4..708e0ae 100644
+--- a/src/com/android/gallery3d/filtershow/filters/FilterDrawRepresentation.java
++++ b/src/com/android/gallery3d/filtershow/filters/FilterDrawRepresentation.java
+@@ -16,81 +16,37 @@
+ 
+ package com.android.gallery3d.filtershow.filters;
+ 
+-import android.graphics.Color;
+ import android.graphics.Path;
+-import android.graphics.PathMeasure;
+ import android.util.JsonReader;
+ import android.util.JsonWriter;
+-import android.util.Log;
+ 
+ import com.android.gallery3d.R;
+-import com.android.gallery3d.filtershow.controller.BasicParameterInt;
+-import com.android.gallery3d.filtershow.controller.BasicParameterStyle;
+-import com.android.gallery3d.filtershow.controller.Parameter;
+-import com.android.gallery3d.filtershow.controller.ParameterBrightness;
+-import com.android.gallery3d.filtershow.controller.ParameterColor;
+-import com.android.gallery3d.filtershow.controller.ParameterHue;
+-import com.android.gallery3d.filtershow.controller.ParameterOpacity;
+-import com.android.gallery3d.filtershow.controller.ParameterSaturation;
+ import com.android.gallery3d.filtershow.editors.EditorDraw;
+ 
+ import java.io.IOException;
+ import java.util.Arrays;
+-import java.util.Iterator;
+ import java.util.Vector;
+ 
+ public class FilterDrawRepresentation extends FilterRepresentation {
+-    private static final String LOGTAG = "FilterDrawRepresentation";
+-
+-    public static final int PARAM_SIZE = 0;
+-    public static final int PARAM_STYLE = 1;
+-    public static final int PARAM_COLOR = 2;
+-    private BasicParameterInt mParamSize = new BasicParameterInt(PARAM_SIZE, 30, 2, 300);
+-    private BasicParameterStyle mParamStyle = new BasicParameterStyle(PARAM_STYLE, 5);
+-    public static int DEFAULT_MENU_COLOR1 = Color.RED & 0x80FFFFFF;
+-    public static int DEFAULT_MENU_COLOR2 = Color.GREEN & 0x80FFFFFF;
+-    public static int DEFAULT_MENU_COLOR3 = Color.BLUE & 0x80FFFFFF;
+-    public static int DEFAULT_MENU_COLOR4 = Color.BLACK & 0x80FFFFFF;
+-    public static int DEFAULT_MENU_COLOR5 = Color.WHITE & 0x80FFFFFF;
+-    ParameterColor mParamColor = new ParameterColor(PARAM_COLOR,DEFAULT_MENU_COLOR1);
+-    int mParamMode;
+-    Parameter mCurrentParam = mParamSize;
++    public static final byte PEN = 5;
++    public static final byte HIGHLIGHTER = 6;
++    public static final byte REDACT = 7;
++    public static final byte TEXT = 8;
++
+     private static final String SERIAL_COLOR = "color";
+     private static final String SERIAL_RADIUS = "radius";
+     private static final String SERIAL_TYPE = "type";
+     private static final String SERIAL_POINTS_COUNT = "point_count";
+     private static final String SERIAL_POINTS = "points";
+-    private static final String SERIAL_PATH =  "path";
+-
+-
+-    private Parameter[] mAllParam = {
+-            mParamSize,
+-            mParamStyle,
+-            mParamColor
+-    };
+-
+-    public void setPramMode(int mode) {
+-        mParamMode = mode;
+-        mCurrentParam = mAllParam[mParamMode];
+-    }
+-
+-    public int getParamMode() {
+-        return mParamMode;
+-    }
++    private static final String SERIAL_PATH = "path";
++    private static final String SERIAL_TEXT = "text";
+ 
+-    public Parameter getCurrentParam() {
+-        return  mAllParam[mParamMode];
+-    }
+-
+-    public Parameter getParam(int type) {
+-        return  mAllParam[type];
+-    }
+-
+-    public static class StrokeData implements Cloneable {
++    public static class StrokeData {
+         public byte mType;
+         public Path mPath;
+         public float mRadius;
+         public int mColor;
++        public String mText;
+         public int noPoints = 0;
+         public float[] mPoints = new float[20];
+ 
+@@ -100,6 +56,7 @@ public class FilterDrawRepresentation extends FilterRepresentation {
+         public StrokeData(StrokeData copy) {
+             mType = copy.mType;
+             mPath = new Path(copy.mPath);
++            mText = copy.mText;
+             mRadius = copy.mRadius;
+             mColor = copy.mColor;
+             noPoints = copy.noPoints;
+@@ -112,46 +69,24 @@ public class FilterDrawRepresentation extends FilterRepresentation {
+                 return false;
+             }
+             StrokeData sd = (StrokeData) o;
+-            if (mType != sd.mType
+-                    || mRadius != sd.mRadius
+-                    || noPoints != sd.noPoints
+-                    || mColor != sd.mColor) {
++            if (mType != sd.mType || mRadius != sd.mRadius || noPoints != sd.noPoints
++                    || mColor != sd.mColor || !java.util.Objects.equals(mText, sd.mText)) {
+                 return false;
+             }
+-            return mPath.equals(sd.mPath);
+-        }
+-
+-        @Override
+-        public String toString() {
+-            return "stroke(" + mType + ", path(" + (mPath) + "), " + mRadius + " , "
+-                    + Integer.toHexString(mColor) + ")";
++            for (int i = 0; i < noPoints * 2; i++) {
++                if (Float.compare(mPoints[i], sd.mPoints[i]) != 0) return false;
++            }
++            return true;
+         }
+ 
+         @Override
+-        public StrokeData clone() throws CloneNotSupportedException {
+-            return (StrokeData) super.clone();
+-        }
+-    }
+-
+-    static String colorHexString(int val) {
+-        String str = "00000000" + Integer.toHexString(val);
+-        str = "0x" + str.substring(str.length() - 8);
+-        return str;
+-    }
+-
+-    public String getValueString() {
+-        int val;
+-        switch (mParamMode) {
+-            case PARAM_COLOR:
+-                val = ((ParameterColor) mAllParam[mParamMode]).getValue();
+-                return "";
+-            case PARAM_SIZE:
+-                val = ((BasicParameterInt) mAllParam[mParamMode]).getValue();
+-                return ((val > 0) ? " +" : " ") + val;
+-            case PARAM_STYLE:
+-                return "";
++        public int hashCode() {
++            int result = java.util.Objects.hash(mType, mRadius, mColor, mText, noPoints);
++            for (int i = 0; i < noPoints * 2; i++) {
++                result = 31 * result + Float.hashCode(mPoints[i]);
++            }
++            return result;
+         }
+-        return "";
+     }
+ 
+     private Vector<StrokeData> mDrawing = new Vector<StrokeData>();
+@@ -162,7 +97,8 @@ public class FilterDrawRepresentation extends FilterRepresentation {
+         setFilterClass(ImageFilterDraw.class);
+         setSerializationName("DRAW");
+         setFilterType(FilterRepresentation.TYPE_VIGNETTE);
+-        setTextId(R.string.imageDraw);
++        setTextId(R.string.plait_gallery_markup);
++        setSupportsPartialRendering(false);
+         setEditorId(EditorDraw.ID);
+         setOverlayId(R.drawable.ps_markup);
+         setOverlayOnly(true);
+@@ -203,83 +139,33 @@ public class FilterDrawRepresentation extends FilterRepresentation {
+ 
+     @Override
+     public void useParametersFrom(FilterRepresentation a) {
+-        if (a instanceof FilterDrawRepresentation) {
+-            FilterDrawRepresentation representation = (FilterDrawRepresentation) a;
+-            mParamColor.copyPalletFrom(representation.mParamColor);
+-            try {
+-                if (representation.mCurrent != null) {
+-                    mCurrent = (StrokeData) representation.mCurrent.clone();
+-                } else {
+-                    mCurrent = null;
+-                }
+-                if (representation.mDrawing != null) {
+-                    mDrawing = new Vector<StrokeData>();
+-                    for (Iterator<StrokeData> elem = representation.mDrawing.iterator(); elem.hasNext(); ) {
+-                        StrokeData next =  elem.next();
+-                        mDrawing.add(new StrokeData(next));
+-                    }
+-                } else {
+-                    mDrawing = null;
+-                }
+-
+-            } catch (CloneNotSupportedException e) {
+-                e.printStackTrace();
+-            }
+-        } else {
+-            Log.v(LOGTAG, "cannot use parameters from " + a);
+-        }
++        FilterDrawRepresentation source = (FilterDrawRepresentation) a;
++        Vector<StrokeData> drawing = new Vector<>(source.mDrawing.size());
++        for (StrokeData stroke : source.mDrawing) drawing.add(new StrokeData(stroke));
++        mDrawing = drawing;
++        mCurrent = source.mCurrent == null ? null : new StrokeData(source.mCurrent);
+     }
+ 
+     @Override
+     public boolean equals(FilterRepresentation representation) {
+-        if (!super.equals(representation)) {
+-            return false;
+-        }
+-        if (representation instanceof FilterDrawRepresentation) {
+-            FilterDrawRepresentation fdRep = (FilterDrawRepresentation) representation;
+-            if (fdRep.mDrawing.size() != mDrawing.size())
+-                return false;
+-            if (fdRep.mCurrent == null ^ (mCurrent == null || mCurrent.mPath == null)) {
+-                return false;
+-            }
+-
+-
+-            if (fdRep.mCurrent != null && mCurrent != null && mCurrent.mPath != null) {
+-                if (fdRep.mCurrent.noPoints == mCurrent.noPoints) {
+-                    return true;
+-                }
+-                return false;
+-            }
++        if (!(representation instanceof FilterDrawRepresentation)
++                || !super.equals(representation)) return false;
++        FilterDrawRepresentation other = (FilterDrawRepresentation) representation;
++        return mDrawing.equals(other.mDrawing) && java.util.Objects.equals(mCurrent, other.mCurrent);
++    }
+ 
+-        int n = mDrawing.size();
+-        for (int i = 0; i < n; i++) {
+-            StrokeData a = mDrawing.get(i);
+-            StrokeData b = mDrawing.get(i);
+-            if (!a.equals(b)){
+-                return false;
+-            }
+-        }
+-        return true;
++    public boolean hasRedaction() {
++        for (StrokeData stroke : mDrawing) {
++            if (stroke.mType == REDACT) return true;
+         }
+         return false;
+     }
+ 
+-    private int computeCurrentColor(){
+-        return mParamColor.getValue();
+-    }
+-
+-    public void fillStrokeParameters(StrokeData sd){
+-        byte type = (byte) mParamStyle.getSelected();
+-        int color = computeCurrentColor();
+-        float size = mParamSize.getValue();
+-        sd.mColor = color;
+-        sd.mRadius = size;
+-        sd.mType = type;
+-    }
+-
+-    public void startNewSection(float x, float y) {
++    public void startNewSection(float x, float y, byte type, int color, float size) {
+         mCurrent = new StrokeData();
+-        fillStrokeParameters(mCurrent);
++        mCurrent.mType = type;
++        mCurrent.mColor = color;
++        mCurrent.mRadius = size;
+         mCurrent.mPath = new Path();
+         mCurrent.mPath.moveTo(x, y);
+         mCurrent.mPoints[0] = x;
+@@ -287,6 +173,13 @@ public class FilterDrawRepresentation extends FilterRepresentation {
+         mCurrent.noPoints = 1;
+     }
+ 
++    public void addText(float x, float y, int color, float size, String text) {
++        startNewSection(x, y, TEXT, color, size);
++        mCurrent.mText = text;
++        mDrawing.add(mCurrent);
++        mCurrent = null;
++    }
++
+     public void addPoint(float x, float y) {
+         int len = mCurrent.noPoints * 2;
+         mCurrent.mPath.lineTo(x, y);
+@@ -299,34 +192,22 @@ public class FilterDrawRepresentation extends FilterRepresentation {
+     }
+ 
+     public void endSection(float x, float y) {
+-        addPoint(x, y);
++        int last = (mCurrent.noPoints - 1) * 2;
++        if (mCurrent.mPoints[last] != x || mCurrent.mPoints[last + 1] != y) addPoint(x, y);
+         mDrawing.add(mCurrent);
+         mCurrent = null;
+     }
+ 
+-    public void clearCurrentSection() {
+-        mCurrent = null;
+-    }
+-
+-    public void clear() {
+-        mCurrent = null;
+-        mDrawing.clear();
+-    }
+-
+     @Override
+     public void serializeRepresentation(JsonWriter writer) throws IOException {
+         writer.beginObject();
+         int len = mDrawing.size();
+-        int count = 0;
+-        float[] mPosition = new float[2];
+-        float[] mTan = new float[2];
+-
+-        PathMeasure mPathMeasure = new PathMeasure();
+         for (int i = 0; i < len; i++) {
+             writer.name(SERIAL_PATH + i);
+             writer.beginObject();
+             StrokeData mark = mDrawing.get(i);
+             writer.name(SERIAL_COLOR).value(mark.mColor);
++            if (mark.mText != null) writer.name(SERIAL_TEXT).value(mark.mText);
+             writer.name(SERIAL_RADIUS).value(mark.mRadius);
+             writer.name(SERIAL_TYPE).value(mark.mType);
+             writer.name(SERIAL_POINTS_COUNT).value(mark.noPoints);
+@@ -353,10 +234,13 @@ public class FilterDrawRepresentation extends FilterRepresentation {
+             sreader.beginObject();
+             StrokeData stroke = new StrokeData();
+ 
++            int pointValues = 0;
+             while (sreader.hasNext()) {
+                 String name = sreader.nextName();
+                 if (name.equals(SERIAL_COLOR)) {
+                     stroke.mColor = sreader.nextInt();
++                } else if (name.equals(SERIAL_TEXT)) {
++                    stroke.mText = sreader.nextString();
+                 } else if (name.equals(SERIAL_RADIUS)) {
+                     stroke.mRadius = (float) sreader.nextDouble();
+                 } else if (name.equals(SERIAL_TYPE)) {
+@@ -375,16 +259,20 @@ public class FilterDrawRepresentation extends FilterRepresentation {
+                     }
+                     stroke.mPath = new Path();
+                     stroke.mPath.moveTo(stroke.mPoints[0], stroke.mPoints[1]);
+-                    for (int i = 0; i < count; i += 2) {
++                    for (int i = 0; i + 1 < count; i += 2) {
+                         stroke.mPath.lineTo(stroke.mPoints[i], stroke.mPoints[i + 1]);
+                     }
+                     sreader.endArray();
+-                    strokes.add(stroke);
++                    pointValues = count;
+                 } else {
+                     sreader.skipValue();
+                 }
+             }
+             sreader.endObject();
++            stroke.noPoints = pointValues / 2;
++            if (stroke.noPoints > 0 && (stroke.mType != TEXT || stroke.mText != null)) {
++                strokes.add(stroke);
++            }
+         }
+ 
+         mDrawing = strokes;
+diff --git a/src/com/android/gallery3d/filtershow/filters/ImageFilterDraw.java b/src/com/android/gallery3d/filtershow/filters/ImageFilterDraw.java
+index 742a122..0807d64 100644
+--- a/src/com/android/gallery3d/filtershow/filters/ImageFilterDraw.java
++++ b/src/com/android/gallery3d/filtershow/filters/ImageFilterDraw.java
+@@ -20,6 +20,11 @@ import android.graphics.Bitmap;
+ import android.graphics.BitmapFactory;
+ import android.graphics.Canvas;
+ import android.graphics.Color;
++import android.graphics.BitmapShader;
++import android.graphics.Shader;
++import android.graphics.Rect;
++import android.graphics.RectF;
++import android.graphics.Typeface;
+ import android.graphics.Matrix;
+ import android.graphics.Paint;
+ import android.graphics.Paint.Style;
+@@ -29,24 +34,11 @@ import android.graphics.PorterDuff;
+ import android.graphics.PorterDuffColorFilter;
+ 
+ import com.android.gallery3d.R;
+-import com.android.gallery3d.app.Log;
+-import com.android.gallery3d.filtershow.cache.ImageLoader;
+ import com.android.gallery3d.filtershow.filters.FilterDrawRepresentation.StrokeData;
+ import com.android.gallery3d.filtershow.imageshow.PrimaryImage;
+-import com.android.gallery3d.filtershow.pipeline.FilterEnvironment;
+ 
+-import java.util.Vector;
+ 
+ public class ImageFilterDraw extends ImageFilter {
+-    private static final String LOGTAG = "ImageFilterDraw";
+-    public final static byte SIMPLE_STYLE = 0;
+-    public final static byte BRUSH_STYLE_SPATTER = 1;
+-    public final static byte BRUSH_STYLE_MARKER = 2;
+-    public final static int NUMBER_OF_STYLES = 3;
+-    Bitmap mOverlayBitmap; // this accelerates interaction
+-    int mCachedStrokes = -1;
+-    int mCurrentStyle = 0;
+-
+     FilterDrawRepresentation mParameters = new FilterDrawRepresentation();
+ 
+     public ImageFilterDraw() {
+@@ -78,14 +70,6 @@ public class ImageFilterDraw extends ImageFilter {
+         mParameters = parameters;
+     }
+ 
+-    public void setStyle(byte style) {
+-        mCurrentStyle = style % mDrawingsTypes.length;
+-    }
+-
+-    public int getStyle() {
+-        return mCurrentStyle;
+-    }
+-
+     public static interface DrawStyle {
+         public void setType(byte type);
+         public void paint(FilterDrawRepresentation.StrokeData sd, Canvas canvas, Matrix toScrMatrix,
+@@ -215,81 +199,85 @@ public class ImageFilterDraw extends ImageFilter {
+         }
+     }
+ 
+-    void paint(FilterDrawRepresentation.StrokeData sd, Canvas canvas, Matrix toScrMatrix,
+-            int quality) {
+-        mDrawingsTypes[sd.mType].paint(sd, canvas, toScrMatrix, quality);
+-    }
+-
+-    public void drawData(Canvas canvas, Matrix originalRotateToScreen, int quality) {
+-        Paint paint = new Paint();
+-        if (quality == FilterEnvironment.QUALITY_FINAL) {
+-            paint.setAntiAlias(true);
+-        }
+-        paint.setStyle(Style.STROKE);
+-        paint.setColor(Color.RED);
+-        paint.setStrokeWidth(40);
+-
+-        if (mParameters.getDrawing().isEmpty() && mParameters.getCurrentDrawing() == null) {
+-            mOverlayBitmap = null;
+-            mCachedStrokes = -1;
+-            return;
+-        }
+-        if (quality == FilterEnvironment.QUALITY_FINAL) {
+-
+-            for (FilterDrawRepresentation.StrokeData strokeData : mParameters.getDrawing()) {
+-                paint(strokeData, canvas, originalRotateToScreen, quality);
+-            }
+-            return;
+-        }
+-
+-        if (mOverlayBitmap == null ||
+-                mOverlayBitmap.getWidth() != canvas.getWidth() ||
+-                mOverlayBitmap.getHeight() != canvas.getHeight() ||
+-                mParameters.getDrawing().size() < mCachedStrokes) {
+-
+-            mOverlayBitmap = Bitmap.createBitmap(
+-                    canvas.getWidth(), canvas.getHeight(), Bitmap.Config.ARGB_8888);
+-            mCachedStrokes = 0;
+-        }
+-
+-        if (mCachedStrokes < mParameters.getDrawing().size()) {
+-            fillBuffer(originalRotateToScreen);
+-        }
+-        canvas.drawBitmap(mOverlayBitmap, 0, 0, paint);
+-
+-        StrokeData stroke = mParameters.getCurrentDrawing();
+-        if (stroke != null) {
+-            paint(stroke, canvas, originalRotateToScreen, quality);
++    public static RectF textBounds(StrokeData mark, Matrix matrix, Paint paint, int maxWidth) {
++        paint.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
++        paint.setTextSize(matrix.mapRadius(mark.mRadius));
++        paint.setColor(mark.mColor);
++        paint.setTextScaleX(1f);
++        float width = paint.measureText(mark.mText);
++        if (maxWidth > 0 && width > maxWidth) {
++            paint.setTextScaleX(maxWidth / width);
++            width = maxWidth;
+         }
++        float[] anchor = {mark.mPoints[0], mark.mPoints[1]};
++        matrix.mapPoints(anchor);
++        return new RectF(anchor[0], anchor[1], anchor[0] + width,
++                anchor[1] + paint.descent() - paint.ascent());
+     }
+ 
+-    public void fillBuffer(Matrix originalRotateToScreen) {
+-        Canvas drawCache = new Canvas(mOverlayBitmap);
+-        Vector<FilterDrawRepresentation.StrokeData> v = mParameters.getDrawing();
+-        int n = v.size();
+-
+-        for (int i = mCachedStrokes; i < n; i++) {
+-            paint(v.get(i), drawCache, originalRotateToScreen, FilterEnvironment.QUALITY_PREVIEW);
++    private void paint(StrokeData mark, Canvas canvas, Matrix matrix, int quality,
++            Paint paint, Shader mosaic) {
++        if (mark.mType >= 0 && mark.mType < mDrawingsTypes.length) {
++            mDrawingsTypes[mark.mType].paint(mark, canvas, matrix, quality);
++        } else if (mark.mType == FilterDrawRepresentation.TEXT) {
++            RectF text = textBounds(mark, matrix, paint, canvas.getWidth());
++            canvas.drawText(mark.mText, text.left, text.top - paint.ascent(), paint);
++        } else if (mark.mType == FilterDrawRepresentation.PEN
++                || mark.mType == FilterDrawRepresentation.HIGHLIGHTER
++                || mark.mType == FilterDrawRepresentation.REDACT) {
++            paint.setColor(mark.mColor | 0xff000000);
++            if (mark.mType == FilterDrawRepresentation.HIGHLIGHTER) paint.setAlpha(97);
++            if (mark.mType == FilterDrawRepresentation.REDACT) paint.setShader(mosaic);
++            paint.setStrokeWidth(matrix.mapRadius(mark.mRadius));
++            Path path = new Path();
++            path.addPath(mark.mPath, matrix);
++            if (new PathMeasure(path, false).getLength() == 0) {
++                float[] center = {mark.mPoints[0], mark.mPoints[1]};
++                matrix.mapPoints(center);
++                canvas.drawCircle(center[0], center[1], paint.getStrokeWidth() / 2, paint);
++            } else {
++                paint.setStyle(Style.STROKE);
++                canvas.drawPath(path, paint);
++                paint.setStyle(Style.FILL);
++            }
++            paint.setShader(null);
+         }
+-        mCachedStrokes = n;
+     }
+ 
+-    public void draw(Canvas canvas, Matrix originalRotateToScreen) {
+-        for (FilterDrawRepresentation.StrokeData strokeData : mParameters.getDrawing()) {
+-            paint(strokeData, canvas, originalRotateToScreen, FilterEnvironment.QUALITY_PREVIEW);
+-        }
+-        mDrawingsTypes[mCurrentStyle].paint(
+-                null, canvas, originalRotateToScreen, FilterEnvironment.QUALITY_PREVIEW);
++    /** Samples the filtered photo before any markup, then enlarges with nearest-neighbor pixels. */
++    private static Shader mosaic(Bitmap bitmap) {
++        float block = Math.max(bitmap.getWidth(), bitmap.getHeight()) / 24f;
++        int columns = Math.max(1, Math.round(bitmap.getWidth() / block));
++        int rows = Math.max(1, Math.round(bitmap.getHeight() / block));
++        Bitmap sample = Bitmap.createBitmap(columns, rows, Bitmap.Config.ARGB_8888);
++        Paint sampling = new Paint(Paint.FILTER_BITMAP_FLAG);
++        Canvas small = new Canvas(sample);
++        small.drawColor(Color.BLACK);
++        small.drawBitmap(bitmap, null, new Rect(0, 0, columns, rows), sampling);
++        BitmapShader shader = new BitmapShader(sample, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
++        Matrix scale = new Matrix();
++        scale.setScale(bitmap.getWidth() / (float) columns, bitmap.getHeight() / (float) rows);
++        shader.setLocalMatrix(scale);
++        return shader;
+     }
+ 
+     @Override
+     public Bitmap apply(Bitmap bitmap, float scaleFactor, int quality) {
+-        int w = bitmap.getWidth();
+-        int h = bitmap.getHeight();
+-
+-        Matrix m = getOriginalToScreenMatrix(w, h);
+-        drawData(new Canvas(bitmap), m, quality);
++        StrokeData current = mParameters.getCurrentDrawing();
++        if (mParameters.getDrawing().isEmpty() && current == null) return bitmap;
++        Matrix matrix = getOriginalToScreenMatrix(bitmap.getWidth(), bitmap.getHeight());
++        Canvas canvas = new Canvas(bitmap);
++        Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
++        paint.setFilterBitmap(false);
++        paint.setStrokeCap(Paint.Cap.ROUND);
++        paint.setStrokeJoin(Paint.Join.ROUND);
++        Shader mosaic = mParameters.hasRedaction()
++                || (current != null && current.mType == FilterDrawRepresentation.REDACT)
++                ? mosaic(bitmap) : null;
++        for (StrokeData mark : mParameters.getDrawing()) {
++            paint(mark, canvas, matrix, quality, paint, mosaic);
++        }
++        if (current != null) paint(current, canvas, matrix, quality, paint, mosaic);
+         return bitmap;
+     }
+-
+ }
+diff --git a/src/com/android/gallery3d/filtershow/imageshow/ImageDraw.java b/src/com/android/gallery3d/filtershow/imageshow/ImageDraw.java
+index ec7eefa..d0cefc9 100644
+--- a/src/com/android/gallery3d/filtershow/imageshow/ImageDraw.java
++++ b/src/com/android/gallery3d/filtershow/imageshow/ImageDraw.java
+@@ -1,290 +1,196 @@
+-
+ package com.android.gallery3d.filtershow.imageshow;
+ 
+ import android.content.Context;
+-import android.content.res.Resources;
+ import android.graphics.Bitmap;
+-import android.graphics.BitmapFactory;
+-import android.graphics.BitmapShader;
+ import android.graphics.Canvas;
+-import android.graphics.Color;
++import android.graphics.DashPathEffect;
+ import android.graphics.Matrix;
+ import android.graphics.Paint;
+-import android.graphics.PorterDuff;
+-import android.graphics.PorterDuffColorFilter;
+ import android.graphics.RectF;
+-import android.graphics.Shader;
+-import android.graphics.drawable.Drawable;
+-import android.graphics.drawable.NinePatchDrawable;
+-import android.os.Handler;
+-import android.util.AttributeSet;
+ import android.view.MotionEvent;
+ 
+ import com.android.gallery3d.R;
+ import com.android.gallery3d.filtershow.editors.EditorDraw;
+ import com.android.gallery3d.filtershow.filters.FilterDrawRepresentation;
++import com.android.gallery3d.filtershow.filters.FilterDrawRepresentation.StrokeData;
+ import com.android.gallery3d.filtershow.filters.ImageFilterDraw;
++import com.android.gallery3d.util.PlaitBars;
+ 
+ public class ImageDraw extends ImageShow {
+-
+-    private static final String LOGTAG = "ImageDraw";
+-    private int mCurrentColor = Color.RED;
+-    final static float INITAL_STROKE_RADIUS = 40;
+-    private float mCurrentSize = INITAL_STROKE_RADIUS;
+-    private byte mType = 0;
+-    private FilterDrawRepresentation mFRep;
+-    private EditorDraw mEditorDraw;
+-    private long mTimeout;
+-    private Paint mCheckerdPaint = makeCheckedPaint();
+-    private Paint mShadowPaint = new Paint();
+-    private Paint mIconPaint = new Paint();
+-    private Paint mBorderPaint = new Paint();
+-    private Handler mHandler;
+-    private FilterDrawRepresentation.StrokeData mTmpStrokData =
+-            new FilterDrawRepresentation.StrokeData();
+-    private Bitmap mBitmap;
+-    private float mDisplayRound;
+-    private float mDisplayBorder;
+-    private int DISPLAY_TIME = 500;
+-    private Matrix mRotateToScreen = new Matrix();
+-    private Matrix mToOrig;
+-    private int mBorderColor;
+-    private int mBorderShadowSize;
+-    private android.graphics.drawable.Drawable mShadow;
+-
+-    Runnable mUpdateRunnable = new Runnable() {
+-        @Override
+-        public void run() {
+-           invalidate();
+-        }
+-    };
+-
+-
+-    public ImageDraw(Context context, AttributeSet attrs) {
+-        super(context, attrs);
+-        resetParameter();
+-        setupConstants(context);
+-        setupTimer();
+-    }
+-
+-    public ImageDraw(Context context) {
++    private final EditorDraw mEditor;
++    private final Paint mTextMeasure = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final Paint mSelection = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private FilterDrawRepresentation mBefore;
++    private int mMovingText = -1;
++    private float mOffsetX;
++    private float mOffsetY;
++    private boolean mZooming;
++
++    public ImageDraw(Context context, EditorDraw editor) {
+         super(context);
+-        resetParameter();
+-        setupConstants(context);
+-        setupTimer();
+-    }
+-
+-    private void setupConstants(Context context){
+-        Resources res = context.getResources();
+-        mDisplayRound = res.getDimensionPixelSize(R.dimen.draw_rect_round);
+-        mDisplayBorder = res.getDimensionPixelSize(R.dimen.draw_rect_border);
+-        mBorderShadowSize = res.getDimensionPixelSize(R.dimen.draw_rect_shadow);
+-        float edge = res.getDimensionPixelSize(R.dimen.draw_rect_border_edge);
+-
+-        mBorderColor = res.getColor(R.color.draw_rect_border);
+-        mBorderPaint.setColor(mBorderColor);
+-        mBorderPaint.setStyle(Paint.Style.STROKE);
+-        mBorderPaint.setStrokeWidth(edge);
+-        mShadowPaint.setStyle(Paint.Style.FILL);
+-        mShadowPaint.setColor(Color.BLACK);
+-        mShadowPaint.setShadowLayer(mBorderShadowSize,mBorderShadowSize,
+-                mBorderShadowSize,Color.BLACK);
+-        mShadow = new android.graphics.drawable.ColorDrawable(0); // PlaitOS: no shadows
+-    }
+-
+-    public void setEditor(EditorDraw editorDraw) {
+-        mEditorDraw = editorDraw;
+-    }
+-
+-    public void setFilterDrawRepresentation(FilterDrawRepresentation fr) {
+-        mFRep = fr;
+-        mTmpStrokData =
+-                new FilterDrawRepresentation.StrokeData();
+-    }
+-
+-    public Drawable getIcon(Context context) {
+-
+-        return null;
+-    }
+-
+-    @Override
+-    public void resetParameter() {
+-        if (mFRep != null) {
+-            mFRep.clear();
+-        }
+-    }
+-
+-    public void setColor(int color) {
+-        mCurrentColor = color;
+-    }
+-
+-    public void setSize(int size) {
+-        mCurrentSize = size;
+-    }
+-
+-    public void setStyle(byte style) {
+-        mType = (byte) (style % ImageFilterDraw.NUMBER_OF_STYLES);
+-    }
+-
+-    public int getStyle() {
+-        return mType;
+-    }
+-
+-    public int getSize() {
+-        return (int) mCurrentSize;
++        mEditor = editor;
++        setPlaitNoUnveil(true);
++        mSelection.setStyle(Paint.Style.STROKE);
++        mSelection.setStrokeWidth(PlaitBars.dp(context, 1));
++        mSelection.setColor(context.getColor(R.color.plait_editor_accent));
++        mSelection.setPathEffect(new DashPathEffect(
++                new float[] {PlaitBars.dp(context, 4), PlaitBars.dp(context, 3)}, 0));
+     }
+ 
+-    float[] mTmpPoint = new float[2]; // so we do not malloc
+     @Override
+     public boolean onTouchEvent(MotionEvent event) {
+-        if (event.getPointerCount() > 1) {
+-            boolean ret = super.onTouchEvent(event);
+-            if (mFRep.getCurrentDrawing() != null) {
+-                mFRep.clearCurrentSection();
+-                mEditorDraw.commitLocalRepresentation();
+-            }
+-            return ret;
+-        }
+-        if (event.getAction() != MotionEvent.ACTION_DOWN) {
+-            if (mFRep.getCurrentDrawing() == null) {
+-                return super.onTouchEvent(event);
+-            }
++        FilterDrawRepresentation markup = mEditor.markup();
++        if (markup == null) return true;
++        int action = event.getActionMasked();
++        if (action == MotionEvent.ACTION_DOWN) mZooming = false;
++        if (event.getPointerCount() > 1 || mZooming) {
++            if (!mZooming) cancelGesture();
++            mZooming = true;
++            return super.onTouchEvent(event);
+         }
+-
+-        if (event.getAction() == MotionEvent.ACTION_DOWN) {
+-            calcScreenMapping();
+-            mTmpPoint[0] = event.getX();
+-            mTmpPoint[1] = event.getY();
+-            mToOrig.mapPoints(mTmpPoint);
+-            mFRep.startNewSection( mTmpPoint[0], mTmpPoint[1]);
++        if (action == MotionEvent.ACTION_CANCEL) {
++            cancelGesture();
++            return true;
+         }
+-
+-        if (event.getAction() == MotionEvent.ACTION_MOVE) {
+-
+-            int historySize = event.getHistorySize();
+-            for (int h = 0; h < historySize; h++) {
+-                int p = 0;
+-                {
+-                    mTmpPoint[0] = event.getHistoricalX(p, h);
+-                    mTmpPoint[1] = event.getHistoricalY(p, h);
+-                    mToOrig.mapPoints(mTmpPoint);
+-                    mFRep.addPoint(mTmpPoint[0], mTmpPoint[1]);
++        Matrix toScreen = imageToPreview();
++        Matrix toImage = new Matrix();
++        if (!toScreen.invert(toImage)) return true;
++        float[] point = {event.getX(), event.getY()};
++        toImage.mapPoints(point);
++        float x = point[0];
++        float y = point[1];
++
++        if (action == MotionEvent.ACTION_DOWN) {
++            if (!mImageBounds.contains((int) event.getX(), (int) event.getY())) return true;
++            if (mEditor.tool() == FilterDrawRepresentation.TEXT) {
++                int index = textAt(event.getX(), event.getY(), toScreen);
++                mEditor.selectText(index);
++                if (index == -1) {
++                    mEditor.addText(x, y);
++                    return true;
+                 }
++                StrokeData mark = markup.getDrawing().get(index);
++                mMovingText = index;
++                mOffsetX = mark.mPoints[0] - x;
++                mOffsetY = mark.mPoints[1] - y;
++                mBefore = mEditor.snapshot();
++            } else {
++                mBefore = mEditor.snapshot();
++                float width = toImage.mapRadius(PlaitBars.dp(getContext(), mEditor.size()));
++                markup.startNewSection(x, y, mEditor.tool(), mEditor.ink(), width);
++                mEditor.publish();
+             }
++            return true;
+         }
+ 
+-        if (event.getAction() == MotionEvent.ACTION_UP) {
+-            mTmpPoint[0] = event.getX();
+-            mTmpPoint[1] = event.getY();
+-            mToOrig.mapPoints(mTmpPoint);
+-            mFRep.endSection(mTmpPoint[0], mTmpPoint[1]);
++        if (action == MotionEvent.ACTION_MOVE || action == MotionEvent.ACTION_UP) {
++            if (mMovingText != -1) {
++                if (action == MotionEvent.ACTION_MOVE) {
++                    positionText(mMovingText, x + mOffsetX, y + mOffsetY);
++                }
++            } else if (markup.getCurrentDrawing() != null) {
++                if (action == MotionEvent.ACTION_MOVE) {
++                    float[] history = new float[2];
++                    for (int sample = 0; sample < event.getHistorySize(); sample++) {
++                        history[0] = event.getHistoricalX(sample);
++                        history[1] = event.getHistoricalY(sample);
++                        toImage.mapPoints(history);
++                        markup.addPoint(history[0], history[1]);
++                    }
++                    markup.addPoint(x, y);
++                } else {
++                    markup.endSection(x, y);
++                }
++            }
++            if (action == MotionEvent.ACTION_UP && mBefore != null) {
++                mEditor.record(mBefore);
++                mBefore = null;
++                mMovingText = -1;
++                mEditor.publish();
++            } else if (mBefore != null) {
++                mEditor.publish();
++            }
+         }
+-        mEditorDraw.commitLocalRepresentation();
+-        invalidate();
+         return true;
+     }
+ 
+-    private void calcScreenMapping() {
+-        mToOrig = getScreenToImageMatrix(true);
+-        mToOrig.invert(mRotateToScreen);
++    public void cancelGesture() {
++        if (mBefore == null) return;
++        mEditor.markup().useParametersFrom(mBefore);
++        mBefore = null;
++        mMovingText = -1;
++        mEditor.publish();
+     }
+ 
+-    private static Paint makeCheckedPaint(){
+-        int[] colors = new int[16 * 16];
+-        for (int i = 0; i < colors.length; i++) {
+-            int y = i / (16 * 8);
+-            int x = (i / 8) % 2;
+-            colors[i] = (x == y) ? 0xFF777777 : 0xFF222222;
++    private int textAt(float x, float y, Matrix toScreen) {
++        int slop = PlaitBars.dp(getContext(), 6);
++        java.util.Vector<StrokeData> marks = mEditor.markup().getDrawing();
++        for (int i = marks.size() - 1; i >= 0; i--) {
++            StrokeData mark = marks.get(i);
++            if (mark.mType != FilterDrawRepresentation.TEXT) continue;
++            RectF bounds = ImageFilterDraw.textBounds(mark, toScreen, mTextMeasure, mImageBounds.width());
++            bounds.inset(-slop, -slop);
++            if (bounds.contains(x, y)) return i;
+         }
+-        Bitmap bitmap = Bitmap.createBitmap(colors, 16, 16, Bitmap.Config.ARGB_8888);
+-        BitmapShader bs = new BitmapShader(bitmap, Shader.TileMode.REPEAT, Shader.TileMode.REPEAT);
+-        Paint p = new Paint();
+-        p.setShader(bs);
+-        return p;
+-    }
+-
+-    private void setupTimer() {
+-        mHandler = new Handler(getActivity().getMainLooper());
++        return -1;
+     }
+ 
+-    private void scheduleWakeup(int delay) {
+-        mHandler.removeCallbacks(mUpdateRunnable);
+-        mHandler.postDelayed(mUpdateRunnable, delay);
+-    }
+-
+-    public Bitmap getBrush(int brushid) {
+-        Bitmap bitmap;
+-        BitmapFactory.Options opt = new BitmapFactory.Options();
+-        opt.inPreferredConfig = Bitmap.Config.ALPHA_8;
+-        bitmap = BitmapFactory.decodeResource(getActivity().getResources(), brushid, opt);
+-        bitmap = bitmap.extractAlpha();
+-
+-        return bitmap;
+-    }
+-
+-    public Bitmap createScaledBitmap(Bitmap src, int dstWidth, int dstHeight, boolean filter) {
+-        Matrix m = new Matrix();
+-        m.setScale(dstWidth / (float) src.getWidth(), dstHeight / (float) src.getHeight());
+-        Bitmap result = Bitmap.createBitmap(dstWidth, dstHeight, src.getConfig());
+-        Canvas canvas = new Canvas(result);
+-
+-        Paint paint = new Paint();
+-        paint.setFilterBitmap(filter);
+-        canvas.drawBitmap(src, m, paint);
+-
+-        return result;
+-
+-    }
+-
+-    public void displayDrawLook() {
+-        if (mFRep == null) {
+-            return;
+-        }
+-        int color = mTmpStrokData.mColor;
+-        byte type = mTmpStrokData.mType;
+-        float radius = mTmpStrokData.mRadius;
+-        mFRep.fillStrokeParameters(mTmpStrokData);
+-
+-        if (radius != mTmpStrokData.mRadius) {
+-            mTimeout = DISPLAY_TIME + System.currentTimeMillis();
+-            scheduleWakeup(DISPLAY_TIME);
++    private Matrix imageToPreview() {
++        PrimaryImage image = PrimaryImage.getImage();
++        Bitmap preview = image.getHighresImage();
++        if (preview == null) preview = getFilteredImage();
++        Matrix toPreview = preview == null ? null : image.computeImageToScreen(preview, 0, false);
++        if (toPreview == null || image.getOriginalBounds() == null) {
++            return getImageToScreenMatrix(true);
+         }
+-    }
+-
+-    public void drawLook(Canvas canvas) {
+-        if (mFRep == null) {
+-            return;
+-        }
+-        int cw = canvas.getWidth();
+-        int ch = canvas.getHeight();
+-        int centerx = cw / 2;
+-        int centery = ch / 2;
+-
+-//        mFRep.fillStrokeParameters(mTmpStrokData);
+-        mIconPaint.setAntiAlias(true);
+-        mIconPaint.setStyle(Paint.Style.STROKE);
+-        float rad = mRotateToScreen.mapRadius(mTmpStrokData.mRadius);
+-
+-        RectF rec = new RectF();
+-        rec.set(centerx - rad,
+-                centery - rad,
+-                centerx + rad,
+-                centery + rad);
+-        mIconPaint.setColor(Color.BLACK);
+-        mIconPaint.setStrokeWidth(5);
+-        canvas.drawArc(rec, 0, 360, true, mIconPaint);
+-        mIconPaint.setColor(Color.WHITE);
+-        mIconPaint.setStrokeWidth(3);
+-        canvas.drawArc(rec, 0, 360, true, mIconPaint);
++        // Match the matrix used by the filter, then the exact fit and zoom of the preview bitmap.
++        Matrix toBitmap = GeometryMathUtils.getImageToScreenMatrix(
++                getImagePreset().getGeometryFilters(), true, image.getOriginalBounds(),
++                preview.getWidth(), preview.getHeight());
++        toBitmap.postConcat(toPreview);
++        return toBitmap;
++    }
++
++    public float textSize(int value) {
++        Matrix inverse = new Matrix();
++        imageToPreview().invert(inverse);
++        return inverse.mapRadius(PlaitBars.dp(getContext(), value));
++    }
++
++    public int textSliderValue(float sourceSize) {
++        return Math.round(imageToPreview().mapRadius(sourceSize)
++                / getResources().getDisplayMetrics().density);
++    }
++
++    public void positionText(int index, float x, float y) {
++        StrokeData mark = mEditor.markup().getDrawing().get(index);
++        mark.mPoints[0] = x;
++        mark.mPoints[1] = y;
++        Matrix toScreen = imageToPreview();
++        RectF bounds = ImageFilterDraw.textBounds(mark, toScreen, mTextMeasure, mImageBounds.width());
++        float dx = Math.max(mImageBounds.left - bounds.left,
++                Math.min(0, mImageBounds.right - bounds.right));
++        float dy = Math.max(mImageBounds.top - bounds.top,
++                Math.min(0, mImageBounds.bottom - bounds.bottom));
++        float[] correction = {dx, dy};
++        Matrix inverse = new Matrix();
++        if (!toScreen.invert(inverse)) return;
++        inverse.mapVectors(correction);
++        mark.mPoints[0] += correction[0];
++        mark.mPoints[1] += correction[1];
+     }
+ 
+     @Override
+     public void onDraw(Canvas canvas) {
+         super.onDraw(canvas);
+-        calcScreenMapping();
+-        if (System.currentTimeMillis() < mTimeout) {
+-            drawLook(canvas);
+-        }
++        int selected = mEditor.selectedText();
++        if (selected < 0 || mEditor.markup() == null) return;
++        StrokeData mark = mEditor.markup().getDrawing().get(selected);
++        RectF bounds = ImageFilterDraw.textBounds(mark, imageToPreview(), mTextMeasure, mImageBounds.width());
++        bounds.inset(-PlaitBars.dp(getContext(), 2), -PlaitBars.dp(getContext(), 2));
++        canvas.save();
++        canvas.clipRect(mImageBounds);
++        canvas.drawRect(bounds, mSelection);
++        canvas.restore();
+     }
+-
+ }
+diff --git a/src/com/android/gallery3d/filtershow/tools/SaveImage.java b/src/com/android/gallery3d/filtershow/tools/SaveImage.java
+index 8711465..bc0719f 100644
+--- a/src/com/android/gallery3d/filtershow/tools/SaveImage.java
++++ b/src/com/android/gallery3d/filtershow/tools/SaveImage.java
+@@ -35,6 +35,7 @@ import com.android.gallery3d.common.Utils;
+ import com.android.gallery3d.exif.ExifInterface;
+ import com.android.gallery3d.filtershow.FilterShowActivity;
+ import com.android.gallery3d.filtershow.cache.ImageLoader;
++import com.android.gallery3d.filtershow.filters.FilterDrawRepresentation;
+ import com.android.gallery3d.filtershow.filters.FilterRepresentation;
+ import com.android.gallery3d.filtershow.filters.FiltersManager;
+ import com.android.gallery3d.filtershow.imageshow.PrimaryImage;
+@@ -45,6 +46,7 @@ import com.android.gallery3d.util.XmpUtilHelper;
+ 
+ import java.io.File;
+ import java.io.FileNotFoundException;
++import java.io.FileInputStream;
+ import java.io.FilenameFilter;
+ import java.io.IOException;
+ import java.io.InputStream;
+@@ -52,6 +54,7 @@ import java.io.OutputStream;
+ import java.text.SimpleDateFormat;
+ import java.util.Date;
+ import java.util.TimeZone;
++import java.util.UUID;
+ 
+ /**
+  * Handles saving edited photo
+@@ -124,8 +127,7 @@ public class SaveImage {
+      *  image under the auxiliary directory or the same as selectedImageUri.
+      * @param selectedImageUri The Uri for the image selected by the user.
+      *  In most cases, it is a content Uri for local image or remote image.
+-     * @param destination Destinaton File, if this is null, a new file will be
+-     *  created under the same directory as selectedImageUri.
++     * @param destination Destination file, or null to publish a separate MediaStore copy.
+      * @param callback Let the caller know the saving has completed.
+      * @return the newSourceUri
+      */
+@@ -135,11 +137,7 @@ public class SaveImage {
+         mSourceUri = sourceUri;
+         mCallback = callback;
+         mPreviewImage = previewImage;
+-        if (destination == null) {
+-            mDestinationFile = getNewFile(context, selectedImageUri);
+-        } else {
+-            mDestinationFile = destination;
+-        }
++        mDestinationFile = destination;
+ 
+         mSelectedImageUri = selectedImageUri;
+     }
+@@ -269,8 +267,10 @@ public class SaveImage {
+         OutputStream s = null;
+         try {
+             s = exif.getExifWriterStream(file.getAbsolutePath());
+-            image.compress(Bitmap.CompressFormat.JPEG,
+-                    (jpegCompressQuality > 0) ? jpegCompressQuality : 1, s);
++            if (!image.compress(Bitmap.CompressFormat.JPEG,
++                    (jpegCompressQuality > 0) ? jpegCompressQuality : 1, s)) {
++                return false;
++            }
+             s.flush();
+             s.close();
+             s = null;
+@@ -328,8 +328,13 @@ public class SaveImage {
+     public Uri processAndSaveImage(ImagePreset preset, boolean flatten,
+                                    int quality, float sizeFactor, boolean exit) {
+ 
++        FilterRepresentation draw = preset.getFilterWithSerializationName("DRAW");
++        boolean redact = draw instanceof FilterDrawRepresentation
++                && ((FilterDrawRepresentation) draw).hasRedaction();
++        boolean saveCopy = mDestinationFile == null;
++        flatten |= redact || saveCopy;
+         Uri uri = null;
+-        if (exit) {
++        if (exit && !flatten) {
+             uri = resetToOriginalImageIfNeeded(preset, !flatten);
+         }
+         if (uri != null) {
+@@ -351,7 +356,7 @@ public class SaveImage {
+         }
+ 
+         Uri savedUri = mSelectedImageUri;
+-        if (mPreviewImage != null) {
++        if (mPreviewImage != null && !redact && !saveCopy) {
+             if (flatten) {
+                 Object xmp = getPanoramaXMPData(newSourceUri, preset);
+                 ExifInterface exif = getExifData(newSourceUri);
+@@ -415,14 +420,18 @@ public class SaveImage {
+                 bitmap = pipeline.renderFinalImage(bitmap, preset);
+                 updateProgress();
+ 
+-                Object xmp = getPanoramaXMPData(newSourceUri, preset);
+-                ExifInterface exif = getExifData(newSourceUri);
++                Object xmp = redact ? null : getPanoramaXMPData(newSourceUri, preset);
++                ExifInterface exif = redact ? new ExifInterface() : getExifData(newSourceUri);
+                 long time = System.currentTimeMillis();
+                 updateProgress();
+ 
+                 updateExifData(exif, time);
+                 updateProgress();
+ 
++                if (saveCopy) {
++                    return publishCopy(bitmap, quality, exif, xmp, redact);
++                }
++
+                 // If we succeed in writing the bitmap as a jpeg, return a uri.
+                 if (putExifData(mDestinationFile, exif, bitmap, quality)) {
+                     putPanoramaXMPData(mDestinationFile, xmp);
+@@ -434,8 +443,9 @@ public class SaveImage {
+ 
+                     } else {
+ 
+-                        ContentValues values = getContentValues(mContext, mSelectedImageUri, mDestinationFile, time);
+-                        Object result = mContext.getContentResolver().insert(
++                        ContentValues values = getContentValues(mContext,
++                                redact ? null : mSelectedImageUri, mDestinationFile, time);
++                        uri = mContext.getContentResolver().insert(
+                                 Images.Media.EXTERNAL_CONTENT_URI, values);
+                     }
+                 }
+@@ -455,6 +465,75 @@ public class SaveImage {
+         return uri;
+     }
+ 
++    /** Publish the fully rendered JPEG as a new, independently owned MediaStore item. */
++    private Uri publishCopy(Bitmap bitmap, int quality, ExifInterface exif, Object xmp,
++            boolean redact) {
++        ContentResolver resolver = mContext.getContentResolver();
++        File temporary = null;
++        Uri copy = null;
++        boolean published = false;
++        try {
++            temporary = File.createTempFile("gallery-copy-", POSTFIX_JPG, mContext.getCacheDir());
++            if (!putExifData(temporary, exif, bitmap, quality)) return null;
++            putPanoramaXMPData(temporary, xmp);
++
++            String name = new SimpleDateFormat(TIME_STAMP_NAME, java.util.Locale.ROOT)
++                    .format(new Date());
++            ContentValues values = new ContentValues();
++            // A fresh name also prevents MediaStore from reusing a same-owner row.
++            values.put(Images.Media.DISPLAY_NAME,
++                    PREFIX_IMG + name + "_" + UUID.randomUUID() + POSTFIX_JPG);
++            values.put(Images.Media.MIME_TYPE, "image/jpeg");
++            values.put(Images.Media.IS_PENDING, 1);
++            String volume = MediaStore.VOLUME_EXTERNAL_PRIMARY;
++            if (!redact && mSelectedImageUri != null
++                    && MediaStore.AUTHORITY.equals(mSelectedImageUri.getAuthority())) {
++                try (Cursor source = resolver.query(mSelectedImageUri,
++                        new String[] {Images.Media.VOLUME_NAME, Images.Media.RELATIVE_PATH,
++                                Images.Media.DATE_TAKEN}, null, null, null)) {
++                    if (source != null && source.moveToFirst()) {
++                        String sourceVolume = source.getString(0);
++                        String folder = source.getString(1);
++                        if (sourceVolume != null && folder != null && (folder.startsWith("DCIM/")
++                                || folder.startsWith("Pictures/"))) {
++                            volume = sourceVolume;
++                            values.put(Images.Media.RELATIVE_PATH, folder);
++                        }
++                        if (source.getLong(2) > 0) {
++                            values.put(Images.Media.DATE_TAKEN, source.getLong(2));
++                        }
++                    }
++                } catch (IllegalArgumentException | SecurityException unavailable) {
++                    Log.w(LOGTAG, "Could not read source album for copy", unavailable);
++                }
++            }
++
++            copy = resolver.insert(Images.Media.getContentUri(volume), values);
++            if (copy == null) throw new IOException("Could not create photo copy");
++            try (InputStream input = new FileInputStream(temporary);
++                    OutputStream output = resolver.openOutputStream(copy)) {
++                if (output == null) throw new IOException("Could not open photo copy");
++                input.transferTo(output);
++            }
++            ContentValues ready = new ContentValues();
++            ready.put(Images.Media.IS_PENDING, 0);
++            published = resolver.update(copy, ready, null, null) > 0;
++            return published ? copy : null;
++        } catch (IOException | RuntimeException failure) {
++            Log.w(LOGTAG, "Could not save photo copy", failure);
++            return null;
++        } finally {
++            if (temporary != null) temporary.delete();
++            if (copy != null && !published) {
++                try {
++                    resolver.delete(copy, null, null);
++                } catch (RuntimeException failure) {
++                    Log.w(LOGTAG, "Could not remove pending photo copy", failure);
++                }
++            }
++        }
++    }
++
+     /**
+      *  Move the source file to auxiliary directory if needed and return the Uri
+      *  pointing to this new source file. If any file error happens, then just
+@@ -536,10 +615,7 @@ public class SaveImage {
+             File destination) {
+         Uri selectedImageUri = filterShowActivity.getSelectedImageUri();
+         Uri sourceImageUri = PrimaryImage.getImage().getUri();
+-        boolean flatten = false;
+-        if (preset.contains(FilterRepresentation.TYPE_TINYPLANET)){
+-            flatten = true;
+-        }
++        boolean flatten = destination == null || preset.contains(FilterRepresentation.TYPE_TINYPLANET);
+         Intent processIntent = ProcessingService.getSaveIntent(filterShowActivity, preset,
+                 destination, selectedImageUri, sourceImageUri, flatten, 90, 1f, true);
+ 
+@@ -710,6 +786,7 @@ public class SaveImage {
+         // thumbnail.
+         values.put(Images.Media.MINI_THUMB_MAGIC, 0);
+ 
++        if (sourceUri == null) return values;
+         final String[] projection = new String[] {
+                 ImageColumns.DATE_TAKEN,
+                 ImageColumns.LATITUDE, ImageColumns.LONGITUDE,

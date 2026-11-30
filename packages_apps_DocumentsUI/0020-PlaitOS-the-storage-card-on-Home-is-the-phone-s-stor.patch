@@ -1,0 +1,82 @@
+From 7daa9e4d4f6fff1b909fc6ea4bda77e36042d052 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 17:39:47 -0600
+Subject: [PATCH] PlaitOS: the storage card on Home is the phone's storage,
+ named and with an arrow
+
+It opened the phone's storage (/sdcard) already but read as a meter ("Internal storage"): now
+it is titled with the storage's own name (Pixel 8 Pro), says Internal storage and the space
+below, has the phone icon in the ring and a chevron.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/com/android/documentsui/PlaitPlaces.kt | 36 ++++++++++++++--------
+ 1 file changed, 23 insertions(+), 13 deletions(-)
+
+diff --git a/src/com/android/documentsui/PlaitPlaces.kt b/src/com/android/documentsui/PlaitPlaces.kt
+index f00279b..4f2e9cf 100644
+--- a/src/com/android/documentsui/PlaitPlaces.kt
++++ b/src/com/android/documentsui/PlaitPlaces.kt
+@@ -153,7 +153,9 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+             else -> null
+         }
+         val used = if (total > 0 && available >= 0) ((total - available) / total.toFloat()).coerceIn(0f, 1f) else 0f
+-        return Storage(summary, used) { activity.onRootPicked(root) }
++        // The phone's own name for its storage ("Pixel 8 Pro"), as the path bar and the storage's tab show it
++        val title = root.title?.takeIf { it.isNotBlank() } ?: activity.getString(R.string.plait_internal_storage)
++        return Storage(title, summary, used) { activity.onRootPicked(root) }
+     }
+ 
+     @Composable
+@@ -171,20 +173,28 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+                         horizontalArrangement = Arrangement.spacedBy(14.dp),
+                     ) {
+                         val colors = MaterialTheme.colorScheme
+-                        Canvas(Modifier.size(46.dp)) {
+-                            val width = 5.dp.toPx()
+-                            inset(width / 2) {
+-                                drawArc(colors.surfaceContainerHighest, -90f, 360f, false,
+-                                    style = Stroke(width = width, cap = StrokeCap.Round))
+-                                drawArc(colors.primary, -90f, 360f * storage.used, false,
+-                                    style = Stroke(width = width, cap = StrokeCap.Round))
++                        // PlaitOS: the phone's storage, opened from here (the ring is how full it is)
++                        Box(Modifier.size(46.dp), contentAlignment = Alignment.Center) {
++                            Canvas(Modifier.size(46.dp)) {
++                                val width = 5.dp.toPx()
++                                inset(width / 2) {
++                                    drawArc(colors.surfaceContainerHighest, -90f, 360f, false,
++                                        style = Stroke(width = width, cap = StrokeCap.Round))
++                                    drawArc(colors.primary, -90f, 360f * storage.used, false,
++                                        style = Stroke(width = width, cap = StrokeCap.Round))
++                                }
+                             }
++                            PlaitIcon(app.plait.design.R.drawable.ps_smartphone, null, Modifier.size(22.dp), tint = colors.onSurface)
+                         }
+-                        Column {
+-                            Text(stringResource(R.string.plait_internal_storage), style = MaterialTheme.typography.titleMedium)
+-                            storage.summary?.let { Text(it, style = MaterialTheme.typography.bodySmall,
+-                                color = colors.onSurfaceVariant) }
++                        Column(Modifier.weight(1f)) {
++                            Text(storage.title, style = MaterialTheme.typography.titleMedium, maxLines = 1,
++                                overflow = TextOverflow.Ellipsis)
++                            Text(
++                                listOfNotNull(stringResource(R.string.plait_internal_storage), storage.summary).joinToString(" · "),
++                                style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
++                            )
+                         }
++                        PlaitIcon(app.plait.design.R.drawable.ps_chevron_right, null, Modifier.size(24.dp), tint = colors.onSurfaceVariant)
+                     }
+                 }
+             }
+@@ -228,7 +238,7 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+     }
+ 
+     private data class Place(val label: String, val icon: Int, val drawable: Drawable?, val open: () -> Unit)
+-    private data class Storage(val summary: String?, val used: Float, val open: () -> Unit)
++    private data class Storage(val title: String, val summary: String?, val used: Float, val open: () -> Unit)
+     private data class PlacesUi(val storage: Storage? = null, val local: List<Place> = emptyList(),
+         val providers: List<Place> = emptyList(), val externalApps: List<Place> = emptyList())
+ }
+-- 
+2.56.1
+

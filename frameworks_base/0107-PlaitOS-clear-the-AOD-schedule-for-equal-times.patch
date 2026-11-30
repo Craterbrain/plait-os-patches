@@ -1,0 +1,62 @@
+From 4e9a29b08d8f78e8e795ff76fea91d8c103bb376 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 08:53:36 -0600
+Subject: [PATCH] PlaitOS: clear the AOD schedule when start and end match
+
+---
+ .../android/server/display/AutoAODService.java | 18 ++++++++++--------
+ 1 file changed, 10 insertions(+), 8 deletions(-)
+
+diff --git a/services/core/java/com/android/server/display/AutoAODService.java b/services/core/java/com/android/server/display/AutoAODService.java
+index f4d0abeba..36e032460 100644
+--- a/services/core/java/com/android/server/display/AutoAODService.java
++++ b/services/core/java/com/android/server/display/AutoAODService.java
+@@ -348,8 +348,8 @@ public class AutoAODService extends SystemService {
+      */
+     private void maybeActivateTime(boolean setActive) {
+         Calendar currentTime = Calendar.getInstance();
+-        Calendar since = Calendar.getInstance();
+-        Calendar till = Calendar.getInstance();
++        Calendar since = (Calendar) currentTime.clone();
++        Calendar till = (Calendar) currentTime.clone();
+         String value = Settings.Secure.getStringForUser(mContext.getContentResolver(),
+                 AUTO_TIME, UserHandle.USER_CURRENT);
+         if (value == null || value.equals("")) value = DEFAULT_TIME;
+@@ -363,9 +363,11 @@ public class AutoAODService extends SystemService {
+         since.set(Calendar.HOUR_OF_DAY, window[0]);
+         since.set(Calendar.MINUTE, window[1]);
+         since.set(Calendar.SECOND, 0);
++        since.set(Calendar.MILLISECOND, 0);
+         till.set(Calendar.HOUR_OF_DAY, window[2]);
+         till.set(Calendar.MINUTE, window[3]);
+         till.set(Calendar.SECOND, 0);
++        till.set(Calendar.MILLISECOND, 0);
+ 
+         // handle mixed modes
+         if (mMode >= MODE_MIXED_SUNSET) {
+@@ -381,6 +383,12 @@ public class AutoAODService extends SystemService {
+             }
+         }
+ 
++        if (since.compareTo(till) == 0) {
++            mAlarm.cancel();
++            setScheduleActive(false);
++            return;
++        }
++
+         if (currentTime.before(since) && currentTime.before(till) && till.compareTo(since) < 0) {
+             since.add(Calendar.DATE, -1);
+         }
+@@ -390,12 +398,6 @@ public class AutoAODService extends SystemService {
+             since.add(Calendar.DATE, 1);
+             till.add(Calendar.DATE, 1);
+         }
+-        // abort if the user was dumb enough to set the same time
+-        if (since.compareTo(till) == 0) {
+-            Slog.e(TAG, "Aborting maybeActivateTime(). Time diff is 0");
+-            return;
+-        }
+-
+         // update the next alarm
+         mIsNextActivate = currentTime.before(since);
+         mAlarm.set(mIsNextActivate ? since : till);

@@ -1,0 +1,91 @@
+From 6b418b88dc3afd4d040469e48e2b4b5cb1e397ad Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 18:24:06 -0600
+Subject: [PATCH] PlaitOS: Photos albums open (Files 18.4)
+
+An album is the media provider's image bucket, and the provider gives no path for a document, so
+the folder loader found none and nothing opened. openPlaitChild reads the root and the bucket and
+opens the folder view on that two-level stack.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ AndroidManifest.xml                           |  4 +--
+ src/com/android/documentsui/BaseActivity.java | 33 +++++++++++++++++++
+ src/com/android/documentsui/PlaitPlaces.kt    |  2 +-
+ 3 files changed, 36 insertions(+), 3 deletions(-)
+
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index cb520ba..ba7ff1b 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -18,8 +18,8 @@
+ -->
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+         xmlns:tools="http://schemas.android.com/tools"
+-        android:versionCode="50"
+-        android:versionName="18.3"
++        android:versionCode="51"
++        android:versionName="18.4"
+         package="com.android.documentsui">
+ 
+     <uses-sdk android:minSdkVersion="30"/>
+diff --git a/src/com/android/documentsui/BaseActivity.java b/src/com/android/documentsui/BaseActivity.java
+index 639c069..67c2cd2 100644
+--- a/src/com/android/documentsui/BaseActivity.java
++++ b/src/com/android/documentsui/BaseActivity.java
+@@ -1010,6 +1010,39 @@ public abstract class BaseActivity
+         openPlaitDocument(root, root.documentId + folder);
+     }
+ 
++    /**
++     * PlaitOS: opens a folder directly under a root (a Photos album, the media provider's image bucket). The media
++     * provider gives no path for a document, so the stack is the root and the folder, read here.
++     */
++    final void openPlaitChild(RootInfo root, String documentId) {
++        final int navigation = ++mRootNavigationGeneration;
++        final android.content.ContentResolver resolver = getContentResolver();
++        new Thread(() -> {
++            DocumentInfo top = null, folder = null;
++            try {
++                top = DocumentInfo.fromUri(resolver,
++                        DocumentsContract.buildDocumentUri(root.authority, root.documentId), root.userId);
++                folder = DocumentInfo.fromUri(resolver,
++                        DocumentsContract.buildDocumentUri(root.authority, documentId), root.userId);
++            } catch (Exception e) {
++                Log.w(TAG, "Photos: album " + documentId + " could not be read", e);
++            }
++            final DocumentInfo rootDoc = top, albumDoc = folder;
++            runOnUiThread(() -> {
++                if (navigation != mRootNavigationGeneration || !isPlaitPlacesVisible()) return;
++                if (rootDoc == null || albumDoc == null || !albumDoc.isDirectory()) {
++                    android.widget.Toast.makeText(this, R.string.plait_folder_unavailable,
++                            android.widget.Toast.LENGTH_SHORT).show();
++                    return;
++                }
++                hidePlaitPlaces();
++                mState.shortcut = null;
++                mState.stack.reset(new DocumentStack(root, rootDoc, albumDoc));
++                refreshCurrentRootAndDirectory(com.android.documentsui.dirlist.AnimationView.ANIM_NONE);
++            });
++        }, "plait-album").start();
++    }
++
+     /** PlaitOS: opens one of a root's folders by its document id (a Places folder, a Photos album). */
+     final void openPlaitDocument(RootInfo root, String documentId) {
+         final int navigation = ++mRootNavigationGeneration;
+diff --git a/src/com/android/documentsui/PlaitPlaces.kt b/src/com/android/documentsui/PlaitPlaces.kt
+index aa1fd55..7784105 100644
+--- a/src/com/android/documentsui/PlaitPlaces.kt
++++ b/src/com/android/documentsui/PlaitPlaces.kt
+@@ -90,7 +90,7 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+         if (album.documentId == null) { galleryPage = GalleryPage.OTHER; return }
+         // An album is the Images root's folder for it, shown as a grid of photos
+         com.android.documentsui.prefs.LocalPreferences.setViewMode(activity, root, com.android.documentsui.base.State.MODE_GRID)
+-        activity.openPlaitDocument(root, album.documentId)
++        activity.openPlaitChild(root, album.documentId)
+     }
+ 
+     private fun viewPhoto(photo: GalleryPhoto) {
+-- 
+2.56.1
+

@@ -1,0 +1,33 @@
+From 23a165643a80d922fb566e2d426d4c889243f9c0 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Sat, 28 Nov 2026 00:05:17 -0600
+Subject: [PATCH] PlaitOS: no security preview prompt when server updates are
+ off
+
+The prompt asked about a GrapheneOS server channel; with server updates off it has nothing to act
+on (and those builds are signed with GrapheneOS's keys), and it came back after every boot.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/app/seamlessupdate/client/BootReceiver.java | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/src/app/seamlessupdate/client/BootReceiver.java b/src/app/seamlessupdate/client/BootReceiver.java
+index 24f723c..04cd75c 100644
+--- a/src/app/seamlessupdate/client/BootReceiver.java
++++ b/src/app/seamlessupdate/client/BootReceiver.java
+@@ -24,7 +24,10 @@ public class BootReceiver extends BroadcastReceiver {
+             preferences.edit().putBoolean(Settings.KEY_WAITING_FOR_REBOOT, false).apply();
+             PeriodicJob.schedule(context);
+ 
+-            if (!preferences.contains(Settings.KEY_USE_SECURITY_PREVIEW_CHANNEL)) {
++            // PlaitOS: the security preview channel is a GrapheneOS server channel; with server updates off it
++            // has nothing to act on (and its builds are signed with GrapheneOS's keys), so don't ask about it
++            if (context.getResources().getBoolean(R.bool.server_updates_enabled)
++                    && !preferences.contains(Settings.KEY_USE_SECURITY_PREVIEW_CHANNEL)) {
+                 NotificationHandler.showSetSecurityPreviewNotification(context);
+             }
+         } else {
+-- 
+2.56.1
+

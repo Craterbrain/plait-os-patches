@@ -1,0 +1,134 @@
+From be19ac2c6d445e337ae9e2b6c388cbc96486b99b Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Sun, 29 Nov 2026 10:04:36 -0600
+Subject: [PATCH] PlaitOS: file groups use the type icons' rules, so a file's
+ group matches its icon
+
+PlaitTypeIcons.isApk/isArchive/isSpreadsheet/isPresentation/isDocument are shared by forMime
+and ModelBackedDocumentsAdapter.fileGroup. Before, .gz/.7z/.rar had the archive icon but sat
+under Other files, and .json/.xml/.epub/.rtf/.doc/.xls/.ppt had a document icon outside
+Documents. EPUB (application/epub+zip) is a document, not an archive.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../android/documentsui/PlaitTypeIcons.java   | 57 +++++++++++++++----
+ .../dirlist/ModelBackedDocumentsAdapter.java  | 11 ++--
+ 2 files changed, 50 insertions(+), 18 deletions(-)
+
+diff --git a/src/com/android/documentsui/PlaitTypeIcons.java b/src/com/android/documentsui/PlaitTypeIcons.java
+index decc07f..76635de 100644
+--- a/src/com/android/documentsui/PlaitTypeIcons.java
++++ b/src/com/android/documentsui/PlaitTypeIcons.java
+@@ -13,6 +13,46 @@ import android.provider.DocumentsContract;
+ public final class PlaitTypeIcons {
+     private PlaitTypeIcons() {}
+ 
++    // PlaitOS: the type rules, shared by the icons below and the file groups
++    // (ModelBackedDocumentsAdapter.fileGroup), so a file's group always matches its icon.
++
++    private static String lower(String mime) {
++        return mime == null ? "" : mime.toLowerCase(java.util.Locale.ROOT);
++    }
++
++    public static boolean isApk(String mimeType) {
++        return lower(mimeType).equals("application/vnd.android.package-archive");
++    }
++
++    public static boolean isArchive(String mimeType) {
++        final String mime = lower(mimeType);
++        if (mime.contains("epub")) return false;   // application/epub+zip is a book
++        return mime.contains("zip") || mime.contains("compressed") || mime.contains("x-tar")
++                || mime.contains("x-7z") || mime.contains("rar") || mime.contains("x-bzip")
++                || mime.contains("x-xz") || mime.contains("zstd") || mime.equals("application/x-iso9660-image");
++    }
++
++    public static boolean isSpreadsheet(String mimeType) {
++        final String mime = lower(mimeType);
++        return mime.contains("spreadsheet") || mime.contains("ms-excel") || mime.equals("text/csv")
++                || mime.equals("text/comma-separated-values") || mime.equals("text/tab-separated-values");
++    }
++
++    public static boolean isPresentation(String mimeType) {
++        final String mime = lower(mimeType);
++        return mime.contains("presentation") || mime.contains("ms-powerpoint");
++    }
++
++    /** Text and documents of every kind, PDFs, spreadsheets and presentations. */
++    public static boolean isDocument(String mimeType) {
++        final String mime = lower(mimeType);
++        if (DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) return false;   // "…document/directory"
++        return mime.equals("application/pdf") || isSpreadsheet(mime) || isPresentation(mime)
++                || mime.startsWith("text/") || mime.contains("document") || mime.contains("msword")
++                || mime.contains("opendocument") || mime.contains("office") || mime.contains("rtf")
++                || mime.contains("epub") || mime.equals("application/json") || mime.equals("application/xml");
++    }
++
+     /**
+      * PlaitOS: a file's type as a design-guide icon (Material Symbols via plait-design). Folders are
+      * tinted for their tonal tile; files keep the neutral grey tile, with the icon in its type's
+@@ -20,7 +60,7 @@ public final class PlaitTypeIcons {
+      * at a glance. An unknown type stays grey.
+      */
+     public static Drawable forMime(Context context, String mimeType) {
+-        final String mime = mimeType == null ? "" : mimeType.toLowerCase(java.util.Locale.ROOT);
++        final String mime = lower(mimeType);
+         final int icon;
+         int color = 0;   // a colour resource; 0 = the theme's tint below
+         boolean folder = false;
+@@ -39,24 +79,19 @@ public final class PlaitTypeIcons {
+         } else if (mime.equals("application/pdf")) {
+             icon = app.plait.design.R.drawable.ps_pdf;
+             color = R.color.plait_type_pdf;
+-        } else if (mime.equals("application/vnd.android.package-archive")) {
++        } else if (isApk(mime)) {
+             icon = app.plait.design.R.drawable.ps_apk;
+             color = R.color.plait_type_apk;
+-        } else if (mime.contains("zip") || mime.contains("compressed") || mime.contains("x-tar")
+-                || mime.contains("gzip") || mime.contains("x-7z") || mime.contains("x-rar")
+-                || mime.contains("x-bzip") || mime.contains("x-xz")) {
++        } else if (isArchive(mime)) {
+             icon = app.plait.design.R.drawable.ps_zip;
+             color = R.color.plait_type_archive;
+-        } else if (mime.contains("spreadsheet") || mime.contains("ms-excel") || mime.equals("text/csv")
+-                || mime.equals("text/comma-separated-values") || mime.equals("text/tab-separated-values")) {
++        } else if (isSpreadsheet(mime)) {
+             icon = app.plait.design.R.drawable.ps_document;
+             color = R.color.plait_type_spreadsheet;
+-        } else if (mime.contains("presentation") || mime.contains("ms-powerpoint")) {
++        } else if (isPresentation(mime)) {
+             icon = app.plait.design.R.drawable.ps_document;
+             color = R.color.plait_type_presentation;
+-        } else if (mime.startsWith("text/") || mime.contains("document") || mime.contains("msword")
+-                || mime.contains("opendocument") || mime.contains("rtf") || mime.contains("epub")
+-                || mime.equals("application/json") || mime.equals("application/xml")) {
++        } else if (isDocument(mime)) {
+             icon = app.plait.design.R.drawable.ps_document;
+             color = R.color.plait_type_document;
+         } else {
+diff --git a/src/com/android/documentsui/dirlist/ModelBackedDocumentsAdapter.java b/src/com/android/documentsui/dirlist/ModelBackedDocumentsAdapter.java
+index c0750fe..d29f2dc 100644
+--- a/src/com/android/documentsui/dirlist/ModelBackedDocumentsAdapter.java
++++ b/src/com/android/documentsui/dirlist/ModelBackedDocumentsAdapter.java
+@@ -414,15 +414,12 @@ final class ModelBackedDocumentsAdapter extends DocumentsAdapter {
+         if (mime.startsWith("image/")) return FileGroup.IMAGES;
+         if (mime.startsWith("video/")) return FileGroup.VIDEOS;
+         if (mime.startsWith("audio/")) return FileGroup.AUDIO;
+-        if (MimeTypes.isApkType(mime) || "application/zip".equals(mime)
+-                || mime.contains("compressed") || "application/x-tar".equals(mime)) {
++        // The same rules as the type icons, so the group matches the icon
++        if (com.android.documentsui.PlaitTypeIcons.isApk(mime)
++                || com.android.documentsui.PlaitTypeIcons.isArchive(mime)) {
+             return FileGroup.ARCHIVES;
+         }
+-        if (mime.startsWith("text/") || "application/pdf".equals(mime)
+-                || mime.contains("document") || mime.contains("office")
+-                || mime.contains("spreadsheet") || mime.contains("presentation")) {
+-            return FileGroup.DOCUMENTS;
+-        }
++        if (com.android.documentsui.PlaitTypeIcons.isDocument(mime)) return FileGroup.DOCUMENTS;
+         return FileGroup.OTHER;
+     }
+ 
+-- 
+2.56.1
+
