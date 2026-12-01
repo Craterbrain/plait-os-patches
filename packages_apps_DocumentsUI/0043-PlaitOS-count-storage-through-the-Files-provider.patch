@@ -1,0 +1,142 @@
+From b47f6efc3d5f811bcad5e84cd49ca746f23489c9 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 22:21:56 -0600
+Subject: [PATCH 43/43] PlaitOS: count storage through the Files provider
+
+---
+ src/com/android/documentsui/PlaitCleaning.kt | 63 +++++++++-----------
+ src/com/android/documentsui/PlaitPlaces.kt   |  2 +-
+ 2 files changed, 29 insertions(+), 36 deletions(-)
+
+diff --git a/src/com/android/documentsui/PlaitCleaning.kt b/src/com/android/documentsui/PlaitCleaning.kt
+index 4b269d9..7a9c41a 100644
+--- a/src/com/android/documentsui/PlaitCleaning.kt
++++ b/src/com/android/documentsui/PlaitCleaning.kt
+@@ -2,7 +2,6 @@ package com.android.documentsui
+ 
+ import android.content.ContentResolver
+ import android.provider.DocumentsContract
+-import android.provider.MediaStore
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.ui.Alignment
+@@ -31,11 +30,10 @@ internal enum class CleaningPage(val title: String) {
+ private data class Entry(val id: String, val parent: String, val path: String, val name: String, val size: Long, val group: Int = 0)
+ private data class Scan(val files: List<Entry>, val skipped: Int)
+ 
+-private suspend fun scan(resolver: ContentResolver, root: RootInfo, duplicates: Boolean): Scan {
++private suspend fun visitFiles(resolver: ContentResolver, root: RootInfo, visit: (Entry, String) -> Unit): Int {
+     val pending = ArrayDeque<Pair<String, String>>()
+-    pending.add((root.documentId ?: return Scan(emptyList(), 1)) to "")
++    pending.add((root.documentId ?: return 1) to "")
+     val visited = HashSet<String>()
+-    val files = mutableListOf<Entry>()
+     var skipped = 0
+     val columns = arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME,
+         Document.COLUMN_MIME_TYPE, Document.COLUMN_SIZE)
+@@ -54,12 +52,18 @@ private suspend fun scan(resolver: ContentResolver, root: RootInfo, duplicates:
+                     val name = it.getString(1) ?: continue
+                     if (name.startsWith(".")) continue
+                     if (it.getString(2) == Document.MIME_TYPE_DIR) pending.add(id to "$path$name/")
+-                    else if (!it.isNull(3) && it.getLong(3) > 0) files.add(Entry(id, parent, path, name, it.getLong(3)))
++                    else if (!it.isNull(3) && it.getLong(3) > 0) visit(Entry(id, parent, path, name, it.getLong(3)), it.getString(2).orEmpty())
+                 }
+             }
+         } catch (e: CancellationException) { throw e }
+         catch (e: Exception) { skipped++ }
+     }
++    return skipped
++}
++
++private suspend fun scan(resolver: ContentResolver, root: RootInfo, duplicates: Boolean): Scan {
++    val files = mutableListOf<Entry>()
++    var skipped = visitFiles(resolver, root) { file, _ -> files.add(file) }
+     if (!duplicates) return Scan(files.sortedByDescending { it.size }.take(100), skipped)
+     val copies = mutableListOf<Entry>()
+     var groupNumber = 0
+@@ -105,42 +109,31 @@ private enum class StorageKind(val label: String, val tint: Int) {
+     Packages("APKs", R.color.plait_type_apk)
+ }
+ 
+-// Only indexed shared files can be attributed to a type. The filesystem also counts
+-// private app data, unindexed files and overhead, all of which belong in the remainder.
+-private suspend fun indexedBytes(resolver: ContentResolver): LongArray? {
++// The provider exposes shared files. Private data and unavailable folders remain in Other used.
++private suspend fun storageBytes(resolver: ContentResolver, root: RootInfo): LongArray {
+     val totals = LongArray(StorageKind.values().size)
+-    val uri = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
+-    val columns = arrayOf(MediaStore.MediaColumns.MIME_TYPE, MediaStore.MediaColumns.SIZE)
+-    try {
+-        resolver.query(uri, columns, null, null, null)?.use { rows ->
+-            while (rows.moveToNext()) {
+-                currentCoroutineContext().ensureActive()
+-                val mime = rows.getString(0) ?: continue
+-                val kind = when {
+-                    mime.startsWith("image/") -> StorageKind.Images
+-                    mime.startsWith("video/") -> StorageKind.Videos
+-                    mime.startsWith("audio/") || mime == "application/ogg" -> StorageKind.Audio
+-                    PlaitTypeIcons.isDocument(mime) -> StorageKind.Documents
+-                    PlaitTypeIcons.isArchive(mime) -> StorageKind.Archives
+-                    PlaitTypeIcons.isApk(mime) -> StorageKind.Packages
+-                    else -> continue
+-                }
+-                totals[kind.ordinal] += rows.getLong(1).coerceAtLeast(0L)
+-            }
+-            return totals
++    visitFiles(resolver, root) { file, mime ->
++        val kind = when {
++            mime.startsWith("image/") -> StorageKind.Images
++            mime.startsWith("video/") -> StorageKind.Videos
++            mime.startsWith("audio/") || mime == "application/ogg" -> StorageKind.Audio
++            PlaitTypeIcons.isDocument(mime) -> StorageKind.Documents
++            PlaitTypeIcons.isArchive(mime) -> StorageKind.Archives
++            PlaitTypeIcons.isApk(mime) -> StorageKind.Packages
++            else -> null
+         }
+-    } catch (e: CancellationException) { throw e }
+-    catch (e: RuntimeException) { return null }
+-    return null
++        if (kind != null) totals[kind.ordinal] += file.size
++    }
++    return totals
+ }
+ 
+ @Composable
+-internal fun StorageMeter(total: Long, available: Long, detailed: Boolean) {
++internal fun StorageMeter(root: RootInfo, total: Long, available: Long, detailed: Boolean) {
+     if (total <= 0 || available !in 0..total) return
+     val context = LocalContext.current
+-    var loading by remember(context) { mutableStateOf(true) }
+-    val indexed by produceState<LongArray?>(null, context) {
+-        value = withContext(Dispatchers.IO) { indexedBytes(context.contentResolver) }
++    var loading by remember(context, root) { mutableStateOf(true) }
++    val indexed by produceState<LongArray?>(null, context, root) {
++        value = withContext(Dispatchers.IO) { storageBytes(root.userId.getContentResolver(context), root) }
+         loading = false
+     }
+     val used = total - available
+@@ -193,7 +186,7 @@ internal fun CleaningContent(page: CleaningPage, root: RootInfo, summary: String
+                 Column(Modifier.padding(16.dp)) {
+                     Text("Internal storage", color = colors.onSurface, style = MaterialTheme.typography.titleMedium)
+                     summary?.let { Text(it, color = colors.onSurfaceVariant) }
+-                    StorageMeter(total, available, detailed = true)
++                    StorageMeter(root, total, available, detailed = true)
+                 }
+             } }
+             for ((target, detail) in listOf(CleaningPage.Large to "Review the 100 largest files",
+diff --git a/src/com/android/documentsui/PlaitPlaces.kt b/src/com/android/documentsui/PlaitPlaces.kt
+index 43a2931..15b843e 100644
+--- a/src/com/android/documentsui/PlaitPlaces.kt
++++ b/src/com/android/documentsui/PlaitPlaces.kt
+@@ -356,7 +356,7 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val brows
+                                 color = MaterialTheme.colorScheme.onSurface)
+                             storage.summary?.let { Text(it, style = MaterialTheme.typography.bodySmall,
+                                 color = MaterialTheme.colorScheme.onSurfaceVariant) }
+-                            StorageMeter(storage.total, storage.available, detailed = false)
++                            internalRoot?.let { StorageMeter(it, storage.total, storage.available, detailed = false) }
+                         }
+                         app.plait.design.PlaitIcon(PlaitIcon.ChevronRight, null, Modifier.size(18.dp))
+                     }
+-- 
+2.56.1
+
