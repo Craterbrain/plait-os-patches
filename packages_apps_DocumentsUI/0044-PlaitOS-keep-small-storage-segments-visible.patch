@@ -1,0 +1,53 @@
+From cdedfd90023f9953b3f6ffb231e5854fcb18b0d0 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 22:24:21 -0600
+Subject: [PATCH 44/44] PlaitOS: keep small storage segments visible
+
+---
+ src/com/android/documentsui/PlaitCleaning.kt | 19 ++++++++++++++++---
+ 1 file changed, 16 insertions(+), 3 deletions(-)
+
+diff --git a/src/com/android/documentsui/PlaitCleaning.kt b/src/com/android/documentsui/PlaitCleaning.kt
+index 7a9c41a..43ce871 100644
+--- a/src/com/android/documentsui/PlaitCleaning.kt
++++ b/src/com/android/documentsui/PlaitCleaning.kt
+@@ -2,10 +2,13 @@ package com.android.documentsui
+ 
+ import android.content.ContentResolver
+ import android.provider.DocumentsContract
++import androidx.compose.foundation.Canvas
+ import androidx.compose.foundation.background
+ import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.draw.clip
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Size
+ import androidx.compose.ui.res.colorResource
+ import android.provider.DocumentsContract.Document
+ import android.text.format.Formatter
+@@ -145,9 +148,19 @@ internal fun StorageMeter(root: RootInfo, total: Long, available: Long, detailed
+     val colors = categories.map { colorResource(it.tint) } +
+         listOf(MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.outline)
+     Spacer(Modifier.height(8.dp))
+-    Row(Modifier.fillMaxWidth().height(if (detailed) 24.dp else 14.dp).clip(RoundedCornerShape(6.dp))) {
+-        for ((index, bytes) in amounts.withIndex()) if (bytes > 0)
+-            Spacer(Modifier.fillMaxHeight().weight(bytes.toFloat()).background(colors[index]))
++    val visibleSegments = amounts.indices.filter { amounts[it] > 0 }
++    val measuredBytes = amounts.sumOf { it.toDouble() }
++    Canvas(Modifier.fillMaxWidth().height(if (detailed) 24.dp else 14.dp).clip(RoundedCornerShape(6.dp))) {
++        // Reserve a visible strip for every nonempty category, then distribute the remaining width by size.
++        val minimumWidth = 6.dp.toPx().coerceAtMost(size.width / visibleSegments.size)
++        val proportionalWidth = (size.width - minimumWidth * visibleSegments.size).coerceAtLeast(0f)
++        var left = 0f
++        for (index in visibleSegments) {
++            val right = if (index == visibleSegments.last()) size.width else
++                left + minimumWidth + proportionalWidth * (amounts[index] / measuredBytes).toFloat()
++            drawRect(colors[index], Offset(left, 0f), Size(right - left, size.height))
++            left = right
++        }
+     }
+     if (detailed) {
+         Spacer(Modifier.height(8.dp))
+-- 
+2.56.1
+
