@@ -1,0 +1,170 @@
+From 4b48c314669530df9e463f4bb7e68ff60bb2acc3 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 22:20:52 -0600
+Subject: [PATCH 42/42] PlaitOS: show storage usage by file type
+
+---
+ src/com/android/documentsui/PlaitCleaning.kt | 88 +++++++++++++++++++-
+ src/com/android/documentsui/PlaitPlaces.kt   | 10 +--
+ 2 files changed, 90 insertions(+), 8 deletions(-)
+
+diff --git a/src/com/android/documentsui/PlaitCleaning.kt b/src/com/android/documentsui/PlaitCleaning.kt
+index 1cb48e8..4b269d9 100644
+--- a/src/com/android/documentsui/PlaitCleaning.kt
++++ b/src/com/android/documentsui/PlaitCleaning.kt
+@@ -2,6 +2,12 @@ package com.android.documentsui
+ 
+ import android.content.ContentResolver
+ import android.provider.DocumentsContract
++import android.provider.MediaStore
++import androidx.compose.foundation.background
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.ui.Alignment
++import androidx.compose.ui.draw.clip
++import androidx.compose.ui.res.colorResource
+ import android.provider.DocumentsContract.Document
+ import android.text.format.Formatter
+ import androidx.compose.foundation.layout.*
+@@ -90,8 +96,86 @@ private suspend fun scan(resolver: ContentResolver, root: RootInfo, duplicates:
+     return Scan(copies, skipped)
+ }
+ 
++private enum class StorageKind(val label: String, val tint: Int) {
++    Images("Images", R.color.plait_type_image),
++    Videos("Videos", R.color.plait_type_video),
++    Audio("Audio", R.color.plait_type_audio),
++    Documents("Documents", R.color.plait_type_document),
++    Archives("Archives", R.color.plait_type_archive),
++    Packages("APKs", R.color.plait_type_apk)
++}
++
++// Only indexed shared files can be attributed to a type. The filesystem also counts
++// private app data, unindexed files and overhead, all of which belong in the remainder.
++private suspend fun indexedBytes(resolver: ContentResolver): LongArray? {
++    val totals = LongArray(StorageKind.values().size)
++    val uri = MediaStore.Files.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY)
++    val columns = arrayOf(MediaStore.MediaColumns.MIME_TYPE, MediaStore.MediaColumns.SIZE)
++    try {
++        resolver.query(uri, columns, null, null, null)?.use { rows ->
++            while (rows.moveToNext()) {
++                currentCoroutineContext().ensureActive()
++                val mime = rows.getString(0) ?: continue
++                val kind = when {
++                    mime.startsWith("image/") -> StorageKind.Images
++                    mime.startsWith("video/") -> StorageKind.Videos
++                    mime.startsWith("audio/") || mime == "application/ogg" -> StorageKind.Audio
++                    PlaitTypeIcons.isDocument(mime) -> StorageKind.Documents
++                    PlaitTypeIcons.isArchive(mime) -> StorageKind.Archives
++                    PlaitTypeIcons.isApk(mime) -> StorageKind.Packages
++                    else -> continue
++                }
++                totals[kind.ordinal] += rows.getLong(1).coerceAtLeast(0L)
++            }
++            return totals
++        }
++    } catch (e: CancellationException) { throw e }
++    catch (e: RuntimeException) { return null }
++    return null
++}
++
++@Composable
++internal fun StorageMeter(total: Long, available: Long, detailed: Boolean) {
++    if (total <= 0 || available !in 0..total) return
++    val context = LocalContext.current
++    var loading by remember(context) { mutableStateOf(true) }
++    val indexed by produceState<LongArray?>(null, context) {
++        value = withContext(Dispatchers.IO) { indexedBytes(context.contentResolver) }
++        loading = false
++    }
++    val used = total - available
++    val counts = indexed
++    val categories = StorageKind.values()
++    val amounts = categories.map { (counts?.get(it.ordinal) ?: 0L) } +
++        listOf((used - (counts?.sum() ?: 0L)).coerceAtLeast(0L), available)
++    val labels = categories.map { it.label } + listOf(if (counts == null) "Used" else "Other used", "Free")
++    val colors = categories.map { colorResource(it.tint) } +
++        listOf(MaterialTheme.colorScheme.secondary, MaterialTheme.colorScheme.outline)
++    Spacer(Modifier.height(8.dp))
++    Row(Modifier.fillMaxWidth().height(if (detailed) 24.dp else 14.dp).clip(RoundedCornerShape(6.dp))) {
++        for ((index, bytes) in amounts.withIndex()) if (bytes > 0)
++            Spacer(Modifier.fillMaxHeight().weight(bytes.toFloat()).background(colors[index]))
++    }
++    if (detailed) {
++        Spacer(Modifier.height(8.dp))
++        for (pair in labels.indices.filter { amounts[it] > 0 || it == labels.lastIndex }.chunked(2)) {
++            Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
++                for (index in pair) Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
++                    Spacer(Modifier.size(10.dp).background(colors[index], RoundedCornerShape(2.dp)))
++                    Spacer(Modifier.width(6.dp))
++                    Text(labels[index] + " · " + Formatter.formatShortFileSize(context, amounts[index]),
++                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurface)
++                }
++                if (pair.size == 1) Spacer(Modifier.weight(1f))
++            }
++        }
++        if (counts == null) Text(if (loading) "Reading file types…" else "File type breakdown unavailable",
++            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
++    }
++}
++
+ @Composable
+-internal fun CleaningContent(page: CleaningPage, root: RootInfo, summary: String?, used: Float,
++internal fun CleaningContent(page: CleaningPage, root: RootInfo, summary: String?, total: Long, available: Long,
+         bottom: Dp, navigate: (CleaningPage) -> Unit, openFolder: (String) -> Unit) {
+     val context = LocalContext.current
+     val colors = MaterialTheme.colorScheme
+@@ -109,7 +193,7 @@ internal fun CleaningContent(page: CleaningPage, root: RootInfo, summary: String
+                 Column(Modifier.padding(16.dp)) {
+                     Text("Internal storage", color = colors.onSurface, style = MaterialTheme.typography.titleMedium)
+                     summary?.let { Text(it, color = colors.onSurfaceVariant) }
+-                    LinearProgressIndicator(progress = { used }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
++                    StorageMeter(total, available, detailed = true)
+                 }
+             } }
+             for ((target, detail) in listOf(CleaningPage.Large to "Review the 100 largest files",
+diff --git a/src/com/android/documentsui/PlaitPlaces.kt b/src/com/android/documentsui/PlaitPlaces.kt
+index 8d6df3f..43a2931 100644
+--- a/src/com/android/documentsui/PlaitPlaces.kt
++++ b/src/com/android/documentsui/PlaitPlaces.kt
+@@ -200,7 +200,7 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val brows
+                                         val page = cleaning
+                                         val storageRoot = internalRoot
+                                         if (page != null && storageRoot != null) CleaningContent(page,
+-                                            storageRoot, places.storage?.summary, places.storage?.used ?: 0f,
++                                            storageRoot, places.storage?.summary, places.storage?.total ?: 0L, places.storage?.available ?: 0L,
+                                             bottom, ::showCleaning) { parent ->
+                                                 if (parent == storageRoot.documentId) activity.onRootPicked(storageRoot)
+                                                 else activity.openPlaitChild(storageRoot, parent)
+@@ -334,9 +334,8 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val brows
+             available >= 0 -> activity.getString(R.string.plait_storage_free, Formatter.formatShortFileSize(activity, available))
+             else -> null
+         }
+-        val used = if (total > 0 && available >= 0) ((total - available) / total.toFloat()).coerceIn(0f, 1f) else 0f
+         val title = activity.getString(R.string.plait_internal_storage)
+-        return Storage(title, summary, used) { activity.onRootPicked(root) }
++        return Storage(title, summary, total, available) { activity.onRootPicked(root) }
+     }
+ 
+     @Composable
+@@ -357,8 +356,7 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val brows
+                                 color = MaterialTheme.colorScheme.onSurface)
+                             storage.summary?.let { Text(it, style = MaterialTheme.typography.bodySmall,
+                                 color = MaterialTheme.colorScheme.onSurfaceVariant) }
+-                            LinearProgressIndicator(progress = { storage.used },
+-                                modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
++                            StorageMeter(storage.total, storage.available, detailed = false)
+                         }
+                         app.plait.design.PlaitIcon(PlaitIcon.ChevronRight, null, Modifier.size(18.dp))
+                     }
+@@ -422,7 +420,7 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val brows
+     }
+ 
+     private data class Place(val label: String, val icon: Int, val drawable: Drawable?, val open: () -> Unit)
+-    private data class Storage(val title: String, val summary: String?, val used: Float, val open: () -> Unit)
++    private data class Storage(val title: String, val summary: String?, val total: Long, val available: Long, val open: () -> Unit)
+     private data class PlacesUi(val storage: Storage? = null, val local: List<Place> = emptyList(),
+         val media: List<Place> = emptyList(), val network: List<Place> = emptyList(),
+         val providers: List<Place> = emptyList(), val externalApps: List<Place> = emptyList())
+-- 
+2.56.1
+
