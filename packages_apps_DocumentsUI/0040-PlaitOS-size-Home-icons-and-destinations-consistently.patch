@@ -1,0 +1,91 @@
+From 6161ad89d4ecf5e46ed54313c08139a28c7a98dc Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 21:58:58 -0600
+Subject: [PATCH 40/40] PlaitOS: size Home icons and destinations consistently
+
+---
+ src/com/android/documentsui/PlaitCompose.kt |  7 ++++---
+ src/com/android/documentsui/PlaitPlaces.kt  | 15 ++++++++++-----
+ 2 files changed, 14 insertions(+), 8 deletions(-)
+
+diff --git a/src/com/android/documentsui/PlaitCompose.kt b/src/com/android/documentsui/PlaitCompose.kt
+index 5b8afab..e3bac45 100644
+--- a/src/com/android/documentsui/PlaitCompose.kt
++++ b/src/com/android/documentsui/PlaitCompose.kt
+@@ -187,12 +187,13 @@ internal object PlaitCompose {
+ }
+ 
+ @Composable
+-internal fun ProviderIcon(drawable: Drawable, modifier: Modifier = Modifier) {
++internal fun ProviderIcon(drawable: Drawable, modifier: Modifier = Modifier,
++        size: androidx.compose.ui.unit.Dp = 42.dp) {
+     // A provider's or app's own icon on a neutral tile, readable on any wallpaper: plain glyphs
+     // (vectors) and an app icon's monochrome layer are tinted like Android's themed icons; full
+     // app icons and bitmaps keep their colours and background
+     val tint = MaterialTheme.colorScheme.onSurfaceVariant.toArgb()
+-    Box(modifier.size(42.dp).background(MaterialTheme.colorScheme.surfaceContainerHighest,
++    Box(modifier.size(size).background(MaterialTheme.colorScheme.surfaceContainerHighest,
+         RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
+         AndroidView(
+             factory = { ImageView(it).apply { importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO } },
+@@ -201,7 +202,7 @@ internal fun ProviderIcon(drawable: Drawable, modifier: Modifier = Modifier) {
+                 it.setImageDrawable(icon)
+                 it.imageTintList = if (tinted) android.content.res.ColorStateList.valueOf(tint) else null
+             },
+-            modifier = Modifier.size(24.dp),
++            modifier = Modifier.size(size * 0.57f),
+         )
+     }
+ }
+diff --git a/src/com/android/documentsui/PlaitPlaces.kt b/src/com/android/documentsui/PlaitPlaces.kt
+index 15e6013..70ef234 100644
+--- a/src/com/android/documentsui/PlaitPlaces.kt
++++ b/src/com/android/documentsui/PlaitPlaces.kt
+@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.Spacer
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.height
+ import androidx.compose.foundation.layout.heightIn
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+@@ -320,7 +321,7 @@ internal class PlaitPlaces(private val activity: BaseActivity) :
+                     Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(horizontal = 10.dp, vertical = 8.dp),
+                         verticalAlignment = Alignment.CenterVertically,
+                         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+-                        TonalTile(PlaitIcon.Smartphone, size = 34.dp)
++                        TonalTile(PlaitIcon.Smartphone, size = 48.dp)
+                         Column(Modifier.weight(1f)) {
+                             Text(storage.title, style = MaterialTheme.typography.titleSmall,
+                                 color = MaterialTheme.colorScheme.onSurface)
+@@ -361,19 +362,23 @@ internal class PlaitPlaces(private val activity: BaseActivity) :
+ 
+     @Composable
+     private fun PlaceRows(entries: List<Place>) {
++        val twoLabelLines = with(androidx.compose.ui.platform.LocalDensity.current) {
++            MaterialTheme.typography.bodyMedium.lineHeight.toDp() * 2
++        }
++        val buttonHeight = maxOf(48.dp, twoLabelLines) + 10.dp
+         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+             entries.chunked(2).forEach { pair ->
+                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                     pair.forEach { place ->
+                         PlaitCard(Modifier.weight(1f), onClick = place.open) {
+                             Row(
+-                                Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 5.dp),
++                                Modifier.fillMaxWidth().height(buttonHeight).padding(horizontal = 8.dp, vertical = 5.dp),
+                                 verticalAlignment = Alignment.CenterVertically,
+                                 horizontalArrangement = Arrangement.spacedBy(7.dp),
+                             ) {
+-                                if (place.icon != 0) TonalTile(place.icon, size = 30.dp)
+-                                else if (place.drawable != null) ProviderIcon(place.drawable)
+-                                else Box(Modifier.size(30.dp))
++                                if (place.icon != 0) TonalTile(place.icon, size = 48.dp)
++                                else if (place.drawable != null) ProviderIcon(place.drawable, size = 48.dp)
++                                else Box(Modifier.size(48.dp))
+                                 Text(place.label, Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                     style = MaterialTheme.typography.bodyMedium,
+                                     color = MaterialTheme.colorScheme.onSurface)
+-- 
+2.56.1
+

@@ -1,0 +1,233 @@
+From bb71d759efaf06c81cd6212cc8edf7e8101c63d5 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 12:32:45 -0600
+Subject: [PATCH 36/36] PlaitOS: restore colored type icons and remove Home
+ recents
+
+---
+ res/values-night/plait_files_palette.xml      | 15 ++--
+ res/values/plait_files.xml                    |  1 -
+ res/values/plait_files_palette.xml            | 20 ++---
+ src/com/android/documentsui/BaseActivity.java |  9 +--
+ src/com/android/documentsui/PlaitPlaces.kt    | 75 +------------------
+ 5 files changed, 22 insertions(+), 98 deletions(-)
+
+diff --git a/res/values-night/plait_files_palette.xml b/res/values-night/plait_files_palette.xml
+index c1dab93..bad6d18 100644
+--- a/res/values-night/plait_files_palette.xml
++++ b/res/values-night/plait_files_palette.xml
+@@ -17,11 +17,16 @@
+     <color name="plait_files_image">#B8D4AD</color>
+     <color name="plait_files_video">#D7C2F8</color>
+ 
+-    <!-- File type icon roles. -->
+-    <color name="plait_type_pdf">@color/plait_files_pdf</color>
+-    <color name="plait_type_image">@color/plait_files_image</color>
+-    <color name="plait_type_video">@color/plait_files_video</color>
+-    <color name="plait_type_archive">@color/plait_files_archive</color>
++    <!-- Original file type icon accents. -->
++    <color name="plait_type_pdf">#FF8A80</color>
++    <color name="plait_type_document">#8AB4F8</color>
++    <color name="plait_type_spreadsheet">#81C995</color>
++    <color name="plait_type_presentation">#FDBA68</color>
++    <color name="plait_type_image">#F48FB1</color>
++    <color name="plait_type_video">#D7AEFB</color>
++    <color name="plait_type_audio">#80CBC4</color>
++    <color name="plait_type_apk">#B8DC6E</color>
++    <color name="plait_type_archive">#E8C35E</color>
+ 
+     <color name="plait_files_folder">#A7DCE8</color>
+     <bool name="plait_files_light_system_bars">false</bool>
+diff --git a/res/values/plait_files.xml b/res/values/plait_files.xml
+index e83b830..4093922 100644
+--- a/res/values/plait_files.xml
++++ b/res/values/plait_files.xml
+@@ -29,7 +29,6 @@
+     <string name="plait_switch_grid">Switch to grid</string>
+     <string name="plait_switch_list">Switch to list</string>
+     <string name="plait_switch_compact">Switch to compact grid</string>
+-    <string name="plait_recent_files">Recent files</string>
+     <string name="plait_connected_storage">Network and providers</string>
+     <string name="plait_open_in_new_tab">Open in new tab</string>
+     <string name="plait_close_tab">Close %1$s tab</string>
+diff --git a/res/values/plait_files_palette.xml b/res/values/plait_files_palette.xml
+index a195d9c..612963f 100644
+--- a/res/values/plait_files_palette.xml
++++ b/res/values/plait_files_palette.xml
+@@ -17,16 +17,16 @@
+     <color name="plait_files_image">#38653F</color>
+     <color name="plait_files_video">#65468D</color>
+ 
+-    <!-- File type icon roles. -->
+-    <color name="plait_type_pdf">@color/plait_files_pdf</color>
+-    <color name="plait_type_document">@color/plait_files_accent</color>
+-    <color name="plait_type_spreadsheet">@color/plait_files_image</color>
+-    <color name="plait_type_presentation">@color/plait_files_archive</color>
+-    <color name="plait_type_image">@color/plait_files_image</color>
+-    <color name="plait_type_video">@color/plait_files_video</color>
+-    <color name="plait_type_audio">@color/plait_files_video</color>
+-    <color name="plait_type_apk">@color/plait_files_image</color>
+-    <color name="plait_type_archive">@color/plait_files_archive</color>
++    <!-- Original file type icon accents. -->
++    <color name="plait_type_pdf">#C5221F</color>
++    <color name="plait_type_document">#1A5FC4</color>
++    <color name="plait_type_spreadsheet">#137333</color>
++    <color name="plait_type_presentation">#C25E00</color>
++    <color name="plait_type_image">#B3195E</color>
++    <color name="plait_type_video">#7B2BA6</color>
++    <color name="plait_type_audio">#00796B</color>
++    <color name="plait_type_apk">#4E7D00</color>
++    <color name="plait_type_archive">#8A6100</color>
+ 
+     <color name="plait_files_folder">@color/plait_files_accent</color>
+ 
+diff --git a/src/com/android/documentsui/BaseActivity.java b/src/com/android/documentsui/BaseActivity.java
+index e2a5b43..3aac6a5 100644
+--- a/src/com/android/documentsui/BaseActivity.java
++++ b/src/com/android/documentsui/BaseActivity.java
+@@ -307,8 +307,7 @@ public abstract class BaseActivity
+         setContentView(mLayoutId);
+         View directory = findViewById(getRes(R.id.container_directory));
+         if (directory != null && directory.getParent() instanceof android.widget.FrameLayout) {
+-            mPlaitPlaces = new PlaitPlaces(this,
+-                    this instanceof com.android.documentsui.files.FilesActivity);
++            mPlaitPlaces = new PlaitPlaces(this);
+             ((android.widget.FrameLayout) directory.getParent()).addView(mPlaitPlaces, new android.widget.FrameLayout.LayoutParams(
+                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+             // Places shares the list's frame, which starts under the app bar: keep it below
+@@ -1090,12 +1089,6 @@ public abstract class BaseActivity
+         return isPlaitPlacesVisible() ? mPlaitPlaces.pageSubtitle() : null;
+     }
+ 
+-    final void openPlaitRecent(DocumentInfo doc) {
+-        if (mState.action == State.ACTION_BROWSE && doc.userId.equals(getSelectedUser())) {
+-            mInjector.actions.openDocumentViewOnly(doc);
+-        }
+-    }
+-
+     protected final CharSequence getPlaitPlacesTitle() {
+         if (mPlaitPlaces != null) {
+             final String gallery = mPlaitPlaces.pageLabel();
+diff --git a/src/com/android/documentsui/PlaitPlaces.kt b/src/com/android/documentsui/PlaitPlaces.kt
+index f324717..15e6013 100644
+--- a/src/com/android/documentsui/PlaitPlaces.kt
++++ b/src/com/android/documentsui/PlaitPlaces.kt
+@@ -3,10 +3,7 @@ package com.android.documentsui
+ import android.graphics.drawable.Drawable
+ import android.os.Environment
+ import android.os.StatFs
+-import android.provider.DocumentsContract
+-import android.text.format.DateUtils
+ import androidx.compose.material3.LinearProgressIndicator
+-import com.android.documentsui.base.DocumentInfo
+ import android.text.format.Formatter
+ import android.view.View
+ import android.widget.FrameLayout
+@@ -44,16 +41,12 @@ import com.android.documentsui.base.RootInfo
+ import com.android.documentsui.base.ShortcutInfo
+ import com.android.documentsui.base.UserId
+ 
+-internal class PlaitPlaces(private val activity: BaseActivity, private val showVersion: Boolean) :
++internal class PlaitPlaces(private val activity: BaseActivity) :
+     FrameLayout(activity) {
+     private var roots = emptyList<RootInfo>()
+     private var shortcuts = emptyList<ShortcutInfo>()
+     private var externalApps = emptyList<PlaitCompose.SheetRow>()
+     private var places by mutableStateOf(PlacesUi())
+-    private var recent by mutableStateOf<List<RecentFile>>(emptyList())
+-    private var recentRoots = emptyList<RootInfo>()
+-    private var recentRequestedAt = 0L
+-    private var recentGeneration = 0
+     /** The navigation bar's height (px), from BaseActivity's insets: the end of the list stays clear of it. */
+     private var navBarPx by mutableStateOf(0)
+ 
+@@ -295,41 +288,6 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+                 app.action?.let { Place(app.label, 0, app.drawable, it::run) }
+             },
+         )
+-        if (showVersion) loadRecent(rootsForUser.filter {
+-            it.supportsRecents() && it.authority in setOf(
+-                Providers.AUTHORITY_STORAGE, Providers.AUTHORITY_MEDIA, Providers.AUTHORITY_DOWNLOADS)
+-        })
+-    }
+-
+-    internal var recentLoader: (RootInfo) -> List<DocumentInfo> = { root ->
+-        val uri = DocumentsContract.buildRecentDocumentsUri(root.authority, root.rootId)
+-        val args = android.os.Bundle().apply { putInt(android.content.ContentResolver.QUERY_ARG_LIMIT, 2) }
+-        root.userId.getContentResolver(activity).query(uri, null, args, null)?.use { cursor ->
+-            buildList {
+-                while (size < 2 && cursor.moveToNext()) {
+-                    val doc = DocumentInfo.fromCursor(cursor, root.userId, root.authority)
+-                    if (!doc.isDirectory) add(doc)
+-                }
+-            }
+-        }.orEmpty()
+-    }
+-
+-    private fun loadRecent(roots: List<RootInfo>) {
+-        val now = android.os.SystemClock.elapsedRealtime()
+-        if (roots == recentRoots && now - recentRequestedAt < 5000L) return
+-        if (roots != recentRoots) recent = emptyList()
+-        recentRoots = roots
+-        recentRequestedAt = now
+-        val generation = ++recentGeneration
+-        if (roots.isEmpty()) return
+-        Thread {
+-            val result = roots.flatMap { root ->
+-                runCatching { recentLoader(root) }.getOrDefault(emptyList())
+-                    .map { doc -> RecentFile(doc, root.title) }
+-            }.distinctBy { it.document.displayName to it.document.lastModified }
+-                .sortedByDescending { it.document.lastModified }.take(2)
+-            post { if (generation == recentGeneration) recent = result }
+-        }.start()
+     }
+ 
+     private fun readUsage(root: RootInfo): Storage {
+@@ -388,36 +346,6 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+                 HomeSection(stringResource(R.string.plait_connected_storage))
+                 PlaceRows(connected)
+             }
+-            if (recent.isNotEmpty()) {
+-                HomeSection(stringResource(R.string.plait_recent_files))
+-                PlaitCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+-                    recent.forEachIndexed { index, file ->
+-                        val doc = file.document
+-                        if (index > 0) androidx.compose.material3.HorizontalDivider(
+-                            Modifier.padding(start = 52.dp, end = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
+-                        androidx.compose.material3.TextButton(onClick = { activity.openPlaitRecent(doc) },
+-                            modifier = Modifier.fillMaxWidth(),
+-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp)) {
+-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+-                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+-                                TonalTile(PlaitIcon.Document, size = 30.dp)
+-                                Column(Modifier.weight(1f)) {
+-                                    Text(doc.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis,
+-                                        style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+-                                    val detail = listOfNotNull(file.source?.takeIf { it.isNotBlank() },
+-                                        doc.lastModified.takeIf { it > 0 }?.let {
+-                                            DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(),
+-                                                DateUtils.MINUTE_IN_MILLIS).toString()
+-                                        }).joinToString(" · ")
+-                                    if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall,
+-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+-                                        maxLines = 1, overflow = TextOverflow.Ellipsis)
+-                                }
+-                            }
+-                        }
+-                    }
+-                }
+-            }
+             if (ui.externalApps.isNotEmpty()) {
+                 HomeSection(stringResource(R.string.plait_open_from_app))
+                 PlaceRows(ui.externalApps)
+@@ -458,7 +386,6 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+         }
+     }
+ 
+-    private data class RecentFile(val document: DocumentInfo, val source: String?)
+     private data class Place(val label: String, val icon: Int, val drawable: Drawable?, val open: () -> Unit)
+     private data class Storage(val title: String, val summary: String?, val used: Float, val open: () -> Unit)
+     private data class PlacesUi(val storage: Storage? = null, val local: List<Place> = emptyList(),
+-- 
+2.56.1
+

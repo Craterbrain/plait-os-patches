@@ -1,0 +1,1245 @@
+From 919c497c04e57eff681b2aebcbb14a881e640cc7 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 12:12:05 -0600
+Subject: [PATCH 34/34] PlaitOS: derive Files UI colors from the palette
+
+---
+ res/color/plait_drag_shadow_far.xml           |  4 ++
+ res/color/plait_drag_shadow_near.xml          |  4 ++
+ res/color/plait_files_photo_scrim_bottom.xml  |  4 ++
+ res/color/plait_files_photo_scrim_mid.xml     |  4 ++
+ res/color/plait_hover.xml                     |  4 ++
+ res/color/plait_legacy_drag_shadow_far.xml    |  4 ++
+ res/color/plait_legacy_drag_shadow_near.xml   |  4 ++
+ res/color/plait_nav_translucent.xml           |  4 ++
+ res/color/plait_path_ripple.xml               |  4 ++
+ res/color/plait_scrim_button.xml              |  4 ++
+ res/color/plait_scrim_control.xml             |  4 ++
+ res/color/plait_scrim_heavy.xml               |  4 ++
+ res/color/plait_scrim_light.xml               |  4 ++
+ res/color/plait_scrim_medium.xml              |  4 ++
+ res/color/plait_selection_fill.xml            |  4 ++
+ res/color/plait_shadow_medium.xml             |  4 ++
+ res/color/plait_shadow_soft.xml               |  4 ++
+ res/color/plait_subtitle_disabled.xml         |  4 ++
+ res/drawable/circle_button_background.xml     |  2 +-
+ res/drawable/ic_action_open.xml               |  2 +-
+ res/drawable/ic_chip_from_this_week.xml       |  2 +-
+ res/drawable/ic_chip_large_files.xml          |  2 +-
+ res/drawable/ic_drop_copy_badge.xml           |  2 +-
+ res/drawable/ic_eject.xml                     |  2 +-
+ res/drawable/ic_exit_to_app.xml               |  2 +-
+ res/drawable/ic_reject_drop_badge.xml         |  2 +-
+ res/drawable/ic_root_bugreport.xml            |  2 +-
+ res/drawable/ic_root_download.xml             |  2 +-
+ res/drawable/ic_root_homescreen.xml           |  2 +-
+ res/drawable/ic_root_recent.xml               |  4 +-
+ res/drawable/ic_root_smartphone.xml           |  2 +-
+ res/drawable/ic_sd_storage.xml                |  2 +-
+ res/drawable/ic_user_profile.xml              |  2 +-
+ res/drawable/inspector_separator.xml          |  2 +-
+ res/drawable/menu_dropdown_panel.xml          |  4 +-
+ res/drawable/sort_widget_background.xml       |  2 +-
+ .../drawable/band_select_overlay_m3.xml       |  2 +-
+ .../drawable/hourglass_m3.xml                 |  2 +-
+ .../drawable/ic_action_open_m3.xml            |  2 +-
+ .../drawable/ic_exit_to_app_m3.xml            |  2 +-
+ .../drawable/ic_root_bugreport_m3.xml         |  2 +-
+ .../drawable/ic_root_recent_m3.xml            |  4 +-
+ .../drawable/ic_user_profile_m3.xml           |  2 +-
+ .../drawable/inspector_separator_m3.xml       |  2 +-
+ .../drawable/menu_dropdown_panel_m3.xml       |  4 +-
+ .../drawable/sort_widget_background_m3.xml    |  2 +-
+ .../values-night-v31/colors_m3.xml            | 41 ------------
+ .../values-night-v34/plait_colors_m3.xml      |  5 --
+ .../values-night/colors_m3.xml                | 50 ---------------
+ .../values-v31/colors_m3.xml                  | 41 ------------
+ .../values-v34/plait_colors_m3.xml            |  5 --
+ .../values-w900dp-h600dp/colors_m3.xml        |  2 +-
+ .../values/colors_m3.xml                      | 61 +++++++++---------
+ res/values-night/colors.xml                   | 30 ++++-----
+ res/values-night/plait_files_palette.xml      |  6 --
+ res/values-sw720dp/colors.xml                 |  2 +-
+ res/values/colors.xml                         | 58 +++++++++--------
+ res/values/plait_files_palette.xml            | 63 ++-----------------
+ 58 files changed, 183 insertions(+), 317 deletions(-)
+ create mode 100644 res/color/plait_drag_shadow_far.xml
+ create mode 100644 res/color/plait_drag_shadow_near.xml
+ create mode 100644 res/color/plait_files_photo_scrim_bottom.xml
+ create mode 100644 res/color/plait_files_photo_scrim_mid.xml
+ create mode 100644 res/color/plait_hover.xml
+ create mode 100644 res/color/plait_legacy_drag_shadow_far.xml
+ create mode 100644 res/color/plait_legacy_drag_shadow_near.xml
+ create mode 100644 res/color/plait_nav_translucent.xml
+ create mode 100644 res/color/plait_path_ripple.xml
+ create mode 100644 res/color/plait_scrim_button.xml
+ create mode 100644 res/color/plait_scrim_control.xml
+ create mode 100644 res/color/plait_scrim_heavy.xml
+ create mode 100644 res/color/plait_scrim_light.xml
+ create mode 100644 res/color/plait_scrim_medium.xml
+ create mode 100644 res/color/plait_selection_fill.xml
+ create mode 100644 res/color/plait_shadow_medium.xml
+ create mode 100644 res/color/plait_shadow_soft.xml
+ create mode 100644 res/color/plait_subtitle_disabled.xml
+ delete mode 100644 res/flag(com.android.documentsui.flags.use_material3)/values-night-v31/colors_m3.xml
+ delete mode 100644 res/flag(com.android.documentsui.flags.use_material3)/values-night-v34/plait_colors_m3.xml
+ delete mode 100644 res/flag(com.android.documentsui.flags.use_material3)/values-night/colors_m3.xml
+ delete mode 100644 res/flag(com.android.documentsui.flags.use_material3)/values-v31/colors_m3.xml
+ delete mode 100644 res/flag(com.android.documentsui.flags.use_material3)/values-v34/plait_colors_m3.xml
+
+diff --git a/res/color/plait_drag_shadow_far.xml b/res/color/plait_drag_shadow_far.xml
+new file mode 100644
+index 0000000..41ff9f0
+--- /dev/null
++++ b/res/color/plait_drag_shadow_far.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:color="@color/plait_black" android:alpha="0.298" />
++</selector>
+diff --git a/res/color/plait_drag_shadow_near.xml b/res/color/plait_drag_shadow_near.xml
+new file mode 100644
+index 0000000..75887bf
+--- /dev/null
++++ b/res/color/plait_drag_shadow_near.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:color="@color/plait_black" android:alpha="0.149" />
++</selector>
+diff --git a/res/color/plait_files_photo_scrim_bottom.xml b/res/color/plait_files_photo_scrim_bottom.xml
+new file mode 100644
+index 0000000..0aeb46e
+--- /dev/null
++++ b/res/color/plait_files_photo_scrim_bottom.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:color="@color/plait_black" android:alpha="0.91" />
++</selector>
+diff --git a/res/color/plait_files_photo_scrim_mid.xml b/res/color/plait_files_photo_scrim_mid.xml
+new file mode 100644
+index 0000000..db33dc3
+--- /dev/null
++++ b/res/color/plait_files_photo_scrim_mid.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:color="@color/plait_black" android:alpha="0.48" />
++</selector>
+diff --git a/res/color/plait_hover.xml b/res/color/plait_hover.xml
+new file mode 100644
+index 0000000..4f1b5d9
+--- /dev/null
++++ b/res/color/plait_hover.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:color="@color/plait_files_ink" android:alpha="0.08" />
++</selector>
+diff --git a/res/color/plait_legacy_drag_shadow_far.xml b/res/color/plait_legacy_drag_shadow_far.xml
+new file mode 100644
+index 0000000..f5e77c3
+--- /dev/null
++++ b/res/color/plait_legacy_drag_shadow_far.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:color="@color/plait_black" android:alpha="0.239" />
++</selector>
+diff --git a/res/color/plait_legacy_drag_shadow_near.xml b/res/color/plait_legacy_drag_shadow_near.xml
+new file mode 100644
+index 0000000..34c38ec
+--- /dev/null
++++ b/res/color/plait_legacy_drag_shadow_near.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:color="@color/plait_black" android:alpha="0.098" />
++</selector>
+diff --git a/res/color/plait_nav_translucent.xml b/res/color/plait_nav_translucent.xml
+new file mode 100644
+index 0000000..6986278
+--- /dev/null
++++ b/res/color/plait_nav_translucent.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:color="@color/plait_files_pane" android:alpha="0.60" />
++</selector>
+diff --git a/res/color/plait_path_ripple.xml b/res/color/plait_path_ripple.xml
+new file mode 100644
+index 0000000..5cbba04
+--- /dev/null
++++ b/res/color/plait_path_ripple.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:color="@color/plait_files_accent" android:alpha="0.20" />
++</selector>
+diff --git a/res/color/plait_scrim_button.xml b/res/color/plait_scrim_button.xml
+new file mode 100644
+index 0000000..a1ae251
+--- /dev/null
++++ b/res/color/plait_scrim_button.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:color="@color/plait_black" android:alpha="0.40" />
++</selector>
+diff --git a/res/color/plait_scrim_control.xml b/res/color/plait_scrim_control.xml
+new file mode 100644
+index 0000000..f63d26a
+--- /dev/null
++++ b/res/color/plait_scrim_control.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:color="@color/plait_black" android:alpha="0.60" />
++</selector>
+diff --git a/res/color/plait_scrim_heavy.xml b/res/color/plait_scrim_heavy.xml
+new file mode 100644
+index 0000000..2a733b2
+--- /dev/null
++++ b/res/color/plait_scrim_heavy.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:color="@color/plait_black" android:alpha="0.80" />
++</selector>
+diff --git a/res/color/plait_scrim_light.xml b/res/color/plait_scrim_light.xml
+new file mode 100644
+index 0000000..614a31c
+--- /dev/null
++++ b/res/color/plait_scrim_light.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:color="@color/plait_black" android:alpha="0.32" />
++</selector>
+diff --git a/res/color/plait_scrim_medium.xml b/res/color/plait_scrim_medium.xml
+new file mode 100644
+index 0000000..5c310f5
+--- /dev/null
++++ b/res/color/plait_scrim_medium.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:color="@color/plait_black" android:alpha="0.50" />
++</selector>
+diff --git a/res/color/plait_selection_fill.xml b/res/color/plait_selection_fill.xml
+new file mode 100644
+index 0000000..8eff235
+--- /dev/null
++++ b/res/color/plait_selection_fill.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:color="@color/plait_files_accent" android:alpha="0.32" />
++</selector>
+diff --git a/res/color/plait_shadow_medium.xml b/res/color/plait_shadow_medium.xml
+new file mode 100644
+index 0000000..b092c5c
+--- /dev/null
++++ b/res/color/plait_shadow_medium.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:color="@color/plait_black" android:alpha="0.20" />
++</selector>
+diff --git a/res/color/plait_shadow_soft.xml b/res/color/plait_shadow_soft.xml
+new file mode 100644
+index 0000000..a370f94
+--- /dev/null
++++ b/res/color/plait_shadow_soft.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:color="@color/plait_black" android:alpha="0.05" />
++</selector>
+diff --git a/res/color/plait_subtitle_disabled.xml b/res/color/plait_subtitle_disabled.xml
+new file mode 100644
+index 0000000..80098e8
+--- /dev/null
++++ b/res/color/plait_subtitle_disabled.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:color="@color/plait_files_ink" android:alpha="0.38" />
++</selector>
+diff --git a/res/drawable/circle_button_background.xml b/res/drawable/circle_button_background.xml
+index c129c03..a0beeae 100644
+--- a/res/drawable/circle_button_background.xml
++++ b/res/drawable/circle_button_background.xml
+@@ -17,5 +17,5 @@
+ <shape xmlns:android="http://schemas.android.com/apk/res/android"
+        android:shape="oval">
+     <solid
+-        android:color="@color/plait_static_66000000"/>
++        android:color="@color/plait_scrim_button"/>
+ </shape>
+\ No newline at end of file
+diff --git a/res/drawable/ic_action_open.xml b/res/drawable/ic_action_open.xml
+index 6f416d7..bb67ff6 100644
+--- a/res/drawable/ic_action_open.xml
++++ b/res/drawable/ic_action_open.xml
+@@ -19,6 +19,6 @@ Copyright (C) 201 The Android Open Source Project
+     android:viewportWidth="24.0"
+     android:viewportHeight="24.0">
+   <path
+-      android:fillColor="@color/plait_static_737373"
++      android:fillColor="@color/plait_files_muted"
+       android:pathData="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/>
+ </vector>
+\ No newline at end of file
+diff --git a/res/drawable/ic_chip_from_this_week.xml b/res/drawable/ic_chip_from_this_week.xml
+index 8bccf0d..75c857b 100644
+--- a/res/drawable/ic_chip_from_this_week.xml
++++ b/res/drawable/ic_chip_from_this_week.xml
+@@ -20,6 +20,6 @@
+         android:viewportWidth="24"
+         android:viewportHeight="24">
+     <path
+-        android:fillColor="@color/plait_static_5f6368"
++        android:fillColor="@color/plait_files_muted"
+         android:pathData="M13,3c-4.97,0 -9,4.03 -9,9L1,12l4,3.99L9,12L6,12c0,-3.87 3.13,-7 7,-7s7,3.13 7,7 -3.13,7 -7,7c-1.93,0 -3.68,-0.79 -4.94,-2.06l-1.42,1.42C8.27,19.99 10.51,21 13,21c4.97,0 9,-4.03 9,-9s-4.03,-9 -9,-9zM12,8v5l4.25,2.52 0.77,-1.28 -3.52,-2.09L13.5,8z"/>
+ </vector>
+\ No newline at end of file
+diff --git a/res/drawable/ic_chip_large_files.xml b/res/drawable/ic_chip_large_files.xml
+index 61826b3..a26ec22 100644
+--- a/res/drawable/ic_chip_large_files.xml
++++ b/res/drawable/ic_chip_large_files.xml
+@@ -20,6 +20,6 @@
+         android:viewportWidth="24"
+         android:viewportHeight="24">
+     <path
+-        android:fillColor="@color/plait_static_5f6368"
++        android:fillColor="@color/plait_files_muted"
+         android:pathData="M21.41,11.58l-9,-9C12.05,2.22 11.55,2 11,2H4c-1.1,0 -2,0.9 -2,2v7c0,0.55 0.22,1.05 0.59,1.42l9,9c0.36,0.36 0.86,0.58 1.41,0.58s1.05,-0.22 1.41,-0.59l7,-7c0.37,-0.36 0.59,-0.86 0.59,-1.41s-0.23,-1.06 -0.59,-1.42zM13,20.01L4,11V4h7v-0.01l9,9 -7,7.02zM8,6.5C8,7.33 7.33,8 6.5,8S5,7.33 5,6.5 5.67,5 6.5,5 8,5.67 8,6.5z"/>
+ </vector>
+\ No newline at end of file
+diff --git a/res/drawable/ic_drop_copy_badge.xml b/res/drawable/ic_drop_copy_badge.xml
+index adac813..c08c892 100644
+--- a/res/drawable/ic_drop_copy_badge.xml
++++ b/res/drawable/ic_drop_copy_badge.xml
+@@ -31,7 +31,7 @@ Copyright (C) 2016 The Android Open Source Project
+          android:translateX="2"
+          android:translateY="2">
+     <path
+-        android:fillColor="@color/plait_static_0b8043"
++        android:fillColor="@color/plait_files_image"
+         android:pathData="M13,0 C5.824,0 0,5.824 0,13 C0,20.176 5.824,26 13,26 C20.176,26 26,20.176 26,13 C26,5.824 20.176,0 13,0 L13,0 Z M19,14 L14,14 L14,19 L12,19 L12,14 L7,14 L7,12 L12,12 L12,7 L14,7 L14,12 L19,12 L19,14 Z" />
+     </group>
+ </vector>
+diff --git a/res/drawable/ic_eject.xml b/res/drawable/ic_eject.xml
+index 62476ef..fe3e5f7 100644
+--- a/res/drawable/ic_eject.xml
++++ b/res/drawable/ic_eject.xml
+@@ -19,6 +19,6 @@ Copyright (C) 2016 The Android Open Source Project
+         android:viewportWidth="24.0"
+         android:viewportHeight="24.0">
+     <path
+-        android:fillColor="@color/plait_static_5f6368"
++        android:fillColor="@color/plait_files_muted"
+         android:pathData="M5 17h14v2H5zm7-12L5.33 15h13.34z"/>
+ </vector>
+\ No newline at end of file
+diff --git a/res/drawable/ic_exit_to_app.xml b/res/drawable/ic_exit_to_app.xml
+index 70b4842..b5ec72e 100644
+--- a/res/drawable/ic_exit_to_app.xml
++++ b/res/drawable/ic_exit_to_app.xml
+@@ -19,6 +19,6 @@ Copyright (C) 2018 The Android Open Source Project
+         android:viewportWidth="24.0"
+         android:viewportHeight="24.0">
+     <path
+-        android:fillColor="@color/plait_static_5f6368"
++        android:fillColor="@color/plait_files_muted"
+         android:pathData="M10.09 15.59L11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5c-1.11 0-2 .9-2 2v4h2V5h14v14H5v-4H3v4c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/>
+ </vector>
+diff --git a/res/drawable/ic_reject_drop_badge.xml b/res/drawable/ic_reject_drop_badge.xml
+index 309d884..ec1f01e 100644
+--- a/res/drawable/ic_reject_drop_badge.xml
++++ b/res/drawable/ic_reject_drop_badge.xml
+@@ -32,7 +32,7 @@ Copyright (C) 2016 The Android Open Source Project
+          android:translateX="2"
+          android:translateY="2">
+         <path
+-            android:fillColor="@color/plait_static_c53929"
++            android:fillColor="@color/plait_files_warn"
+             android:pathData="M3.8056487,3.8056487 C-1.26854957,8.87984696 -1.26854957,17.1162267 3.8056487,22.190425 C8.87984696,27.2646233 17.1162267,27.2646233 22.190425,22.190425 C27.2646233,17.1162267 27.2646233,8.87984696 22.190425,3.8056487 C17.1162267,-1.26854957 8.87984696,-1.26854957 3.8056487,3.8056487 L3.8056487,3.8056487 Z M16.5335708,17.9477843 L12.9980369,14.4122504 L9.46250295,17.9477843 L8.04828938,16.5335708 L11.5838233,12.9980369 L8.04828938,9.46250295 L9.46250295,8.04828938 L12.9980369,11.5838233 L16.5335708,8.04828938 L17.9477843,9.46250295 L14.4122504,12.9980369 L17.9477843,16.5335708 L16.5335708,17.9477843 L16.5335708,17.9477843 Z" />
+     </group>
+ </vector>
+diff --git a/res/drawable/ic_root_bugreport.xml b/res/drawable/ic_root_bugreport.xml
+index 9621f79..a1917db 100644
+--- a/res/drawable/ic_root_bugreport.xml
++++ b/res/drawable/ic_root_bugreport.xml
+@@ -20,6 +20,6 @@
+         android:viewportWidth="24.0"
+         android:viewportHeight="24.0">
+     <path
+-        android:fillColor="@color/plait_static_5f6368"
++        android:fillColor="@color/plait_files_muted"
+         android:pathData="M20 10V8h-2.81c-.45-.78-1.07-1.46-1.82-1.96L17 4.41 15.59 3l-2.17 2.17c-.03-.01-.05-.01-.08-.01-.16-.04-.32-.06-.49-.09l-.17-.03C12.46 5.02 12.23 5 12 5c-.49 0-.97.07-1.42.18l.02-.01L8.41 3 7 4.41l1.62 1.63h.01c-.75.5-1.37 1.18-1.82 1.96H4v2h2.09c-.06.33-.09.66-.09 1v1H4v2h2v1c0 .34.04.67.09 1H4v2h2.81c1.04 1.79 2.97 3 5.19 3s4.15-1.21 5.19-3H20v-2h-2.09c.05-.33.09-.66.09-1v-1h2v-2h-2v-1c0-.34-.04-.67-.09-1H20zm-4 5c0 2.21-1.79 4-4 4s-4-1.79-4-4v-4c0-2.21 1.79-4 4-4s4 1.79 4 4v4zm-6-1h4v2h-4zm0-4h4v2h-4z" />
+ </vector>
+diff --git a/res/drawable/ic_root_download.xml b/res/drawable/ic_root_download.xml
+index a2d89a7..4b4acd0 100644
+--- a/res/drawable/ic_root_download.xml
++++ b/res/drawable/ic_root_download.xml
+@@ -20,6 +20,6 @@
+         android:viewportHeight="24"
+         android:viewportWidth="24">
+     <path
+-        android:fillColor="@color/plait_static_5f6368"
++        android:fillColor="@color/plait_files_muted"
+         android:pathData="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
+ </vector>
+diff --git a/res/drawable/ic_root_homescreen.xml b/res/drawable/ic_root_homescreen.xml
+index 1d0ccdb..23c1318 100644
+--- a/res/drawable/ic_root_homescreen.xml
++++ b/res/drawable/ic_root_homescreen.xml
+@@ -21,6 +21,6 @@
+     android:viewportHeight="24">
+ 
+     <path
+-        android:fillColor="@color/plait_static_444746"
++        android:fillColor="@color/plait_files_muted"
+         android:pathData="M6 19H9V13H15V19H18V10L12 5.5L6 10V19ZM4 21V9L12 3L20 9V21H13V15H11V21H4Z" />
+ </vector>
+\ No newline at end of file
+diff --git a/res/drawable/ic_root_recent.xml b/res/drawable/ic_root_recent.xml
+index a71de70..c18c558 100644
+--- a/res/drawable/ic_root_recent.xml
++++ b/res/drawable/ic_root_recent.xml
+@@ -21,11 +21,11 @@
+         android:viewportHeight="24">
+ 
+     <path
+-        android:fillColor="@color/plait_static_5f6368"
++        android:fillColor="@color/plait_files_muted"
+         android:pathData="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2
+ 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z" />
+ 
+     <path
+-        android:fillColor="@color/plait_static_5f6368"
++        android:fillColor="@color/plait_files_muted"
+         android:pathData="M12.5 7H11v6l5.25 3.15 .75 -1.23-4.5-2.67z" />
+ </vector>
+\ No newline at end of file
+diff --git a/res/drawable/ic_root_smartphone.xml b/res/drawable/ic_root_smartphone.xml
+index ad515ee..e435923 100644
+--- a/res/drawable/ic_root_smartphone.xml
++++ b/res/drawable/ic_root_smartphone.xml
+@@ -19,6 +19,6 @@ Copyright (C) 2015 The Android Open Source Project
+         android:viewportWidth="24.0"
+         android:viewportHeight="24.0">
+     <path
+-        android:fillColor="@color/plait_static_5f6368"
++        android:fillColor="@color/plait_files_muted"
+         android:pathData="M17 1.01L7 1c-1.1 0,-2 .9,-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2,-.9 2,-2V3c0,-1.1,-.9,-1.99,-2,-1.99zM17 19H7V5h10v14z"/>
+ </vector>
+diff --git a/res/drawable/ic_sd_storage.xml b/res/drawable/ic_sd_storage.xml
+index a37cd54..1d57b1c 100644
+--- a/res/drawable/ic_sd_storage.xml
++++ b/res/drawable/ic_sd_storage.xml
+@@ -19,6 +19,6 @@ Copyright (C) 2015 The Android Open Source Project
+         android:viewportWidth="24.0"
+         android:viewportHeight="24.0">
+     <path
+-        android:fillColor="@color/plait_static_5f6368"
++        android:fillColor="@color/plait_files_muted"
+         android:pathData="M18 2h-8L4.02 8 4 20c0 1.1.9 2 2 2h12c1.1 0 2,-.9 2,-2V4c0,-1.1,-.9,-2,-2,-2zm-6 6h-2V4h2v4zm3 0h-2V4h2v4zm3 0h-2V4h2v4z"/>
+ </vector>
+diff --git a/res/drawable/ic_user_profile.xml b/res/drawable/ic_user_profile.xml
+index 393bb15..9f048ea 100644
+--- a/res/drawable/ic_user_profile.xml
++++ b/res/drawable/ic_user_profile.xml
+@@ -5,5 +5,5 @@
+         android:viewportHeight="24.0">
+     <path
+         android:pathData="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm6.36 14.83c-1.43-1.74-4.9-2.33-6.36-2.33s-4.93.59-6.36 2.33C4.62 15.49 4 13.82 4 12c0-4.41 3.59-8 8-8s8 3.59 8 8c0 1.82-.62 3.49-1.64 4.83zM12 6c-1.94 0-3.5 1.56-3.5 3.5S10.06 13 12 13s3.5-1.56 3.5-3.5S13.94 6 12 6z"
+-        android:fillColor="@color/plait_static_4285f4"/>
++        android:fillColor="@color/plait_files_accent"/>
+ </vector>
+\ No newline at end of file
+diff --git a/res/drawable/inspector_separator.xml b/res/drawable/inspector_separator.xml
+index 62d7672..2bac0e7 100644
+--- a/res/drawable/inspector_separator.xml
++++ b/res/drawable/inspector_separator.xml
+@@ -19,6 +19,6 @@
+     <shape xmlns:android="http://schemas.android.com/apk/res/android"
+            android:tint="?android:attr/colorForeground">
+         <size android:height="1dp"/>
+-        <solid android:color="@color/plait_static_1f000000"/>
++        <solid android:color="@color/plait_files_line"/>
+     </shape>
+ </inset>
+\ No newline at end of file
+diff --git a/res/drawable/menu_dropdown_panel.xml b/res/drawable/menu_dropdown_panel.xml
+index 8acc039..c2d91ad 100644
+--- a/res/drawable/menu_dropdown_panel.xml
++++ b/res/drawable/menu_dropdown_panel.xml
+@@ -21,8 +21,8 @@
+             xmlns:android="http://schemas.android.com/apk/res/android"
+             android:shape="rectangle"
+             android:tint="?android:attr/colorBackgroundFloating">
+-            <stroke android:width="2dp" android:color="@color/plait_static_3c4043" />
+-            <solid android:color="@color/plait_static_5f6368" />
++            <stroke android:width="2dp" android:color="@color/plait_files_line" />
++            <solid android:color="@color/plait_files_surface" />
+             <corners
+                 android:topRightRadius="@dimen/material_round_radius"
+                 android:topLeftRadius="@dimen/material_round_radius"
+diff --git a/res/drawable/sort_widget_background.xml b/res/drawable/sort_widget_background.xml
+index 7c12bf0..c682c4f 100644
+--- a/res/drawable/sort_widget_background.xml
++++ b/res/drawable/sort_widget_background.xml
+@@ -24,7 +24,7 @@
+         <shape android:shape="rectangle">
+             <stroke
+                 android:width="1dp"
+-                android:color="@color/plait_static_1f000000" />
++                android:color="@color/plait_files_line" />
+         </shape>
+     </item>
+ </layer-list>
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/drawable/band_select_overlay_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/drawable/band_select_overlay_m3.xml
+index 52babf5..59d1924 100644
+--- a/res/flag(com.android.documentsui.flags.use_material3)/drawable/band_select_overlay_m3.xml
++++ b/res/flag(com.android.documentsui.flags.use_material3)/drawable/band_select_overlay_m3.xml
+@@ -17,6 +17,6 @@
+ 
+ <shape xmlns:android="http://schemas.android.com/apk/res/android"
+         android:shape="rectangle" android:tint="@color/band_select_background_m3">
+-    <solid android:color="@color/plait_static_52000000" /> <!-- 32% alpha -->
++    <solid android:color="@color/plait_selection_fill" /> <!-- 32% alpha -->
+     <stroke android:width="1dp" android:color="@color/band_select_border_m3" />
+ </shape>
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/drawable/hourglass_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/drawable/hourglass_m3.xml
+index 562a392..1497e87 100644
+--- a/res/flag(com.android.documentsui.flags.use_material3)/drawable/hourglass_m3.xml
++++ b/res/flag(com.android.documentsui.flags.use_material3)/drawable/hourglass_m3.xml
+@@ -86,7 +86,7 @@ Copyright (C) 2024 The Android Open Source Project
+         android:fillColor="?attr/colorPrimaryContainer"/>
+     <path
+         android:pathData="M142.88,128.29C145.03,124.54 146.11,122.66 147.42,121.86C149.31,120.71 151.69,120.71 153.58,121.86C154.89,122.66 155.97,124.54 158.12,128.29L169.77,148.59C171.9,152.31 172.97,154.17 173,155.69C173.04,157.89 171.85,159.94 169.92,161C168.59,161.73 166.44,161.73 162.14,161.73H138.86C134.56,161.73 132.41,161.73 131.08,161C129.15,159.94 127.96,157.89 128,155.69C128.03,154.17 129.1,152.31 131.23,148.59L142.88,128.29Z"
+-        android:fillColor="@color/plait_static_f55e57"/>
++        android:fillColor="@color/plait_files_warn"/>
+     <path
+         android:pathData="M150.66,147.94C150.26,147.94 149.91,147.79 149.61,147.51C149.32,147.22 149.16,146.88 149.13,146.48L148.81,136.91C148.78,136.37 148.95,135.91 149.32,135.52C149.68,135.13 150.13,134.93 150.66,134.93C151.2,134.93 151.65,135.13 152.02,135.52C152.38,135.91 152.55,136.37 152.52,136.91L152.18,146.48C152.16,146.89 151.99,147.23 151.69,147.51C151.4,147.79 151.06,147.94 150.66,147.94ZM150.66,153.84C150.01,153.84 149.46,153.63 149.02,153.21C148.58,152.78 148.36,152.26 148.36,151.64C148.36,151.02 148.58,150.5 149.02,150.08C149.46,149.66 150.01,149.45 150.66,149.45C151.31,149.45 151.85,149.66 152.3,150.08C152.74,150.5 152.97,151.02 152.97,151.64C152.97,152.26 152.74,152.78 152.3,153.21C151.86,153.63 151.32,153.84 150.66,153.84Z"
+         android:fillColor="?attr/colorSurface"/>
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/drawable/ic_action_open_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/drawable/ic_action_open_m3.xml
+index 3f52094..58bb884 100644
+--- a/res/flag(com.android.documentsui.flags.use_material3)/drawable/ic_action_open_m3.xml
++++ b/res/flag(com.android.documentsui.flags.use_material3)/drawable/ic_action_open_m3.xml
+@@ -19,6 +19,6 @@ Copyright (C) 2024 The Android Open Source Project
+     android:viewportWidth="24.0"
+     android:viewportHeight="24.0">
+   <path
+-      android:fillColor="@color/plait_static_737373"
++      android:fillColor="@color/plait_files_muted"
+       android:pathData="M19 19H5V5h7V3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2v-7h-2v7zM14 3v2h3.59l-9.83 9.83 1.41 1.41L19 6.41V10h2V3h-7z"/>
+ </vector>
+\ No newline at end of file
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/drawable/ic_exit_to_app_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/drawable/ic_exit_to_app_m3.xml
+index a78925f..7b2d670 100644
+--- a/res/flag(com.android.documentsui.flags.use_material3)/drawable/ic_exit_to_app_m3.xml
++++ b/res/flag(com.android.documentsui.flags.use_material3)/drawable/ic_exit_to_app_m3.xml
+@@ -19,6 +19,6 @@ Copyright (C) 2024 The Android Open Source Project
+         android:viewportWidth="24.0"
+         android:viewportHeight="24.0">
+     <path
+-        android:fillColor="@color/plait_static_5f6368"
++        android:fillColor="@color/plait_files_muted"
+         android:pathData="M10.09 15.59L11.5 17l5-5-5-5-1.41 1.41L12.67 11H3v2h9.67l-2.58 2.59zM19 3H5c-1.11 0-2 .9-2 2v4h2V5h14v14H5v-4H3v4c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2z"/>
+ </vector>
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/drawable/ic_root_bugreport_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/drawable/ic_root_bugreport_m3.xml
+index e23d25d..29677b8 100644
+--- a/res/flag(com.android.documentsui.flags.use_material3)/drawable/ic_root_bugreport_m3.xml
++++ b/res/flag(com.android.documentsui.flags.use_material3)/drawable/ic_root_bugreport_m3.xml
+@@ -20,6 +20,6 @@
+         android:viewportWidth="24.0"
+         android:viewportHeight="24.0">
+     <path
+-        android:fillColor="@color/plait_static_5f6368"
++        android:fillColor="@color/plait_files_muted"
+         android:pathData="M20 10V8h-2.81c-.45-.78-1.07-1.46-1.82-1.96L17 4.41 15.59 3l-2.17 2.17c-.03-.01-.05-.01-.08-.01-.16-.04-.32-.06-.49-.09l-.17-.03C12.46 5.02 12.23 5 12 5c-.49 0-.97.07-1.42.18l.02-.01L8.41 3 7 4.41l1.62 1.63h.01c-.75.5-1.37 1.18-1.82 1.96H4v2h2.09c-.06.33-.09.66-.09 1v1H4v2h2v1c0 .34.04.67.09 1H4v2h2.81c1.04 1.79 2.97 3 5.19 3s4.15-1.21 5.19-3H20v-2h-2.09c.05-.33.09-.66.09-1v-1h2v-2h-2v-1c0-.34-.04-.67-.09-1H20zm-4 5c0 2.21-1.79 4-4 4s-4-1.79-4-4v-4c0-2.21 1.79-4 4-4s4 1.79 4 4v4zm-6-1h4v2h-4zm0-4h4v2h-4z" />
+ </vector>
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/drawable/ic_root_recent_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/drawable/ic_root_recent_m3.xml
+index 86e428a..89558e0 100644
+--- a/res/flag(com.android.documentsui.flags.use_material3)/drawable/ic_root_recent_m3.xml
++++ b/res/flag(com.android.documentsui.flags.use_material3)/drawable/ic_root_recent_m3.xml
+@@ -21,11 +21,11 @@
+         android:viewportHeight="24">
+ 
+     <path
+-        android:fillColor="@color/plait_static_5f6368"
++        android:fillColor="@color/plait_files_muted"
+         android:pathData="M11.99 2C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2
+ 11.99 2zM12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8z" />
+ 
+     <path
+-        android:fillColor="@color/plait_static_5f6368"
++        android:fillColor="@color/plait_files_muted"
+         android:pathData="M12.5 7H11v6l5.25 3.15 .75 -1.23-4.5-2.67z" />
+ </vector>
+\ No newline at end of file
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/drawable/ic_user_profile_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/drawable/ic_user_profile_m3.xml
+index 393bb15..9f048ea 100644
+--- a/res/flag(com.android.documentsui.flags.use_material3)/drawable/ic_user_profile_m3.xml
++++ b/res/flag(com.android.documentsui.flags.use_material3)/drawable/ic_user_profile_m3.xml
+@@ -5,5 +5,5 @@
+         android:viewportHeight="24.0">
+     <path
+         android:pathData="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm6.36 14.83c-1.43-1.74-4.9-2.33-6.36-2.33s-4.93.59-6.36 2.33C4.62 15.49 4 13.82 4 12c0-4.41 3.59-8 8-8s8 3.59 8 8c0 1.82-.62 3.49-1.64 4.83zM12 6c-1.94 0-3.5 1.56-3.5 3.5S10.06 13 12 13s3.5-1.56 3.5-3.5S13.94 6 12 6z"
+-        android:fillColor="@color/plait_static_4285f4"/>
++        android:fillColor="@color/plait_files_accent"/>
+ </vector>
+\ No newline at end of file
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/drawable/inspector_separator_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/drawable/inspector_separator_m3.xml
+index a87f525..1aeb260 100644
+--- a/res/flag(com.android.documentsui.flags.use_material3)/drawable/inspector_separator_m3.xml
++++ b/res/flag(com.android.documentsui.flags.use_material3)/drawable/inspector_separator_m3.xml
+@@ -19,6 +19,6 @@
+     <shape xmlns:android="http://schemas.android.com/apk/res/android"
+            android:tint="?android:attr/colorForeground">
+         <size android:height="1dp"/>
+-        <solid android:color="@color/plait_static_1f000000"/>
++        <solid android:color="@color/plait_files_line"/>
+     </shape>
+ </inset>
+\ No newline at end of file
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/drawable/menu_dropdown_panel_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/drawable/menu_dropdown_panel_m3.xml
+index 8292e9b..26eec95 100644
+--- a/res/flag(com.android.documentsui.flags.use_material3)/drawable/menu_dropdown_panel_m3.xml
++++ b/res/flag(com.android.documentsui.flags.use_material3)/drawable/menu_dropdown_panel_m3.xml
+@@ -22,8 +22,8 @@
+             xmlns:android="http://schemas.android.com/apk/res/android"
+             android:shape="rectangle"
+             android:tint="?android:attr/colorBackgroundFloating">
+-            <stroke android:width="2dp" android:color="@color/plait_static_3c4043" />
+-            <solid android:color="@color/plait_static_5f6368" />
++            <stroke android:width="2dp" android:color="@color/plait_files_line" />
++            <solid android:color="@color/plait_files_surface" />
+             <corners
+                 android:topRightRadius="@dimen/material_round_radius_m3"
+                 android:topLeftRadius="@dimen/material_round_radius_m3"
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/drawable/sort_widget_background_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/drawable/sort_widget_background_m3.xml
+index 395704d..8b94f15 100644
+--- a/res/flag(com.android.documentsui.flags.use_material3)/drawable/sort_widget_background_m3.xml
++++ b/res/flag(com.android.documentsui.flags.use_material3)/drawable/sort_widget_background_m3.xml
+@@ -25,7 +25,7 @@
+         <shape android:shape="rectangle">
+             <stroke
+                 android:width="1dp"
+-                android:color="@color/plait_static_1f000000" />
++                android:color="@color/plait_files_line" />
+         </shape>
+     </item>
+ </layer-list>
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/values-night-v31/colors_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/values-night-v31/colors_m3.xml
+deleted file mode 100644
+index c130f3c..0000000
+--- a/res/flag(com.android.documentsui.flags.use_material3)/values-night-v31/colors_m3.xml
++++ /dev/null
+@@ -1,41 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?><!-- Copyright (C) 2024 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<resources>
+-  <!-- ?attr/colorSurfaceContainer -->
+-  <color name="app_background_color_m3">@color/plait_files_pane</color>
+-  <!-- ?attr/colorPrimary -->
+-  <color name="primary_m3">@color/plait_files_accent</color>
+-  <!-- ?attr/colorSurfaceContainerHigh -->
+-  <color name="color_surface_header_m3">@color/plait_files_pane</color>
+-
+-  <!-- All drag drop badge colors, we can only use system color tokens because there's no theme
+-       context inside the view.
+-  -->
+-  <!-- ?attr/colorTertiary -->
+-  <color name="drag_file_counter_background">@color/plait_files_tonal</color>
+-  <!-- ?attr/colorOnTertiary -->
+-  <color name="drag_file_counter_text_color">@color/plait_files_on</color>
+-  <!-- ?attr/colorSurfaceDim -->
+-  <color name="item_drag_shadow_background_m3">@color/m3_ref_palette_dynamic_neutral_variant6</color>
+-  <!-- ?attr/colorSurfaceContainerLowest -->
+-  <color name="drag_mime_icon_wrapper_background">@color/plait_files_surface</color>
+-  <!-- ?attr/colorOnSurface -->
+-  <color name="drag_content_text_color">@color/plait_files_ink</color>
+-  <!-- ?attr/colorOnError -->
+-  <color name="drop_icon_reject_symbol_color">@color/m3_ref_palette_error20</color>
+-  <!-- ?attr/colorError -->
+-  <color name="drop_icon_reject_container_background">@color/m3_ref_palette_error80</color>
+-</resources>
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/values-night-v34/plait_colors_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/values-night-v34/plait_colors_m3.xml
+deleted file mode 100644
+index c924bb0..0000000
+--- a/res/flag(com.android.documentsui.flags.use_material3)/values-night-v34/plait_colors_m3.xml
++++ /dev/null
+@@ -1,5 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<resources>
+-    <color name="app_background_color_m3">@color/plait_files_pane</color>
+-    <color name="color_surface_header_m3">@color/plait_files_pane</color>
+-</resources>
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/values-night/colors_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/values-night/colors_m3.xml
+deleted file mode 100644
+index 17ce2ef..0000000
+--- a/res/flag(com.android.documentsui.flags.use_material3)/values-night/colors_m3.xml
++++ /dev/null
+@@ -1,50 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2024 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-<resources>
+-    <!-- ?attr/colorSurfaceContainer -->
+-    <color name="app_background_color_m3">@color/plait_files_pane</color>
+-
+-    <!-- ?attr/colorPrimary -->
+-    <color name="primary_m3">@color/plait_files_accent</color>
+-
+-    <color name="success">@color/plait_static_3cba5a</color>
+-    <color name="on_success">@color/plait_static_002110</color>
+-
+-    <color name="warning">@color/plait_static_e69010</color>
+-
+-    <!-- ?attr/colorTertiary -->
+-    <color name="drag_file_counter_background">@color/plait_files_tonal</color>
+-    <!-- ?attr/colorOnTertiary -->
+-    <color name="drag_file_counter_text_color">@color/plait_files_on</color>
+-    <!-- ?attr/colorSurfaceDim -->
+-    <color name="item_drag_shadow_background_m3">@color/plait_static_141218</color>
+-    <!-- ?attr/colorSurfaceContainerLowest -->
+-    <color name="drag_mime_icon_wrapper_background">@color/plait_files_surface</color>
+-    <!-- ?attr/colorOnSurface -->
+-    <color name="drag_content_text_color">@color/plait_files_ink</color>
+-    <!-- ?attr/colorOnError -->
+-    <color name="drop_icon_reject_symbol_color">@color/plait_static_601410</color>
+-    <!-- ?attr/colorError -->
+-    <color name="drop_icon_reject_container_background">@color/plait_static_f2b8b5</color>
+-
+-    <color name="error_image_color_m3">@color/plait_files_photo_ink</color>
+-
+-    <!-- ?attr/colorSurfaceContainerHigh -->
+-    <color name="color_surface_header_m3">@color/plait_files_pane</color>
+-
+-    <!-- TODO(b/379776735): remove this after use_material3 flag is launched. -->
+-    <color name="search_chip_text_selected_color_m3">@color/plait_black</color>
+-</resources>
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/values-v31/colors_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/values-v31/colors_m3.xml
+deleted file mode 100644
+index 9308ad5..0000000
+--- a/res/flag(com.android.documentsui.flags.use_material3)/values-v31/colors_m3.xml
++++ /dev/null
+@@ -1,41 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?><!-- Copyright (C) 2024 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<resources>
+-  <!-- ?attr/colorSurfaceContainer -->
+-  <color name="app_background_color_m3">@color/plait_files_pane</color>
+-  <!-- ?attr/colorPrimary -->
+-  <color name="primary_m3">@color/plait_files_accent</color>
+-  <!-- ?attr/colorSurfaceContainerHigh -->
+-  <color name="color_surface_header_m3">@color/plait_files_pane</color>
+-
+-  <!-- All drag drop badge colors, we can only use system color tokens because there's no theme
+-       context inside the view.
+-  -->
+-  <!-- ?attr/colorTertiary -->
+-  <color name="drag_file_counter_background">@color/plait_files_tonal</color>
+-  <!-- ?attr/colorOnTertiary -->
+-  <color name="drag_file_counter_text_color">@color/plait_files_on</color>
+-  <!-- ?attr/colorSurfaceDim -->
+-  <color name="item_drag_shadow_background_m3">@color/m3_ref_palette_dynamic_neutral_variant87</color>
+-  <!-- ?attr/colorSurfaceContainerLowest -->
+-  <color name="drag_mime_icon_wrapper_background">@color/plait_files_surface</color>
+-  <!-- ?attr/colorOnSurface -->
+-  <color name="drag_content_text_color">@color/plait_files_ink</color>
+-  <!-- ?attr/colorOnError -->
+-  <color name="drop_icon_reject_symbol_color">@color/plait_files_photo_ink</color>
+-  <!-- ?attr/colorError -->
+-  <color name="drop_icon_reject_container_background">@color/m3_ref_palette_error40</color>
+-</resources>
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/values-v34/plait_colors_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/values-v34/plait_colors_m3.xml
+deleted file mode 100644
+index c924bb0..0000000
+--- a/res/flag(com.android.documentsui.flags.use_material3)/values-v34/plait_colors_m3.xml
++++ /dev/null
+@@ -1,5 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<resources>
+-    <color name="app_background_color_m3">@color/plait_files_pane</color>
+-    <color name="color_surface_header_m3">@color/plait_files_pane</color>
+-</resources>
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/values-w900dp-h600dp/colors_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/values-w900dp-h600dp/colors_m3.xml
+index be417de..b0248c5 100644
+--- a/res/flag(com.android.documentsui.flags.use_material3)/values-w900dp-h600dp/colors_m3.xml
++++ b/res/flag(com.android.documentsui.flags.use_material3)/values-w900dp-h600dp/colors_m3.xml
+@@ -15,5 +15,5 @@
+ -->
+ 
+ <resources>
+-    <color name="menu_search_background_m3">@color/plait_static_2852ab</color>
++    <color name="menu_search_background_m3">@color/plait_files_tonal</color>
+ </resources>
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/values/colors_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/values/colors_m3.xml
+index f2197cd..c49a197 100644
+--- a/res/flag(com.android.documentsui.flags.use_material3)/values/colors_m3.xml
++++ b/res/flag(com.android.documentsui.flags.use_material3)/values/colors_m3.xml
+@@ -20,56 +20,51 @@
+   <!-- ?attr/colorSurfaceContainer -->
+   <color name="app_background_color_m3">@color/plait_files_pane</color>
+   <!-- TODO(b/379776735): remove this after use_material3 flag is launched. -->
+-  <color name="background_floating_m3">@color/plait_files_photo_ink</color>
++  <color name="background_floating_m3">@color/plait_files_surface</color>
+   <!-- TODO(b/379776735): remove this after use_material3 flag is launched. -->
+-  <color name="nav_bar_translucent_m3">@color/plait_static_99ffffff</color>
++  <color name="nav_bar_translucent_m3">@color/plait_nav_translucent</color>
+ 
+   <!-- ?attr/colorPrimary -->
+   <color name="primary_m3">@color/plait_files_accent</color>
+   <!-- TODO(b/379776735): remove this after use_material3 flag is launched. -->
+-  <color name="secondary_m3">@color/plait_static_e3f2fd</color> <!-- Blue 50 -->
++  <color name="secondary_m3">@color/plait_files_tonal</color>
+   <!-- TODO(b/379776735): remove this after use_material3 flag is launched. -->
+-  <color name="hairline_m3">@color/plait_static_e0e0e0</color> <!-- Gray 300 -->
++  <color name="hairline_m3">@color/plait_files_line</color>
+ 
+-  <color name="success">@color/plait_static_187231</color>
+-  <color name="on_success">@color/plait_files_photo_ink</color>
++  <color name="success">@color/plait_files_image</color>
++  <color name="on_success">@color/plait_files_pane</color>
+ 
+-  <color name="warning">@color/plait_static_955200</color>
++  <color name="warning">@color/plait_files_archive</color>
+ 
+   <!-- TODO(b/379776735): remove this after use_material3 flag is launched. -->
+-  <color name="chip_background_disable_color_m3">@color/plait_static_f1f3f4</color>
++  <color name="chip_background_disable_color_m3">@color/plait_files_high</color>
+   <color name="menu_search_background_m3">@color/plait_transparent</color>
+   <!-- TODO(b/379776735): remove this after use_material3 flag is launched. -->
+-  <color name="item_breadcrumb_background_hovered_m3">@color/plait_static_1affffff</color>
++  <color name="item_breadcrumb_background_hovered_m3">@color/plait_hover</color>
+ 
+-  <!-- All the colors used inside the drag drop badge don't support Material color attributes
+-       because the drag view and shadow are isolated views rendered without theme context, so
+-       we need to use static colors for SDK <= 30, and use system color tokens for SDK >= 31.
+-       Check the variables with the same name defined in the v31 version of colors.xml.
+-  -->
+-  <!-- static -->
++  <!-- Drag shadows are drawn without a themed activity, so use the palette resources directly. -->
+   <color name="item_drag_shadow_container_background_m3">@color/plait_transparent</color>
+   <!-- ?attr/colorTertiary -->
+   <color name="drag_file_counter_background">@color/plait_files_tonal</color>
+   <!-- ?attr/colorOnTertiary -->
+   <color name="drag_file_counter_text_color">@color/plait_files_on</color>
+   <!-- ?attr/colorSurfaceDim -->
+-  <color name="item_drag_shadow_background_m3">@color/plait_static_ded8e1</color>
++  <color name="item_drag_shadow_background_m3">@color/plait_files_canvas</color>
+   <!-- ?attr/colorSurfaceContainerLowest -->
+   <color name="drag_mime_icon_wrapper_background">@color/plait_files_surface</color>
+   <!-- ?attr/colorOnSurface -->
+   <color name="drag_content_text_color">@color/plait_files_ink</color>
+   <!-- ?attr/colorOnError -->
+-  <color name="drop_icon_reject_symbol_color">@color/plait_files_photo_ink</color>
++  <color name="drop_icon_reject_symbol_color">@color/plait_files_pane</color>
+   <!-- ?attr/colorError -->
+-  <color name="drop_icon_reject_container_background">@color/plait_static_b3261e</color>
++  <color name="drop_icon_reject_container_background">@color/plait_files_warn</color>
+ 
+   <!-- TODO(b/379776735): remove this after use_material3 flag is launched. -->
+-  <color name="tool_bar_gradient_max_m3">@color/plait_static_7f000000</color>
++  <color name="tool_bar_gradient_max_m3">@color/plait_scrim_medium</color>
+ 
+   <!-- drag selection box colors -->
+-  <color name="band_select_background_m3">@color/plait_files_tonal</color>
+-  <color name="band_select_border_m3">?attr/colorPrimaryContainer</color>
++  <color name="band_select_background_m3">@color/plait_selection_fill</color>
++  <color name="band_select_border_m3">@color/plait_files_accent</color>
+ 
+   <!-- TODO(b/379776735): remove this after use_material3 flag is launched.
+        This is currently used in ic_launcher_downloads.xml (inside non flagged resource folder),
+@@ -82,47 +77,47 @@
+   <color name="shortcut_foreground_m3">@color/plait_static_3367d6</color>
+   <color name="shortcut_background_m3">@color/plait_static_f5f5f5</color>
+ 
+-  <color name="error_image_color_m3">?attr/colorPrimary</color>
++  <color name="error_image_color_m3">@color/plait_files_accent</color>
+ 
+   <!-- TODO(b/379776735): remove this after use_material3 flag is launched. -->
+-  <color name="list_divider_color_m3">@color/plait_static_1f000000</color>
++  <color name="list_divider_color_m3">@color/plait_files_line</color>
+ 
+   <!-- TODO(b/379776735): remove this after use_material3 flag is launched. -->
+   <color name="list_item_selected_background_color_m3">?attr/colorPrimaryContainer</color>
+ 
+   <!-- This is used when the app bar is in pinned mode inside the CollapsingToolbarLayout.
+        The code in NavigationViewManager assume the value should be a plain color value so we can't
+-       use the theme attribute (which is a reference) here, hence using the mapped system color in
+-       both here and dark mode.
++       use the theme attribute (which is a reference) here, so use
++       the shared palette directly.
+   -->
+   <!-- ?attr/colorSurfaceContainerHigh -->
+   <color name="color_surface_header_m3">@color/plait_files_pane</color>
+ 
+   <!-- TODO(b/379776735): remove this after use_material3 flag is launched. -->
+-  <color name="search_chip_text_selected_color_m3">@color/plait_files_photo_ink</color>
++  <color name="search_chip_text_selected_color_m3">@color/plait_files_on</color>
+ 
+-  <!-- Use this when we need to set alpha channel on top of a theme attribute color in the
++  <!-- Use this when we need an alpha mask with a separate theme tint in the
+        color selector list, e.g. to set colorOnSecondaryContainer with a hover overlay alpha, use:
+ 
+        <shape android:tint="?attr/colorOnSecondaryContainer">
+           <solid android:color="@color/overlay_hover_color_percentage"/>
+        </shape>
+    -->
+-  <color name="overlay_hover_color_percentage">@color/plait_static_14000000</color> <!-- 8% -->
++  <color name="overlay_hover_color_percentage">@color/plait_hover</color> <!-- 8% -->
+ 
+   <!-- 20% black -->
+-  <color name="selection_shadow_black">@color/plait_static_33000000</color>
++  <color name="selection_shadow_black">@color/plait_shadow_medium</color>
+ 
+   <!-- 5% black -->
+-  <color name="selection_circle_black">@color/plait_static_0d000000</color>
++  <color name="selection_circle_black">@color/plait_shadow_soft</color>
+ 
+   <!-- Peek -->
+   <!-- Scrim for the overlay. Static color, 80% opacity in black, defined specifically for Peek. -->
+-  <color name="peek_overlay_scrim">@color/plait_static_cc000000</color>
++  <color name="peek_overlay_scrim">@color/plait_scrim_heavy</color>
+   <!-- Scrim for the Top bar. Static color, 32% opacity in black. The same scrim is used in some
+   parts of Android SysUI, it can't be used directly here. -->
+-  <color name="peek_topbar_scrim">@color/plait_static_52000000</color>
++  <color name="peek_topbar_scrim">@color/plait_scrim_light</color>
+ 
+   <!-- 60% black -->
+-  <color name="peek_circle_black">@color/plait_static_99000000</color>
++  <color name="peek_circle_black">@color/plait_scrim_control</color>
+ </resources>
+diff --git a/res/values-night/colors.xml b/res/values-night/colors.xml
+index 1836562..067f5f9 100644
+--- a/res/values-night/colors.xml
++++ b/res/values-night/colors.xml
+@@ -14,27 +14,27 @@
+      limitations under the License.
+ -->
+ <resources>
+-    <color name="app_background_color">@color/plait_static_202124</color>
+-    <color name="background_floating">@color/plait_static_3c4043</color>
+-    <color name="nav_bar_translucent">@color/plait_static_52000000</color>
++    <color name="app_background_color">@color/plait_files_pane</color>
++    <color name="background_floating">@color/plait_files_surface</color>
++    <color name="nav_bar_translucent">@color/plait_nav_translucent</color>
+ 
+-    <color name="primary">@color/plait_static_8ab4f8</color>
+-    <color name="secondary">@color/plait_static_3d8ab4f8</color>
+-    <color name="hairline">@color/plait_static_5f6368</color>
++    <color name="primary">@color/plait_files_accent</color>
++    <color name="secondary">@color/plait_files_tonal</color>
++    <color name="hairline">@color/plait_files_line</color>
+ 
+-    <color name="empty_state_text_color">@color/plait_files_photo_ink</color>
+-    <color name="error_image_color">@color/plait_files_photo_ink</color>
++    <color name="empty_state_text_color">@color/plait_files_ink</color>
++    <color name="error_image_color">@color/plait_files_accent</color>
+ 
+-    <color name="edge_effect">@color/plait_files_photo_ink</color>
++    <color name="edge_effect">@color/plait_files_accent</color>
+ 
+     <!-- AppCompat.textColorSecondary -->
+-    <color name="doc_list_item_subtitle_enabled">@color/plait_static_b3ffffff</color>
+-    <color name="doc_list_item_subtitle_disabled">@color/plait_static_36ffffff</color>
++    <color name="doc_list_item_subtitle_enabled">@color/plait_files_muted</color>
++    <color name="doc_list_item_subtitle_disabled">@color/plait_subtitle_disabled</color>
+ 
+-    <color name="list_divider_color">@color/plait_static_9aa0a6</color>
+-    <color name="list_item_selected_background_color">?android:colorSecondary</color>
++    <color name="list_divider_color">@color/plait_files_line</color>
++    <color name="list_item_selected_background_color">@color/plait_files_tonal</color>
+ 
+-    <color name="fragment_pick_active_text_color">@color/plait_static_202124</color> <!-- Grey 900 -->
++    <color name="fragment_pick_active_text_color">@color/plait_files_pane</color>
+ 
+-    <color name="search_chip_text_selected_color">@color/plait_black</color>
++    <color name="search_chip_text_selected_color">@color/plait_files_on</color>
+ </resources>
+diff --git a/res/values-night/plait_files_palette.xml b/res/values-night/plait_files_palette.xml
+index 05fe8c0..c1dab93 100644
+--- a/res/values-night/plait_files_palette.xml
++++ b/res/values-night/plait_files_palette.xml
+@@ -19,16 +19,10 @@
+ 
+     <!-- File type icon roles. -->
+     <color name="plait_type_pdf">@color/plait_files_pdf</color>
+-    <color name="plait_type_document">#8AB4F8</color>
+-    <color name="plait_type_spreadsheet">#81C995</color>
+-    <color name="plait_type_presentation">#FDBA68</color>
+     <color name="plait_type_image">@color/plait_files_image</color>
+     <color name="plait_type_video">@color/plait_files_video</color>
+-    <color name="plait_type_audio">#80CBC4</color>
+-    <color name="plait_type_apk">#B8DC6E</color>
+     <color name="plait_type_archive">@color/plait_files_archive</color>
+ 
+     <color name="plait_files_folder">#A7DCE8</color>
+-    <color name="plait_path_ripple">#33A8DCE8</color>
+     <bool name="plait_files_light_system_bars">false</bool>
+ </resources>
+diff --git a/res/values-sw720dp/colors.xml b/res/values-sw720dp/colors.xml
+index c4417e5..815b57b 100644
+--- a/res/values-sw720dp/colors.xml
++++ b/res/values-sw720dp/colors.xml
+@@ -15,5 +15,5 @@
+ -->
+ 
+ <resources>
+-    <color name="menu_search_background">@color/plait_static_2852ab</color>
++    <color name="menu_search_background">@color/plait_files_tonal</color>
+ </resources>
+diff --git a/res/values/colors.xml b/res/values/colors.xml
+index 2e2c94e..9e6c0a9 100644
+--- a/res/values/colors.xml
++++ b/res/values/colors.xml
+@@ -18,58 +18,56 @@
+        else that needs to manually declare a background matching the "default"
+        app background (e.g. the drawer overlay). -->
+ 
+-  <color name="app_background_color">@color/plait_files_photo_ink</color>
+-  <color name="background_floating">@color/plait_files_photo_ink</color>
+-  <color name="nav_bar_translucent">@color/plait_static_99ffffff</color>
++  <color name="app_background_color">@color/plait_files_pane</color>
++  <color name="background_floating">@color/plait_files_surface</color>
++  <color name="nav_bar_translucent">@color/plait_nav_translucent</color>
+ 
+-  <color name="primary">@color/plait_static_1e88e5</color> <!-- Blue 600 -->
+-  <color name="secondary">@color/plait_static_e3f2fd</color> <!-- Blue 50 -->
+-  <color name="hairline">@color/plait_static_e0e0e0</color> <!-- Gray 300 -->
++  <color name="primary">@color/plait_files_accent</color>
++  <color name="secondary">@color/plait_files_tonal</color>
++  <color name="hairline">@color/plait_files_line</color>
+ 
+-  <color name="chip_background_disable_color">@color/plait_static_f1f3f4</color>
++  <color name="chip_background_disable_color">@color/plait_files_high</color>
+   <color name="menu_search_background">@color/plait_transparent</color>
+-  <color name="item_breadcrumb_background_hovered">@color/plait_static_1affffff</color>
+-  <color name="item_drag_shadow_background">@color/plait_files_photo_ink</color>
++  <color name="item_breadcrumb_background_hovered">@color/plait_hover</color>
++  <color name="item_drag_shadow_background">@color/plait_files_canvas</color>
+   <color name="item_drag_shadow_container_background">
+     @color/plait_transparent
+   </color>
+-  <color name="tool_bar_gradient_max">@color/plait_static_7f000000</color>
++  <color name="tool_bar_gradient_max">@color/plait_scrim_medium</color>
+ 
+-  <color name="band_select_background">@color/plait_static_88ffffff</color>
+-  <color name="band_select_border">@color/plait_static_44000000</color>
++  <color name="band_select_background">@color/plait_selection_fill</color>
++  <color name="band_select_border">@color/plait_files_accent</color>
+ 
+-  <color name="search_bar_background_light">@color/plait_static_0f000000</color>
+-  <color name="search_bar_background_dark">@color/plait_static_1affffff</color>
++  <color name="search_bar_background_light">@color/plait_files_surface</color>
++  <color name="search_bar_background_dark">@color/plait_files_surface</color>
+ 
+   <color name="downloads_icon_background">@color/plait_static_4688f2</color>
+   <color name="app_icon_background">@color/plait_static_4688f2</color>
+   <color name="shortcut_foreground">@color/plait_static_3367d6</color>
+   <color name="shortcut_background">@color/plait_static_f5f5f5</color>
+ 
+-  <color name="empty_state_text_color">@color/plait_static_202124</color>
+-  <color name="error_image_color">@color/plait_static_757575</color>
++  <color name="empty_state_text_color">@color/plait_files_ink</color>
++  <color name="error_image_color">@color/plait_files_accent</color>
+ 
+-  <color name="edge_effect">@color/plait_black</color>
++  <color name="edge_effect">@color/plait_files_accent</color>
+ 
+-  <color name="doc_list_item_subtitle_enabled">@color/plait_static_5f6368</color> <!-- Gray 700 -->
+-  <color name="doc_list_item_subtitle_disabled">@color/plait_static_613c4043
+-  </color> <!-- 38% Grey800 -->
++  <color name="doc_list_item_subtitle_enabled">@color/plait_files_muted</color>
++  <color name="doc_list_item_subtitle_disabled">@color/plait_subtitle_disabled</color> <!-- 38% Grey800 -->
+ 
+-  <color name="list_divider_color">@color/plait_static_1f000000</color>
+-  <color name="list_item_selected_background_color">?android:colorSecondary
+-  </color>
++  <color name="list_divider_color">@color/plait_files_line</color>
++  <color name="list_item_selected_background_color">@color/plait_files_tonal</color>
+   <color name="color_surface_header">@color/app_background_color</color>
+ 
+   <color name="tab_selected_text_color">@color/primary</color>
+   <color name="work_profile_button_stroke_color">@color/primary</color>
+-  <color name="profile_tab_selected_color">?android:attr/colorAccent</color>
+-  <color name="profile_tab_default_color">@color/plait_static_e0e0e0</color>
+-  <color name="tab_unselected_text_color">@color/plait_static_5f6368</color> <!-- Gray 700 -->
++  <color name="profile_tab_selected_color">@color/plait_files_tonal</color>
++  <color name="profile_tab_default_color">@color/plait_files_surface</color>
++  <color name="tab_unselected_text_color">@color/plait_files_muted</color>
+ 
+-  <color name="fragment_pick_inactive_button_color">@color/plait_static_e0e0e0</color>
+-  <color name="fragment_pick_inactive_text_color">@color/plait_static_5f6368</color>
++  <color name="fragment_pick_inactive_button_color">@color/plait_files_high</color>
++  <color name="fragment_pick_inactive_text_color">@color/plait_files_muted</color>
+   <color name="fragment_pick_active_button_color">@color/primary</color>
+-  <color name="fragment_pick_active_text_color">@color/plait_files_photo_ink</color>
++  <color name="fragment_pick_active_text_color">@color/plait_files_pane</color>
+ 
+-  <color name="search_chip_text_selected_color">@color/plait_files_photo_ink</color>
++  <color name="search_chip_text_selected_color">@color/plait_files_on</color>
+ </resources>
+diff --git a/res/values/plait_files_palette.xml b/res/values/plait_files_palette.xml
+index fa5c4e2..a195d9c 100644
+--- a/res/values/plait_files_palette.xml
++++ b/res/values/plait_files_palette.xml
+@@ -19,13 +19,13 @@
+ 
+     <!-- File type icon roles. -->
+     <color name="plait_type_pdf">@color/plait_files_pdf</color>
+-    <color name="plait_type_document">#1A5FC4</color>
+-    <color name="plait_type_spreadsheet">#137333</color>
+-    <color name="plait_type_presentation">#C25E00</color>
++    <color name="plait_type_document">@color/plait_files_accent</color>
++    <color name="plait_type_spreadsheet">@color/plait_files_image</color>
++    <color name="plait_type_presentation">@color/plait_files_archive</color>
+     <color name="plait_type_image">@color/plait_files_image</color>
+     <color name="plait_type_video">@color/plait_files_video</color>
+-    <color name="plait_type_audio">#00796B</color>
+-    <color name="plait_type_apk">#4E7D00</color>
++    <color name="plait_type_audio">@color/plait_files_video</color>
++    <color name="plait_type_apk">@color/plait_files_image</color>
+     <color name="plait_type_archive">@color/plait_files_archive</color>
+ 
+     <color name="plait_files_folder">@color/plait_files_accent</color>
+@@ -33,15 +33,8 @@
+     <!-- Theme-independent photo overlays, masks, and debug colors. -->
+     <color name="plait_files_photo_ink">#FFFFFF</color>
+     <color name="plait_files_photo_detail">#E4EBED</color>
+-    <color name="plait_files_photo_scrim_mid">#7A000000</color>
+-    <color name="plait_files_photo_scrim_bottom">#E8000000</color>
+     <color name="plait_black">#000000</color>
+     <color name="plait_transparent">#00000000</color>
+-    <color name="plait_path_ripple">#33196274</color>
+-    <color name="plait_drag_shadow_near">#26000000</color>
+-    <color name="plait_drag_shadow_far">#4C000000</color>
+-    <color name="plait_legacy_drag_shadow_near">#19000000</color>
+-    <color name="plait_legacy_drag_shadow_far">#3D000000</color>
+     <color name="plait_debug_red_dark">#B71C1C</color>
+     <color name="plait_debug_green_dark">#1B5E20</color>
+     <color name="plait_debug_yellow_dark">#F9A825</color>
+@@ -49,73 +42,29 @@
+     <color name="plait_debug_true">#006400</color>
+     <color name="plait_debug_false">#9A2020</color>
+ 
+-    <!-- Fixed legacy widget and packaged artwork colors. -->
+-    <color name="plait_static_002110">#002110</color>
++    <!-- Fixed colors embedded in launcher and illustration assets. -->
+     <color name="plait_static_00ffffff">#00FFFFFF</color>
+     <color name="plait_static_05263238">#05263238</color>
+-    <color name="plait_static_0b8043">#0B8043</color>
+-    <color name="plait_static_0d000000">#0D000000</color>
+-    <color name="plait_static_0f000000">#0F000000</color>
+-    <color name="plait_static_14000000">#14000000</color>
+-    <color name="plait_static_141218">#141218</color>
+-    <color name="plait_static_187231">#187231</color>
+-    <color name="plait_static_1affffff">#1AFFFFFF</color>
+-    <color name="plait_static_1e88e5">#1E88E5</color>
+-    <color name="plait_static_1f000000">#1F000000</color>
+-    <color name="plait_static_202124">#202124</color>
+     <color name="plait_static_263238">#263238</color>
+-    <color name="plait_static_2852ab">#2852AB</color>
+-    <color name="plait_static_33000000">#33000000</color>
+     <color name="plait_static_33263238">#33263238</color>
+     <color name="plait_static_3367d6">#3367D6</color>
+-    <color name="plait_static_36ffffff">#36FFFFFF</color>
+-    <color name="plait_static_3c4043">#3C4043</color>
+-    <color name="plait_static_3cba5a">#3CBA5A</color>
+-    <color name="plait_static_3d8ab4f8">#3D8AB4F8</color>
+     <color name="plait_static_4285f4">#4285F4</color>
+-    <color name="plait_static_44000000">#44000000</color>
+-    <color name="plait_static_444746">#444746</color>
+     <color name="plait_static_4688f2">#4688F2</color>
+-    <color name="plait_static_52000000">#52000000</color>
+-    <color name="plait_static_5f6368">#5F6368</color>
+-    <color name="plait_static_601410">#601410</color>
+-    <color name="plait_static_613c4043">#613C4043</color>
+-    <color name="plait_static_66000000">#66000000</color>
+-    <color name="plait_static_737373">#737373</color>
+-    <color name="plait_static_757575">#757575</color>
+-    <color name="plait_static_7f000000">#7F000000</color>
+     <color name="plait_static_808080">#808080</color>
+-    <color name="plait_static_88ffffff">#88FFFFFF</color>
+-    <color name="plait_static_8ab4f8">#8AB4F8</color>
+     <color name="plait_static_8d8e8e">#8D8E8E</color>
+-    <color name="plait_static_955200">#955200</color>
+-    <color name="plait_static_99000000">#99000000</color>
+     <color name="plait_static_999899">#999899</color>
+-    <color name="plait_static_99ffffff">#99FFFFFF</color>
+-    <color name="plait_static_9aa0a6">#9AA0A6</color>
+     <color name="plait_static_9f9f9f">#9F9F9F</color>
+-    <color name="plait_static_b3261e">#B3261E</color>
+-    <color name="plait_static_b3ffffff">#B3FFFFFF</color>
+-    <color name="plait_static_c53929">#C53929</color>
+     <color name="plait_static_c5c5c5">#C5C5C5</color>
+-    <color name="plait_static_cc000000">#CC000000</color>
+     <color name="plait_static_d86868">#D86868</color>
+     <color name="plait_static_dadce0">#DADCE0</color>
+-    <color name="plait_static_ded8e1">#DED8E1</color>
+-    <color name="plait_static_e0e0e0">#E0E0E0</color>
+-    <color name="plait_static_e3f2fd">#E3F2FD</color>
+     <color name="plait_static_e57474">#E57474</color>
+-    <color name="plait_static_e69010">#E69010</color>
+     <color name="plait_static_e6a3a3">#E6A3A3</color>
+     <color name="plait_static_e6e4e4">#E6E4E4</color>
+     <color name="plait_static_e8e8e7">#E8E8E7</color>
+     <color name="plait_static_ea4335">#EA4335</color>
+     <color name="plait_static_edecec">#EDECEC</color>
+     <color name="plait_static_f1f0f0">#F1F0F0</color>
+-    <color name="plait_static_f1f3f4">#F1F3F4</color>
+-    <color name="plait_static_f2b8b5">#F2B8B5</color>
+     <color name="plait_static_f4f3f2">#F4F3F2</color>
+-    <color name="plait_static_f55e57">#F55E57</color>
+     <color name="plait_static_f5f5f5">#F5F5F5</color>
+     <bool name="plait_files_light_system_bars">true</bool>
+ </resources>
+-- 
+2.56.1
+

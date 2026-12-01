@@ -1,0 +1,2017 @@
+From abedf78b852390106d837489c732b6470480c104 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 10:22:52 -0600
+Subject: [PATCH] PlaitOS: implement the approved Files legibility and tabs
+ design
+
+---
+ res/drawable/ic_plait_compact_grid.xml        |   6 +
+ .../layout/item_doc_grid_m3.xml               |  16 +-
+ .../menu/activity_m3.xml                      |   4 +-
+ res/values/plait_files.xml                    |  13 +
+ .../documentsui/AbstractActionHandler.java    |   3 +
+ src/com/android/documentsui/BaseActivity.java | 107 +++++++--
+ .../android/documentsui/DirectoryLoader.java  |   5 +-
+ src/com/android/documentsui/MenuManager.java  |  16 ++
+ src/com/android/documentsui/PlaitCompose.kt   |  47 ++--
+ src/com/android/documentsui/PlaitGallery.kt   |  73 ++++--
+ src/com/android/documentsui/PlaitPlaces.kt    | 223 +++++++++++++-----
+ .../documentsui/SharedInputHandler.java       |   3 +
+ src/com/android/documentsui/base/State.java   |   1 +
+ .../dirlist/DirectoryFragment.java            |  17 +-
+ .../dirlist/GridDocumentHolder.java           |  45 ++--
+ .../dirlist/ListDocumentHolder.java           |   8 +
+ .../documentsui/files/FilesActivity.java      |  41 ++--
+ .../documentsui/picker/MenuManager.java       |   2 +-
+ .../documentsui/picker/PickActivity.java      | 128 +++++++++-
+ .../documentsui/picker/PickFilesFragment.kt   |  10 +-
+ .../documentsui/picker/PlaitPickerFooter.kt   |  49 ++--
+ .../documentsui/picker/SaveFragment.java      |   4 +-
+ .../documentsui/prefs/LocalPreferences.java   |   8 +
+ .../documentsui/text/PlaitTextActivity.kt     | 216 +++++++++++------
+ 24 files changed, 766 insertions(+), 279 deletions(-)
+ create mode 100644 res/drawable/ic_plait_compact_grid.xml
+
+diff --git a/res/drawable/ic_plait_compact_grid.xml b/res/drawable/ic_plait_compact_grid.xml
+new file mode 100644
+index 0000000..46e910c
+--- /dev/null
++++ b/res/drawable/ic_plait_compact_grid.xml
+@@ -0,0 +1,6 @@
++<?xml version="1.0" encoding="utf-8"?>
++<vector xmlns:android="http://schemas.android.com/apk/res/android"
++    android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
++    <path android:fillColor="?android:attr/colorControlNormal"
++        android:pathData="M3,5h4v4H3zM8,5h4v4H8zM13,5h4v4h-4zM18,5h4v4h-4zM3,10h4v4H3zM8,10h4v4H8zM13,10h4v4h-4zM18,10h4v4h-4zM3,15h4v4H3zM8,15h4v4H8zM13,15h4v4h-4zM18,15h4v4h-4z" />
++</vector>
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/layout/item_doc_grid_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/layout/item_doc_grid_m3.xml
+index 8e1f94a..3acb6f6 100644
+--- a/res/flag(com.android.documentsui.flags.use_material3)/layout/item_doc_grid_m3.xml
++++ b/res/flag(com.android.documentsui.flags.use_material3)/layout/item_doc_grid_m3.xml
+@@ -22,7 +22,7 @@
+     android:layout_margin="2dp"
+     android:paddingTop="6dp"
+     android:paddingBottom="6dp"
+-    android:paddingHorizontal="2dp"
++    android:paddingHorizontal="7dp"
+     android:background="@drawable/plait_tile_cell"
+     android:clickable="true"
+     android:defaultFocusHighlightEnabled="false"
+@@ -37,7 +37,7 @@
+         android:id="@+id/thumbnail"
+         android:layout_width="56dp"
+         android:layout_height="56dp"
+-        android:layout_centerHorizontal="true"
++        android:layout_alignParentStart="true"
+         android:duplicateParentState="true">
+ 
+         <com.google.android.material.card.MaterialCardView
+@@ -257,7 +257,7 @@
+         <LinearLayout
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+-            android:gravity="center"
++            android:gravity="start"
+             android:orientation="horizontal">
+ 
+             <com.google.android.material.textview.MaterialTextView
+@@ -266,8 +266,8 @@
+                 android:layout_height="wrap_content"
+                 android:ellipsize="end"
+                 android:maxLines="2"
+-                android:gravity="center_horizontal"
+-                android:textAlignment="center"
++                android:gravity="start"
++                android:textAlignment="viewStart"
+                 android:textSize="12sp"
+                 android:lineSpacingMultiplier="1.05"
+                 android:textColor="?attr/colorOnSurface" />
+@@ -278,8 +278,8 @@
+         <LinearLayout
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+-            android:gravity="center"
+-            android:orientation="horizontal">
++            android:gravity="start"
++            android:orientation="vertical">
+ 
+             <com.google.android.material.textview.MaterialTextView
+                 android:id="@+id/details"
+@@ -307,7 +307,7 @@
+                 android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
+                 android:ellipsize="end"
+-                android:singleLine="true"
++                android:maxLines="2"
+                 android:textAlignment="viewStart"
+                 android:textAppearance="@style/ItemCaptionTextM3" />
+ 
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/menu/activity_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/menu/activity_m3.xml
+index 4fb1623..059b6f7 100644
+--- a/res/flag(com.android.documentsui.flags.use_material3)/menu/activity_m3.xml
++++ b/res/flag(com.android.documentsui.flags.use_material3)/menu/activity_m3.xml
+@@ -61,8 +61,8 @@
+         android:id="@+id/sub_menu_grid"
+             android:icon="@drawable/ps_grid"
+             app:iconTint="?attr/colorOnSurfaceVariant"
+-        android:title="@string/menu_grid"
+-        app:showAsAction="never" /> <!-- PlaitOS: in More, like the mock -->
++        android:title="@string/plait_layout_grid"
++        app:showAsAction="always" />
+     <item
+         android:id="@+id/sub_menu_list"
+             android:icon="@drawable/ps_list"
+diff --git a/res/values/plait_files.xml b/res/values/plait_files.xml
+index 6ebabc8..e2d8d4c 100644
+--- a/res/values/plait_files.xml
++++ b/res/values/plait_files.xml
+@@ -23,6 +23,14 @@
+     </plurals>
+     <string name="plait_files_version">v%1$s</string>
+     <string name="plait_new_tab">New tab</string>
++    <string name="plait_layout_list">List</string>
++    <string name="plait_layout_grid">Grid</string>
++    <string name="plait_layout_compact">Compact grid</string>
++    <string name="plait_switch_grid">Switch to grid</string>
++    <string name="plait_switch_list">Switch to list</string>
++    <string name="plait_switch_compact">Switch to compact grid</string>
++    <string name="plait_recent_files">Recent files</string>
++    <string name="plait_connected_storage">Network and providers</string>
+     <string name="plait_open_in_new_tab">Open in new tab</string>
+     <string name="plait_close_tab">Close %1$s tab</string>
+     <string name="plait_open_with">Open with</string>
+@@ -44,6 +52,7 @@
+     <string name="plait_storage_providers">Storage providers</string>
+     <string name="plait_home">Home</string>
+     <string name="plait_internal_storage">Internal storage</string>
++    <string name="plait_storage_free_of">%1$s free of %2$s</string>
+     <string name="plait_storage_usage">%1$s used · %2$s free</string>
+     <string name="plait_storage_free">%1$s free</string>
+     <string name="plait_download">Download</string>
+@@ -58,6 +67,10 @@
+     <string name="plait_picker_folder_for">Choose a folder for %1$s</string>
+     <string name="plait_file_name">File name</string>
+     <string name="plait_more">More</string>
++    <string name="plait_selection_actions">Selection actions</string>
++    <string name="plait_move_action">Move</string>
++    <string name="plait_select_count">Select %1$d</string>
++    <string name="plait_save_to_folder">Save to %1$s</string>
+     <string name="plait_open_from_app">Open from an app</string>
+     <string name="plait_paste_here">Paste here</string>
+     <string name="plait_up">Up one folder</string>
+diff --git a/src/com/android/documentsui/AbstractActionHandler.java b/src/com/android/documentsui/AbstractActionHandler.java
+index bd607ea..9d524e3 100644
+--- a/src/com/android/documentsui/AbstractActionHandler.java
++++ b/src/com/android/documentsui/AbstractActionHandler.java
+@@ -1589,6 +1589,9 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
+                     acceptMimes = expanded;
+                 }
+             }
++            if (mState.action == State.ACTION_OPEN_TREE) {
++                acceptMimes = new String[]{DocumentsContract.Document.MIME_TYPE_DIR};
++            }
+             QueryOptions options =
+                     new QueryOptions(
+                             maxResults,
+diff --git a/src/com/android/documentsui/BaseActivity.java b/src/com/android/documentsui/BaseActivity.java
+index 67c2cd2..4aa2e77 100644
+--- a/src/com/android/documentsui/BaseActivity.java
++++ b/src/com/android/documentsui/BaseActivity.java
+@@ -136,6 +136,7 @@ public abstract class BaseActivity
+     private final java.util.Map<View, Integer> mPlaitHiddenViews = new java.util.LinkedHashMap<>();
+     private View mPlaitTabStrip;
+     private int mRootNavigationGeneration;
++    private Uri mPlaitReturnFrom;
+ 
+     @Injected
+     protected Injector<?> mInjector;
+@@ -753,13 +754,9 @@ public abstract class BaseActivity
+             for (int i = 0; i < menu.size(); i++) menu.getItem(i).setIconTintList(onSurface);
+         }
+         if (!isPlaitPlacesVisible()) return;
+-        for (int id : new int[] {R.id.sub_menu_grid, R.id.sub_menu_list, R.id.option_menu_sort,
+-                R.id.option_menu_create_dir, R.id.option_menu_select_all,
+-                R.id.option_menu_paste_from_clipboard, R.id.option_menu_inspect,
+-                R.id.option_menu_extract_all, R.id.option_menu_new_window, R.id.plait_menu_create_file,
+-                R.id.option_menu_show_hidden_files}) {
+-            MenuItem item = menu.findItem(getRes(id));
+-            if (item != null) item.setVisible(false);
++        for (int index = 0; index < menu.size(); index++) {
++            final MenuItem item = menu.getItem(index);
++            if (item.getItemId() != getRes(R.id.option_menu_search)) item.setVisible(false);
+         }
+     }
+ 
+@@ -1016,7 +1013,7 @@ public abstract class BaseActivity
+      */
+     final void openPlaitChild(RootInfo root, String documentId) {
+         final int navigation = ++mRootNavigationGeneration;
+-        final android.content.ContentResolver resolver = getContentResolver();
++        final android.content.ContentResolver resolver = root.userId.getContentResolver(this);
+         new Thread(() -> {
+             DocumentInfo top = null, folder = null;
+             try {
+@@ -1038,6 +1035,7 @@ public abstract class BaseActivity
+                 hidePlaitPlaces();
+                 mState.shortcut = null;
+                 mState.stack.reset(new DocumentStack(root, rootDoc, albumDoc));
++                mPlaitReturnFrom = albumDoc.derivedUri;
+                 refreshCurrentRootAndDirectory(com.android.documentsui.dirlist.AnimationView.ANIM_NONE);
+             });
+         }, "plait-album").start();
+@@ -1057,6 +1055,7 @@ public abstract class BaseActivity
+                     hidePlaitPlaces();
+                     mState.shortcut = null;
+                     mState.stack.reset(stack);
++                    mPlaitReturnFrom = stack.peek().derivedUri;
+                     refreshCurrentRootAndDirectory(
+                             com.android.documentsui.dirlist.AnimationView.ANIM_NONE);
+                 });
+@@ -1064,11 +1063,60 @@ public abstract class BaseActivity
+ 
+     protected void onPlaitPlacesVisibilityChanged() {}
+ 
++    final void plaitPlacesPageChanged() {
++        if (isPlaitPlacesVisible()) onPlaitPlacesVisibilityChanged();
++    }
++
++    final void openPlaitRecent(DocumentInfo doc) {
++        if (mState.action == State.ACTION_BROWSE && doc.userId.equals(getSelectedUser())) {
++            mInjector.actions.openDocumentViewOnly(doc);
++        }
++    }
++
++    protected final CharSequence getPlaitPlacesTitle() {
++        if (mPlaitPlaces != null) {
++            final String gallery = mPlaitPlaces.pageLabel();
++            if (gallery != null) return gallery;
++        }
++        return getText(R.string.plait_home);
++    }
++
++    protected final Bundle getPlaitGalleryState() {
++        return mPlaitPlaces == null ? null : mPlaitPlaces.galleryState();
++    }
++
++    protected final void restorePlaitGallery(Bundle gallery) {
++        if (mPlaitPlaces != null) {
++            mPlaitPlaces.resetPage();
++            mPlaitPlaces.restoreGallery(gallery);
++        }
++    }
++
++    /** Attach the tabs under the toolbar, including layouts whose app bar has a different ID. */
++    protected final void attachPlaitTabs(PlaitTabs tabs) {
++        View host = findViewById(getRes(R.id.toolbar));
++        ViewGroup parent = findViewById(getRes(R.id.app_bar));
++        while (parent == null && host != null && host.getParent() instanceof View) {
++            View next = (View) host.getParent();
++            if (next instanceof android.widget.LinearLayout
++                    && ((android.widget.LinearLayout) next).getOrientation()
++                            == android.widget.LinearLayout.VERTICAL) {
++                parent = (ViewGroup) next;
++            }
++            host = next;
++        }
++        if (parent == null) return;
++        setPlaitTabStrip(tabs);
++        parent.addView(tabs, new ViewGroup.LayoutParams(
++                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
++    }
++
+     protected final void invalidatePendingRootNavigation() {
+         mRootNavigationGeneration++;
+     }
+ 
+     protected int resolveDirectoryViewMode(int defaultMode) {
++        mState.plaitCompactGrid = LocalPreferences.isPlaitCompactGrid(this);
+         return LocalPreferences.getViewMode(this, mState.stack.getRoot(), defaultMode);
+     }
+ 
+@@ -1136,21 +1184,36 @@ public abstract class BaseActivity
+         invalidateOptionsMenu();
+     }
+ 
++    final boolean backToPlaitPlaces() {
++        if (mPlaitPlaces == null || mSearchManager.isSearching()) return false;
++        if (isPlaitPlacesVisible()) return mPlaitPlaces.back();
++        final DocumentInfo directory = getCurrentDirectory();
++        final boolean atShortcut = mPlaitReturnFrom != null && directory != null
++                && mPlaitReturnFrom.equals(directory.derivedUri);
++        if (!atShortcut && (!mPlaitBackToPlaces || mState.stack.size() > 1)) return false;
++        mPlaitReturnFrom = null;
++        mPlaitKeepPage = atShortcut;
++        showPlaitPlaces();
++        return true;
++    }
++
++    protected final Uri getPlaitReturnFrom() {
++        return mPlaitReturnFrom;
++    }
++
++    protected final void setPlaitReturnFrom(Uri directory) {
++        mPlaitReturnFrom = directory;
++    }
++
+     @Override
+     public void onBackPressed() {
+-        // PlaitOS: inside Photos, Back goes up a page before it leaves Home
+-        if (isPlaitPlacesVisible() && mPlaitPlaces.back()) return;
+-        if (mPlaitBackToPlaces && mPlaitPlaces != null && !isPlaitPlacesVisible()
+-                && !mSearchManager.isSearching()) {
+-            mPlaitKeepPage = true;   // back from an album: to the albums it was opened from
+-            showPlaitPlaces();
+-            return;
+-        }
++        if (backToPlaitPlaces() || (!isPlaitPlacesVisible() && popDir())) return;
+         super.onBackPressed();
+     }
+ 
+     @Override
+     public void onRootPicked(RootInfo root) {
++        mPlaitReturnFrom = null;
+         final int navigation = ++mRootNavigationGeneration;
+         hidePlaitPlaces();
+         final boolean skipRootRefresh =
+@@ -1227,6 +1290,7 @@ public abstract class BaseActivity
+ 
+     @Override
+     public void onShortcutPicked(ShortcutInfo shortcut) {
++        mPlaitReturnFrom = null;
+         final int navigation = ++mRootNavigationGeneration;
+         hidePlaitPlaces();
+         // Clicking on the current root removes search
+@@ -1321,7 +1385,16 @@ public abstract class BaseActivity
+                 return true;
+             }
+         } else if (id == getRes(R.id.sub_menu_grid)) {
+-            setViewMode(MODE_GRID);
++            if (isUseMaterial3FlagEnabled()) {
++                final boolean compact = mState.derivedMode == MODE_GRID && !mState.plaitCompactGrid;
++                final int nextMode = mState.derivedMode == MODE_GRID && mState.plaitCompactGrid
++                        ? MODE_LIST : MODE_GRID;
++                mState.plaitCompactGrid = compact;
++                LocalPreferences.setPlaitCompactGrid(this, compact);
++                setViewMode(nextMode);
++            } else {
++                setViewMode(MODE_GRID);
++            }
+             return true;
+         } else if (id == getRes(R.id.sub_menu_list)) {
+             setViewMode(MODE_LIST);
+diff --git a/src/com/android/documentsui/DirectoryLoader.java b/src/com/android/documentsui/DirectoryLoader.java
+index 5d09197..91bb255 100644
+--- a/src/com/android/documentsui/DirectoryLoader.java
++++ b/src/com/android/documentsui/DirectoryLoader.java
+@@ -200,7 +200,10 @@ public class DirectoryLoader extends AsyncTaskLoader<DirectoryResult> {
+                 // There is no findDocumentPath API. Enable filtering on folders in search mode.
+                 filteringCursor.filterMimes(/* acceptMimes= */ null, SEARCH_REJECT_MIMES);
+             }
+-            if (mPhotoPicking) {
++            if (mState.action == State.ACTION_OPEN_TREE) {
++                filteringCursor.filterMimes(
++                        new String[]{DocumentsContract.Document.MIME_TYPE_DIR}, null);
++            } else if (mPhotoPicking) {
+                 filteringCursor.filterMimes(PHOTO_PICKING_ACCEPT_MIMES, /* rejectMimes= */ null);
+             }
+             cursor = filteringCursor;
+diff --git a/src/com/android/documentsui/MenuManager.java b/src/com/android/documentsui/MenuManager.java
+index efbc16d..3eb989a 100644
+--- a/src/com/android/documentsui/MenuManager.java
++++ b/src/com/android/documentsui/MenuManager.java
+@@ -486,6 +486,22 @@ public abstract class MenuManager {
+     }
+ 
+     protected void updateModePicker(MenuItem grid, MenuItem list) {
++        if (isUseMaterial3FlagEnabled() && grid != null) {
++            final boolean isList = mState.derivedMode == State.MODE_LIST;
++            final boolean compact = !isList && mState.plaitCompactGrid;
++            grid.setTitle(isList ? R.string.plait_layout_list
++                    : compact ? R.string.plait_layout_compact : R.string.plait_layout_grid);
++            grid.setContentDescription(grid.getTitle() + " · "
++                    + mContext.getString(isList ? R.string.plait_switch_grid
++                            : compact ? R.string.plait_switch_list : R.string.plait_switch_compact));
++            grid.setIcon(isList ? app.plait.design.R.drawable.ps_list
++                    : compact ? R.drawable.ic_plait_compact_grid : app.plait.design.R.drawable.ps_grid);
++            final boolean inPlaces = mContext instanceof BaseActivity activity
++                    && activity.isPlaitPlacesVisible();
++            Menus.setEnabledAndVisible(grid, !inPlaces);
++            Menus.setEnabledAndVisible(list, false);
++            return;
++        }
+         // The order of enabling disabling menu item in wrong order removed accessibility focus.
+         if (mState.derivedMode != State.MODE_LIST) {
+             Menus.setEnabledAndVisible(list, mState.derivedMode != State.MODE_LIST);
+diff --git a/src/com/android/documentsui/PlaitCompose.kt b/src/com/android/documentsui/PlaitCompose.kt
+index 63ffaaa..6a8f524 100644
+--- a/src/com/android/documentsui/PlaitCompose.kt
++++ b/src/com/android/documentsui/PlaitCompose.kt
+@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.Column
+ import androidx.compose.foundation.layout.Row
+ import androidx.compose.foundation.layout.fillMaxWidth
++import androidx.compose.foundation.layout.widthIn
+ import androidx.compose.foundation.layout.heightIn
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.foundation.layout.size
+@@ -92,7 +93,9 @@ internal object PlaitCompose {
+                                     if (row.icon != 0) TonalTile(row.icon)
+                                     else if (row.drawable != null) ProviderIcon(row.drawable)
+                                     Column(Modifier.weight(1f)) {
+-                                        Text(row.label, maxLines = 2, overflow = TextOverflow.Ellipsis)
++                                        Text(row.label, maxLines = 2, overflow = TextOverflow.Ellipsis,
++                                            color = if (row.destructive) MaterialTheme.colorScheme.error
++                                                else MaterialTheme.colorScheme.onSurface)
+                                         row.detail?.let {
+                                             Text(it, style = MaterialTheme.typography.bodySmall,
+                                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
+@@ -177,7 +180,7 @@ internal object PlaitCompose {
+     /** A sheet row: tonal tile + label, optional detail line and trailing check (selected). */
+     data class SheetRow @JvmOverloads constructor(val label: String, val icon: Int,
+         val drawable: Drawable?, val action: Runnable?, val detail: String? = null,
+-        val checked: Boolean = false)
++        val checked: Boolean = false, val destructive: Boolean = false)
+ }
+ 
+ @Composable
+@@ -289,6 +292,7 @@ internal class PlaitTabs(context: android.content.Context) : android.widget.Fram
+                                 ) {
+                                     Text(
+                                         tab.label,
++                                        modifier = Modifier.widthIn(max = 144.dp),
+                                         maxLines = 1,
+                                         overflow = TextOverflow.Ellipsis,
+                                         style = MaterialTheme.typography.labelLarge,
+@@ -385,31 +389,31 @@ internal class PlaitSelectionActions(private val activity: AppCompatActivity) :
+         invoke: java.util.function.Consumer<android.view.MenuItem>) {
+         val visible = (0 until menu.size()).map(menu::getItem).filter { it.isVisible && it.isEnabled }
+         val art = app.plait.design.PlaitIcon
+-        val primary = mapOf(
+-            appId(R.id.action_menu_cut_to_clipboard) to art.Cut,
+-            appId(R.id.action_menu_copy_to_clipboard) to art.Copy,
++        val primary = linkedMapOf(
+             appId(R.id.action_menu_share) to art.Share,
+-            R.id.plait_menu_send_nearby to art.Nearby,
+-            appId(R.id.action_menu_delete) to art.Delete,
+-            appId(R.id.action_menu_move_to_trash) to art.Delete,
++            appId(R.id.action_menu_copy_to_clipboard) to art.Copy,
++            appId(R.id.action_menu_cut_to_clipboard) to art.Move,
+         )
++        val destructive = setOf(appId(R.id.action_menu_delete), appId(R.id.action_menu_move_to_trash))
+         fun row(item: android.view.MenuItem, icon: Int, drawable: Drawable? = null) =
+-            PlaitCompose.SheetRow((item.titleCondensed ?: item.title).toString(), icon, drawable,
+-                Runnable { invoke.accept(item) })
+-        // LocalSend's button shows the app's own icon (its menu item carries it)
+-        // One delete: Move to trash when the folder has a trash, Delete forever then goes to More
+-        val trash = visible.any { it.itemId == appId(R.id.action_menu_move_to_trash) }
+-        val main = if (trash) primary - appId(R.id.action_menu_delete) else primary
+-        val direct = visible.filter { it.itemId in main }
+-            .sortedBy { primary.keys.indexOf(it.itemId) }
+-            .map { row(it, primary.getValue(it.itemId),
+-                if (it.itemId == R.id.plait_menu_send_nearby) it.icon else null) }
+-        val more = visible.filter { it.itemId !in main }
++            PlaitCompose.SheetRow(
++                if (item.itemId == appId(R.id.action_menu_cut_to_clipboard))
++                    activity.getString(R.string.plait_move_action)
++                else (item.titleCondensed ?: item.title).toString(),
++                icon, drawable, Runnable { invoke.accept(item) },
++                destructive = item.itemId in destructive,
++            )
++        val direct = visible.filter { it.itemId in primary }
++            .sortedBy { primary.keys.indexOf(it.itemId) }.map { row(it, primary.getValue(it.itemId)) }
++        val more = visible.filter { it.itemId !in primary }.sortedBy { it.itemId in destructive }
+         val actions = if (more.isEmpty()) direct else direct + PlaitCompose.SheetRow(
+             activity.getString(R.string.plait_more), art.More, null,
+             Runnable {
+-                PlaitCompose.showSheet(activity, activity.getString(R.string.plait_more), null,
+-                    more.map { row(it, moreIcon(it.itemId), if (moreIcon(it.itemId) == 0) it.icon else null) })
++                PlaitCompose.showSheet(activity, activity.getString(R.string.plait_selection_actions), null,
++                    more.map {
++                        val icon = moreIcon(it.itemId)
++                        row(it, icon, if (icon == 0) it.icon else null)
++                    })
+             },
+         )
+         selection = SelectionUi(title, clear, actions)
+@@ -434,6 +438,7 @@ internal class PlaitSelectionActions(private val activity: AppCompatActivity) :
+             appId(R.id.action_menu_move_to) -> art.Move
+             appId(R.id.action_menu_cut_to_clipboard) -> art.Cut
+             appId(R.id.action_menu_share) -> art.Share
++            R.id.plait_menu_send_nearby -> art.Nearby
+             else -> 0
+         }
+     }
+diff --git a/src/com/android/documentsui/PlaitGallery.kt b/src/com/android/documentsui/PlaitGallery.kt
+index a3af460..716b2ef 100644
+--- a/src/com/android/documentsui/PlaitGallery.kt
++++ b/src/com/android/documentsui/PlaitGallery.kt
+@@ -57,7 +57,8 @@ import kotlinx.coroutines.Dispatchers
+ import kotlinx.coroutines.withContext
+ 
+ /** PlaitOS: a photo in the media provider's images root (its document, and when it was taken or changed). */
+-data class GalleryPhoto(val documentId: String, val name: String, val modified: Long)
++data class GalleryPhoto(val documentId: String, val name: String, val modified: Long,
++    val size: Long = -1L, val place: String? = null)
+ 
+ /** An album: a folder of photos as the media provider groups them, or "Other" (scattered single photos). */
+ data class GalleryAlbum(
+@@ -98,20 +99,21 @@ object PlaitGallery {
+ 
+     private fun fromMediaIndex(context: android.content.Context, otherTitle: String): List<GalleryAlbum> {
+         val volume = context.getString(R.string.plait_main_storage)
+-        class Row(val id: Long, val bucket: Long, val name: String, val path: String, val modified: Long)
++        class Row(val id: Long, val bucket: Long, val name: String, val path: String, val modified: Long, val size: Long)
+         val rows = ArrayList<Row>()
+         context.contentResolver.query(android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
+             arrayOf(android.provider.MediaStore.Images.Media._ID, android.provider.MediaStore.Images.Media.BUCKET_ID,
+                 android.provider.MediaStore.Images.Media.BUCKET_DISPLAY_NAME,
+-                android.provider.MediaStore.Images.Media.RELATIVE_PATH, android.provider.MediaStore.Images.Media.DATE_MODIFIED),
++                android.provider.MediaStore.Images.Media.RELATIVE_PATH, android.provider.MediaStore.Images.Media.DATE_MODIFIED,
++                android.provider.MediaStore.Images.Media.SIZE),
+             null, null, null)?.use { c ->
+             while (c.moveToNext()) rows += Row(c.getLong(0), c.getLong(1), c.getString(2).orEmpty(),
+-                c.getString(3).orEmpty().trimEnd('/'), c.getLong(4) * 1000)
++                c.getString(3).orEmpty().trimEnd('/'), c.getLong(4) * 1000, if (c.isNull(5)) -1L else c.getLong(5))
+         } ?: error("media index unavailable")
+         val albums = ArrayList<GalleryAlbum>()
+         val scattered = ArrayList<Pair<String, GalleryPhoto>>()
+         for ((bucket, list) in rows.groupBy { it.bucket }) {
+-            val photos = list.sortedByDescending { it.modified }.map { GalleryPhoto("image:${it.id}", it.name, it.modified) }
++            val photos = list.sortedByDescending { it.modified }.map { GalleryPhoto("image:${it.id}", it.name, it.modified, it.size, it.path.ifBlank { null }) }
+             val path = list.first().path
+             val top = path.substringBefore('/').lowercase()
+             if (photos.size <= SMALL && top !in STANDARD_TOP) scattered += photos.map { path to it }
+@@ -136,7 +138,7 @@ object PlaitGallery {
+         val scattered = ArrayList<GalleryPhoto>()
+         for (bucket in buckets) {
+             val photos = children(resolver, authority, bucket.id).filter { it.mime.startsWith("image/") }
+-                .map { GalleryPhoto(it.id, it.name, it.modified) }
++                .map { GalleryPhoto(it.id, it.name, it.modified, it.size) }
+                 .sortedByDescending { it.modified }
+             if (photos.isEmpty()) continue
+             if (photos.size <= SMALL && bucket.name.lowercase() !in STANDARD) scattered += photos
+@@ -147,15 +149,15 @@ object PlaitGallery {
+         return albums
+     }
+ 
+-    private class Child(val id: String, val name: String, val mime: String, val modified: Long)
++    private class Child(val id: String, val name: String, val mime: String, val modified: Long, val size: Long)
+ 
+     private fun children(resolver: ContentResolver, authority: String, parent: String): List<Child> {
+         val uri = DocumentsContract.buildChildDocumentsUri(authority, parent)
+         return resolver.query(uri, arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME,
+-            Document.COLUMN_MIME_TYPE, Document.COLUMN_LAST_MODIFIED), null, null, null)?.use { c ->
++            Document.COLUMN_MIME_TYPE, Document.COLUMN_LAST_MODIFIED, Document.COLUMN_SIZE), null, null, null)?.use { c ->
+             buildList {
+                 while (c.moveToNext()) add(Child(c.getString(0), c.getString(1).orEmpty(), c.getString(2).orEmpty(),
+-                    if (c.isNull(3)) 0L else c.getLong(3)))
++                    if (c.isNull(3)) 0L else c.getLong(3), if (c.isNull(4)) -1L else c.getLong(4)))
+             }
+         }.orEmpty()
+     }
+@@ -164,11 +166,17 @@ object PlaitGallery {
+         override fun sizeOf(key: String, value: Bitmap) = value.byteCount
+     }
+ 
+-    fun thumbnail(resolver: ContentResolver, authority: String, documentId: String, px: Int): Bitmap? {
+-        val key = "$documentId@$px"
++    fun thumbnail(resolver: ContentResolver, authority: String, documentId: String, px: Int, user: Int): Bitmap? {
++        val key = "$user:$authority:$documentId@$px"
+         thumbs.get(key)?.let { return it }
+         val bmp = runCatching {
+             DocumentsContract.getDocumentThumbnail(resolver, DocumentsContract.buildDocumentUri(authority, documentId), Point(px, px), null)
++        }.getOrNull() ?: runCatching {
++            val id = documentId.takeIf { it.startsWith("image:") }?.substringAfter(':')?.toLongOrNull()
++                ?: return null
++            val uri = android.content.ContentUris.withAppendedId(
++                android.provider.MediaStore.Images.Media.EXTERNAL_CONTENT_URI, id)
++            resolver.loadThumbnail(uri, android.util.Size(px, px), null)
+         }.getOrNull() ?: return null
+         thumbs.put(key, bmp)
+         return bmp
+@@ -227,31 +235,31 @@ internal fun GalleryAlbums(
+ /** An album: three of its photos across, its name and where it is over a shade, the count on the right. */
+ @Composable
+ private fun AlbumCard(album: GalleryAlbum, thumbnail: suspend (String, Int) -> Bitmap?, open: () -> Unit) {
+-    val shape = RoundedCornerShape(24.dp)
++    val shape = RoundedCornerShape(18.dp)
+     Box(Modifier.fillMaxWidth().height(120.dp).clip(shape).clickable(onClick = open)
+         .background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
+         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+-            for (k in 0 until 3) {
+-                val photo = album.photos.getOrNull(k)
+-                if (photo != null) Thumb(photo.documentId, thumbnail, 360, Modifier.weight(1f).fillMaxHeight(), placeholderIcon = false)
+-                else Box(Modifier.weight(1f).fillMaxHeight().background(MaterialTheme.colorScheme.surfaceContainerHigh))
++            album.photos.take(3).forEachIndexed { index, photo ->
++                Thumb(photo.documentId, thumbnail, 360,
++                    Modifier.weight(if (index == 0) 1.7f else 1f).fillMaxHeight())
+             }
+         }
+         // The shade the words sit on: always light text on dark, whatever the photos are
+         Box(Modifier.fillMaxSize().background(androidx.compose.ui.graphics.Brush.verticalGradient(
+-            0.35f to androidx.compose.ui.graphics.Color.Transparent,
+-            1f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.78f))))
+-        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 18.dp, end = 18.dp, bottom = 14.dp),
++            0.22f to androidx.compose.ui.graphics.Color.Transparent,
++            0.57f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.48f),
++            1f to androidx.compose.ui.graphics.Color.Black.copy(alpha = 0.91f))))
++        Row(Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 12.dp, end = 12.dp, bottom = 10.dp),
+             verticalAlignment = Alignment.Bottom) {
+             Column(Modifier.weight(1f)) {
+-                Text(album.title, style = MaterialTheme.typography.titleLarge, color = androidx.compose.ui.graphics.Color.White,
++                Text(album.title, style = MaterialTheme.typography.titleMedium, color = androidx.compose.ui.graphics.Color.White,
+                     maxLines = 1, overflow = TextOverflow.Ellipsis)
+                 album.place?.let {
+-                    Text(it, style = MaterialTheme.typography.bodyMedium, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f),
++                    Text(it, style = MaterialTheme.typography.bodySmall, color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f),
+                         maxLines = 1, overflow = TextOverflow.Ellipsis)
+                 }
+             }
+-            Text(album.photos.size.toString(), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.headlineMedium,
++            Text(album.photos.size.toString(), Modifier.padding(start = 12.dp), style = MaterialTheme.typography.titleLarge,
+                 color = androidx.compose.ui.graphics.Color.White)
+         }
+     }
+@@ -270,14 +278,31 @@ internal fun GalleryPhotos(
+     Column(Modifier.fillMaxSize()) {
+         GalleryHeader(title, back)
+         LazyVerticalGrid(
+-            GridCells.Adaptive(110.dp),
++            GridCells.Adaptive(156.dp),
+             Modifier.fillMaxSize(),
+             contentPadding = PaddingValues(start = 4.dp, end = 4.dp, bottom = 24.dp + bottomPadding),
+             horizontalArrangement = Arrangement.spacedBy(3.dp),
+             verticalArrangement = Arrangement.spacedBy(3.dp),
+         ) {
+             items(photos, key = { it.documentId }) { p ->
+-                Thumb(p.documentId, thumbnail, 256, Modifier.fillMaxWidth().aspectRatio(1f).clickable { view(p) })
++                Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).clickable { view(p) }
++                    .background(MaterialTheme.colorScheme.surfaceContainerLow).padding(6.dp)) {
++                    Thumb(p.documentId, thumbnail, 256, Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(7.dp)))
++                    Text(p.name, Modifier.padding(top = 5.dp), style = MaterialTheme.typography.labelMedium,
++                        maxLines = 2, overflow = TextOverflow.Ellipsis)
++                    val context = androidx.compose.ui.platform.LocalContext.current
++                    val metadata = listOfNotNull(p.place,
++                        p.modified.takeIf { it > 0 }?.let {
++                            android.text.format.DateUtils.formatDateTime(context, it,
++                                android.text.format.DateUtils.FORMAT_SHOW_DATE or
++                                    android.text.format.DateUtils.FORMAT_SHOW_TIME or
++                                    android.text.format.DateUtils.FORMAT_ABBREV_MONTH)
++                        },
++                        p.size.takeIf { it >= 0 }?.let { android.text.format.Formatter.formatShortFileSize(context, it) })
++                    if (metadata.isNotEmpty()) Text(metadata.joinToString(" · "),
++                        maxLines = 2, overflow = TextOverflow.Ellipsis,
++                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
++                }
+             }
+         }
+     }
+diff --git a/src/com/android/documentsui/PlaitPlaces.kt b/src/com/android/documentsui/PlaitPlaces.kt
+index 4a1d761..fe78da9 100644
+--- a/src/com/android/documentsui/PlaitPlaces.kt
++++ b/src/com/android/documentsui/PlaitPlaces.kt
+@@ -3,10 +3,13 @@ package com.android.documentsui
+ import android.graphics.drawable.Drawable
+ import android.os.Environment
+ import android.os.StatFs
++import android.provider.DocumentsContract
++import android.text.format.DateUtils
++import androidx.compose.material3.LinearProgressIndicator
++import com.android.documentsui.base.DocumentInfo
+ import android.text.format.Formatter
+ import android.view.View
+ import android.widget.FrameLayout
+-import androidx.compose.foundation.Canvas
+ import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.Column
+@@ -28,9 +31,6 @@ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+-import androidx.compose.ui.graphics.StrokeCap
+-import androidx.compose.ui.graphics.drawscope.Stroke
+-import androidx.compose.ui.graphics.drawscope.inset
+ import androidx.compose.ui.platform.ComposeView
+ import androidx.compose.ui.platform.ViewCompositionStrategy
+ import androidx.compose.ui.res.stringResource
+@@ -39,7 +39,6 @@ import androidx.compose.ui.unit.dp
+ import app.plait.design.PlaitCard
+ import app.plait.design.PlaitIcon
+ import app.plait.design.PlaitTheme
+-import app.plait.design.SectionLabel
+ import app.plait.design.TonalTile
+ import com.android.documentsui.base.Providers
+ import com.android.documentsui.base.RootInfo
+@@ -52,6 +51,10 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+     private var shortcuts = emptyList<ShortcutInfo>()
+     private var externalApps = emptyList<PlaitCompose.SheetRow>()
+     private var places by mutableStateOf(PlacesUi())
++    private var recent by mutableStateOf<List<RecentFile>>(emptyList())
++    private var recentRoots = emptyList<RootInfo>()
++    private var recentRequestedAt = 0L
++    private var recentGeneration = 0
+     /** The navigation bar's height (px), from BaseActivity's insets: the end of the list stays clear of it. */
+     private var navBarPx by mutableStateOf(0)
+ 
+@@ -64,23 +67,46 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+     /** Null: Home; else the gallery page shown over it. */
+     private var galleryPage by mutableStateOf<GalleryPage?>(null)
+     private var albums by mutableStateOf<List<GalleryAlbum>?>(null)
+-    private var imagesRoot: RootInfo? = null
++    private var imagesRoot by mutableStateOf<RootInfo?>(null)
+     private var galleryLoadGeneration = 0
+     /** How albums are read; the screenshot mock puts sample albums in. */
+     internal var galleryLoader: (RootInfo) -> List<GalleryAlbum> = { root ->
+         root.documentId?.let { top ->
+-            PlaitGallery.load(activity, root.authority, top, activity.getString(R.string.plait_other_photos))
++            PlaitGallery.load(root.userId.asContext(activity), root.authority, top, activity.getString(R.string.plait_other_photos))
+         }.orEmpty()
+     }
+     internal var thumbnailLoader: (RootInfo, String, Int) -> android.graphics.Bitmap? = { root, id, px ->
+-        PlaitGallery.thumbnail(activity.contentResolver, root.authority, id, px)
++        PlaitGallery.thumbnail(root.userId.getContentResolver(activity), root.authority, id, px, root.userId.identifier)
+     }
+ 
+-    internal fun openPhotos(root: RootInfo) {
++    fun pageLabel(): String? = when (galleryPage) {
++        GalleryPage.ALBUMS -> activity.getString(R.string.plait_photos)
++        GalleryPage.OTHER -> activity.getString(R.string.plait_other_photos)
++        null -> null
++    }
++
++    fun galleryState(): android.os.Bundle? {
++        val page = galleryPage ?: return null
++        return android.os.Bundle().apply {
++            putString("page", page.name)
++            putParcelable("root", imagesRoot)
++        }
++    }
++
++    fun restoreGallery(state: android.os.Bundle?) {
++        val root = state?.getParcelable("root", RootInfo::class.java) ?: return
++        openPhotos(root, if (state.getString("page") == GalleryPage.OTHER.name)
++            GalleryPage.OTHER else GalleryPage.ALBUMS)
++    }
++
++    internal fun openPhotos(root: RootInfo) = openPhotos(root, GalleryPage.ALBUMS)
++
++    private fun openPhotos(root: RootInfo, page: GalleryPage) {
+         activity.invalidatePendingRootNavigation()
+         val generation = ++galleryLoadGeneration
+         imagesRoot = root
+-        galleryPage = GalleryPage.ALBUMS
++        galleryPage = page
++        activity.plaitPlacesPageChanged()
+         albums = null
+         Thread {
+             val loaded = runCatching { galleryLoader(root) }.getOrDefault(emptyList())
+@@ -90,7 +116,11 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+ 
+     internal fun openAlbum(album: GalleryAlbum) {
+         val root = imagesRoot ?: return
+-        if (album.documentId == null) { galleryPage = GalleryPage.OTHER; return }
++        if (album.documentId == null) {
++            galleryPage = GalleryPage.OTHER
++            activity.plaitPlacesPageChanged()
++            return
++        }
+         // An album is the Images root's folder for it, shown as a grid of photos
+         com.android.documentsui.prefs.LocalPreferences.setViewMode(activity, root, com.android.documentsui.base.State.MODE_GRID)
+         activity.openPlaitChild(root, album.documentId)
+@@ -112,6 +142,7 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+             GalleryPage.ALBUMS -> resetPage()
+             null -> return false
+         }
++        activity.plaitPlacesPageChanged()
+         return true
+     }
+ 
+@@ -137,13 +168,17 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+                             val thumb: suspend (String, Int) -> android.graphics.Bitmap? = { id, px ->
+                                 root?.let { thumbnailLoader(it, id, px) }
+                             }
+-                            when (galleryPage) {
+-                                null -> PlacesContent(places)
+-                                GalleryPage.ALBUMS -> GalleryAlbums(albums, thumb, bottom, ::back, ::openAlbum)
+-                                GalleryPage.OTHER -> {
+-                                    val other = albums?.firstOrNull { it.documentId == null }
+-                                    if (other == null) galleryPage = GalleryPage.ALBUMS
+-                                    else GalleryPhotos(other.title, other.photos, thumb, bottom, ::back, ::viewPhoto)
++                            androidx.compose.runtime.key(root?.userId, root?.authority) {
++                                when (galleryPage) {
++                                    null -> PlacesContent(places)
++                                    GalleryPage.ALBUMS -> GalleryAlbums(albums, thumb, bottom, ::back, ::openAlbum)
++                                    GalleryPage.OTHER -> {
++                                        val loaded = albums
++                                        val other = loaded?.firstOrNull { it.documentId == null }
++                                        if (loaded == null) GalleryAlbums(null, thumb, bottom, ::back, ::openAlbum)
++                                        else if (other == null) GalleryAlbums(loaded, thumb, bottom, ::back, ::openAlbum)
++                                        else GalleryPhotos(other.title, other.photos, thumb, bottom, ::back, ::viewPhoto)
++                                    }
+                                 }
+                             }
+                         }
+@@ -179,6 +214,7 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+             val icon = when {
+                 root.isDownloads -> PlaitIcon.Download
+                 root.isRecents -> PlaitIcon.History
++                root.isTrash -> PlaitIcon.Delete
+                 root.isDocuments -> PlaitIcon.Document
+                 root.isImages -> PlaitIcon.Image
+                 root.isVideos -> PlaitIcon.Movie
+@@ -198,13 +234,11 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+         val network = rootsForUser.filter { it.authority in NETWORK_AUTHORITIES }
+         val local = buildList {
+             if (internal != null) {
+-                add(Place(internal.title?.takeIf { it.isNotBlank() } ?: activity.getString(R.string.plait_internal_storage),
+-                    PlaitIcon.Smartphone, null) { activity.onRootPicked(internal) })
+                 add(folder("Download", R.string.plait_download, PlaitIcon.Download))
+                 add(folder("Documents", R.string.plait_group_documents, PlaitIcon.Document))
+             }
+             addAll(rootsForUser.filter {
+-                it != internal && (it.isRecents || it.isStorage || it.isDownloads) &&
++                it != internal && (it.isRecents || it.isStorage || it.isDownloads || it.isTrash) &&
+                     (internal == null || !it.isDownloads)
+             }.sortedBy { it.isRecents }.map(::tile))
+             shortcuts.filter {
+@@ -218,7 +252,10 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+         val media = buildList {
+             if (images != null) add(Place(activity.getString(R.string.plait_photos), PlaitIcon.Image, null) { openPhotos(images) })
+             else if (internal != null) add(folder("Pictures", R.string.plait_pictures, PlaitIcon.Image))
+-            if (internal != null) add(folder("DCIM/Camera", R.string.plait_camera, PlaitIcon.Camera))
++            if (internal != null) add(Place(activity.getString(R.string.plait_camera), PlaitIcon.Camera, null) {
++                resetPage()
++                activity.openPlaitFolder(internal, "DCIM/Camera")
++            })
+             addAll(rootsForUser.filter {
+                 it.isLibrary && !it.isRecents && !it.isImages && (internal == null || !it.isDocuments)
+             }.map(::tile))
+@@ -236,12 +273,47 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+             media = media,
+             network = networkTiles,
+             providers = rootsForUser.filter {
+-                !it.isLibrary && !it.isStorage && !it.isDownloads && it.authority !in NETWORK_AUTHORITIES
++                !it.isLibrary && !it.isStorage && !it.isDownloads && !it.isTrash && it.authority !in NETWORK_AUTHORITIES
+             }.map(::tile),
+             externalApps = externalApps.mapNotNull { app ->
+                 app.action?.let { Place(app.label, 0, app.drawable, it::run) }
+             },
+         )
++        if (showVersion) loadRecent(rootsForUser.filter {
++            it.supportsRecents() && it.authority in setOf(
++                Providers.AUTHORITY_STORAGE, Providers.AUTHORITY_MEDIA, Providers.AUTHORITY_DOWNLOADS)
++        })
++    }
++
++    internal var recentLoader: (RootInfo) -> List<DocumentInfo> = { root ->
++        val uri = DocumentsContract.buildRecentDocumentsUri(root.authority, root.rootId)
++        val args = android.os.Bundle().apply { putInt(android.content.ContentResolver.QUERY_ARG_LIMIT, 2) }
++        root.userId.getContentResolver(activity).query(uri, null, args, null)?.use { cursor ->
++            buildList {
++                while (size < 2 && cursor.moveToNext()) {
++                    val doc = DocumentInfo.fromCursor(cursor, root.userId, root.authority)
++                    if (!doc.isDirectory) add(doc)
++                }
++            }
++        }.orEmpty()
++    }
++
++    private fun loadRecent(roots: List<RootInfo>) {
++        val now = android.os.SystemClock.elapsedRealtime()
++        if (roots == recentRoots && now - recentRequestedAt < 5000L) return
++        if (roots != recentRoots) recent = emptyList()
++        recentRoots = roots
++        recentRequestedAt = now
++        val generation = ++recentGeneration
++        if (roots.isEmpty()) return
++        Thread {
++            val result = roots.flatMap { root ->
++                runCatching { recentLoader(root) }.getOrDefault(emptyList())
++                    .map { doc -> RecentFile(doc, root.title) }
++            }.distinctBy { it.document.displayName to it.document.lastModified }
++                .sortedByDescending { it.document.lastModified }.take(2)
++            post { if (generation == recentGeneration) recent = result }
++        }.start()
+     }
+ 
+     private fun readUsage(root: RootInfo): Storage {
+@@ -250,16 +322,16 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+         val available = stats?.availableBytes ?: root.availableBytes
+         val summary = when {
+             total > 0 && available in 0..total -> activity.getString(
+-                R.string.plait_storage_usage,
+-                Formatter.formatShortFileSize(activity, total - available),
++                R.string.plait_storage_free_of,
+                 Formatter.formatShortFileSize(activity, available),
++                Formatter.formatShortFileSize(activity, total),
+             )
+             available >= 0 -> activity.getString(R.string.plait_storage_free, Formatter.formatShortFileSize(activity, available))
+             else -> null
+         }
+         val used = if (total > 0 && available >= 0) ((total - available) / total.toFloat()).coerceIn(0f, 1f) else 0f
+         val title = activity.getString(R.string.plait_internal_storage)
+-        return Storage(title, summary, used)
++        return Storage(title, summary, used) { activity.onRootPicked(root) }
+     }
+ 
+     @Composable
+@@ -270,67 +342,93 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+         ) {
+             // The shared top bar shows Home, the title and the version (PlaitPathBar)
+             ui.storage?.let { storage ->
+-                // How full the phone is; the storage itself opens from Places (Pixel 8 Pro)
+-                PlaitCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+-                    Row(
+-                        Modifier.padding(14.dp),
++                PlaitCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp), onClick = storage.open) {
++                    Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(horizontal = 10.dp, vertical = 8.dp),
+                         verticalAlignment = Alignment.CenterVertically,
+-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+-                    ) {
+-                        val colors = MaterialTheme.colorScheme
+-                        Canvas(Modifier.size(46.dp)) {
+-                            val width = 5.dp.toPx()
+-                            inset(width / 2) {
+-                                drawArc(colors.surfaceContainerHighest, -90f, 360f, false,
+-                                    style = Stroke(width = width, cap = StrokeCap.Round))
+-                                drawArc(colors.primary, -90f, 360f * storage.used, false,
+-                                    style = Stroke(width = width, cap = StrokeCap.Round))
+-                            }
+-                        }
+-                        Column {
+-                            Text(storage.title, style = MaterialTheme.typography.titleMedium)
++                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
++                        TonalTile(PlaitIcon.Smartphone, size = 34.dp)
++                        Column(Modifier.weight(1f)) {
++                            Text(storage.title, style = MaterialTheme.typography.titleSmall)
+                             storage.summary?.let { Text(it, style = MaterialTheme.typography.bodySmall,
+-                                color = colors.onSurfaceVariant) }
++                                color = MaterialTheme.colorScheme.onSurfaceVariant) }
++                            LinearProgressIndicator(progress = { storage.used },
++                                modifier = Modifier.fillMaxWidth().padding(top = 6.dp))
+                         }
++                        app.plait.design.PlaitIcon(PlaitIcon.ChevronRight, null, Modifier.size(18.dp))
+                     }
+                 }
+             }
+-            SectionLabel(stringResource(R.string.plait_places))
+-            PlaceRows(ui.local)
++            if (ui.local.isNotEmpty()) {
++                HomeSection(stringResource(R.string.plait_places))
++                PlaceRows(ui.local)
++            }
+             if (ui.media.isNotEmpty()) {
+-                SectionLabel(stringResource(R.string.plait_media))
++                HomeSection(stringResource(R.string.plait_media))
+                 PlaceRows(ui.media)
+             }
+-            if (ui.network.isNotEmpty()) {
+-                SectionLabel(stringResource(R.string.plait_network))
+-                PlaceRows(ui.network)
++            val connected = ui.network + ui.providers
++            if (connected.isNotEmpty()) {
++                HomeSection(stringResource(R.string.plait_connected_storage))
++                PlaceRows(connected)
+             }
+-            if (ui.providers.isNotEmpty()) {
+-                SectionLabel(stringResource(R.string.plait_storage_providers))
+-                PlaceRows(ui.providers)
++            if (recent.isNotEmpty()) {
++                HomeSection(stringResource(R.string.plait_recent_files))
++                PlaitCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
++                    recent.forEachIndexed { index, file ->
++                        val doc = file.document
++                        if (index > 0) androidx.compose.material3.HorizontalDivider(
++                            Modifier.padding(start = 52.dp, end = 10.dp), color = MaterialTheme.colorScheme.outlineVariant)
++                        androidx.compose.material3.TextButton(onClick = { activity.openPlaitRecent(doc) },
++                            modifier = Modifier.fillMaxWidth(),
++                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp)) {
++                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
++                                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
++                                TonalTile(PlaitIcon.Document, size = 30.dp)
++                                Column(Modifier.weight(1f)) {
++                                    Text(doc.displayName, maxLines = 1, overflow = TextOverflow.Ellipsis,
++                                        style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
++                                    val detail = listOfNotNull(file.source?.takeIf { it.isNotBlank() },
++                                        doc.lastModified.takeIf { it > 0 }?.let {
++                                            DateUtils.getRelativeTimeSpanString(it, System.currentTimeMillis(),
++                                                DateUtils.MINUTE_IN_MILLIS).toString()
++                                        }).joinToString(" · ")
++                                    if (detail.isNotEmpty()) Text(detail, style = MaterialTheme.typography.bodySmall,
++                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
++                                        maxLines = 1, overflow = TextOverflow.Ellipsis)
++                                }
++                            }
++                        }
++                    }
++                }
+             }
+             if (ui.externalApps.isNotEmpty()) {
+-                SectionLabel(stringResource(R.string.plait_open_from_app))
++                HomeSection(stringResource(R.string.plait_open_from_app))
+                 PlaceRows(ui.externalApps)
+             }
+         }
+     }
+ 
++    @Composable
++    private fun HomeSection(text: String) {
++        Text(text, Modifier.padding(start = 16.dp, top = 13.dp, bottom = 6.dp),
++            color = MaterialTheme.colorScheme.primary, style = MaterialTheme.typography.labelLarge)
++    }
++
+     @Composable
+     private fun PlaceRows(entries: List<Place>) {
+-        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
++        Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+             entries.chunked(2).forEach { pair ->
+-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
++                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                     pair.forEach { place ->
+                         PlaitCard(Modifier.weight(1f), onClick = place.open) {
+                             Row(
+-                                Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(8.dp),
++                                Modifier.fillMaxWidth().heightIn(min = 48.dp).padding(horizontal = 8.dp, vertical = 5.dp),
+                                 verticalAlignment = Alignment.CenterVertically,
+-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
++                                horizontalArrangement = Arrangement.spacedBy(7.dp),
+                             ) {
+-                                if (place.icon != 0) TonalTile(place.icon, size = 42.dp)
++                                if (place.icon != 0) TonalTile(place.icon, size = 30.dp)
+                                 else if (place.drawable != null) ProviderIcon(place.drawable)
+-                                else Box(Modifier.size(42.dp))
++                                else Box(Modifier.size(30.dp))
+                                 Text(place.label, Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                                     style = MaterialTheme.typography.bodyMedium)
+                             }
+@@ -342,8 +440,9 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+         }
+     }
+ 
++    private data class RecentFile(val document: DocumentInfo, val source: String?)
+     private data class Place(val label: String, val icon: Int, val drawable: Drawable?, val open: () -> Unit)
+-    private data class Storage(val title: String, val summary: String?, val used: Float)
++    private data class Storage(val title: String, val summary: String?, val used: Float, val open: () -> Unit)
+     private data class PlacesUi(val storage: Storage? = null, val local: List<Place> = emptyList(),
+         val media: List<Place> = emptyList(), val network: List<Place> = emptyList(),
+         val providers: List<Place> = emptyList(), val externalApps: List<Place> = emptyList())
+diff --git a/src/com/android/documentsui/SharedInputHandler.java b/src/com/android/documentsui/SharedInputHandler.java
+index 7b1d8b2..ca132af 100644
+--- a/src/com/android/documentsui/SharedInputHandler.java
++++ b/src/com/android/documentsui/SharedInputHandler.java
+@@ -159,6 +159,9 @@ public class SharedInputHandler {
+             return true;
+         }
+ 
++        if (mActivity instanceof BaseActivity activity && activity.backToPlaitPlaces()) {
++            return true;
++        }
+         return mDirPopper.run();
+     }
+ 
+diff --git a/src/com/android/documentsui/base/State.java b/src/com/android/documentsui/base/State.java
+index f1295c3..e07fb47 100644
+--- a/src/com/android/documentsui/base/State.java
++++ b/src/com/android/documentsui/base/State.java
+@@ -86,6 +86,7 @@ public class State implements android.os.Parcelable {
+     public String[] acceptMimes;
+ 
+     /** Derived from local preferences */
++    public boolean plaitCompactGrid;
+     public @ViewMode int derivedMode = MODE_GRID;
+ 
+     public boolean debugMode = false;
+diff --git a/src/com/android/documentsui/dirlist/DirectoryFragment.java b/src/com/android/documentsui/dirlist/DirectoryFragment.java
+index d21381c..4169ca2 100644
+--- a/src/com/android/documentsui/dirlist/DirectoryFragment.java
++++ b/src/com/android/documentsui/dirlist/DirectoryFragment.java
+@@ -1211,11 +1211,9 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
+     public void onViewModeChanged() {
+         if (isUseMaterial3FlagEnabled()) {
+             // Only enable the decoration for grid mode.
+-            if (mState.derivedMode != MODE_GRID) {
+-                mRecView.removeItemDecoration(mGridEvenSpacingDecoration);
+-            } else {
++            mRecView.removeItemDecoration(mGridEvenSpacingDecoration);
++            if (mState.derivedMode == MODE_GRID) {
+                 mRecView.addItemDecoration(mGridEvenSpacingDecoration);
+-
+             }
+         }
+         // Mode change is just visual change; no need to kick loader.
+@@ -1376,12 +1374,16 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
+             return 1;
+         }
+         Resources resources = getResources();
++        if (isUseMaterial3FlagEnabled() && resources.getConfiguration().screenWidthDp < 600) {
++            return mState.plaitCompactGrid ? 4 : 3;
++        }
+         float scaling = isUseMaterial3FlagEnabled() ? 1.0f : mLiveScale;
+ 
+         int cellWidth =
+                 (int) (resources.getDimensionPixelSize(getRes(R.dimen.grid_width)) * scaling);
+         if (isUseMaterial3FlagEnabled()) {
+-            cellWidth = Math.round(62 * resources.getDisplayMetrics().density * scaling);
++            cellWidth = Math.round((mState.plaitCompactGrid ? 76 : 100)
++                    * resources.getDisplayMetrics().density * scaling);
+         }
+         int cellMargin =
+                 2
+@@ -1402,11 +1404,6 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
+         int columnCount = mColumnUnit * Math.max(2,
+                 (viewWidth - viewPadding) / (cellWidth + cellMargin));
+ 
+-        if (isUseMaterial3FlagEnabled()
+-                && resources.getConfiguration().screenWidthDp < 600) {
+-            columnCount = Math.min(columnCount, 4);
+-        }
+-
+         // Finally with our grid count logic firmly in place, we apply any live scaling
+         // captured by the scale gesture detector.
+         if (isUseMaterial3FlagEnabled()) {
+diff --git a/src/com/android/documentsui/dirlist/GridDocumentHolder.java b/src/com/android/documentsui/dirlist/GridDocumentHolder.java
+index 6773f6d..ad05297 100644
+--- a/src/com/android/documentsui/dirlist/GridDocumentHolder.java
++++ b/src/com/android/documentsui/dirlist/GridDocumentHolder.java
+@@ -296,6 +296,14 @@ final class GridDocumentHolder extends DocumentHolder {
+      * @param doc The document to be bound.
+      * @param modelId The model ID of the item.
+      */
++    private static void resize(View view, int extent) {
++        final ViewGroup.LayoutParams params = view.getLayoutParams();
++        if (params.width == extent && params.height == extent) return;
++        params.width = extent;
++        params.height = extent;
++        view.setLayoutParams(params);
++    }
++
+     @Override
+     public void bind(
+             DocumentInfo doc, String modelId, @Nullable String summary, boolean justFinishedSync) {
+@@ -313,6 +321,15 @@ final class GridDocumentHolder extends DocumentHolder {
+             mSelectionCircle.setVisibility(View.GONE);
+         }
+         if (mIconWrapper != null) {
++            final boolean compact = mEnv.getDisplayState().plaitCompactGrid;
++            final boolean photo = mDoc.isThumbnailSupported()
++                    && mDoc.mimeType != null && mDoc.mimeType.startsWith("image/");
++            final float density = itemView.getResources().getDisplayMetrics().density;
++            final int extent = Math.round((photo ? (compact ? 46 : 56) : (compact ? 32 : 38)) * density);
++            final View thumbnail = itemView.findViewById(getRes(R.id.thumbnail));
++            resize(thumbnail, extent);
++            resize(mIconWrapper, extent);
++            resize(mIconMimeLg, Math.round((compact ? 20 : 24) * density));
+             // PlaitOS: folders sit on the tonal tile, files on the neutral one
+             mIconWrapper.setCardBackgroundColor(
+                     com.google.android.material.color.MaterialColors.getColor(mIconWrapper,
+@@ -336,10 +353,6 @@ final class GridDocumentHolder extends DocumentHolder {
+         } else {
+             mTitle.setText(mDoc.displayName, TextView.BufferType.SPANNABLE);
+         }
+-        // PlaitOS: a Photos album (the media provider's images) is a grid of photos, without file names
+-        boolean photo = com.android.documentsui.base.Providers.AUTHORITY_MEDIA.equals(mDoc.authority)
+-                && mDoc.mimeType != null && mDoc.mimeType.startsWith("image/");
+-        mTitle.setVisibility(photo ? View.GONE : View.VISIBLE);
+         // Show the full name in a tooltip.
+         itemView.setTooltipText(mDoc.displayName);
+ 
+@@ -355,14 +368,21 @@ final class GridDocumentHolder extends DocumentHolder {
+             }
+             mDetails.setText(docSummary);
+         } else {
+-            if ((isUseMaterial3FlagEnabled() && mDoc.isDirectory()) || mDoc.lastModified <= 0) {
++            if (mDoc.lastModified <= 0) {
+                 if (isUseMaterial3FlagEnabled()) {
+                     mDate.setVisibility(View.GONE);
+                 } else {
+                     mDate.setText(null);
+                 }
+             } else {
+-                mDate.setText(Shared.formatTime(mContext, mDoc.lastModified));
++                mDate.setVisibility(View.VISIBLE);
++                mDate.setText(isUseMaterial3FlagEnabled()
++                        ? android.text.format.DateUtils.formatDateTime(mContext, mDoc.lastModified,
++                                android.text.format.DateUtils.FORMAT_SHOW_DATE
++                                | android.text.format.DateUtils.FORMAT_NO_YEAR
++                                | android.text.format.DateUtils.FORMAT_SHOW_TIME
++                                | android.text.format.DateUtils.FORMAT_ABBREV_MONTH)
++                        : Shared.formatTime(mContext, mDoc.lastModified));
+             }
+ 
+             final long docSize = mDoc.size;
+@@ -374,18 +394,7 @@ final class GridDocumentHolder extends DocumentHolder {
+             }
+         }
+ 
+-        if (isUseMaterial3FlagEnabled()
+-                && !mDoc.isPartial() && !mEnv.shouldDisplaySummary()) {
+-            mDate.setVisibility(View.GONE);
+-            mDetails.setVisibility(View.GONE);
+-            if (mBullet != null) mBullet.setVisibility(View.GONE);
+-        }
+-
+-        if (mBullet != null && (mDetails.getText() == null || mDetails.getText().length() == 0
+-                || mDate.getText() == null || mDate.getText().length() == 0)) {
+-            // There is no need for the bullet separating the details and date.
+-            mBullet.setVisibility(View.GONE);
+-        }
++        if (mBullet != null) mBullet.setVisibility(View.GONE);
+ 
+         bindSyncIcons(mDoc, justFinishedSync);
+     }
+diff --git a/src/com/android/documentsui/dirlist/ListDocumentHolder.java b/src/com/android/documentsui/dirlist/ListDocumentHolder.java
+index 4d48d66..5d32f5e 100644
+--- a/src/com/android/documentsui/dirlist/ListDocumentHolder.java
++++ b/src/com/android/documentsui/dirlist/ListDocumentHolder.java
+@@ -404,6 +404,14 @@ final class ListDocumentHolder extends DocumentHolder {
+                     }
+ 
+                     if (isUseMaterial3FlagEnabled()) {
++                        if (mEnv.isInSearchMode()
++                                && com.android.documentsui.base.Providers.AUTHORITY_STORAGE.equals(mDoc.authority)
++                                && mDoc.documentId != null && mDoc.documentId.startsWith("primary:")) {
++                            final int slash = mDoc.documentId.lastIndexOf('/');
++                            metadataList.add(slash > "primary:".length()
++                                    ? mDoc.documentId.substring("primary:".length(), slash)
++                                    : mContext.getString(R.string.plait_internal_storage));
++                        }
+                         if (mDoc.size >= 0) {
+                             metadataList.add(Formatter.formatFileSize(mContext, mDoc.size));
+                         }
+diff --git a/src/com/android/documentsui/files/FilesActivity.java b/src/com/android/documentsui/files/FilesActivity.java
+index 9cfae86..28d85fe 100644
+--- a/src/com/android/documentsui/files/FilesActivity.java
++++ b/src/com/android/documentsui/files/FilesActivity.java
+@@ -353,8 +353,8 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
+ 
+         final Intent intent = getIntent();
+ 
+-        mInjector.actions.initLocation(intent);
+         initBrowsingTabs(icicle, LauncherActivity.isLaunchUri(intent.getData()));
++        mInjector.actions.initLocation(intent);
+ 
+         // Allow the activity to masquerade as another, so we can look both like
+         // Downloads and Files, but with only a single underlying activity.
+@@ -387,6 +387,7 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
+         }
+ 
+         setIntent(intent);
++        setPlaitReturnFrom(null);
+         invalidatePendingRootNavigation();
+         mShowPlacesAfterInitialLoad = false;
+         mPendingTabScroll = null;
+@@ -461,28 +462,20 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
+         }
+         if (mTabs.isEmpty()) mTabs.add(new Bundle());
+ 
+-        Toolbar toolbar = findViewById(getRes(R.id.toolbar));
+-        ViewGroup parent = findViewById(getRes(R.id.app_bar));
+-        View host = toolbar;
+-        while (parent == null && host.getParent() instanceof View) {
+-            View next = (View) host.getParent();
+-            if (next instanceof LinearLayout
+-                    && ((LinearLayout) next).getOrientation() == LinearLayout.VERTICAL) {
+-                parent = (ViewGroup) next;
+-            }
+-            host = next;
+-        }
+-        if (parent == null) return;
+-
+         mTabRow = new PlaitTabs(this);
+-        setPlaitTabStrip(mTabRow);
+-        parent.addView(mTabRow, new ViewGroup.LayoutParams(
+-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
++        attachPlaitTabs(mTabRow);
+ 
+         mPlaitBackToPlaces = fromLauncher;
+         mShowPlacesAfterInitialLoad =
+                 (state == null && fromLauncher) || mTabs.get(mActiveTab).getBoolean("places");
+         if (mShowPlacesAfterInitialLoad) showPlaitPlaces();
++        final Bundle active = mTabs.get(mActiveTab);
++        setPlaitReturnFrom(active.getParcelable("returnFrom", android.net.Uri.class));
++        restorePlaitGallery(active.getBundle("gallery"));
++        if (active.containsKey("view")) {
++            mTabViewMode = active.getInt("view");
++            mState.plaitCompactGrid = active.getBoolean("compact");
++        }
+         renderBrowsingTabs();
+     }
+ 
+@@ -491,6 +484,10 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
+         tab.putParcelable("stack", new DocumentStack(mState.stack));
+         tab.putParcelable("shortcut", mState.shortcut);
+         tab.putBoolean("places", isPlaitPlacesVisible());
++        tab.putBundle("gallery", getPlaitGalleryState());
++        tab.putParcelable("returnFrom", getPlaitReturnFrom());
++        tab.putCharSequence("placesTitle", getPlaitPlacesTitle());
++        tab.putBoolean("compact", mState.plaitCompactGrid);
+         tab.putInt("view", mState.derivedMode);
+         tab.putInt("sort", mState.sortModel.getSortedDimensionId());
+         tab.putInt("direction", mState.sortModel.getCurrentSortDirection());
+@@ -512,6 +509,7 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
+         mSearchManager.cancelSearch();
+ 
+         Bundle tab = mTabs.get(index);
++        setPlaitReturnFrom(tab.getParcelable("returnFrom", android.net.Uri.class));
+         DocumentStack stack = tab.getParcelable("stack");
+         if (stack != null && stack.isInitialized() && !stack.isEmpty()) {
+             RootInfo root = stack.getRoot();
+@@ -522,6 +520,7 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
+                 mPendingTabUri = directory == null ? null : directory.derivedUri;
+                 mPendingTabScroll = tab.getParcelable("scroll");
+                 if (tab.containsKey("view")) mTabViewMode = tab.getInt("view");
++                mState.plaitCompactGrid = tab.getBoolean("compact");
+                 int direction = tab.getInt("direction");
+                 if (direction != SortDimension.SORT_DIRECTION_NONE) {
+                     mState.sortModel.sortByUser(tab.getInt("sort"), direction);
+@@ -529,12 +528,14 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
+                 refreshCurrentRootAndDirectory(AnimationView.ANIM_NONE);
+                 if (!tab.getBoolean("places")) {
+                     hidePlaitPlaces();
++                    restorePlaitGallery(tab.getBundle("gallery"));
+                     renderBrowsingTabs();
+                     return;
+                 }
+             }
+         }
+         showPlaitPlaces();
++        restorePlaitGallery(tab.getBundle("gallery"));
+         renderBrowsingTabs();
+     }
+ 
+@@ -546,7 +547,9 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
+             Bundle tab = mTabs.get(i);
+             DocumentStack stack = i == mActiveTab ? mState.stack : tab.getParcelable("stack");
+             boolean places = i == mActiveTab ? isPlaitPlacesVisible() : tab.getBoolean("places");
+-            String title = places || stack == null ? null : stack.getTitle();
++            CharSequence placesTitle = i == mActiveTab ? getPlaitPlacesTitle() : tab.getCharSequence("placesTitle");
++            String title = places && placesTitle != null ? placesTitle.toString()
++                    : stack == null ? null : stack.getTitle();
+             if (title == null) title = getString(R.string.plait_home);
+             Runnable select = () -> {
+                 if (index == mActiveTab) return;
+@@ -591,7 +594,7 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
+         updatePlaitPaste();
+         if (mShowPlacesAfterInitialLoad) {
+             mShowPlacesAfterInitialLoad = false;
+-            showPlaitPlaces();
++            if (!isPlaitPlacesVisible()) showPlaitPlaces();
+         }
+         if (mPendingTabScroll != null && java.util.Objects.equals(uri, mPendingTabUri)) {
+             RecyclerView list = findViewById(getRes(R.id.dir_list));
+diff --git a/src/com/android/documentsui/picker/MenuManager.java b/src/com/android/documentsui/picker/MenuManager.java
+index 610c888..868bbd2 100644
+--- a/src/com/android/documentsui/picker/MenuManager.java
++++ b/src/com/android/documentsui/picker/MenuManager.java
+@@ -128,7 +128,7 @@ public final class MenuManager extends com.android.documentsui.MenuManager {
+     @Override
+     protected void updateModePicker(MenuItem grid, MenuItem list) {
+         // No display options in recent directories
+-        if (picking() && mDirDetails.isInRecents()) {
++        if (!isUseMaterial3FlagEnabled() && picking() && mDirDetails.isInRecents()) {
+             Menus.setEnabledAndVisible(grid, false);
+             Menus.setEnabledAndVisible(list, false);
+         } else {
+diff --git a/src/com/android/documentsui/picker/PickActivity.java b/src/com/android/documentsui/picker/PickActivity.java
+index f10bf7a..0b9d1b3 100644
+--- a/src/com/android/documentsui/picker/PickActivity.java
++++ b/src/com/android/documentsui/picker/PickActivity.java
+@@ -59,6 +59,8 @@ import androidx.fragment.app.FragmentManager;
+ 
+ import com.android.documentsui.ActionModeController;
+ import com.android.documentsui.BaseActivity;
++import com.android.documentsui.PlaitTabs;
++import com.android.documentsui.base.DocumentStack;
+ import com.android.documentsui.DocsSelectionHelper;
+ import com.android.documentsui.DocumentsApplication;
+ import com.android.documentsui.FocusManager;
+@@ -305,6 +307,7 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
+                         mDrawer,
+                         this::onSearchKeyboardShortcut);
+         setupLayout(intent);
++        if (isUseMaterial3FlagEnabled()) initPickerTabs(icicle);
+         mInjector.actions.initLocation(intent);
+         Metrics.logPickerLaunchedFrom(Shared.getCallingPackageName(this));
+     }
+@@ -328,6 +331,123 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
+                         shouldShowByDefault);
+     }
+ 
++    private final java.util.ArrayList<Bundle> mPickerTabs = new java.util.ArrayList<>();
++    private int mActivePickerTab;
++    private PlaitTabs mPickerTabStrip;
++    private Integer mPickerTabMode;
++
++    private void initPickerTabs(Bundle saved) {
++        if (saved != null) {
++            final java.util.ArrayList<Bundle> tabs =
++                    saved.getParcelableArrayList("plait.pickerTabs", Bundle.class);
++            if (tabs != null) mPickerTabs.addAll(tabs);
++            mActivePickerTab = Math.max(0, Math.min(saved.getInt("plait.activePickerTab"),
++                    mPickerTabs.size() - 1));
++        }
++        if (mPickerTabs.isEmpty()) mPickerTabs.add(new Bundle());
++        mPickerTabStrip = new PlaitTabs(this);
++        attachPlaitTabs(mPickerTabStrip);
++        final Bundle active = mPickerTabs.get(mActivePickerTab);
++        setPlaitReturnFrom(active.getParcelable("returnFrom", android.net.Uri.class));
++        if (active.containsKey("view")) {
++            mPickerTabMode = active.getInt("view");
++            mState.plaitCompactGrid = active.getBoolean("compact");
++        }
++        if (active.getBoolean("places")) {
++            showPlaitPlaces();
++            restorePlaitGallery(active.getBundle("gallery"));
++        }
++        updatePickerTabs();
++    }
++
++    private Bundle snapshotPickerTab() {
++        final Bundle tab = new Bundle();
++        tab.putParcelable("stack", new DocumentStack(mState.stack));
++        tab.putParcelable("shortcut", mState.shortcut);
++        tab.putBoolean("places", isPlaitPlacesVisible());
++        tab.putBundle("gallery", getPlaitGalleryState());
++        tab.putParcelable("returnFrom", getPlaitReturnFrom());
++        tab.putCharSequence("placesTitle", getPlaitPlacesTitle());
++        tab.putInt("view", mState.derivedMode);
++        tab.putBoolean("compact", mState.plaitCompactGrid);
++        return tab;
++    }
++
++    private void switchPickerTab(int index) {
++        mActivePickerTab = index;
++        invalidatePendingRootNavigation();
++        mPlaitPlacesFirst = false;
++        mSearchManager.cancelSearch();
++        if (mInjector.selectionBarController != null) mInjector.selectionBarController.closeSelectionBar();
++        mInjector.selectionMgr.clearSelection();
++        final Bundle tab = mPickerTabs.get(index);
++        setPlaitReturnFrom(tab.getParcelable("returnFrom", android.net.Uri.class));
++        final DocumentStack stack = tab.getParcelable("stack", DocumentStack.class);
++        if (stack != null && stack.isInitialized() && !stack.isEmpty()
++                && mProviders.getRootBlocking(stack.getRoot().userId, stack.getRoot().authority,
++                        stack.getRoot().rootId) != null) {
++            mState.stack.reset(stack);
++            mState.shortcut = tab.getParcelable("shortcut");
++            mPickerTabMode = tab.getInt("view");
++            mState.plaitCompactGrid = tab.getBoolean("compact");
++            refreshCurrentRootAndDirectory(com.android.documentsui.dirlist.AnimationView.ANIM_NONE);
++            if (tab.getBoolean("places")) showPlaitPlaces();
++            else hidePlaitPlaces();
++        } else {
++            showPlaitPlaces();
++        }
++        restorePlaitGallery(tab.getBundle("gallery"));
++        updatePickerTabs();
++    }
++
++    @Override
++    protected int resolveDirectoryViewMode(int defaultMode) {
++        if (mPickerTabMode == null) return super.resolveDirectoryViewMode(defaultMode);
++        int mode = mPickerTabMode;
++        mPickerTabMode = null;
++        return mode;
++    }
++
++    @Override
++    protected void onPlaitPlacesVisibilityChanged() {
++        updatePickerTabs();
++    }
++
++    private void updatePickerTabs() {
++        if (mPickerTabStrip == null) return;
++        final java.util.ArrayList<PlaitTabs.Tab> tabs = new java.util.ArrayList<>();
++        for (int i = 0; i < mPickerTabs.size(); i++) {
++            final int index = i;
++            final boolean current = i == mActivePickerTab;
++            final Bundle saved = mPickerTabs.get(i);
++            final boolean places = current ? isPlaitPlacesVisible() : saved.getBoolean("places");
++            final DocumentStack stack = current ? mState.stack
++                    : saved.getParcelable("stack", DocumentStack.class);
++            final CharSequence placesTitle = current ? getPlaitPlacesTitle() : saved.getCharSequence("placesTitle");
++            final String title = places && placesTitle != null ? placesTitle.toString()
++                    : stack != null && stack.getTitle() != null ? stack.getTitle() : getString(R.string.plait_home);
++            final Runnable select = () -> {
++                if (index == mActivePickerTab) return;
++                mPickerTabs.set(mActivePickerTab, snapshotPickerTab());
++                switchPickerTab(index);
++            };
++            final Runnable close = mPickerTabs.size() <= 1 ? null : () -> {
++                mPickerTabs.remove(index);
++                if (index == mActivePickerTab) switchPickerTab(Math.min(index, mPickerTabs.size() - 1));
++                else {
++                    if (index < mActivePickerTab) mActivePickerTab--;
++                    updatePickerTabs();
++                }
++            };
++            tabs.add(new PlaitTabs.Tab(title, current, select, getString(R.string.plait_close_tab, title), close));
++        }
++        mPickerTabStrip.update(tabs, () -> {
++            mPickerTabs.set(mActivePickerTab, snapshotPickerTab());
++            mPickerTabs.add(new Bundle());
++            switchPickerTab(mPickerTabs.size() - 1);
++        });
++    }
++
+     private boolean mPlaitPlacesFirst;
+ 
+     @Override
+@@ -335,8 +455,9 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
+         super.notifyDirectoryLoaded(uri);
+         if (mPlaitPlacesFirst) {
+             mPlaitPlacesFirst = false;
+-            showPlaitPlaces();
++            if (!isPlaitPlacesVisible()) showPlaitPlaces();
+         }
++        updatePickerTabs();
+     }
+ 
+     private void showPickerRequester() {
+@@ -372,6 +493,11 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
+     protected void onSaveInstanceState(Bundle state) {
+         super.onSaveInstanceState(state);
+         state.putParcelable(Shared.EXTRA_PICK_RESULT, mInjector.pickResult);
++        if (!mPickerTabs.isEmpty()) {
++            mPickerTabs.set(mActivePickerTab, snapshotPickerTab());
++            state.putParcelableArrayList("plait.pickerTabs", mPickerTabs);
++            state.putInt("plait.activePickerTab", mActivePickerTab);
++        }
+     }
+ 
+     @Override
+diff --git a/src/com/android/documentsui/picker/PickFilesFragment.kt b/src/com/android/documentsui/picker/PickFilesFragment.kt
+index b2c081c..7395d2e 100644
+--- a/src/com/android/documentsui/picker/PickFilesFragment.kt
++++ b/src/com/android/documentsui/picker/PickFilesFragment.kt
+@@ -77,12 +77,18 @@ class PickFilesFragment : Fragment() {
+         footer?.apply {
+             visibility = if (count > 0 || showCancel) View.VISIBLE else View.GONE
+             showDestination(
+-                getString(R.string.menu_select), count > 0,
++                if (count > 0) getString(R.string.plait_select_count, count) else getString(R.string.menu_select), count > 0,
+                 if (showCancel) getString(android.R.string.cancel) else null,
+                 // "2 files chosen" / "Tap files to add them", like the mock
+                 if (count > 0) resources.getQuantityString(
+                     R.plurals.plait_files_chosen, count, count) else null,
+-                if (count > 0) getString(R.string.plait_tap_to_add) else null,
++                if (count > 0) (activity as? PickActivity)?.callingPackage?.let { requester ->
++                    runCatching {
++                        val pm = requireContext().packageManager
++                        getString(R.string.plait_picker_requested_by,
++                            pm.getApplicationInfo(requester, 0).loadLabel(pm))
++                    }.getOrNull()
++                } else null,
+                 Runnable { actionHandler?.pickSelected() },
+                 Runnable { actionHandler?.cancelPicking() },
+                 app.plait.design.R.drawable.ps_check,
+diff --git a/src/com/android/documentsui/picker/PlaitPickerFooter.kt b/src/com/android/documentsui/picker/PlaitPickerFooter.kt
+index 8e1d504..a742a05 100644
+--- a/src/com/android/documentsui/picker/PlaitPickerFooter.kt
++++ b/src/com/android/documentsui/picker/PlaitPickerFooter.kt
+@@ -54,18 +54,14 @@ internal class PlaitPickerFooter(context: Context) : FrameLayout(context) {
+                     val ui = state
+                     PlaitTheme {
+                         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+-                            Row(
+-                                Modifier.fillMaxWidth().heightIn(min = 80.dp).padding(12.dp),
+-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+-                                verticalAlignment = Alignment.CenterVertically,
+-                            ) {
++                            Column(Modifier.fillMaxWidth().padding(12.dp),
++                                verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                 if (ui.name != null) {
+-                                    // A filled name box, no outline (the mock's save bar)
+                                     TextField(
+                                         value = ui.name,
+                                         onValueChange = { edit?.accept(it) },
+-                                        modifier = Modifier.weight(1f),
+-                                        placeholder = { Text(ui.hint.orEmpty()) },
++                                        modifier = Modifier.fillMaxWidth(),
++                                        label = { Text(ui.hint.orEmpty()) },
+                                         shape = RoundedCornerShape(12.dp),
+                                         colors = TextFieldDefaults.colors(
+                                             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+@@ -82,25 +78,28 @@ internal class PlaitPickerFooter(context: Context) : FrameLayout(context) {
+                                             if (ui.enabled && !ui.pending) submit?.run()
+                                         }),
+                                     )
+-                                } else {
++                                }
++                                Row(Modifier.fillMaxWidth().heightIn(min = 44.dp),
++                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
++                                    verticalAlignment = Alignment.CenterVertically) {
+                                     Column(Modifier.weight(1f)) {
+-                                        // Bold what this bar is about, the hint under it
+                                         ui.location?.let { Text(it, style = MaterialTheme.typography.titleSmall,
+-                                            maxLines = 1, overflow = TextOverflow.Ellipsis) }
+-                                        ui.hint?.let { Text(it, style = MaterialTheme.typography.bodySmall,
++                                            maxLines = 2, overflow = TextOverflow.Ellipsis) }
++                                        if (ui.name == null) ui.hint?.let { Text(it,
++                                            style = MaterialTheme.typography.bodySmall,
+                                             color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                     }
+-                                }
+-                                if (ui.cancel != null) {
+-                                    PlaitTonalButton(onClick = { cancel?.run() }) { Text(ui.cancel) }
+-                                }
+-                                if (ui.pending) CircularProgressIndicator()
+-                                else PlaitFilledButton(onClick = { submit?.run() }, enabled = ui.enabled) {
+-                                    if (ui.icon != 0) {
+-                                        Icon(painterResource(ui.icon), null, Modifier.size(18.dp))
+-                                        Spacer(Modifier.width(8.dp))
++                                    if (ui.cancel != null) {
++                                        PlaitTonalButton(onClick = { cancel?.run() }) { Text(ui.cancel) }
++                                    }
++                                    if (ui.pending) CircularProgressIndicator()
++                                    else PlaitFilledButton(onClick = { submit?.run() }, enabled = ui.enabled) {
++                                        if (ui.icon != 0) {
++                                            Icon(painterResource(ui.icon), null, Modifier.size(18.dp))
++                                            Spacer(Modifier.width(8.dp))
++                                        }
++                                        Text(ui.label)
+                                     }
+-                                    Text(ui.label)
+                                 }
+                             }
+                         }
+@@ -111,12 +110,14 @@ internal class PlaitPickerFooter(context: Context) : FrameLayout(context) {
+         )
+     }
+ 
++    @JvmOverloads
+     fun showSave(name: String, hint: String, label: String, enabled: Boolean, pending: Boolean,
+-        cancelLabel: String?, edit: Consumer<String>, submit: Runnable, cancel: Runnable) {
++        cancelLabel: String?, edit: Consumer<String>, submit: Runnable, cancel: Runnable,
++        destination: String? = null) {
+         this.edit = edit
+         this.submit = submit
+         this.cancel = cancel
+-        state = FooterUi(label, enabled && name.isNotBlank(), cancelLabel, name, hint, pending = pending,
++        state = FooterUi(label, enabled && name.isNotBlank(), cancelLabel, name, hint, location = destination, pending = pending,
+             icon = app.plait.design.PlaitIcon.Download)
+     }
+ 
+diff --git a/src/com/android/documentsui/picker/SaveFragment.java b/src/com/android/documentsui/picker/SaveFragment.java
+index a026a92..a0cd97b 100644
+--- a/src/com/android/documentsui/picker/SaveFragment.java
++++ b/src/com/android/documentsui/picker/SaveFragment.java
+@@ -62,6 +62,7 @@ public class SaveFragment extends Fragment {
+     private DocumentInfo mReplaceTarget;
+     private EditText mDisplayName;
+     private PlaitPickerFooter mPlaitFooter;
++    private String mPlaitSaveDestination;
+     private TextView mSave;
+     private MaterialButton mCancel;
+     private ProgressBar mProgress;
+@@ -182,7 +183,7 @@ public class SaveFragment extends Fragment {
+                 mCancel != null && mCancel.getVisibility() == View.VISIBLE
+                         ? mCancel.getText().toString() : null,
+                 name -> mDisplayName.setText(name), this::performSave,
+-                () -> mInjector.actions.cancelPicking());
++                () -> mInjector.actions.cancelPicking(), mPlaitSaveDestination);
+     }
+ 
+     @Override
+@@ -265,6 +266,7 @@ public class SaveFragment extends Fragment {
+     }
+ 
+     public void prepareForDirectory(DocumentInfo cwd) {
++        mPlaitSaveDestination = cwd == null ? null : getString(R.string.plait_save_to_folder, cwd.displayName);
+         setSaveEnabled(cwd != null && cwd.isCreateSupported());
+     }
+ 
+diff --git a/src/com/android/documentsui/prefs/LocalPreferences.java b/src/com/android/documentsui/prefs/LocalPreferences.java
+index c56972f..4fbc5cc 100644
+--- a/src/com/android/documentsui/prefs/LocalPreferences.java
++++ b/src/com/android/documentsui/prefs/LocalPreferences.java
+@@ -125,6 +125,14 @@ public class LocalPreferences {
+         }
+     }
+ 
++    public static boolean isPlaitCompactGrid(Context context) {
++        return getPrefs(context).getBoolean("plaitCompactGrid", false);
++    }
++
++    public static void setPlaitCompactGrid(Context context, boolean compact) {
++        getPrefs(context).edit().putBoolean("plaitCompactGrid", compact).apply();
++    }
++
+     /** Sets if hidden files should be shown. */
+     @VisibleForTesting
+     public static void setShowHiddenFiles(Context context, boolean showHiddenFiles) {
+diff --git a/src/com/android/documentsui/text/PlaitTextActivity.kt b/src/com/android/documentsui/text/PlaitTextActivity.kt
+index 3c6063b..fa9d0b9 100644
+--- a/src/com/android/documentsui/text/PlaitTextActivity.kt
++++ b/src/com/android/documentsui/text/PlaitTextActivity.kt
+@@ -55,6 +55,9 @@ import androidx.compose.ui.text.input.TextFieldValue
+ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.unit.sp
++import androidx.compose.ui.viewinterop.AndroidView
++import androidx.compose.foundation.shape.RoundedCornerShape
++import com.android.documentsui.PlaitTabs
+ import androidx.lifecycle.ViewModel
+ import androidx.lifecycle.ViewModelProvider
+ import androidx.core.view.WindowCompat
+@@ -71,10 +74,39 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
+  * Save as. Text is read as UTF-8; files over [MAX_BYTES] are refused rather than loaded.
+  */
+ class PlaitTextActivity : ComponentActivity() {
+-    private val draft by lazy { ViewModelProvider(this)[TextDraft::class.java] }
++    private val editor by lazy { ViewModelProvider(this)[TextEditorState::class.java] }
++    private val draft get() = editor.tabs[editor.active]
+ 
+     private val saveAs = registerForActivityResult(ActivityResultContracts.CreateDocument("text/plain")) { target ->
+-        if (target != null) write(target) { draft.uri = target; draft.name = displayName(target) ?: draft.name; draft.writable = true }
++        val original = editor.saveAsDraft
++        editor.saveAsDraft = null
++        if (target != null && original != null) {
++            write(original, target) {
++                original.uri = target
++                original.name = displayName(target) ?: original.name
++                original.writable = true
++            }
++        }
++    }
++
++    private val openTab = registerForActivityResult(ActivityResultContracts.OpenDocument()) { target ->
++        if (target != null) {
++            val existing = editor.tabs.indexOfFirst { it.uri == target }
++            if (existing >= 0) {
++                editor.active = existing
++            } else {
++                val tab = TextDraft()
++                editor.tabs = editor.tabs + tab
++                editor.active = editor.tabs.lastIndex
++                load(Intent(Intent.ACTION_VIEW, target), tab)
++            }
++        }
++    }
++
++    private fun pickSaveAs(tab: TextDraft) {
++        if (editor.saveAsDraft != null || tab.saving) return
++        editor.saveAsDraft = tab
++        saveAs.launch(tab.name)
+     }
+ 
+     override fun onCreate(savedInstanceState: Bundle?) {
+@@ -83,14 +115,14 @@ class PlaitTextActivity : ComponentActivity() {
+         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+             override fun handleOnBackPressed() = leave()
+         })
+-        if (!draft.started) {
+-            draft.started = true
+-            load(intent)
++        if (!editor.started) {
++            editor.started = true
++            load(intent, draft)
+         }
+         setContent { PlaitTheme { Screen() } }
+     }
+ 
+-    private fun load(intent: Intent) {
++    private fun load(intent: Intent, draft: TextDraft) {
+         draft.editing = intent.action == Intent.ACTION_EDIT || intent.action == Intent.ACTION_SEND
+         val stream = if (intent.action == Intent.ACTION_SEND)
+             intent.getParcelableExtra(Intent.EXTRA_STREAM, Uri::class.java) else intent.data
+@@ -160,28 +192,28 @@ class PlaitTextActivity : ComponentActivity() {
+             android.content.pm.PackageManager.PERMISSION_GRANTED
+     }
+ 
+-    private fun save() {
+-        if (draft.saving) return
+-        val target = draft.uri
+-        if (target == null || !draft.writable) {
+-            saveAs.launch(draft.name)
++    private fun save(tab: TextDraft = draft) {
++        if (tab.saving) return
++        val target = tab.uri
++        if (target == null || !tab.writable) {
++            pickSaveAs(tab)
+             return
+         }
+-        write(target) {}
++        write(tab, target) {}
+     }
+ 
+-    private fun write(target: Uri, done: () -> Unit) {
+-        if (draft.saving) return
+-        draft.saving = true
+-        val content = draft.text.text
++    private fun write(tab: TextDraft, target: Uri, done: () -> Unit) {
++        if (tab.saving || editor.tabs.any { it !== tab && it.saving && it.uri == target }) return
++        tab.saving = true
++        val content = tab.text.text
+         Thread {
+             val ok = runCatching {
+                 contentResolver.openOutputStream(target, "wt")!!.use { it.write(content.toByteArray(Charsets.UTF_8)) }
+             }.isSuccess
+             runOnUiThread {
+-                draft.saving = false
++                tab.saving = false
+                 if (ok) {
+-                    draft.saved = content
++                    tab.saved = content
+                     done()
+                     Toast.makeText(this, R.string.plait_text_saved, Toast.LENGTH_SHORT).show()
+                 } else {
+@@ -191,20 +223,48 @@ class PlaitTextActivity : ComponentActivity() {
+         }.start()
+     }
+ 
+-    private fun leave() {
+-        if (draft.saving) return
+-        if (!draft.editing || !draft.dirty || (draft.uri == null && draft.text.text.isEmpty())) {
+-            finish()
++    private fun leave() = closeTab(draft)
++
++    private fun closeTab(tab: TextDraft) {
++        if (tab.saving || editor.saveAsDraft === tab) return
++        fun remove() {
++            if (editor.tabs.size == 1) {
++                finish()
++                return
++            }
++            val index = editor.tabs.indexOf(tab)
++            if (index < 0) return
++            editor.tabs = editor.tabs - tab
++            if (editor.active >= index) {
++                editor.active = if (editor.active == index) minOf(index, editor.tabs.lastIndex)
++                    else editor.active - 1
++            }
++        }
++        if (!tab.editing || !tab.dirty || (tab.uri == null && tab.text.text.isEmpty())) {
++            remove()
+             return
+         }
+         MaterialAlertDialogBuilder(this)
+             .setTitle(R.string.plait_text_unsaved)
+-            .setNegativeButton(R.string.plait_text_discard) { _, _ -> finish() }
++            .setNegativeButton(R.string.plait_text_discard) { _, _ -> remove() }
+             .setNeutralButton(android.R.string.cancel, null)
+-            .setPositiveButton(R.string.plait_text_save) { _, _ -> save() }
++            .setPositiveButton(R.string.plait_text_save) { _, _ -> save(tab) }
+             .show()
+     }
+ 
++    @Composable
++    private fun EditorTabs() {
++        val items = editor.tabs.mapIndexed { index, tab ->
++            val label = tab.name.ifBlank { getString(R.string.plait_text_editor) }
++            PlaitTabs.Tab(label, index == editor.active, Runnable { editor.active = index },
++                getString(R.string.plait_close_tab, label),
++                if (editor.tabs.size > 1) Runnable { closeTab(tab) } else null)
++        }
++        AndroidView(factory = { PlaitTabs(it) }, modifier = Modifier.fillMaxWidth(),
++            update = { it.update(items, Runnable { openTab.launch(arrayOf("text/*", "application/json",
++                "application/xml", "application/x-yaml", "application/yaml")) }) })
++    }
++
+     private fun share() {
+         val target = draft.uri
+         val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+@@ -224,33 +284,55 @@ class PlaitTextActivity : ComponentActivity() {
+                 .windowInsetsPadding(WindowInsets.systemBars).imePadding(),
+         ) {
+             TopBar()
+-            Box(Modifier.fillMaxSize()) {
+-                when {
+-                    draft.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
+-                    draft.error != null -> Text(draft.error!!, Modifier.align(Alignment.Center).padding(24.dp),
+-                        color = colors.onSurfaceVariant)
+-                    draft.editing -> {
+-                        // The editor takes focus (and the keyboard) as soon as it shows
+-                        val focus = remember { androidx.compose.ui.focus.FocusRequester() }
+-                        androidx.compose.runtime.LaunchedEffect(Unit) { focus.requestFocus() }
+-                        BasicTextField(
+-                        value = draft.text,
+-                        onValueChange = { draft.text = it },
+-                        modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)
+-                            .focusRequester(focus),
+-                        textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 14.sp,
+-                            lineHeight = 20.sp, color = colors.onSurface),
+-                        cursorBrush = SolidColor(colors.primary),
+-                    )
++            EditorTabs()
++            val tab = draft
++            androidx.compose.runtime.key(tab) {
++                Box(Modifier.weight(1f).fillMaxWidth()) {
++                    when {
++                        tab.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
++                        tab.error != null -> Text(tab.error!!, Modifier.align(Alignment.Center).padding(24.dp),
++                            color = colors.onSurfaceVariant)
++                        tab.editing -> {
++                            // The editor takes focus (and the keyboard) as soon as it shows
++                            val focus = remember { androidx.compose.ui.focus.FocusRequester() }
++                            androidx.compose.runtime.LaunchedEffect(Unit) { focus.requestFocus() }
++                                BasicTextField(
++                                value = tab.text,
++                                onValueChange = { tab.text = it },
++                                modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 8.dp)
++                                    .background(colors.surfaceContainerLow, RoundedCornerShape(12.dp)).padding(12.dp)
++                                    .focusRequester(focus),
++                                textStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 14.sp,
++                                    lineHeight = 20.sp, color = colors.onSurface),
++                                cursorBrush = SolidColor(colors.primary),
++                            )
++                        }
++                        else -> SelectionContainer {
++                            Text(
++                                tab.text.text,
++                                Modifier.fillMaxSize().verticalScroll(rememberScrollState())
++                                    .padding(horizontal = 16.dp, vertical = 8.dp),
++                                fontFamily = FontFamily.Monospace, fontSize = 14.sp, lineHeight = 20.sp,
++                                color = colors.onSurface,
++                            )
++                        }
+                     }
+-                    else -> SelectionContainer {
+-                        Text(
+-                            draft.text.text,
+-                            Modifier.fillMaxSize().verticalScroll(rememberScrollState())
+-                                .padding(horizontal = 16.dp, vertical = 8.dp),
+-                            fontFamily = FontFamily.Monospace, fontSize = 14.sp, lineHeight = 20.sp,
+-                            color = colors.onSurface,
+-                        )
++                }
++            }
++            if (!tab.loading && tab.error == null && tab.editing) {
++                androidx.compose.material3.HorizontalDivider(color = colors.outlineVariant)
++                Row(Modifier.fillMaxWidth().background(colors.surfaceContainerLow).padding(12.dp),
++                    verticalAlignment = Alignment.CenterVertically,
++                    horizontalArrangement = Arrangement.spacedBy(10.dp)) {
++                    Column(Modifier.weight(1f)) {
++                        Text(getString(if (tab.dirty) R.string.plait_text_edited else R.string.plait_text_saved),
++                            style = MaterialTheme.typography.titleSmall)
++                        Text(tab.name, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant,
++                            maxLines = 1, overflow = TextOverflow.Ellipsis)
++                    }
++                    PlaitFilledButton(onClick = { save(tab) }, enabled = tab.dirty && !tab.saving) {
++                        app.plait.design.PlaitIcon(PlaitIcon.Check, null)
++                        Text(getString(R.string.plait_text_save), Modifier.padding(start = 6.dp))
+                     }
+                 }
+             }
+@@ -281,21 +363,13 @@ class PlaitTextActivity : ComponentActivity() {
+                 }
+                 state?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = colors.onSurfaceVariant) }
+             }
+-            if (!draft.loading && draft.error == null) {
+-                if (draft.editing) {
+-                    PlaitFilledButton(onClick = ::save, enabled = draft.dirty && !draft.saving) {
+-                        app.plait.design.PlaitIcon(PlaitIcon.Check, null)
+-                        Text(getString(R.string.plait_text_save), Modifier.padding(start = 6.dp))
+-                    }
+-                } else {
+-                    // A file this app can't write still edits; Save goes to Save as
+-                    IconButton(onClick = { draft.editing = true }) {
+-                        app.plait.design.PlaitIcon(PlaitIcon.Edit, getString(R.string.plait_text_edit),
+-                            tint = colors.onSurface)
+-                    }
+-                    IconButton(onClick = ::share) {
+-                        app.plait.design.PlaitIcon(PlaitIcon.Share, getString(R.string.menu_share), tint = colors.onSurface)
+-                    }
++            if (!draft.loading && draft.error == null && !draft.editing) {
++                IconButton(onClick = { draft.editing = true }) {
++                    app.plait.design.PlaitIcon(PlaitIcon.Edit, getString(R.string.plait_text_edit),
++                        tint = colors.onSurface)
++                }
++                IconButton(onClick = ::share) {
++                    app.plait.design.PlaitIcon(PlaitIcon.Share, getString(R.string.menu_share), tint = colors.onSurface)
+                 }
+             }
+             Box {
+@@ -305,7 +379,7 @@ class PlaitTextActivity : ComponentActivity() {
+                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                     if (!draft.loading && draft.error == null) {
+                         DropdownMenuItem(text = { Text(getString(R.string.plait_text_save_as)) },
+-                            onClick = { menu = false; saveAs.launch(draft.name) }, enabled = !draft.saving)
++                            onClick = { menu = false; pickSaveAs(draft) }, enabled = !draft.saving)
+                         if (draft.editing) {
+                             DropdownMenuItem(text = { Text(getString(R.string.menu_share)) },
+                                 onClick = { menu = false; share() })
+@@ -341,7 +415,14 @@ class PlaitTextActivity : ComponentActivity() {
+ }
+ 
+ /** Retains the draft and any in-flight save across activity recreation. */
+-internal class TextDraft : ViewModel() {
++internal class TextEditorState : ViewModel() {
++    var tabs by mutableStateOf(listOf(TextDraft()))
++    var active by mutableStateOf(0)
++    var started = false
++    var saveAsDraft: TextDraft? = null
++}
++
++internal class TextDraft {
+     var uri by mutableStateOf<Uri?>(null)
+     var name by mutableStateOf("")
+     var text by mutableStateOf(TextFieldValue(""))
+@@ -353,6 +434,5 @@ internal class TextDraft : ViewModel() {
+ 
+     val dirty get() = text.text != saved || uri == null
+ 
+-    var started = false
+     var saving by mutableStateOf(false)
+ }

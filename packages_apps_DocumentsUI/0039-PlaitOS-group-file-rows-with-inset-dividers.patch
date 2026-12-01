@@ -1,0 +1,85 @@
+From 0475a890dc0728cb398cd656401f4ac2beabc7bb Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 21:57:34 -0600
+Subject: [PATCH 39/39] PlaitOS: group file rows with inset dividers
+
+---
+ .../dirlist/ListDocumentHolder.java           | 39 +++++++++++++++++++
+ .../dirlist/ModelBackedDocumentsAdapter.java  | 11 ++++++
+ 2 files changed, 50 insertions(+)
+
+diff --git a/src/com/android/documentsui/dirlist/ListDocumentHolder.java b/src/com/android/documentsui/dirlist/ListDocumentHolder.java
+index 5d32f5e..694954c 100644
+--- a/src/com/android/documentsui/dirlist/ListDocumentHolder.java
++++ b/src/com/android/documentsui/dirlist/ListDocumentHolder.java
+@@ -150,6 +150,45 @@ final class ListDocumentHolder extends DocumentHolder {
+         mIconBadge.setImageDrawable(drawable);
+     }
+ 
++    private int groupEdges = -1;
++
++    void setGroupEdges(boolean first, boolean last) {
++        int edges = (first ? 1 : 0) | (last ? 2 : 0);
++        if (edges == groupEdges) return;
++        groupEdges = edges;
++        float density = itemView.getResources().getDisplayMetrics().density;
++        float top = first ? 14 * density : 0;
++        float bottom = last ? 14 * density : 0;
++        setRowCorners(itemView.getBackground().mutate(),
++                new float[]{top, top, top, top, bottom, bottom, bottom, bottom});
++        if (last) {
++            itemView.setForeground(null);
++            return;
++        }
++        android.graphics.drawable.GradientDrawable line = new android.graphics.drawable.GradientDrawable();
++        line.setColor(itemView.getContext().getColor(R.color.plait_files_line));
++        android.graphics.drawable.LayerDrawable foreground = new android.graphics.drawable.LayerDrawable(
++                new android.graphics.drawable.Drawable[]{line});
++        foreground.setLayerHeight(0, Math.max(1, Math.round(density)));
++        foreground.setLayerGravity(0, android.view.Gravity.BOTTOM | android.view.Gravity.FILL_HORIZONTAL);
++        foreground.setLayerInsetRelative(0, Math.round(62 * density), 0, Math.round(12 * density), 0);
++        itemView.setForeground(foreground);
++    }
++
++    private static void setRowCorners(android.graphics.drawable.Drawable drawable, float[] radii) {
++        if (drawable instanceof android.graphics.drawable.GradientDrawable shape) {
++            shape.setCornerRadii(radii);
++        } else if (drawable instanceof android.graphics.drawable.LayerDrawable layers) {
++            for (int i = 0; i < layers.getNumberOfLayers(); i++) {
++                setRowCorners(layers.getDrawable(i), radii);
++            }
++        } else if (drawable instanceof android.graphics.drawable.StateListDrawable states) {
++            for (int i = 0; i < states.getStateCount(); i++) {
++                setRowCorners(states.getStateDrawable(i), radii);
++            }
++        }
++    }
++
+     @Override
+     public void setSelected(boolean selected, boolean animate) {
+         boolean showSelectionCheckmark = mIconCheck != null;
+diff --git a/src/com/android/documentsui/dirlist/ModelBackedDocumentsAdapter.java b/src/com/android/documentsui/dirlist/ModelBackedDocumentsAdapter.java
+index 2116610..298f511 100644
+--- a/src/com/android/documentsui/dirlist/ModelBackedDocumentsAdapter.java
++++ b/src/com/android/documentsui/dirlist/ModelBackedDocumentsAdapter.java
+@@ -197,6 +197,17 @@ final class ModelBackedDocumentsAdapter extends DocumentsAdapter {
+     @Override
+     public void onBindViewHolder(DocumentHolder holder, int position) {
+         String modelId = mModelIds.get(position);
++        if (isUseMaterial3FlagEnabled() && holder instanceof ListDocumentHolder row) {
++            boolean grouped = usesFileGroups(mEnv);
++            boolean byType = groupsByType(mEnv);
++            Model model = mEnv.getModel();
++            FileGroup group = grouped ? fileGroup(model, modelId, byType) : null;
++            boolean first = position == 0 || (grouped
++                    && fileGroup(model, mModelIds.get(position - 1), byType) != group);
++            boolean last = position == mModelIds.size() - 1 || (grouped
++                    && fileGroup(model, mModelIds.get(position + 1), byType) != group);
++            row.setGroupEdges(first, last);
++        }
+         Cursor cursor = mEnv.getModel().getItem(modelId);
+         DocumentInfo doc = DocumentInfo.fromDirectoryCursor(cursor);
+         String summary = doc.summary;
+-- 
+2.56.1
+

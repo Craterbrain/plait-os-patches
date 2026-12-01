@@ -1,0 +1,292 @@
+From c6288c576a434ee8fc514b22497bd82abae9dddc Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 22:10:21 -0600
+Subject: [PATCH 41/41] PlaitOS: add Cleaning Tools to Files
+
+---
+ src/com/android/documentsui/BaseActivity.java |   2 +-
+ src/com/android/documentsui/PlaitCleaning.kt  | 155 ++++++++++++++++++
+ src/com/android/documentsui/PlaitPlaces.kt    |  36 +++-
+ 3 files changed, 189 insertions(+), 4 deletions(-)
+ create mode 100644 src/com/android/documentsui/PlaitCleaning.kt
+
+diff --git a/src/com/android/documentsui/BaseActivity.java b/src/com/android/documentsui/BaseActivity.java
+index 3aac6a5..3e60be6 100644
+--- a/src/com/android/documentsui/BaseActivity.java
++++ b/src/com/android/documentsui/BaseActivity.java
+@@ -307,7 +307,7 @@ public abstract class BaseActivity
+         setContentView(mLayoutId);
+         View directory = findViewById(getRes(R.id.container_directory));
+         if (directory != null && directory.getParent() instanceof android.widget.FrameLayout) {
+-            mPlaitPlaces = new PlaitPlaces(this);
++            mPlaitPlaces = new PlaitPlaces(this, this instanceof com.android.documentsui.files.FilesActivity);
+             ((android.widget.FrameLayout) directory.getParent()).addView(mPlaitPlaces, new android.widget.FrameLayout.LayoutParams(
+                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+             // Places shares the list's frame, which starts under the app bar: keep it below
+diff --git a/src/com/android/documentsui/PlaitCleaning.kt b/src/com/android/documentsui/PlaitCleaning.kt
+new file mode 100644
+index 0000000..1cb48e8
+--- /dev/null
++++ b/src/com/android/documentsui/PlaitCleaning.kt
+@@ -0,0 +1,155 @@
++package com.android.documentsui
++
++import android.content.ContentResolver
++import android.provider.DocumentsContract
++import android.provider.DocumentsContract.Document
++import android.text.format.Formatter
++import androidx.compose.foundation.layout.*
++import androidx.compose.foundation.lazy.LazyColumn
++import androidx.compose.foundation.lazy.items
++import androidx.compose.material3.*
++import androidx.compose.runtime.*
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.unit.Dp
++import androidx.compose.ui.unit.dp
++import app.plait.design.PlaitCard
++import com.android.documentsui.base.RootInfo
++import kotlinx.coroutines.*
++import java.security.MessageDigest
++
++internal enum class CleaningPage(val title: String) {
++    Overview("Cleaning Tools"), Large("Large files"), Copies("Duplicate files")
++}
++
++private data class Entry(val id: String, val parent: String, val path: String, val name: String, val size: Long, val group: Int = 0)
++private data class Scan(val files: List<Entry>, val skipped: Int)
++
++private suspend fun scan(resolver: ContentResolver, root: RootInfo, duplicates: Boolean): Scan {
++    val pending = ArrayDeque<Pair<String, String>>()
++    pending.add((root.documentId ?: return Scan(emptyList(), 1)) to "")
++    val visited = HashSet<String>()
++    val files = mutableListOf<Entry>()
++    var skipped = 0
++    val columns = arrayOf(Document.COLUMN_DOCUMENT_ID, Document.COLUMN_DISPLAY_NAME,
++        Document.COLUMN_MIME_TYPE, Document.COLUMN_SIZE)
++    while (pending.isNotEmpty()) {
++        currentCoroutineContext().ensureActive()
++        val (parent, path) = pending.removeLast()
++        if (!visited.add(parent)) continue
++        val children = DocumentsContract.buildChildDocumentsUri(root.authority, parent)
++        try {
++            val cursor = resolver.query(children, columns, null, null, null)
++            if (cursor == null) { skipped++; continue }
++            cursor.use {
++                while (it.moveToNext()) {
++                    currentCoroutineContext().ensureActive()
++                    val id = it.getString(0)
++                    val name = it.getString(1) ?: continue
++                    if (name.startsWith(".")) continue
++                    if (it.getString(2) == Document.MIME_TYPE_DIR) pending.add(id to "$path$name/")
++                    else if (!it.isNull(3) && it.getLong(3) > 0) files.add(Entry(id, parent, path, name, it.getLong(3)))
++                }
++            }
++        } catch (e: CancellationException) { throw e }
++        catch (e: Exception) { skipped++ }
++    }
++    if (!duplicates) return Scan(files.sortedByDescending { it.size }.take(100), skipped)
++    val copies = mutableListOf<Entry>()
++    var groupNumber = 0
++    val buffer = ByteArray(128 * 1024)
++    for (sameSize in files.distinctBy { it.id }.groupBy { it.size }.values.filter { it.size > 1 }) {
++        val hashes = mutableMapOf<List<Byte>, MutableList<Entry>>()
++        for (file in sameSize) {
++            currentCoroutineContext().ensureActive()
++            try {
++                val uri = DocumentsContract.buildDocumentUri(root.authority, file.id)
++                val stream = resolver.openInputStream(uri)
++                if (stream == null) { skipped++; continue }
++                val digest = MessageDigest.getInstance("SHA-256")
++                var bytes = 0L
++                stream.use {
++                    while (true) {
++                        currentCoroutineContext().ensureActive()
++                        val count = it.read(buffer)
++                        if (count < 0) break
++                        digest.update(buffer, 0, count)
++                        bytes += count
++                    }
++                }
++                if (bytes == file.size) hashes.getOrPut(digest.digest().toList()) { mutableListOf() }.add(file)
++                else skipped++
++            } catch (e: CancellationException) { throw e }
++            catch (e: Exception) { skipped++ }
++        }
++        for (group in hashes.values.filter { it.size > 1 }) {
++            groupNumber++
++            copies.addAll(group.map { it.copy(group = groupNumber) })
++        }
++    }
++    return Scan(copies, skipped)
++}
++
++@Composable
++internal fun CleaningContent(page: CleaningPage, root: RootInfo, summary: String?, used: Float,
++        bottom: Dp, navigate: (CleaningPage) -> Unit, openFolder: (String) -> Unit) {
++    val context = LocalContext.current
++    val colors = MaterialTheme.colorScheme
++    var refresh by remember { mutableIntStateOf(0) }
++    val result by produceState<Scan?>(null, root, page, refresh) {
++        value = null
++        if (page != CleaningPage.Overview) value = withContext(Dispatchers.IO) {
++            scan(root.userId.getContentResolver(context), root, page == CleaningPage.Copies)
++        }
++    }
++    LazyColumn(contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp,
++        bottom = 16.dp + bottom), verticalArrangement = Arrangement.spacedBy(8.dp)) {
++        if (page == CleaningPage.Overview) {
++            item { PlaitCard(Modifier.fillMaxWidth()) {
++                Column(Modifier.padding(16.dp)) {
++                    Text("Internal storage", color = colors.onSurface, style = MaterialTheme.typography.titleMedium)
++                    summary?.let { Text(it, color = colors.onSurfaceVariant) }
++                    LinearProgressIndicator(progress = { used }, modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
++                }
++            } }
++            for ((target, detail) in listOf(CleaningPage.Large to "Review the 100 largest files",
++                        CleaningPage.Copies to "Find files with matching contents")) item {
++                PlaitCard(Modifier.fillMaxWidth(), onClick = { navigate(target) }) {
++                    Row(Modifier.padding(12.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
++                        horizontalArrangement = Arrangement.spacedBy(12.dp)) {
++                        app.plait.design.TonalTile(if (target == CleaningPage.Copies) app.plait.design.PlaitIcon.Copy
++                            else app.plait.design.PlaitIcon.Sort, size = 44.dp)
++                        Column {
++                        Text(target.title, color = colors.onSurface)
++                        Text(detail, color = colors.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
++                        }
++                    }
++                }
++            }
++        } else {
++            val loaded = result
++            if (loaded == null) item { LinearProgressIndicator(Modifier.fillMaxWidth())
++                Text("Checking internal storage…", color = colors.onSurfaceVariant) }
++            else {
++                item { Text(if (loaded.files.isEmpty()) "No matching files found" else
++                    "Open a file’s folder to review it or move it to Trash.", color = colors.onSurfaceVariant) }
++                if (loaded.skipped > 0) item { Text("Some items could not be checked.", color = colors.onSurfaceVariant) }
++                for ((group, entries) in loaded.files.groupBy { it.group }) {
++                    if (group != 0) item { Text("Set $group · ${entries.size} copies", color = colors.onSurface,
++                        style = MaterialTheme.typography.titleSmall) }
++                    items(entries) { file ->
++                    PlaitCard(Modifier.fillMaxWidth(), onClick = { openFolder(file.parent) }) {
++                        Column(Modifier.padding(12.dp)) {
++                            Text(file.name, color = colors.onSurface)
++                            Text(Formatter.formatFileSize(context, file.size) + " · " +
++                                file.path.ifEmpty { "Internal storage" }, color = colors.onSurfaceVariant,
++                                style = MaterialTheme.typography.bodySmall)
++                        }
++                    }
++                }
++                }
++                item { TextButton(onClick = { refresh++ }) { Text("Scan again") } }
++            }
++        }
++    }
++}
+diff --git a/src/com/android/documentsui/PlaitPlaces.kt b/src/com/android/documentsui/PlaitPlaces.kt
+index 70ef234..8d6df3f 100644
+--- a/src/com/android/documentsui/PlaitPlaces.kt
++++ b/src/com/android/documentsui/PlaitPlaces.kt
+@@ -42,7 +42,7 @@ import com.android.documentsui.base.RootInfo
+ import com.android.documentsui.base.ShortcutInfo
+ import com.android.documentsui.base.UserId
+ 
+-internal class PlaitPlaces(private val activity: BaseActivity) :
++internal class PlaitPlaces(private val activity: BaseActivity, private val browsing: Boolean) :
+     FrameLayout(activity) {
+     private var roots = emptyList<RootInfo>()
+     private var shortcuts = emptyList<ShortcutInfo>()
+@@ -72,7 +72,15 @@ internal class PlaitPlaces(private val activity: BaseActivity) :
+         PlaitGallery.thumbnail(root.userId.getContentResolver(activity), root.authority, id, px, root.userId.identifier)
+     }
+ 
+-    fun pageLabel(): String? = when (galleryPage) {
++    private var cleaning by mutableStateOf<CleaningPage?>(null)
++    private var internalRoot by mutableStateOf<RootInfo?>(null)
++    private fun showCleaning(page: CleaningPage) {
++        activity.invalidatePendingRootNavigation()
++        cleaning = page
++        activity.plaitPlacesPageChanged()
++    }
++
++    fun pageLabel(): String? = cleaning?.title ?: when (galleryPage) {
+         GalleryPage.ALBUMS -> activity.getString(R.string.plait_photos)
+         GalleryPage.OTHER -> activity.getString(R.string.plait_other_photos)
+         null -> null
+@@ -88,6 +96,7 @@ internal class PlaitPlaces(private val activity: BaseActivity) :
+     }
+ 
+     fun galleryState(): android.os.Bundle? {
++        cleaning?.let { return android.os.Bundle().apply { putString("cleaning", it.name) } }
+         val page = galleryPage ?: return null
+         return android.os.Bundle().apply {
+             putString("page", page.name)
+@@ -96,6 +105,7 @@ internal class PlaitPlaces(private val activity: BaseActivity) :
+     }
+ 
+     fun restoreGallery(state: android.os.Bundle?) {
++        CleaningPage.values().firstOrNull { it.name == state?.getString("cleaning") }?.let { showCleaning(it); return }
+         val root = state?.getParcelable("root", RootInfo::class.java) ?: return
+         openPhotos(root, if (state.getString("page") == GalleryPage.OTHER.name)
+             GalleryPage.OTHER else GalleryPage.ALBUMS)
+@@ -147,6 +157,11 @@ internal class PlaitPlaces(private val activity: BaseActivity) :
+ 
+     /** Back inside the gallery: Other -> albums -> Home. True when it was handled here. */
+     fun back(): Boolean {
++        cleaning?.let {
++            cleaning = if (it == CleaningPage.Overview) null else CleaningPage.Overview
++            activity.plaitPlacesPageChanged()
++            return true
++        }
+         when (galleryPage) {
+             GalleryPage.OTHER -> galleryPage = GalleryPage.ALBUMS
+             GalleryPage.ALBUMS -> resetPage()
+@@ -161,6 +176,7 @@ internal class PlaitPlaces(private val activity: BaseActivity) :
+         activity.invalidatePendingRootNavigation()
+         galleryLoadGeneration++
+         galleryPage = null
++        cleaning = null
+     }
+ 
+     init {
+@@ -180,7 +196,17 @@ internal class PlaitPlaces(private val activity: BaseActivity) :
+                             }
+                             androidx.compose.runtime.key(root?.userId, root?.authority) {
+                                 when (galleryPage) {
+-                                    null -> PlacesContent(places)
++                                    null -> {
++                                        val page = cleaning
++                                        val storageRoot = internalRoot
++                                        if (page != null && storageRoot != null) CleaningContent(page,
++                                            storageRoot, places.storage?.summary, places.storage?.used ?: 0f,
++                                            bottom, ::showCleaning) { parent ->
++                                                if (parent == storageRoot.documentId) activity.onRootPicked(storageRoot)
++                                                else activity.openPlaitChild(storageRoot, parent)
++                                            }
++                                        else PlacesContent(places)
++                                    }
+                                     GalleryPage.ALBUMS -> GalleryAlbums(albums, thumb, bottom, ::back, ::openAlbum, showHeader = false)
+                                     GalleryPage.OTHER -> {
+                                         val loaded = albums
+@@ -220,6 +246,7 @@ internal class PlaitPlaces(private val activity: BaseActivity) :
+             it.userId == UserId.CURRENT_USER &&
+                 it.authority == Providers.AUTHORITY_STORAGE && it.documentId == "primary:"
+         }
++        internalRoot = internal
+         fun tile(root: RootInfo): Place {
+             val icon = when {
+                 root.isDownloads -> PlaitIcon.Download
+@@ -251,6 +278,9 @@ internal class PlaitPlaces(private val activity: BaseActivity) :
+                 it != internal && (it.isRecents || it.isStorage || it.isDownloads || it.isTrash) &&
+                     (internal == null || !it.isDownloads)
+             }.sortedBy { it.isRecents }.map(::tile))
++            if (internal != null && browsing) add(Place("Cleaning Tools", PlaitIcon.Storage, null) {
++                showCleaning(CleaningPage.Overview)
++            })
+             shortcuts.filter {
+                 it.root.userId == user && (internal == null || it.documentId != "primary:Download")
+             }.forEach {
+-- 
+2.56.1
+

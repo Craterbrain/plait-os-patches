@@ -1,0 +1,1194 @@
+From 794cfe4d3321e4aae3189cca0226d4e7686a1310 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 11:09:43 -0600
+Subject: [PATCH] PlaitOS: match the approved Files palette and screen details
+
+---
+ .../drawable/list_item_background_m3.xml      |  6 +-
+ .../drawable/plait_tile_cell.xml              | 10 ++-
+ .../values-night-v31/colors_m3.xml            | 16 ++--
+ .../values-night-v34/plait_colors_m3.xml      |  6 +-
+ .../values-night/colors_m3.xml                | 14 ++--
+ .../values-v31/colors_m3.xml                  | 14 ++--
+ .../values-v34/plait_colors_m3.xml            |  6 +-
+ .../values/colors_m3.xml                      | 14 ++--
+ res/values-night/plait_files_palette.xml      | 19 +++++
+ res/values-night/plait_files_theme.xml        | 47 +++++++++++
+ res/values-night/plait_type_colors.xml        |  8 +-
+ res/values/plait_files.xml                    | 12 +++
+ res/values/plait_files_palette.xml            | 19 +++++
+ res/values/plait_files_theme.xml              | 47 +++++++++++
+ res/values/plait_type_colors.xml              |  8 +-
+ src/com/android/documentsui/BaseActivity.java | 32 ++++++-
+ .../documentsui/NavigationViewManager.java    | 20 ++++-
+ src/com/android/documentsui/PlaitCompose.kt   | 84 +++++++++++--------
+ .../android/documentsui/PlaitFilesTheme.kt    | 64 ++++++++++++++
+ src/com/android/documentsui/PlaitGallery.kt   |  7 +-
+ src/com/android/documentsui/PlaitPathBar.kt   |  7 ++
+ src/com/android/documentsui/PlaitPlaces.kt    | 30 +++++--
+ .../android/documentsui/dirlist/Message.java  | 16 ++--
+ .../documentsui/files/FilesActivity.java      | 25 +++++-
+ .../documentsui/picker/PlaitPickerFooter.kt   |  4 +-
+ .../documentsui/prefs/LocalPreferences.java   | 20 ++++-
+ .../documentsui/text/PlaitTextActivity.kt     |  5 +-
+ 27 files changed, 437 insertions(+), 123 deletions(-)
+ create mode 100644 res/values-night/plait_files_palette.xml
+ create mode 100644 res/values-night/plait_files_theme.xml
+ create mode 100644 res/values/plait_files_palette.xml
+ create mode 100644 res/values/plait_files_theme.xml
+ create mode 100644 src/com/android/documentsui/PlaitFilesTheme.kt
+
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/drawable/list_item_background_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/drawable/list_item_background_m3.xml
+index 2dd2470..c32ef18 100644
+--- a/res/flag(com.android.documentsui.flags.use_material3)/drawable/list_item_background_m3.xml
++++ b/res/flag(com.android.documentsui.flags.use_material3)/drawable/list_item_background_m3.xml
+@@ -193,9 +193,11 @@
+                 </shape>
+             </item>
+ 
+-            <!-- Default: use the container background. -->
+             <item>
+-                <color android:color="@android:color/transparent"/>
++                <shape>
++                    <corners android:radius="10dp" />
++                    <solid android:color="@color/plait_files_surface" />
++                </shape>
+             </item>
+         </selector>
+     </item>
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/drawable/plait_tile_cell.xml b/res/flag(com.android.documentsui.flags.use_material3)/drawable/plait_tile_cell.xml
+index 732a34d..8e503fd 100644
+--- a/res/flag(com.android.documentsui.flags.use_material3)/drawable/plait_tile_cell.xml
++++ b/res/flag(com.android.documentsui.flags.use_material3)/drawable/plait_tile_cell.xml
+@@ -8,15 +8,17 @@
+     <item>
+         <selector>
+             <item android:state_selected="true">
+-                <shape><corners android:radius="14dp"/><solid android:color="@color/plait_tile_selected"/></shape>
++                <shape><corners android:radius="14dp"/><solid android:color="@color/plait_files_tonal"/></shape>
+             </item>
+             <item android:state_activated="true">
+-                <shape><corners android:radius="14dp"/><solid android:color="@color/plait_tile_selected"/></shape>
++                <shape><corners android:radius="14dp"/><solid android:color="@color/plait_files_tonal"/></shape>
+             </item>
+             <item android:state_drag_hovered="true">
+-                <shape><corners android:radius="14dp"/><solid android:color="@color/plait_tile_selected"/></shape>
++                <shape><corners android:radius="14dp"/><solid android:color="@color/plait_files_tonal"/></shape>
++            </item>
++            <item>
++                <shape><corners android:radius="14dp"/><solid android:color="@color/plait_files_surface"/></shape>
+             </item>
+-            <item><color android:color="@android:color/transparent"/></item>
+         </selector>
+     </item>
+ </ripple>
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/values-night-v31/colors_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/values-night-v31/colors_m3.xml
+index 7e5d87a..c130f3c 100644
+--- a/res/flag(com.android.documentsui.flags.use_material3)/values-night-v31/colors_m3.xml
++++ b/res/flag(com.android.documentsui.flags.use_material3)/values-night-v31/colors_m3.xml
+@@ -15,27 +15,25 @@
+ 
+ <resources>
+   <!-- ?attr/colorSurfaceContainer -->
+-  <color name="app_background_color_m3">@color/m3_ref_palette_dynamic_neutral_variant12</color>
++  <color name="app_background_color_m3">@color/plait_files_pane</color>
+   <!-- ?attr/colorPrimary -->
+-  <color name="primary_m3">@android:color/system_accent1_200</color>
++  <color name="primary_m3">@color/plait_files_accent</color>
+   <!-- ?attr/colorSurfaceContainerHigh -->
+-  <color name="color_surface_header_m3">@color/m3_ref_palette_dynamic_neutral_variant17</color>
++  <color name="color_surface_header_m3">@color/plait_files_pane</color>
+ 
+   <!-- All drag drop badge colors, we can only use system color tokens because there's no theme
+        context inside the view.
+   -->
+   <!-- ?attr/colorTertiary -->
+-  <color name="drag_file_counter_background">@android:color/system_accent3_200</color>
++  <color name="drag_file_counter_background">@color/plait_files_tonal</color>
+   <!-- ?attr/colorOnTertiary -->
+-  <color name="drag_file_counter_text_color">@android:color/system_accent3_800</color>
++  <color name="drag_file_counter_text_color">@color/plait_files_on</color>
+   <!-- ?attr/colorSurfaceDim -->
+   <color name="item_drag_shadow_background_m3">@color/m3_ref_palette_dynamic_neutral_variant6</color>
+   <!-- ?attr/colorSurfaceContainerLowest -->
+-  <color name="drag_mime_icon_wrapper_background">
+-    @color/m3_ref_palette_dynamic_neutral_variant4
+-  </color>
++  <color name="drag_mime_icon_wrapper_background">@color/plait_files_surface</color>
+   <!-- ?attr/colorOnSurface -->
+-  <color name="drag_content_text_color">@android:color/system_neutral1_100</color>
++  <color name="drag_content_text_color">@color/plait_files_ink</color>
+   <!-- ?attr/colorOnError -->
+   <color name="drop_icon_reject_symbol_color">@color/m3_ref_palette_error20</color>
+   <!-- ?attr/colorError -->
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/values-night-v34/plait_colors_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/values-night-v34/plait_colors_m3.xml
+index 0a206d7..c924bb0 100644
+--- a/res/flag(com.android.documentsui.flags.use_material3)/values-night-v34/plait_colors_m3.xml
++++ b/res/flag(com.android.documentsui.flags.use_material3)/values-night-v34/plait_colors_m3.xml
+@@ -1,7 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- PlaitOS: the window, status bar and scrolled header take the theme's surface (the wallpaper's
+-     surface role), the background every Plait app (Broker, Settings) uses, not a neutral tone. -->
+ <resources>
+-    <color name="app_background_color_m3">@android:color/system_surface_dark</color>
+-    <color name="color_surface_header_m3">@android:color/system_surface_dark</color>
++    <color name="app_background_color_m3">@color/plait_files_pane</color>
++    <color name="color_surface_header_m3">@color/plait_files_pane</color>
+ </resources>
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/values-night/colors_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/values-night/colors_m3.xml
+index 412ec96..44a6a93 100644
+--- a/res/flag(com.android.documentsui.flags.use_material3)/values-night/colors_m3.xml
++++ b/res/flag(com.android.documentsui.flags.use_material3)/values-night/colors_m3.xml
+@@ -15,10 +15,10 @@
+ -->
+ <resources>
+     <!-- ?attr/colorSurfaceContainer -->
+-    <color name="app_background_color_m3">#211F26</color>
++    <color name="app_background_color_m3">@color/plait_files_pane</color>
+ 
+     <!-- ?attr/colorPrimary -->
+-    <color name="primary_m3">#D0BCFF</color>
++    <color name="primary_m3">@color/plait_files_accent</color>
+ 
+     <color name="success">#3CBA5A</color>
+     <color name="on_success">#002110</color>
+@@ -26,15 +26,15 @@
+     <color name="warning">#E69010</color>
+ 
+     <!-- ?attr/colorTertiary -->
+-    <color name="drag_file_counter_background">#EFB8C8</color>
++    <color name="drag_file_counter_background">@color/plait_files_tonal</color>
+     <!-- ?attr/colorOnTertiary -->
+-    <color name="drag_file_counter_text_color">#492532</color>
++    <color name="drag_file_counter_text_color">@color/plait_files_on</color>
+     <!-- ?attr/colorSurfaceDim -->
+     <color name="item_drag_shadow_background_m3">#141218</color>
+     <!-- ?attr/colorSurfaceContainerLowest -->
+-    <color name="drag_mime_icon_wrapper_background">#0F0D13</color>
++    <color name="drag_mime_icon_wrapper_background">@color/plait_files_surface</color>
+     <!-- ?attr/colorOnSurface -->
+-    <color name="drag_content_text_color">#E6E0E9</color>
++    <color name="drag_content_text_color">@color/plait_files_ink</color>
+     <!-- ?attr/colorOnError -->
+     <color name="drop_icon_reject_symbol_color">#601410</color>
+     <!-- ?attr/colorError -->
+@@ -43,7 +43,7 @@
+     <color name="error_image_color_m3">@android:color/white</color>
+ 
+     <!-- ?attr/colorSurfaceContainerHigh -->
+-    <color name="color_surface_header_m3">#2B2930</color>
++    <color name="color_surface_header_m3">@color/plait_files_pane</color>
+ 
+     <!-- TODO(b/379776735): remove this after use_material3 flag is launched. -->
+     <color name="search_chip_text_selected_color_m3">@android:color/black</color>
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/values-v31/colors_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/values-v31/colors_m3.xml
+index 649d170..59fbbc3 100644
+--- a/res/flag(com.android.documentsui.flags.use_material3)/values-v31/colors_m3.xml
++++ b/res/flag(com.android.documentsui.flags.use_material3)/values-v31/colors_m3.xml
+@@ -15,25 +15,25 @@
+ 
+ <resources>
+   <!-- ?attr/colorSurfaceContainer -->
+-  <color name="app_background_color_m3">@color/m3_ref_palette_dynamic_neutral_variant94</color>
++  <color name="app_background_color_m3">@color/plait_files_pane</color>
+   <!-- ?attr/colorPrimary -->
+-  <color name="primary_m3">@android:color/system_accent1_600</color>
++  <color name="primary_m3">@color/plait_files_accent</color>
+   <!-- ?attr/colorSurfaceContainerHigh -->
+-  <color name="color_surface_header_m3">@color/m3_ref_palette_dynamic_neutral_variant92</color>
++  <color name="color_surface_header_m3">@color/plait_files_pane</color>
+ 
+   <!-- All drag drop badge colors, we can only use system color tokens because there's no theme
+        context inside the view.
+   -->
+   <!-- ?attr/colorTertiary -->
+-  <color name="drag_file_counter_background">@android:color/system_accent3_600</color>
++  <color name="drag_file_counter_background">@color/plait_files_tonal</color>
+   <!-- ?attr/colorOnTertiary -->
+-  <color name="drag_file_counter_text_color">@android:color/system_accent3_0</color>
++  <color name="drag_file_counter_text_color">@color/plait_files_on</color>
+   <!-- ?attr/colorSurfaceDim -->
+   <color name="item_drag_shadow_background_m3">@color/m3_ref_palette_dynamic_neutral_variant87</color>
+   <!-- ?attr/colorSurfaceContainerLowest -->
+-  <color name="drag_mime_icon_wrapper_background">@android:color/system_neutral2_0</color>
++  <color name="drag_mime_icon_wrapper_background">@color/plait_files_surface</color>
+   <!-- ?attr/colorOnSurface -->
+-  <color name="drag_content_text_color">@android:color/system_neutral1_900</color>
++  <color name="drag_content_text_color">@color/plait_files_ink</color>
+   <!-- ?attr/colorOnError -->
+   <color name="drop_icon_reject_symbol_color">@android:color/white</color>
+   <!-- ?attr/colorError -->
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/values-v34/plait_colors_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/values-v34/plait_colors_m3.xml
+index 7e335c0..c924bb0 100644
+--- a/res/flag(com.android.documentsui.flags.use_material3)/values-v34/plait_colors_m3.xml
++++ b/res/flag(com.android.documentsui.flags.use_material3)/values-v34/plait_colors_m3.xml
+@@ -1,7 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+-<!-- PlaitOS: the window, status bar and scrolled header take the theme's surface (the wallpaper's
+-     surface role), the background every Plait app (Broker, Settings) uses, not a neutral tone. -->
+ <resources>
+-    <color name="app_background_color_m3">@android:color/system_surface_light</color>
+-    <color name="color_surface_header_m3">@android:color/system_surface_light</color>
++    <color name="app_background_color_m3">@color/plait_files_pane</color>
++    <color name="color_surface_header_m3">@color/plait_files_pane</color>
+ </resources>
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/values/colors_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/values/colors_m3.xml
+index 078211c..470974d 100644
+--- a/res/flag(com.android.documentsui.flags.use_material3)/values/colors_m3.xml
++++ b/res/flag(com.android.documentsui.flags.use_material3)/values/colors_m3.xml
+@@ -18,14 +18,14 @@
+        else that needs to manually declare a background matching the "default"
+        app background (e.g. the drawer overlay). -->
+   <!-- ?attr/colorSurfaceContainer -->
+-  <color name="app_background_color_m3">#F3EDF7</color>
++  <color name="app_background_color_m3">@color/plait_files_pane</color>
+   <!-- TODO(b/379776735): remove this after use_material3 flag is launched. -->
+   <color name="background_floating_m3">@android:color/white</color>
+   <!-- TODO(b/379776735): remove this after use_material3 flag is launched. -->
+   <color name="nav_bar_translucent_m3">#99FFFFFF</color>
+ 
+   <!-- ?attr/colorPrimary -->
+-  <color name="primary_m3">#6750A4</color>
++  <color name="primary_m3">@color/plait_files_accent</color>
+   <!-- TODO(b/379776735): remove this after use_material3 flag is launched. -->
+   <color name="secondary_m3">#E3F2FD</color> <!-- Blue 50 -->
+   <!-- TODO(b/379776735): remove this after use_material3 flag is launched. -->
+@@ -50,15 +50,15 @@
+   <!-- static -->
+   <color name="item_drag_shadow_container_background_m3">@android:color/transparent</color>
+   <!-- ?attr/colorTertiary -->
+-  <color name="drag_file_counter_background">#7D5260</color>
++  <color name="drag_file_counter_background">@color/plait_files_tonal</color>
+   <!-- ?attr/colorOnTertiary -->
+-  <color name="drag_file_counter_text_color">@android:color/white</color>
++  <color name="drag_file_counter_text_color">@color/plait_files_on</color>
+   <!-- ?attr/colorSurfaceDim -->
+   <color name="item_drag_shadow_background_m3">#DED8E1</color>
+   <!-- ?attr/colorSurfaceContainerLowest -->
+-  <color name="drag_mime_icon_wrapper_background">@android:color/white</color>
++  <color name="drag_mime_icon_wrapper_background">@color/plait_files_surface</color>
+   <!-- ?attr/colorOnSurface -->
+-  <color name="drag_content_text_color">#1C1B1F</color>
++  <color name="drag_content_text_color">@color/plait_files_ink</color>
+   <!-- ?attr/colorOnError -->
+   <color name="drop_icon_reject_symbol_color">@android:color/white</color>
+   <!-- ?attr/colorError -->
+@@ -96,7 +96,7 @@
+        both here and dark mode.
+   -->
+   <!-- ?attr/colorSurfaceContainerHigh -->
+-  <color name="color_surface_header_m3">#ECE6F0</color>
++  <color name="color_surface_header_m3">@color/plait_files_pane</color>
+ 
+   <!-- TODO(b/379776735): remove this after use_material3 flag is launched. -->
+   <color name="search_chip_text_selected_color_m3">@android:color/white</color>
+diff --git a/res/values-night/plait_files_palette.xml b/res/values-night/plait_files_palette.xml
+new file mode 100644
+index 0000000..882902c
+--- /dev/null
++++ b/res/values-night/plait_files_palette.xml
+@@ -0,0 +1,19 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- The approved Files palette, shared by XML widgets and Compose. -->
++<resources>
++    <color name="plait_files_canvas">#11181A</color>
++    <color name="plait_files_pane">#182225</color>
++    <color name="plait_files_surface">#222E31</color>
++    <color name="plait_files_high">#2E3A3D</color>
++    <color name="plait_files_line">#35474C</color>
++    <color name="plait_files_ink">#EEF5F5</color>
++    <color name="plait_files_muted">#BACACD</color>
++    <color name="plait_files_accent">#A8DCE8</color>
++    <color name="plait_files_tonal">#24464D</color>
++    <color name="plait_files_on">#D6F2F8</color>
++    <color name="plait_files_warn">#FFB4A9</color>
++    <color name="plait_files_pdf">#FFB4A9</color>
++    <color name="plait_files_archive">#E9C67D</color>
++    <color name="plait_files_image">#B8D4AD</color>
++    <color name="plait_files_video">#D7C2F8</color>
++</resources>
+diff --git a/res/values-night/plait_files_theme.xml b/res/values-night/plait_files_theme.xml
+new file mode 100644
+index 0000000..69982e7
+--- /dev/null
++++ b/res/values-night/plait_files_theme.xml
+@@ -0,0 +1,47 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <style name="PlaitFilesColors" parent="">
++        <item name="colorPrimary">@color/plait_files_accent</item>
++        <item name="colorOnPrimary">@color/plait_files_pane</item>
++        <item name="colorPrimaryContainer">@color/plait_files_tonal</item>
++        <item name="colorOnPrimaryContainer">@color/plait_files_on</item>
++        <item name="colorSecondary">@color/plait_files_accent</item>
++        <item name="colorOnSecondary">@color/plait_files_pane</item>
++        <item name="colorSecondaryContainer">@color/plait_files_tonal</item>
++        <item name="colorOnSecondaryContainer">@color/plait_files_on</item>
++        <item name="colorTertiary">@color/plait_files_accent</item>
++        <item name="colorOnTertiary">@color/plait_files_pane</item>
++        <item name="colorTertiaryContainer">@color/plait_files_tonal</item>
++        <item name="colorOnTertiaryContainer">@color/plait_files_on</item>
++        <item name="colorSurface">@color/plait_files_pane</item>
++        <item name="colorOnSurface">@color/plait_files_ink</item>
++        <item name="colorSurfaceVariant">@color/plait_files_surface</item>
++        <item name="colorOnSurfaceVariant">@color/plait_files_muted</item>
++        <item name="colorSurfaceBright">@color/plait_files_pane</item>
++        <item name="colorSurfaceDim">@color/plait_files_canvas</item>
++        <item name="colorSurfaceContainerLowest">@color/plait_files_canvas</item>
++        <item name="colorSurfaceContainerLow">@color/plait_files_surface</item>
++        <item name="colorSurfaceContainer">@color/plait_files_surface</item>
++        <item name="colorSurfaceContainerHigh">@color/plait_files_high</item>
++        <item name="colorSurfaceContainerHighest">@color/plait_files_high</item>
++        <item name="colorOutline">@color/plait_files_line</item>
++        <item name="colorOutlineVariant">@color/plait_files_line</item>
++        <item name="colorError">@color/plait_files_warn</item>
++        <item name="colorOnError">@color/plait_files_pane</item>
++        <item name="colorErrorContainer">@color/plait_files_surface</item>
++        <item name="colorOnErrorContainer">@color/plait_files_warn</item>
++        <item name="android:colorBackground">@color/plait_files_pane</item>
++        <item name="android:windowBackground">@color/plait_files_pane</item>
++        <item name="android:colorAccent">@color/plait_files_accent</item>
++        <item name="colorAccent">@color/plait_files_accent</item>
++        <item name="android:statusBarColor">@color/plait_files_pane</item>
++        <item name="android:navigationBarColor">@color/plait_files_pane</item>
++        <item name="android:textColorPrimary">@color/plait_files_ink</item>
++        <item name="android:textColorSecondary">@color/plait_files_muted</item>
++        <item name="colorControlNormal">@color/plait_files_ink</item>
++        <item name="colorControlActivated">@color/plait_files_accent</item>
++        <item name="colorControlHighlight">@color/plait_files_high</item>
++        <item name="android:windowLightStatusBar">false</item>
++        <item name="android:windowLightNavigationBar">false</item>
++    </style>
++</resources>
+diff --git a/res/values-night/plait_type_colors.xml b/res/values-night/plait_type_colors.xml
+index 188395c..acead03 100644
+--- a/res/values-night/plait_type_colors.xml
++++ b/res/values-night/plait_type_colors.xml
+@@ -5,13 +5,13 @@
+ -->
+ <!-- PlaitOS: file type icon colours for the dark theme (about tone 80, on the dark tile). -->
+ <resources>
+-    <color name="plait_type_pdf">#FF8A80</color>
++    <color name="plait_type_pdf">@color/plait_files_pdf</color>
+     <color name="plait_type_document">#8AB4F8</color>
+     <color name="plait_type_spreadsheet">#81C995</color>
+     <color name="plait_type_presentation">#FDBA68</color>
+-    <color name="plait_type_image">#F48FB1</color>
+-    <color name="plait_type_video">#D7AEFB</color>
++    <color name="plait_type_image">@color/plait_files_image</color>
++    <color name="plait_type_video">@color/plait_files_video</color>
+     <color name="plait_type_audio">#80CBC4</color>
+     <color name="plait_type_apk">#B8DC6E</color>
+-    <color name="plait_type_archive">#E8C35E</color>
++    <color name="plait_type_archive">@color/plait_files_archive</color>
+ </resources>
+diff --git a/res/values/plait_files.xml b/res/values/plait_files.xml
+index e2d8d4c..e83b830 100644
+--- a/res/values/plait_files.xml
++++ b/res/values/plait_files.xml
+@@ -59,6 +59,14 @@
+     <string name="plait_pictures">Pictures</string>
+     <string name="plait_camera">Camera</string>
+     <string name="plait_folder_unavailable">This folder is unavailable.</string>
++    <string name="plait_heading_save_copy">Save a copy</string>
++    <string name="plait_heading_choose_folder">Choose a folder</string>
++    <string name="plait_heading_choose_files">Choose files</string>
++    <string name="plait_heading_choose_file">Choose a file</string>
++    <string name="plait_copy_here">Copy here</string>
++    <string name="plait_move_here">Move here</string>
++    <string name="plait_empty_folder">This folder is empty</string>
++    <string name="plait_empty_folder_hint">New files will appear here.</string>
+     <string name="plait_picker_requested_by">Requested by %1$s</string>
+     <!-- A picker's request line, under the top bar; %1$s is the app asking -->
+     <string name="plait_picker_file_for">Choose a file for %1$s · tap one to send it</string>
+@@ -115,6 +123,10 @@
+     </plurals>
+     <string name="plait_tap_to_add">Tap files to add them</string>
+     <!-- Sort sheet: the direction under each sort -->
++    <string name="plait_sort_field">Sort by</string>
++    <string name="plait_sort_order">Order</string>
++    <string name="plait_sort_ascending">Ascending</string>
++    <string name="plait_sort_descending">Descending</string>
+     <string name="plait_sort_a_to_z">A to Z, folders first</string>
+     <string name="plait_sort_z_to_a">Z to A, folders first</string>
+     <string name="plait_sort_newest">Newest first</string>
+diff --git a/res/values/plait_files_palette.xml b/res/values/plait_files_palette.xml
+new file mode 100644
+index 0000000..56ed9b4
+--- /dev/null
++++ b/res/values/plait_files_palette.xml
+@@ -0,0 +1,19 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- The approved Files palette, shared by XML widgets and Compose. -->
++<resources>
++    <color name="plait_files_canvas">#F2F8F9</color>
++    <color name="plait_files_pane">#F8FBFC</color>
++    <color name="plait_files_surface">#E8F0F2</color>
++    <color name="plait_files_high">#DCE8EB</color>
++    <color name="plait_files_line">#B7CBCF</color>
++    <color name="plait_files_ink">#132629</color>
++    <color name="plait_files_muted">#42575C</color>
++    <color name="plait_files_accent">#196274</color>
++    <color name="plait_files_tonal">#C7EAF3</color>
++    <color name="plait_files_on">#153E49</color>
++    <color name="plait_files_warn">#9C2C23</color>
++    <color name="plait_files_pdf">#A63F35</color>
++    <color name="plait_files_archive">#745405</color>
++    <color name="plait_files_image">#38653F</color>
++    <color name="plait_files_video">#65468D</color>
++</resources>
+diff --git a/res/values/plait_files_theme.xml b/res/values/plait_files_theme.xml
+new file mode 100644
+index 0000000..b893933
+--- /dev/null
++++ b/res/values/plait_files_theme.xml
+@@ -0,0 +1,47 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <style name="PlaitFilesColors" parent="">
++        <item name="colorPrimary">@color/plait_files_accent</item>
++        <item name="colorOnPrimary">@color/plait_files_pane</item>
++        <item name="colorPrimaryContainer">@color/plait_files_tonal</item>
++        <item name="colorOnPrimaryContainer">@color/plait_files_on</item>
++        <item name="colorSecondary">@color/plait_files_accent</item>
++        <item name="colorOnSecondary">@color/plait_files_pane</item>
++        <item name="colorSecondaryContainer">@color/plait_files_tonal</item>
++        <item name="colorOnSecondaryContainer">@color/plait_files_on</item>
++        <item name="colorTertiary">@color/plait_files_accent</item>
++        <item name="colorOnTertiary">@color/plait_files_pane</item>
++        <item name="colorTertiaryContainer">@color/plait_files_tonal</item>
++        <item name="colorOnTertiaryContainer">@color/plait_files_on</item>
++        <item name="colorSurface">@color/plait_files_pane</item>
++        <item name="colorOnSurface">@color/plait_files_ink</item>
++        <item name="colorSurfaceVariant">@color/plait_files_surface</item>
++        <item name="colorOnSurfaceVariant">@color/plait_files_muted</item>
++        <item name="colorSurfaceBright">@color/plait_files_pane</item>
++        <item name="colorSurfaceDim">@color/plait_files_canvas</item>
++        <item name="colorSurfaceContainerLowest">@color/plait_files_canvas</item>
++        <item name="colorSurfaceContainerLow">@color/plait_files_surface</item>
++        <item name="colorSurfaceContainer">@color/plait_files_surface</item>
++        <item name="colorSurfaceContainerHigh">@color/plait_files_high</item>
++        <item name="colorSurfaceContainerHighest">@color/plait_files_high</item>
++        <item name="colorOutline">@color/plait_files_line</item>
++        <item name="colorOutlineVariant">@color/plait_files_line</item>
++        <item name="colorError">@color/plait_files_warn</item>
++        <item name="colorOnError">@color/plait_files_pane</item>
++        <item name="colorErrorContainer">@color/plait_files_surface</item>
++        <item name="colorOnErrorContainer">@color/plait_files_warn</item>
++        <item name="android:colorBackground">@color/plait_files_pane</item>
++        <item name="android:windowBackground">@color/plait_files_pane</item>
++        <item name="android:colorAccent">@color/plait_files_accent</item>
++        <item name="colorAccent">@color/plait_files_accent</item>
++        <item name="android:statusBarColor">@color/plait_files_pane</item>
++        <item name="android:navigationBarColor">@color/plait_files_pane</item>
++        <item name="android:textColorPrimary">@color/plait_files_ink</item>
++        <item name="android:textColorSecondary">@color/plait_files_muted</item>
++        <item name="colorControlNormal">@color/plait_files_ink</item>
++        <item name="colorControlActivated">@color/plait_files_accent</item>
++        <item name="colorControlHighlight">@color/plait_files_high</item>
++        <item name="android:windowLightStatusBar">true</item>
++        <item name="android:windowLightNavigationBar">true</item>
++    </style>
++</resources>
+diff --git a/res/values/plait_type_colors.xml b/res/values/plait_type_colors.xml
+index b425a4f..ad5cf44 100644
+--- a/res/values/plait_type_colors.xml
++++ b/res/values/plait_type_colors.xml
+@@ -6,13 +6,13 @@
+ <!-- PlaitOS: file type icon colours, so a type reads at a glance. The tile behind stays neutral grey.
+      Light theme: dark tones (about tone 40) on the light tile; values-night has the light tones. -->
+ <resources>
+-    <color name="plait_type_pdf">#C5221F</color>
++    <color name="plait_type_pdf">@color/plait_files_pdf</color>
+     <color name="plait_type_document">#1A5FC4</color>
+     <color name="plait_type_spreadsheet">#137333</color>
+     <color name="plait_type_presentation">#C25E00</color>
+-    <color name="plait_type_image">#B3195E</color>
+-    <color name="plait_type_video">#7B2BA6</color>
++    <color name="plait_type_image">@color/plait_files_image</color>
++    <color name="plait_type_video">@color/plait_files_video</color>
+     <color name="plait_type_audio">#00796B</color>
+     <color name="plait_type_apk">#4E7D00</color>
+-    <color name="plait_type_archive">#8A6100</color>
++    <color name="plait_type_archive">@color/plait_files_archive</color>
+ </resources>
+diff --git a/src/com/android/documentsui/BaseActivity.java b/src/com/android/documentsui/BaseActivity.java
+index 4aa2e77..f81b3e8 100644
+--- a/src/com/android/documentsui/BaseActivity.java
++++ b/src/com/android/documentsui/BaseActivity.java
+@@ -109,7 +109,6 @@ import com.android.modules.utils.build.SdkLevel;
+ 
+ import com.google.android.material.appbar.AppBarLayout;
+ import com.google.android.material.button.MaterialButton;
+-import com.google.android.material.color.DynamicColors;
+ 
+ import org.jspecify.annotations.NonNull;
+ 
+@@ -295,8 +294,8 @@ public abstract class BaseActivity
+         // in case Activity continuously encounter resource not found exception.
+         getTheme().applyStyle(getRes(R.style.DocumentsDefaultTheme), false);
+ 
+-        if (isUseMaterial3FlagEnabled() && SdkLevel.isAtLeastS()) {
+-            DynamicColors.applyToActivityIfAvailable(this);
++        if (isUseMaterial3FlagEnabled()) {
++            getTheme().applyStyle(R.style.PlaitFilesColors, true);
+         }
+ 
+         super.onCreate(savedInstanceState);
+@@ -1064,7 +1063,32 @@ public abstract class BaseActivity
+     protected void onPlaitPlacesVisibilityChanged() {}
+ 
+     final void plaitPlacesPageChanged() {
+-        if (isPlaitPlacesVisible()) onPlaitPlacesVisibilityChanged();
++        if (!isPlaitPlacesVisible()) return;
++        onPlaitPlacesVisibilityChanged();
++        if (mNavigator != null) mNavigator.update();
++    }
++
++    final String getPlaitPickerHeading() {
++        switch (mState.action) {
++            case State.ACTION_BROWSE:
++                return null;
++            case State.ACTION_CREATE:
++                return getString(R.string.plait_heading_save_copy);
++            case State.ACTION_OPEN_TREE:
++            case State.ACTION_PICK_COPY_DESTINATION:
++                return getString(R.string.plait_heading_choose_folder);
++            default:
++                return getString(mState.allowMultiple
++                        ? R.string.plait_heading_choose_files : R.string.plait_heading_choose_file);
++        }
++    }
++
++    final String getPlaitGalleryTitle() {
++        return isPlaitPlacesVisible() ? mPlaitPlaces.pageLabel() : null;
++    }
++
++    final String getPlaitGallerySubtitle() {
++        return isPlaitPlacesVisible() ? mPlaitPlaces.pageSubtitle() : null;
+     }
+ 
+     final void openPlaitRecent(DocumentInfo doc) {
+diff --git a/src/com/android/documentsui/NavigationViewManager.java b/src/com/android/documentsui/NavigationViewManager.java
+index 356576d..c8124e7 100644
+--- a/src/com/android/documentsui/NavigationViewManager.java
++++ b/src/com/android/documentsui/NavigationViewManager.java
+@@ -426,6 +426,7 @@ public class NavigationViewManager implements AppBarLayout.OnOffsetChangedListen
+         mSearchBarView.setVisibility(GONE);
+         mDrawer.setLocked(true);
+         final boolean places = mActivity.isPlaitPlacesVisible();
++        final String gallery = mActivity.getPlaitGalleryTitle();
+         final boolean picker = mState.action != State.ACTION_BROWSE;
+         if (mActivity.isSearching()) {
+             mPath.setVisibility(GONE);
+@@ -461,7 +462,14 @@ public class NavigationViewManager implements AppBarLayout.OnOffsetChangedListen
+                 }
+             }
+         }
+-        mPath.show(places ? null : mActivity::showPlaitPlaces, title, version, parts);
++        final String pickerHeading = places && picker ? mActivity.getPlaitPickerHeading() : null;
++        if (gallery != null) {
++            mPath.showHeading(gallery);
++        } else if (pickerHeading != null) {
++            mPath.showHeading(pickerHeading);
++        } else {
++            mPath.show(places ? null : mActivity::showPlaitPlaces, title, version, parts);
++        }
+         // Top-bar actions in the readable on-surface colour, like Broker's
+         android.content.res.ColorStateList onSurface =
+                 android.content.res.ColorStateList.valueOf(plaitOnSurface());
+@@ -469,7 +477,10 @@ public class NavigationViewManager implements AppBarLayout.OnOffsetChangedListen
+             mToolbar.getMenu().getItem(i).setIconTintList(onSurface);
+         }
+         updatePlaitCaption();
+-        if (!places) {
++        if (gallery != null) {
++            setPlaitNavigation(app.plait.design.R.drawable.ps_back, R.string.plait_back,
++                    mActivity::onBackPressed);
++        } else if (!places) {
+             setPlaitNavigation(app.plait.design.R.drawable.ps_back, R.string.plait_up,
+                     this::plaitUp);
+         } else if (picker) {
+@@ -486,7 +497,8 @@ public class NavigationViewManager implements AppBarLayout.OnOffsetChangedListen
+      * so the path keeps the bar's full height.
+      */
+     private void updatePlaitCaption() {
+-        final String caption = mActivity.getPlaitCaption();
++        final String galleryCaption = mActivity.getPlaitGallerySubtitle();
++        final String caption = galleryCaption != null ? galleryCaption : mActivity.getPlaitCaption();
+         if (mCaption == null) {
+             if (caption == null) return;
+             View appBar = mActivity.findViewById(getRes(R.id.app_bar));
+@@ -494,7 +506,7 @@ public class NavigationViewManager implements AppBarLayout.OnOffsetChangedListen
+             mCaption = new android.widget.TextView(mActivity);
+             mCaption.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 13);
+             mCaption.setTextColor(com.google.android.material.color.MaterialColors.getColor(
+-                    mCaption, androidx.appcompat.R.attr.colorPrimary));
++                    mCaption, com.google.android.material.R.attr.colorOnSurfaceVariant));
+             mCaption.setMaxLines(1);
+             mCaption.setEllipsize(android.text.TextUtils.TruncateAt.END);
+             final int dp = Math.round(mActivity.getResources().getDisplayMetrics().density);
+diff --git a/src/com/android/documentsui/PlaitCompose.kt b/src/com/android/documentsui/PlaitCompose.kt
+index 6a8f524..5b8afab 100644
+--- a/src/com/android/documentsui/PlaitCompose.kt
++++ b/src/com/android/documentsui/PlaitCompose.kt
+@@ -36,8 +36,8 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
+ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.dp
+ import androidx.compose.ui.viewinterop.AndroidView
++import app.plait.design.PlaitIcon
+ import app.plait.design.PlaitSheet
+-import app.plait.design.PlaitTheme
+ import app.plait.design.TonalTile
+ 
+ internal object PlaitCompose {
+@@ -55,7 +55,7 @@ internal object PlaitCompose {
+ 
+         content.addView(host, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0))
+         host.setContent {
+-            PlaitTheme {
++            PlaitFilesTheme {
+                 PlaitSheet(onDismiss = ::dismiss, title = title) {
+                     Column(
+                         Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
+@@ -120,7 +120,7 @@ internal object PlaitCompose {
+             id = View.generateViewId()
+             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+             setContent {
+-                PlaitTheme {
++                PlaitFilesTheme {
+                     Text(label, Modifier.padding(horizontal = 12.dp),
+                         style = MaterialTheme.typography.titleLarge,
+                         color = MaterialTheme.colorScheme.onSurface, maxLines = 1,
+@@ -134,7 +134,7 @@ internal object PlaitCompose {
+         ComposeView(context).apply {
+             id = View.generateViewId()
+             setContent {
+-                PlaitTheme {
++                PlaitFilesTheme {
+                     Text(message, Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
+                         style = MaterialTheme.typography.bodyMedium,
+                         color = MaterialTheme.colorScheme.onSurfaceVariant)
+@@ -142,36 +142,39 @@ internal object PlaitCompose {
+             }
+         }
+ 
+-    /**
+-     * Sort sheet, as in the mock: one row per sort (name, date, size, type), its current or
+-     * default direction underneath, a check on the one in use; tapping that one again reverses it.
+-     */
++    /** Keep field and direction explicit in the same bottom sheet. */
+     @JvmStatic
+     fun showSort(activity: AppCompatActivity, model: com.android.documentsui.sorting.SortModel) {
+         val ascending = com.android.documentsui.sorting.SortDimension.SORT_DIRECTION_ASCENDING
+         val descending = com.android.documentsui.sorting.SortDimension.SORT_DIRECTION_DESCENDING
++        val dimensions = (0 until model.size).map(model::getDimensionAt).filter { it.visibility == View.VISIBLE }
++        val active = dimensions.firstOrNull { it.id == model.sortedDimensionId }
+         val rows = buildList {
+-            for (i in 0 until model.size) {
+-                val dimension = model.getDimensionAt(i)
+-                if (dimension.visibility != View.VISIBLE) continue
++            add(SheetRow(activity.getString(R.string.plait_sort_field), 0, null, null))
++            dimensions.forEach { dimension ->
+                 val selected = dimension.id == model.sortedDimensionId
+-                val direction = if (selected) model.currentSortDirection else dimension.defaultSortDirection
+-                val up = direction == ascending
+-                val (icon, detail) = when (dimension.id) {
+-                    com.android.documentsui.sorting.SortModel.SORT_DIMENSION_ID_TITLE -> app.plait.design.PlaitIcon.Sort to
+-                        if (up) R.string.plait_sort_a_to_z else R.string.plait_sort_z_to_a
+-                    com.android.documentsui.sorting.SortModel.SORT_DIMENSION_ID_DATE -> app.plait.design.PlaitIcon.History to
+-                        if (up) R.string.plait_sort_oldest else R.string.plait_sort_newest
+-                    com.android.documentsui.sorting.SortModel.SORT_DIMENSION_ID_SIZE -> app.plait.design.PlaitIcon.Storage to
+-                        if (up) R.string.plait_sort_smallest else R.string.plait_sort_largest
+-                    else -> app.plait.design.PlaitIcon.Category to
+-                        if (up) R.string.plait_sort_a_to_z else R.string.plait_sort_z_to_a
++                val icon = when (dimension.id) {
++                    com.android.documentsui.sorting.SortModel.SORT_DIMENSION_ID_TITLE -> PlaitIcon.Sort
++                    com.android.documentsui.sorting.SortModel.SORT_DIMENSION_ID_DATE -> PlaitIcon.History
++                    com.android.documentsui.sorting.SortModel.SORT_DIMENSION_ID_SIZE -> PlaitIcon.Storage
++                    else -> PlaitIcon.Category
+                 }
+-                val reverse = if (direction == ascending) descending else ascending
+-                val next = if (selected && (dimension.sortCapability and reverse) != 0) reverse else direction
+                 add(SheetRow(activity.getString(dimension.labelId), icon, null,
+-                    Runnable { model.sortByUser(dimension.id, next) },
+-                    activity.getString(detail), selected))
++                    Runnable {
++                        model.sortByUser(dimension.id,
++                            if (selected) model.currentSortDirection else dimension.defaultSortDirection)
++                    }, checked = selected))
++            }
++            if (active != null) {
++                add(SheetRow(activity.getString(R.string.plait_sort_order), 0, null, null))
++                listOf(ascending to R.string.plait_sort_ascending, descending to R.string.plait_sort_descending)
++                    .filter { (direction, _) -> (active.sortCapability and direction) != 0 }
++                    .forEach { (direction, label) ->
++                        val icon = if (direction == ascending) PlaitIcon.KeyboardArrowUp else PlaitIcon.KeyboardArrowDown
++                        add(SheetRow(activity.getString(label), icon, null,
++                            Runnable { model.sortByUser(active.id, direction) },
++                            checked = model.currentSortDirection == direction))
++                    }
+             }
+         }
+         showSheet(activity, activity.getString(R.string.menu_sort), null, rows)
+@@ -258,7 +261,7 @@ internal class PlaitTabs(context: android.content.Context) : android.widget.Fram
+             id = View.generateViewId()
+             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+             setContent {
+-                PlaitTheme {
++                PlaitFilesTheme {
+                     val current = tabs
+                     val scroll = androidx.compose.foundation.lazy.rememberLazyListState()
+                     val selected = current.indexOfFirst { it.selected }
+@@ -268,7 +271,7 @@ internal class PlaitTabs(context: android.content.Context) : android.widget.Fram
+                     // Mock: compact pills (34 dp, 48 dp touch height) and a hairline under the row.
+                     // On the screen's surface, so the row matches the bar and New tab's icon gets
+                     // the readable on-surface colour
+-                    androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surface) {
++                    androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+                     Column {
+                     Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                         androidx.compose.foundation.lazy.LazyRow(
+@@ -347,23 +350,29 @@ internal class PlaitSelectionActions(private val activity: AppCompatActivity) :
+             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+             setContent {
+                 val ui = selection ?: return@setContent
+-                PlaitTheme {
++                PlaitFilesTheme {
+                     androidx.compose.material3.Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                         // The count, close and select all are in the top bar (selection bar);
+                         // this is only the actions, the design guide's 80 dp bar
+                         Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) {
+                             Row(
+-                                Modifier.fillMaxWidth().heightIn(min = 80.dp),
+-                                horizontalArrangement = Arrangement.SpaceEvenly,
++                                Modifier.fillMaxWidth().padding(vertical = 8.dp),
++                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                 verticalAlignment = Alignment.CenterVertically,
+                             ) {
+                                 ui.actions.forEach { row ->
+                                     Column(
+-                                        Modifier.weight(1f).clickable { row.action?.run() }.padding(vertical = 4.dp),
++                                        Modifier.weight(1f).heightIn(min = 54.dp)
++                                            .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(12.dp))
++                                            .clickable { row.action?.run() }.padding(horizontal = 3.dp, vertical = 6.dp),
+                                         horizontalAlignment = Alignment.CenterHorizontally,
++                                        verticalArrangement = Arrangement.Center,
+                                     ) {
+-                                        if (row.drawable != null) AppIcon(row.drawable) else TonalTile(row.icon)
+-                                        Text(row.label, style = MaterialTheme.typography.labelSmall,
++                                        if (row.drawable != null) AppIcon(row.drawable)
++                                        else app.plait.design.PlaitIcon(row.icon, null, Modifier.size(20.dp),
++                                            MaterialTheme.colorScheme.primary)
++                                        Text(row.label, Modifier.padding(top = 4.dp),
++                                            style = MaterialTheme.typography.labelSmall,
+                                             maxLines = 1, softWrap = false, overflow = TextOverflow.Ellipsis)
+                                     }
+                                 }
+@@ -458,8 +467,11 @@ internal class PlaitFileGroupLabel(context: android.content.Context) : android.w
+             setContent {
+                 val resource = labelResource
+                 if (resource != 0) {
+-                    PlaitTheme {
+-                        app.plait.design.SectionLabel(androidx.compose.ui.res.stringResource(resource))
++                    PlaitFilesTheme {
++                        Text(androidx.compose.ui.res.stringResource(resource),
++                            Modifier.padding(start = 16.dp, top = 14.dp, bottom = 6.dp),
++                            color = MaterialTheme.colorScheme.primary,
++                            style = MaterialTheme.typography.labelLarge)
+                     }
+                 }
+             }
+diff --git a/src/com/android/documentsui/PlaitFilesTheme.kt b/src/com/android/documentsui/PlaitFilesTheme.kt
+new file mode 100644
+index 0000000..983ef88
+--- /dev/null
++++ b/src/com/android/documentsui/PlaitFilesTheme.kt
+@@ -0,0 +1,64 @@
++/*
++ * SPDX-FileCopyrightText: PlaitOS
++ * SPDX-License-Identifier: Apache-2.0
++ */
++package com.android.documentsui
++
++import androidx.compose.material3.MaterialTheme
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.remember
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.platform.LocalConfiguration
++import androidx.compose.ui.platform.LocalContext
++import androidx.core.content.ContextCompat
++import app.plait.design.PlaitTheme
++
++@Composable
++internal fun PlaitFilesTheme(content: @Composable () -> Unit) {
++    val context = LocalContext.current
++    val configuration = LocalConfiguration.current
++    PlaitTheme(dynamicColor = false) {
++        val base = MaterialTheme.colorScheme
++        val colors = remember(base, context, configuration) {
++            fun color(id: Int) = Color(ContextCompat.getColor(context, id))
++            base.copy(
++            primary = color(R.color.plait_files_accent),
++            onPrimary = color(R.color.plait_files_pane),
++            primaryContainer = color(R.color.plait_files_tonal),
++            onPrimaryContainer = color(R.color.plait_files_on),
++            secondary = color(R.color.plait_files_accent),
++            onSecondary = color(R.color.plait_files_pane),
++            secondaryContainer = color(R.color.plait_files_tonal),
++            onSecondaryContainer = color(R.color.plait_files_on),
++            tertiary = color(R.color.plait_files_accent),
++            onTertiary = color(R.color.plait_files_pane),
++            tertiaryContainer = color(R.color.plait_files_tonal),
++            onTertiaryContainer = color(R.color.plait_files_on),
++            background = color(R.color.plait_files_pane),
++            onBackground = color(R.color.plait_files_ink),
++            surface = color(R.color.plait_files_pane),
++            onSurface = color(R.color.plait_files_ink),
++            surfaceVariant = color(R.color.plait_files_surface),
++            onSurfaceVariant = color(R.color.plait_files_muted),
++            surfaceBright = color(R.color.plait_files_pane),
++            surfaceDim = color(R.color.plait_files_canvas),
++            surfaceContainerLowest = color(R.color.plait_files_canvas),
++            surfaceContainerLow = color(R.color.plait_files_surface),
++            surfaceContainer = color(R.color.plait_files_surface),
++            surfaceContainerHigh = color(R.color.plait_files_high),
++            surfaceContainerHighest = color(R.color.plait_files_high),
++            outline = color(R.color.plait_files_line),
++            outlineVariant = color(R.color.plait_files_line),
++            error = color(R.color.plait_files_warn),
++            onError = color(R.color.plait_files_pane),
++            errorContainer = color(R.color.plait_files_surface),
++            onErrorContainer = color(R.color.plait_files_warn),
++            inverseSurface = color(R.color.plait_files_ink),
++            inverseOnSurface = color(R.color.plait_files_pane),
++            inversePrimary = color(R.color.plait_files_tonal),
++            surfaceTint = color(R.color.plait_files_accent),
++            )
++        }
++        MaterialTheme(colorScheme = colors, content = content)
++    }
++}
+diff --git a/src/com/android/documentsui/PlaitGallery.kt b/src/com/android/documentsui/PlaitGallery.kt
+index 716b2ef..af4eae1 100644
+--- a/src/com/android/documentsui/PlaitGallery.kt
++++ b/src/com/android/documentsui/PlaitGallery.kt
+@@ -193,11 +193,11 @@ internal fun GalleryAlbums(
+     bottomPadding: Dp,
+     back: () -> Unit,
+     open: (GalleryAlbum) -> Unit,
++    showHeader: Boolean = true,
+ ) {
+     val context = androidx.compose.ui.platform.LocalContext.current
+     Column(Modifier.fillMaxSize()) {
+-        // Back, then Photos and how many
+-        Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 24.dp, top = 8.dp, bottom = 8.dp),
++        if (showHeader) Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 24.dp, top = 8.dp, bottom = 8.dp),
+             verticalAlignment = Alignment.CenterVertically) {
+             IconButton(back) {
+                 app.plait.design.PlaitIcon(PlaitIcon.Back, stringResourceCompat(R.string.plait_back), tint = MaterialTheme.colorScheme.onSurface)
+@@ -274,9 +274,10 @@ internal fun GalleryPhotos(
+     bottomPadding: Dp,
+     back: () -> Unit,
+     view: (GalleryPhoto) -> Unit,
++    showHeader: Boolean = true,
+ ) {
+     Column(Modifier.fillMaxSize()) {
+-        GalleryHeader(title, back)
++        if (showHeader) GalleryHeader(title, back)
+         LazyVerticalGrid(
+             GridCells.Adaptive(156.dp),
+             Modifier.fillMaxSize(),
+diff --git a/src/com/android/documentsui/PlaitPathBar.kt b/src/com/android/documentsui/PlaitPathBar.kt
+index 576e794..5a53f95 100644
+--- a/src/com/android/documentsui/PlaitPathBar.kt
++++ b/src/com/android/documentsui/PlaitPathBar.kt
+@@ -53,6 +53,12 @@ internal class PlaitPathBar(context: Context) : LinearLayout(context) {
+         addView(scroll, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
+     }
+ 
++    fun showHeading(title: String) {
++        row.removeAllViews()
++        home.visibility = GONE
++        row.addView(label(title, true, 20f).apply { setPadding(dp(2), 0, dp(6), 0) })
++    }
++
+     /**
+      * home: opens Places (null on Places itself). title/version: shown after the Home icon on
+      * Places. parts: the folders, root first; the last one is where you are.
+@@ -60,6 +66,7 @@ internal class PlaitPathBar(context: Context) : LinearLayout(context) {
+     fun show(home: Runnable?, title: String?, version: String?, parts: List<Part>) {
+         row.removeAllViews()
+         this.home.removeAllViews()
++        this.home.visibility = VISIBLE
+         this.home.addView(crumb(null, context.getDrawable(app.plait.design.R.drawable.ps_home), home,
+             context.getString(R.string.plait_home), parts.isEmpty()))
+         if (parts.isEmpty() && title != null) {
+diff --git a/src/com/android/documentsui/PlaitPlaces.kt b/src/com/android/documentsui/PlaitPlaces.kt
+index fe78da9..5f58772 100644
+--- a/src/com/android/documentsui/PlaitPlaces.kt
++++ b/src/com/android/documentsui/PlaitPlaces.kt
+@@ -38,7 +38,6 @@ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.dp
+ import app.plait.design.PlaitCard
+ import app.plait.design.PlaitIcon
+-import app.plait.design.PlaitTheme
+ import app.plait.design.TonalTile
+ import com.android.documentsui.base.Providers
+ import com.android.documentsui.base.RootInfo
+@@ -85,6 +84,15 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+         null -> null
+     }
+ 
++    fun pageSubtitle(): String? {
++        val groups = albums ?: return null
++        if (galleryPage == GalleryPage.OTHER) return groups.firstOrNull { it.documentId == null }?.place
++        if (galleryPage != GalleryPage.ALBUMS || groups.isEmpty()) return null
++        val count = groups.sumOf { it.photos.size }
++        return resources.getQuantityString(R.plurals.plait_photo_count, count, count) + " · " +
++            resources.getQuantityString(R.plurals.plait_album_count, groups.size, groups.size)
++    }
++
+     fun galleryState(): android.os.Bundle? {
+         val page = galleryPage ?: return null
+         return android.os.Bundle().apply {
+@@ -110,7 +118,15 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+         albums = null
+         Thread {
+             val loaded = runCatching { galleryLoader(root) }.getOrDefault(emptyList())
+-            post { if (generation == galleryLoadGeneration) albums = loaded }
++            post {
++                if (generation == galleryLoadGeneration) {
++                    albums = loaded
++                    if (galleryPage == GalleryPage.OTHER && loaded.none { it.documentId == null }) {
++                        galleryPage = GalleryPage.ALBUMS
++                    }
++                    activity.plaitPlacesPageChanged()
++                }
++            }
+         }.start()
+     }
+ 
+@@ -160,7 +176,7 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+                 id = View.generateViewId()
+                 setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+                 setContent {
+-                    PlaitTheme {
++                    PlaitFilesTheme {
+                         // Transparent: the screen's own background shows, the same under the bar, Places and footer
+                         Surface(Modifier.fillMaxSize(), color = androidx.compose.ui.graphics.Color.Transparent) {
+                             val bottom = with(androidx.compose.ui.platform.LocalDensity.current) { navBarPx.toDp() }
+@@ -171,13 +187,13 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+                             androidx.compose.runtime.key(root?.userId, root?.authority) {
+                                 when (galleryPage) {
+                                     null -> PlacesContent(places)
+-                                    GalleryPage.ALBUMS -> GalleryAlbums(albums, thumb, bottom, ::back, ::openAlbum)
++                                    GalleryPage.ALBUMS -> GalleryAlbums(albums, thumb, bottom, ::back, ::openAlbum, showHeader = false)
+                                     GalleryPage.OTHER -> {
+                                         val loaded = albums
+                                         val other = loaded?.firstOrNull { it.documentId == null }
+-                                        if (loaded == null) GalleryAlbums(null, thumb, bottom, ::back, ::openAlbum)
+-                                        else if (other == null) GalleryAlbums(loaded, thumb, bottom, ::back, ::openAlbum)
+-                                        else GalleryPhotos(other.title, other.photos, thumb, bottom, ::back, ::viewPhoto)
++                                        if (loaded == null) GalleryAlbums(null, thumb, bottom, ::back, ::openAlbum, showHeader = false)
++                                        else if (other == null) GalleryAlbums(loaded, thumb, bottom, ::back, ::openAlbum, showHeader = false)
++                                        else GalleryPhotos(other.title, other.photos, thumb, bottom, ::back, ::viewPhoto, showHeader = false)
+                                     }
+                                 }
+                             }
+diff --git a/src/com/android/documentsui/dirlist/Message.java b/src/com/android/documentsui/dirlist/Message.java
+index 3bdfcae..eeb54a1 100644
+--- a/src/com/android/documentsui/dirlist/Message.java
++++ b/src/com/android/documentsui/dirlist/Message.java
+@@ -549,17 +549,23 @@ abstract class Message {
+                 }
+                 drawableId =
+                         isUseMaterial3FlagEnabled()
+-                                ? R.drawable.empty_search
++                                ? app.plait.design.R.drawable.ps_search
+                                 : R.drawable.empty;
+             } else if (isTrashFlowEnabled() && mEnv.isOnTrashPage()) {
+                 message = mEnv.getContext().getResources().getText(R.string.trash_page_empty_title);
+                 drawableId =
+-                        isUseMaterial3FlagEnabled() ? R.drawable.ic_empty_trash : R.drawable.empty;
++                        isUseMaterial3FlagEnabled() ? app.plait.design.R.drawable.ps_delete : R.drawable.empty;
+             } else {
+-                message = mEnv.getContext().getResources().getText(R.string.empty);
+-                drawableId = getRes(R.drawable.empty);
++                message = mEnv.getContext().getResources().getText(
++                        isUseMaterial3FlagEnabled() && mEnv.getDisplayState().stack.peek() != null
++                                ? R.string.plait_empty_folder : R.string.empty);
++                drawableId = isUseMaterial3FlagEnabled() ? app.plait.design.R.drawable.ps_folder : R.drawable.empty;
+             }
+-            update(null, message, null, mEnv.getContext().getDrawable(drawableId));
++            final Drawable drawable = mEnv.getContext().getDrawable(drawableId);
++            if (drawable != null && isUseMaterial3FlagEnabled()) {
++                drawable.mutate().setTint(mEnv.getContext().getColor(R.color.plait_files_accent));
++            }
++            update(null, message, null, drawable);
+         }
+ 
+         private String getEnterpriseString(String updatableStringId, int defaultStringId) {
+diff --git a/src/com/android/documentsui/files/FilesActivity.java b/src/com/android/documentsui/files/FilesActivity.java
+index 28d85fe..04ea374 100644
+--- a/src/com/android/documentsui/files/FilesActivity.java
++++ b/src/com/android/documentsui/files/FilesActivity.java
+@@ -59,6 +59,8 @@ import androidx.recyclerview.selection.Selection;
+ import com.android.documentsui.AbstractActionHandler;
+ import com.android.documentsui.ActionModeController;
+ import com.android.documentsui.BaseActivity;
++import com.android.documentsui.PlaitNewFile;
++import com.android.documentsui.Model;
+ import com.android.documentsui.DocsSelectionHelper;
+ import com.android.documentsui.DocumentsApplication;
+ import com.android.documentsui.FocusManager;
+@@ -415,11 +417,26 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
+         boolean visible = !mDismissedPaste && !isPlaitPlacesVisible() && !intoSource
+                 && !mInjector.selectionMgr.hasSelection() && directory != null
+                 && mPlaitClipper.hasDocumentOperation() && canCreateDirectory();
+-        mPlaitPaste.setVisibility(visible ? View.VISIBLE : View.GONE);
+-        if (!visible) return;
+-        // "2 items to move" / "into Download", like the mock's paste bar
++        if (!visible) {
++            final Model model = mInjector.getModel();
++            final boolean emptyFolder = isUseMaterial3FlagEnabled() && !isPlaitPlacesVisible()
++                    && !mSearchManager.isSearching() && !mInjector.selectionMgr.hasSelection()
++                    && here != null && canCreateDirectory() && model.doc != null
++                    && java.util.Objects.equals(model.doc.derivedUri, here.derivedUri)
++                    && !model.isLoading() && model.getItemCount() == 0;
++            mPlaitPaste.setVisibility(emptyFolder ? View.VISIBLE : View.GONE);
++            if (emptyFolder) {
++                mPlaitPaste.showDestination(getString(R.string.plait_new_file), true, null,
++                        getCurrentTitle(), getString(R.string.plait_empty_folder_hint),
++                        () -> PlaitNewFile.show(this, here), () -> {},
++                        app.plait.design.R.drawable.ps_add);
++            }
++            return;
++        }
++        mPlaitPaste.setVisibility(View.VISIBLE);
+         final int count = Math.max(1, mPlaitClipper.plaitOperationCount());
+-        mPlaitPaste.showDestination(getString(R.string.plait_paste_here), true,
++        mPlaitPaste.showDestination(getString(mPlaitClipper.plaitIsMove()
++                        ? R.string.plait_move_here : R.string.plait_copy_here), true,
+                 getString(android.R.string.cancel),
+                 getResources().getQuantityString(mPlaitClipper.plaitIsMove()
+                         ? R.plurals.plait_items_to_move : R.plurals.plait_items_to_copy, count, count),
+diff --git a/src/com/android/documentsui/picker/PlaitPickerFooter.kt b/src/com/android/documentsui/picker/PlaitPickerFooter.kt
+index a742a05..7faac35 100644
+--- a/src/com/android/documentsui/picker/PlaitPickerFooter.kt
++++ b/src/com/android/documentsui/picker/PlaitPickerFooter.kt
+@@ -1,4 +1,5 @@
+ package com.android.documentsui.picker
++import com.android.documentsui.PlaitFilesTheme
+ 
+ import android.content.Context
+ import android.view.View
+@@ -35,7 +36,6 @@ import androidx.compose.ui.platform.ViewCompositionStrategy
+ import androidx.compose.ui.text.input.ImeAction
+ import androidx.compose.ui.unit.dp
+ import app.plait.design.PlaitFilledButton
+-import app.plait.design.PlaitTheme
+ import app.plait.design.PlaitTonalButton
+ import java.util.function.Consumer
+ 
+@@ -52,7 +52,7 @@ internal class PlaitPickerFooter(context: Context) : FrameLayout(context) {
+                 setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+                 setContent {
+                     val ui = state
+-                    PlaitTheme {
++                    PlaitFilesTheme {
+                         Surface(color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                             Column(Modifier.fillMaxWidth().padding(12.dp),
+                                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
+diff --git a/src/com/android/documentsui/prefs/LocalPreferences.java b/src/com/android/documentsui/prefs/LocalPreferences.java
+index 4fbc5cc..1839bd0 100644
+--- a/src/com/android/documentsui/prefs/LocalPreferences.java
++++ b/src/com/android/documentsui/prefs/LocalPreferences.java
+@@ -17,6 +17,7 @@
+ package com.android.documentsui.prefs;
+ 
+ import static com.android.documentsui.base.State.MODE_UNKNOWN;
++import static com.android.documentsui.base.State.MODE_LIST;
+ import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
+ 
+ import android.content.Context;
+@@ -38,6 +39,11 @@ import java.lang.annotation.RetentionPolicy;
+ public class LocalPreferences {
+     private static final String ROOT_VIEW_MODE_PREFIX = "rootViewMode-";
+     private static final String VIEW_MODE_STATE = "viewModeState";
++    private static final String PICKER_VIEW_MODE_STATE = "pickerViewModeState";
++
++    private static boolean isPicker(Context context) {
++        return context instanceof com.android.documentsui.picker.PickActivity;
++    }
+     private static final String SHOW_HIDDEN_FILES = "showHiddenFiles";
+     public static final String KEY_SUMMARY_ENABLED = "summaryEnabled";
+     public static final String KEY_SUMMARY_CONSENT_STATUS = "summaryConsentStatus";
+@@ -104,7 +110,9 @@ public class LocalPreferences {
+     public static @ViewMode int getViewMode(Context context, RootInfo root,
+             @ViewMode int fallback) {
+         if (isUseMaterial3FlagEnabled()) {
+-            return getPrefs(context).getInt(VIEW_MODE_STATE, fallback);
++            return isPicker(context)
++                    ? getPrefs(context).getInt(PICKER_VIEW_MODE_STATE, MODE_LIST)
++                    : getPrefs(context).getInt(VIEW_MODE_STATE, fallback);
+         }
+         return getPrefs(context).getInt(createKey(ROOT_VIEW_MODE_PREFIX, root), fallback);
+     }
+@@ -117,7 +125,9 @@ public class LocalPreferences {
+     public static void setViewMode(Context context, RootInfo root, @ViewMode int viewMode) {
+         assert(viewMode != MODE_UNKNOWN);
+         if (isUseMaterial3FlagEnabled()) {
+-            getPrefs(context).edit().putInt(VIEW_MODE_STATE, viewMode).apply();
++            getPrefs(context).edit()
++                    .putInt(isPicker(context) ? PICKER_VIEW_MODE_STATE : VIEW_MODE_STATE, viewMode)
++                    .apply();
+         } else {
+             getPrefs(context).edit()
+                     .putInt(createKey(ROOT_VIEW_MODE_PREFIX, root), viewMode)
+@@ -126,11 +136,13 @@ public class LocalPreferences {
+     }
+ 
+     public static boolean isPlaitCompactGrid(Context context) {
+-        return getPrefs(context).getBoolean("plaitCompactGrid", false);
++        return getPrefs(context).getBoolean(isPicker(context) ? "plaitPickerCompactGrid" : "plaitCompactGrid", false);
+     }
+ 
+     public static void setPlaitCompactGrid(Context context, boolean compact) {
+-        getPrefs(context).edit().putBoolean("plaitCompactGrid", compact).apply();
++        getPrefs(context).edit()
++                .putBoolean(isPicker(context) ? "plaitPickerCompactGrid" : "plaitCompactGrid", compact)
++                .apply();
+     }
+ 
+     /** Sets if hidden files should be shown. */
+diff --git a/src/com/android/documentsui/text/PlaitTextActivity.kt b/src/com/android/documentsui/text/PlaitTextActivity.kt
+index fa9d0b9..6789ea7 100644
+--- a/src/com/android/documentsui/text/PlaitTextActivity.kt
++++ b/src/com/android/documentsui/text/PlaitTextActivity.kt
+@@ -63,7 +63,7 @@ import androidx.lifecycle.ViewModelProvider
+ import androidx.core.view.WindowCompat
+ import app.plait.design.PlaitFilledButton
+ import app.plait.design.PlaitIcon
+-import app.plait.design.PlaitTheme
++import com.android.documentsui.PlaitFilesTheme
+ import com.android.documentsui.R
+ import com.google.android.material.dialog.MaterialAlertDialogBuilder
+ 
+@@ -110,6 +110,7 @@ class PlaitTextActivity : ComponentActivity() {
+     }
+ 
+     override fun onCreate(savedInstanceState: Bundle?) {
++        theme.applyStyle(R.style.PlaitFilesColors, true)
+         super.onCreate(savedInstanceState)
+         WindowCompat.setDecorFitsSystemWindows(window, false)
+         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+@@ -119,7 +120,7 @@ class PlaitTextActivity : ComponentActivity() {
+             editor.started = true
+             load(intent, draft)
+         }
+-        setContent { PlaitTheme { Screen() } }
++        setContent { PlaitFilesTheme { Screen() } }
+     }
+ 
+     private fun load(intent: Intent, draft: TextDraft) {

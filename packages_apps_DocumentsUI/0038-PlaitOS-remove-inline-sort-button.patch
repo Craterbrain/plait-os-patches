@@ -1,0 +1,104 @@
+From 7ccd8caf69f2864f1b3bcdcfffc19d56690afab8 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 21:54:15 -0600
+Subject: [PATCH 38/38] PlaitOS: remove inline sort button
+
+---
+ res/layout/plait_directory_summary.xml        | 23 +------------------
+ .../dirlist/DirectoryFragment.java            | 17 --------------
+ 2 files changed, 1 insertion(+), 39 deletions(-)
+
+diff --git a/res/layout/plait_directory_summary.xml b/res/layout/plait_directory_summary.xml
+index e05fdfd..a77abb7 100644
+--- a/res/layout/plait_directory_summary.xml
++++ b/res/layout/plait_directory_summary.xml
+@@ -1,10 +1,10 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+-    xmlns:app="http://schemas.android.com/apk/res-auto"
+     android:id="@+id/plait_directory_summary"
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+     android:background="@color/plait_files_pane"
++    android:minHeight="40dp"
+     android:baselineAligned="false"
+     android:gravity="center_vertical"
+     android:orientation="horizontal"
+@@ -18,25 +18,4 @@
+         android:paddingEnd="8dp"
+         android:textColor="@color/plait_files_muted"
+         android:textSize="14sp" />
+-
+-    <com.google.android.material.button.MaterialButton
+-        android:id="@+id/plait_directory_sort"
+-        android:layout_width="wrap_content"
+-        android:layout_height="wrap_content"
+-        android:minHeight="48dp"
+-        android:insetTop="0dp"
+-        android:insetBottom="0dp"
+-        android:minWidth="0dp"
+-        android:paddingHorizontal="12dp"
+-        android:textAllCaps="false"
+-        android:textColor="@color/plait_files_muted"
+-        android:textSize="14sp"
+-        app:backgroundTint="@color/plait_files_surface"
+-        app:cornerRadius="24dp"
+-        app:icon="@drawable/ic_sort"
+-        app:iconPadding="6dp"
+-        app:iconSize="18dp"
+-        app:iconTint="@color/plait_files_muted"
+-        app:strokeColor="@color/plait_files_line"
+-        app:strokeWidth="1dp" />
+ </LinearLayout>
+diff --git a/src/com/android/documentsui/dirlist/DirectoryFragment.java b/src/com/android/documentsui/dirlist/DirectoryFragment.java
+index 3ee3e11..f1668e0 100644
+--- a/src/com/android/documentsui/dirlist/DirectoryFragment.java
++++ b/src/com/android/documentsui/dirlist/DirectoryFragment.java
+@@ -267,7 +267,6 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
+     private View mProgressBar;
+     private View mDirectorySummary;
+     private TextView mDirectoryCount;
+-    private TextView mDirectorySort;
+ 
+     private DirectoryState mLocalState;
+ 
+@@ -306,7 +305,6 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
+     private SortModel.UpdateListener mSortListener = (model, updateType) -> {
+         // Only when sort order has changed do we need to trigger another loading.
+         if ((updateType & SortModel.UPDATE_TYPE_SORTING) != 0) {
+-            updateDirectorySortLabel();
+             mActions.loadDocumentsForCurrentStack();
+         }
+     };
+@@ -565,10 +563,6 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
+         assert mProgressBar != null;
+         mDirectorySummary = mRootView.findViewById(R.id.plait_directory_summary);
+         mDirectoryCount = mRootView.findViewById(R.id.plait_directory_count);
+-        mDirectorySort = mRootView.findViewById(R.id.plait_directory_sort);
+-        if (mDirectorySort != null) {
+-            mDirectorySort.setOnClickListener(v -> mActions.showSortDialog());
+-        }
+ 
+         mRecView = (RecyclerView) mRootView.findViewById(getRes(R.id.dir_list));
+         mRecView.setRecyclerListener(
+@@ -1264,17 +1258,6 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
+         String fileCount = getResources().getQuantityString(R.plurals.plait_file_count,
+                 files, files);
+         mDirectoryCount.setText(getString(R.string.plait_directory_count, folderCount, fileCount));
+-        updateDirectorySortLabel();
+-    }
+-
+-    private void updateDirectorySortLabel() {
+-        if (mDirectorySort == null) return;
+-        SortDimension dimension = mState.sortModel.getDimensionById(
+-                mState.sortModel.getSortedDimensionId());
+-        int label = dimension == null ? R.string.sort_dimension_dialog_title : dimension.getLabelId();
+-        mDirectorySort.setText(label);
+-        mDirectorySort.setContentDescription(dimension == null ? getString(label)
+-                : getString(R.string.sort_dimension_button_title, getString(label)));
+     }
+ 
+     /**
+-- 
+2.56.1
+

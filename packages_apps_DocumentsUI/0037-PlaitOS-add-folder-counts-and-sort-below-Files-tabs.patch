@@ -1,0 +1,249 @@
+From abcb03c27028ba776b34c7aef937aa04519f4f61 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 13:21:18 -0600
+Subject: [PATCH 37/37] PlaitOS: add folder counts and sort below Files tabs
+
+---
+ .../layout/fragment_directory_m3.xml          |  9 ++-
+ res/layout/plait_directory_summary.xml        | 42 ++++++++++++
+ res/values/plait_files.xml                    |  5 ++
+ .../dirlist/DirectoryFragment.java            | 67 +++++++++++++++++--
+ 4 files changed, 118 insertions(+), 5 deletions(-)
+ create mode 100644 res/layout/plait_directory_summary.xml
+
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/layout/fragment_directory_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/layout/fragment_directory_m3.xml
+index dbd3bde..f962ee1 100644
+--- a/res/flag(com.android.documentsui.flags.use_material3)/layout/fragment_directory_m3.xml
++++ b/res/flag(com.android.documentsui.flags.use_material3)/layout/fragment_directory_m3.xml
+@@ -21,10 +21,17 @@
+     android:layout_height="match_parent"
+     android:orientation="vertical">
+ 
++    <include layout="@layout/plait_directory_summary"
++        android:id="@id/plait_directory_summary"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:visibility="gone" />
++
+     <!-- PlaitOS: the list with a spinning circle over it while a folder loads (was a bar on top) -->
+     <FrameLayout
+         android:layout_width="match_parent"
+-        android:layout_height="match_parent">
++        android:layout_height="0dp"
++        android:layout_weight="1">
+ 
+     <com.android.documentsui.dirlist.DocumentsSwipeRefreshLayout
+         android:id="@+id/refresh_layout"
+diff --git a/res/layout/plait_directory_summary.xml b/res/layout/plait_directory_summary.xml
+new file mode 100644
+index 0000000..e05fdfd
+--- /dev/null
++++ b/res/layout/plait_directory_summary.xml
+@@ -0,0 +1,42 @@
++<?xml version="1.0" encoding="utf-8"?>
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:app="http://schemas.android.com/apk/res-auto"
++    android:id="@+id/plait_directory_summary"
++    android:layout_width="match_parent"
++    android:layout_height="wrap_content"
++    android:background="@color/plait_files_pane"
++    android:baselineAligned="false"
++    android:gravity="center_vertical"
++    android:orientation="horizontal"
++    android:paddingHorizontal="16dp">
++
++    <TextView
++        android:id="@+id/plait_directory_count"
++        android:layout_width="0dp"
++        android:layout_height="wrap_content"
++        android:layout_weight="1"
++        android:paddingEnd="8dp"
++        android:textColor="@color/plait_files_muted"
++        android:textSize="14sp" />
++
++    <com.google.android.material.button.MaterialButton
++        android:id="@+id/plait_directory_sort"
++        android:layout_width="wrap_content"
++        android:layout_height="wrap_content"
++        android:minHeight="48dp"
++        android:insetTop="0dp"
++        android:insetBottom="0dp"
++        android:minWidth="0dp"
++        android:paddingHorizontal="12dp"
++        android:textAllCaps="false"
++        android:textColor="@color/plait_files_muted"
++        android:textSize="14sp"
++        app:backgroundTint="@color/plait_files_surface"
++        app:cornerRadius="24dp"
++        app:icon="@drawable/ic_sort"
++        app:iconPadding="6dp"
++        app:iconSize="18dp"
++        app:iconTint="@color/plait_files_muted"
++        app:strokeColor="@color/plait_files_line"
++        app:strokeWidth="1dp" />
++</LinearLayout>
+diff --git a/res/values/plait_files.xml b/res/values/plait_files.xml
+index 4093922..5a69088 100644
+--- a/res/values/plait_files.xml
++++ b/res/values/plait_files.xml
+@@ -132,4 +132,9 @@
+     <string name="plait_sort_oldest">Oldest first</string>
+     <string name="plait_sort_largest">Largest first</string>
+     <string name="plait_sort_smallest">Smallest first</string>
++    <plurals name="plait_file_count">
++        <item quantity="one">%d file</item>
++        <item quantity="other">%d files</item>
++    </plurals>
++    <string name="plait_directory_count">%1$s · %2$s</string>
+ </resources>
+diff --git a/src/com/android/documentsui/dirlist/DirectoryFragment.java b/src/com/android/documentsui/dirlist/DirectoryFragment.java
+index 4169ca2..3ee3e11 100644
+--- a/src/com/android/documentsui/dirlist/DirectoryFragment.java
++++ b/src/com/android/documentsui/dirlist/DirectoryFragment.java
+@@ -83,6 +83,8 @@ import android.view.ViewConfiguration;
+ import android.view.ViewGroup;
+ import android.view.ViewTreeObserver;
+ import android.widget.ImageView;
++import android.widget.LinearLayout;
++import android.widget.TextView;
+ 
+ import androidx.annotation.DimenRes;
+ import androidx.annotation.FractionRes;
+@@ -263,6 +265,9 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
+     private int mBottomOverlayHeight;
+ 
+     private View mProgressBar;
++    private View mDirectorySummary;
++    private TextView mDirectoryCount;
++    private TextView mDirectorySort;
+ 
+     private DirectoryState mLocalState;
+ 
+@@ -301,6 +306,7 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
+     private SortModel.UpdateListener mSortListener = (model, updateType) -> {
+         // Only when sort order has changed do we need to trigger another loading.
+         if ((updateType & SortModel.UPDATE_TYPE_SORTING) != 0) {
++            updateDirectorySortLabel();
+             mActions.loadDocumentsForCurrentStack();
+         }
+     };
+@@ -557,6 +563,12 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
+ 
+         mProgressBar = mRootView.findViewById(getRes(R.id.progressbar));
+         assert mProgressBar != null;
++        mDirectorySummary = mRootView.findViewById(R.id.plait_directory_summary);
++        mDirectoryCount = mRootView.findViewById(R.id.plait_directory_count);
++        mDirectorySort = mRootView.findViewById(R.id.plait_directory_sort);
++        if (mDirectorySort != null) {
++            mDirectorySort.setOnClickListener(v -> mActions.showSortDialog());
++        }
+ 
+         mRecView = (RecyclerView) mRootView.findViewById(getRes(R.id.dir_list));
+         mRecView.setRecyclerListener(
+@@ -1230,6 +1242,41 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
+         mRecView.setAdapter(mAdapter);
+     }
+ 
++    private void updateDirectorySummary(Model.Update update) {
++        if (mDirectorySummary == null) return;
++        boolean visible = update.isUpdate() && !mModel.plaitAwaiting() && !mActivity.isSearching();
++        mDirectorySummary.setVisibility(visible ? View.VISIBLE : View.GONE);
++        if (!visible) return;
++
++        int folders = 0;
++        int files = 0;
++        for (String id : mModel.getModelIds()) {
++            Cursor item = mModel.getItem(id);
++            if (item == null) continue;
++            if (Document.MIME_TYPE_DIR.equals(getCursorString(item, Document.COLUMN_MIME_TYPE))) {
++                folders++;
++            } else {
++                files++;
++            }
++        }
++        String folderCount = getResources().getQuantityString(R.plurals.plait_folder_count,
++                folders, folders);
++        String fileCount = getResources().getQuantityString(R.plurals.plait_file_count,
++                files, files);
++        mDirectoryCount.setText(getString(R.string.plait_directory_count, folderCount, fileCount));
++        updateDirectorySortLabel();
++    }
++
++    private void updateDirectorySortLabel() {
++        if (mDirectorySort == null) return;
++        SortDimension dimension = mState.sortModel.getDimensionById(
++                mState.sortModel.getSortedDimensionId());
++        int label = dimension == null ? R.string.sort_dimension_dialog_title : dimension.getLabelId();
++        mDirectorySort.setText(label);
++        mDirectorySort.setContentDescription(dimension == null ? getString(label)
++                : getString(R.string.sort_dimension_button_title, getString(label)));
++    }
++
+     /**
+      * Updates the layout after the view mode switches.
+      *
+@@ -1239,6 +1286,17 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
+         mMode = mode;
+         mAppBarHeight = getAppBarLayoutHeight();
+         mBottomOverlayHeight = getBottomOverlayHeight();
++        int listTopInset = mAppBarHeight;
++        if (mDirectorySummary != null && mDirectorySummary.getVisibility() == View.VISIBLE) {
++            // The summary is outside the recycler. It takes over its app-bar inset.
++            LinearLayout.LayoutParams params =
++                    (LinearLayout.LayoutParams) mDirectorySummary.getLayoutParams();
++            if (params.topMargin != mAppBarHeight) {
++                params.topMargin = mAppBarHeight;
++                mDirectorySummary.setLayoutParams(params);
++            }
++            listTopInset = 0;
++        }
+ 
+         if (isUseMaterial3FlagEnabled()) {
+             if (mode == MODE_GRID) {
+@@ -1266,7 +1324,7 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
+                                         .getDimensionPixelSize(
+                                                 getRes(R.dimen.grid_container_padding_bottom))
+                                 - itemMarg;
+-                mRecView.setPadding(leftPad, topPad + mAppBarHeight, rightPad, botPad);
++                mRecView.setPadding(leftPad, topPad + listTopInset, rightPad, botPad);
+             } else {
+                 int pad = getDirectoryPadding(mode);
+                 // Add bottom padding to provide a blank space at the end of the list where the user
+@@ -1275,7 +1333,7 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
+                         getResources()
+                                 .getDimensionPixelSize(
+                                         getRes(R.dimen.list_container_padding_bottom));
+-                mRecView.setPadding(pad, mAppBarHeight, pad, botPad);
++                mRecView.setPadding(pad, listTopInset, pad, botPad);
+             }
+             mColumnCount = calculateColumnCount(mode);
+             if (mLayout != null) {
+@@ -1287,7 +1345,7 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
+                 mLayout.setSpanCount(mColumnCount);
+             }
+             int pad = getDirectoryPadding(mode);
+-            mRecView.setPadding(pad, mAppBarHeight, pad, mBottomOverlayHeight);
++            mRecView.setPadding(pad, listTopInset, pad, mBottomOverlayHeight);
+         }
+ 
+         if (isUseMaterial3FlagEnabled() && mRecView.getItemDecorationCount() > 0) {
+@@ -1303,7 +1361,7 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
+         mIconHelper.setViewMode(mode);
+ 
+         int range = getResources().getDimensionPixelOffset(getRes(R.dimen.refresh_icon_range));
+-        mRefreshLayout.setProgressViewOffset(true, mAppBarHeight, mAppBarHeight + range);
++        mRefreshLayout.setProgressViewOffset(true, listTopInset, listTopInset + range);
+     }
+ 
+     private int getAppBarLayoutHeight() {
+@@ -2141,6 +2199,7 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
+             }
+ 
+             mProgressBar.setVisibility(mModel.isLoading() ? View.VISIBLE : View.GONE);
++            updateDirectorySummary(update);
+ 
+             updateLayout(mState.derivedMode);
+ 
+-- 
+2.56.1
+

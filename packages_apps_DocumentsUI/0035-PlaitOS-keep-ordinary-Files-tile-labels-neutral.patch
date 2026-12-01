@@ -1,0 +1,78 @@
+From c6b7be9587113ec89a32c49638a058ed912b2044 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 12:27:25 -0600
+Subject: [PATCH 35/35] PlaitOS: keep ordinary Files tile labels neutral
+
+---
+ res/color/plait_files_error_container.xml      | 4 ++++
+ res/values/plait_files_theme.xml               | 2 +-
+ src/com/android/documentsui/PlaitFilesTheme.kt | 4 +++-
+ src/com/android/documentsui/PlaitPlaces.kt     | 6 ++++--
+ 4 files changed, 12 insertions(+), 4 deletions(-)
+ create mode 100644 res/color/plait_files_error_container.xml
+
+diff --git a/res/color/plait_files_error_container.xml b/res/color/plait_files_error_container.xml
+new file mode 100644
+index 0000000..0129fba
+--- /dev/null
++++ b/res/color/plait_files_error_container.xml
+@@ -0,0 +1,4 @@
++<?xml version="1.0" encoding="utf-8"?>
++<selector xmlns:android="http://schemas.android.com/apk/res/android">
++    <item android:color="@color/plait_files_warn" android:alpha="0.14" />
++</selector>
+diff --git a/res/values/plait_files_theme.xml b/res/values/plait_files_theme.xml
+index 297b96d..db3c766 100644
+--- a/res/values/plait_files_theme.xml
++++ b/res/values/plait_files_theme.xml
+@@ -28,7 +28,7 @@
+         <item name="colorOutlineVariant">@color/plait_files_line</item>
+         <item name="colorError">@color/plait_files_warn</item>
+         <item name="colorOnError">@color/plait_files_pane</item>
+-        <item name="colorErrorContainer">@color/plait_files_surface</item>
++        <item name="colorErrorContainer">@color/plait_files_error_container</item>
+         <item name="colorOnErrorContainer">@color/plait_files_warn</item>
+         <item name="android:colorBackground">@color/plait_files_pane</item>
+         <item name="android:colorAccent">@color/plait_files_accent</item>
+diff --git a/src/com/android/documentsui/PlaitFilesTheme.kt b/src/com/android/documentsui/PlaitFilesTheme.kt
+index 9e1f0e0..3c7ee7d 100644
+--- a/src/com/android/documentsui/PlaitFilesTheme.kt
++++ b/src/com/android/documentsui/PlaitFilesTheme.kt
+@@ -51,7 +51,9 @@ internal fun PlaitFilesTheme(content: @Composable () -> Unit) {
+                 outlineVariant = color(R.color.plait_files_line),
+                 error = color(R.color.plait_files_warn),
+                 onError = color(R.color.plait_files_pane),
+-                errorContainer = color(R.color.plait_files_surface),
++                // Material infers foreground colors from the background value. Keep the
++                // error container distinct from normal card surfaces.
++                errorContainer = color(R.color.plait_files_error_container),
+                 onErrorContainer = color(R.color.plait_files_warn),
+                 inverseSurface = color(R.color.plait_files_ink),
+                 inverseOnSurface = color(R.color.plait_files_pane),
+diff --git a/src/com/android/documentsui/PlaitPlaces.kt b/src/com/android/documentsui/PlaitPlaces.kt
+index 5f58772..f324717 100644
+--- a/src/com/android/documentsui/PlaitPlaces.kt
++++ b/src/com/android/documentsui/PlaitPlaces.kt
+@@ -364,7 +364,8 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+                         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                         TonalTile(PlaitIcon.Smartphone, size = 34.dp)
+                         Column(Modifier.weight(1f)) {
+-                            Text(storage.title, style = MaterialTheme.typography.titleSmall)
++                            Text(storage.title, style = MaterialTheme.typography.titleSmall,
++                                color = MaterialTheme.colorScheme.onSurface)
+                             storage.summary?.let { Text(it, style = MaterialTheme.typography.bodySmall,
+                                 color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                             LinearProgressIndicator(progress = { storage.used },
+@@ -446,7 +447,8 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val showV
+                                 else if (place.drawable != null) ProviderIcon(place.drawable)
+                                 else Box(Modifier.size(30.dp))
+                                 Text(place.label, Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis,
+-                                    style = MaterialTheme.typography.bodyMedium)
++                                    style = MaterialTheme.typography.bodyMedium,
++                                    color = MaterialTheme.colorScheme.onSurface)
+                             }
+                         }
+                     }
+-- 
+2.56.1
+
