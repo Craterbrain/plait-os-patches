@@ -1,0 +1,4 @@
+persist.plait.sched u:object_r:plait_sched_prop:s0 exact enum stock cass cass_schedutil
+persist.plait.eco u:object_r:plait_sched_prop:s0 exact bool
+sys.plait.boot_done u:object_r:plait_sched_prop:s0 exact bool
+sys.plait.sched_retune u:object_r:plait_sched_prop:s0 exact bool

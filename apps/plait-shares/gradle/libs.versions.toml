@@ -1,0 +1,36 @@
+[versions]
+agp = "9.0.1"
+kotlin = "2.3.20"
+activity = "1.13.0"
+lifecycle = "2.10.0"
+coroutines = "1.10.2"
+smbj = "0.15.0"
+dcerpc = "0.12.13"
+bouncycastle = "1.87"
+shizuku = "13.1.5"
+sshj = "0.41.2"
+commonsNet = "3.13.0"
+okhttp = "4.12.0"
+
+[libraries]
+androidx-activity-compose = { module = "androidx.activity:activity-compose", version.ref = "activity" }
+androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
+kotlinx-coroutines-android = { module = "org.jetbrains.kotlinx:kotlinx-coroutines-android", version.ref = "coroutines" }
+# SMB 2/3 client (Apache 2.0) and its share listing over DCE/RPC srvsvc (BSD-3-Clause)
+smbj = { module = "com.hierynomus:smbj", version.ref = "smbj" }
+dcerpc = { module = "com.rapid7.client:dcerpc", version.ref = "dcerpc" }
+# Plait Broker (Shizuku protocol): reserved-port connections for NFS
+shizuku-api = { module = "dev.rikka.shizuku:api", version.ref = "shizuku" }
+shizuku-provider = { module = "dev.rikka.shizuku:provider", version.ref = "shizuku" }
+# SFTP (Apache 2.0), FTP/FTPS (Apache 2.0), WebDAV over HTTP (Apache 2.0)
+sshj = { module = "com.hierynomus:sshj", version.ref = "sshj" }
+commons-net = { module = "commons-net:commons-net", version.ref = "commonsNet" }
+okhttp = { module = "com.squareup.okhttp3:okhttp", version.ref = "okhttp" }
+bcprov = { module = "org.bouncycastle:bcprov-jdk18on", version.ref = "bouncycastle" }
+# sshj brings these; one Bouncy Castle version for all of it
+bcpkix = { module = "org.bouncycastle:bcpkix-jdk18on", version.ref = "bouncycastle" }
+bcutil = { module = "org.bouncycastle:bcutil-jdk18on", version.ref = "bouncycastle" }
+
+[plugins]
+android-application = { id = "com.android.application", version.ref = "agp" }
+compose-compiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }

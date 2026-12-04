@@ -244,4 +244,16 @@ object PlaitIcon {
     @get:DrawableRes val Apk: Int get() = R.drawable.ps_apk
     @get:DrawableRes val File: Int get() = R.drawable.ps_file
     @get:DrawableRes val Nearby: Int get() = R.drawable.ps_nearby
+    @get:DrawableRes val SkipNext: Int get() = R.drawable.ps_skip_next
+    @get:DrawableRes val SkipPrevious: Int get() = R.drawable.ps_skip_previous
+    @get:DrawableRes val Shuffle: Int get() = R.drawable.ps_shuffle
+    @get:DrawableRes val Repeat: Int get() = R.drawable.ps_repeat
+    @get:DrawableRes val RepeatOne: Int get() = R.drawable.ps_repeat_one
+    @get:DrawableRes val QueueMusic: Int get() = R.drawable.ps_queue_music
+    @get:DrawableRes val Album: Int get() = R.drawable.ps_album
+    @get:DrawableRes val Artist: Int get() = R.drawable.ps_artist
+    @get:DrawableRes val Bedtime: Int get() = R.drawable.ps_bedtime
+    @get:DrawableRes val ViewWeek: Int get() = R.drawable.ps_view_week
+    @get:DrawableRes val ViewAgenda: Int get() = R.drawable.ps_view_agenda
+    @get:DrawableRes val Today: Int get() = R.drawable.ps_today
 }

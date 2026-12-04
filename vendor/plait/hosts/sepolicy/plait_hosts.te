@@ -1,0 +1,11 @@
+# init creates /data/plait, refreshes hosts.stock and bind-mounts hosts over /system/etc/hosts (plait_hosts.rc)
+allow init plait_hosts_file:dir create_dir_perms;
+allow init plait_hosts_file:file { create_file_perms mounton };
+allow init system_file:file mounton;
+
+# The resolver in netd reads it for every app's lookups (it is what /system/etc/hosts now is)
+allow netd plait_hosts_file:file r_file_perms;
+
+# Plait Broker's daemon (shell domain) creates the list once and rewrites it in place; only it and adb can
+allow shell plait_hosts_file:dir rw_dir_perms;
+allow shell plait_hosts_file:file { create_file_perms };

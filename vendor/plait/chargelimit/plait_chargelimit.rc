@@ -1,0 +1,14 @@
+# PlaitOS charging limit: system_server (PlaitChargeLimitService) sets sys.plait.charge_start, then
+# sys.plait.charge_stop, from the Charging limit setting; init writes the Pixel charger's stop and resume levels.
+# The platform may not read the charger's sysfs itself (Treble neverallow), init may. The stop level is the last
+# property set, so it is the trigger. The resume level is cleared first so it never sits above the stop level
+# (the charger rejects that), then set to its final value. 100 and 0 mean no limit.
+on property:sys.plait.charge_stop=*
+    write /sys/devices/platform/google,charger/charge_start_level 0
+    write /sys/devices/platform/google,charger/charge_stop_level ${sys.plait.charge_stop}
+    write /sys/devices/platform/google,charger/charge_start_level ${sys.plait.charge_start}
+
+# "Full before my alarm" (Lineage's deadline charging): seconds until the alarm, or -1 for none. The charger then
+# paces the charge to reach 100% at the deadline.
+on property:sys.plait.charge_deadline=*
+    write /sys/devices/platform/google,battery/power_supply/battery/charge_deadline ${sys.plait.charge_deadline}

@@ -1,0 +1,7 @@
+// Renames GrapheneOS's prebuilt Speech Services app (external/SpeechServices, presigned, so it can't be patched) from
+// "GrapheneOS Speech Services" to "Speech Services". The app declares no <overlayable>, so a preinstalled static
+// overlay may replace its app_name; that string has no translations, so one value covers every language.
+runtime_resource_overlay {
+    name: "PlaitSpeechServicesOverlay",
+    product_specific: true,
+}

@@ -1,0 +1,35 @@
+// Plait Broker: the manager app (app.plait.broker), built with Gradle and imported, plus its daemon's launcher and
+// init service. All three are staged from the broker repo by scripts/stage-broker.sh.
+//
+// default_dev_cert on purpose, not platform: the app is only the UI and the daemon's classpath, so it does not need
+// platform signature permissions (and would land in platform_app instead of priv_app). Release signing maps the
+// default key to your releasekey; later /data updates must use that key (the launcher only runs such updates).
+android_app_import {
+    name: "PlaitBroker",
+    apk: "PlaitBroker.apk",
+    default_dev_cert: true,
+    privileged: true,
+    system_ext_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+    required: [
+        "plait-broker",
+        "plait_broker.rc",
+    ],
+}
+
+// Runs the daemon from the AVB-verified APK (or an update Android accepted for it) as uid shell in u:r:shell:s0.
+// Started by init through /system/bin/sh, so no SELinux changes are needed.
+sh_binary {
+    name: "plait-broker",
+    src: "plait-broker",
+    system_ext_specific: true,
+}
+
+prebuilt_etc {
+    name: "plait_broker.rc",
+    src: "plait_broker.rc",
+    sub_dir: "init",
+    system_ext_specific: true,
+}

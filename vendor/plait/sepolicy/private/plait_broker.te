@@ -1,0 +1,6 @@
+# Plait Broker (vendor/plait/broker): the daemon runs as uid shell in the shell domain, started by init. It alone may
+# bind reserved ports (< 1024): init gives only that service CAP_NET_BIND_SERVICE (plait_broker.rc), and the daemon
+# clears its ambient capabilities at start, so the commands it runs for apps never inherit it. Other shell processes
+# (adb shell) hold no capabilities, so this rule gives them nothing. The broker uses it to open connections from a
+# reserved port for PlaitOS's own apps (NFS servers accept only those by default).
+allow shell self:capability net_bind_service;

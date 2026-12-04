@@ -5,10 +5,17 @@ Licensed under the Apache License, Version 2.0 except where LICENSING.md and REU
 
 This repository contains or is based on:
   - the Android Open Source Project (Apache-2.0), and patches ported from LineageOS, crDroid, AICP and others (Apache-2.0)
-  - GrapheneOS's Updater, Setup Wizard and branding projects (MIT), whose licence files are in the matching patch folders
+  - GrapheneOS's Updater, Setup Wizard, GmsCompat, LogViewer and branding projects (MIT), whose licence files are in the matching patch folders
   - Shizuku, Copyright RikkaApps (Apache-2.0): the base of Plait Broker (apps/plait-broker/LICENSE-Shizuku)
   - Bluetooth Numbers Database, Copyright 2019-2020 Nordic Semiconductor ASA (BSD-3-Clause)
   - hwdata (GPL-2.0-or-later), carrying IEEE's public OUI registry: assets/oui.tsv in Plait Scan
   - Magisk's module installer script (GPL-3.0-or-later)
   - Google's Material Symbols icons (Apache-2.0)
   - Gradle's wrapper (Apache-2.0)
+  - The default wallpaper: "Artemis II Total Solar Eclipse, Partial Frame" (art002e009298), credit NASA; used without
+    implying NASA endorsement (vendor/plait/overlays/PlaitFrameworkOverlay)
+
+The ROM also ships, unmodified and with their developers' signatures, DAVx5 (GPL-3.0, github.com/bitfireAT/davx5-ose)
+and LocalSend (Apache-2.0, github.com/localsend/localsend), fetched at build time by build-apps.sh.
+
+PlaitOS is built on GrapheneOS but is not affiliated with, endorsed by or supported by GrapheneOS.

@@ -1,0 +1,7 @@
+# Pocket lock service (frameworks/base PocketService, ported from crDroid/AOSPA);
+# same attributes as crDroid's device/crdroid/sepolicy common/private/service.te
+type pocket_service, system_api_service, system_server_service, service_manager_type;
+
+# Plait Backup's system service (frameworks/base PlaitBackupService). app_api_service, so the Plait Backup app (an
+# ordinary app) can look it up; the service itself only answers grants the Plait Broker manager signed.
+type plait_backup_service, app_api_service, system_server_service, service_manager_type;

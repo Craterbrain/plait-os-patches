@@ -1,0 +1,8 @@
+// PlaitOS's framework resources (default wallpaper, framework config) as its own runtime overlay.
+// Not PRODUCT_PACKAGE_OVERLAYS: enforced RRO turns those into framework-res__<product>__auto_generated_rro_product with the
+// package name android.auto_generated_rro_product__, the same as Google's extracted husky overlay, and Android keeps only
+// one of the two (Google's), so PlaitOS's values never applied (found 2026-11-20).
+runtime_resource_overlay {
+    name: "PlaitFrameworkOverlay",
+    product_specific: true,
+}

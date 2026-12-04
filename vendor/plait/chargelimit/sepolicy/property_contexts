@@ -1,0 +1,3 @@
+sys.plait.charge_stop  u:object_r:plait_chargelimit_prop:s0 exact int
+sys.plait.charge_start u:object_r:plait_chargelimit_prop:s0 exact int
+sys.plait.charge_deadline u:object_r:plait_chargelimit_prop:s0 exact int

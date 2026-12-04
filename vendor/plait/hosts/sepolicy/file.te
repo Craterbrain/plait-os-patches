@@ -1,0 +1,2 @@
+# The DNS blocklist overlay and its stock copy (/data/plait)
+type plait_hosts_file, file_type, data_file_type, core_data_file_type;

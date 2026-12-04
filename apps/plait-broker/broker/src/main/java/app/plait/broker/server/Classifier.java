@@ -342,6 +342,9 @@ final class Classifier {
             case "appops": return appops(argv.subList(1, argv.size()), caller, apps);
             case "am": return am(argv.subList(1, argv.size()), caller);
             case "settings": return settings(argv.subList(1, argv.size()));
+            // A script that runs "cmd device_config": the same gate, or it would bypass it
+            case "device_config": return Decision.gated(Gate.SYSTEM, "device_config (system feature flags)");
+            case "svc": return svc(argv.subList(1, argv.size()));
             case "logcat": return Decision.ask("logcat", "read the system log, which contains other apps' messages");
             case "input": case "monkey": return Decision.gated(Gate.INPUT, tool);
             case "screencap": case "screenrecord": return Decision.gated(Gate.SCREEN, tool);
@@ -578,6 +581,29 @@ final class Classifier {
                 return Decision.ask("settings put " + namespace + " " + key, "change the " + namespace + " setting " + key);
             default:
                 return Decision.gated(Gate.SYSTEM, "settings " + sub + " " + namespace);
+        }
+    }
+
+    // ---------------------------------------------------------------- svc
+
+    /**
+     * {@code svc} is plain device switches (Wi-Fi, data, Bluetooth, NFC, stay awake), except restarting or powering off
+     * (gated like {@code reboot}) and changing the USB functions, which include USB debugging.
+     */
+    private static Decision svc(List<String> args) {
+        if (args.isEmpty()) return Decision.normal();
+        String sub = args.size() > 1 ? args.get(1) : "";
+        switch (args.get(0)) {
+            case "power":
+                if (sub.equals("reboot") || sub.equals("shutdown")) {
+                    return Decision.gated(Gate.SYSTEM, "svc power " + sub + " (restarts or powers off the phone)");
+                }
+                return Decision.normal();
+            case "usb":
+                if (sub.startsWith("get")) return Decision.normal();
+                return Decision.gated(Gate.SECURITY, "svc usb " + sub + " (USB modes, including USB debugging)");
+            default:
+                return Decision.normal();
         }
     }
 

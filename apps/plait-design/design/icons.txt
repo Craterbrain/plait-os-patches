@@ -104,6 +104,7 @@ spark = auto_awesome
 battery = battery_full
 charging = battery_charging_full
 battery_alert = battery_alert
+eco = eco
 swap = swap_vert
 speed = speed
 volume = volume_up
@@ -257,3 +258,19 @@ paste = content_paste
 apk = apk_document
 file = draft
 nearby = nearby
+
+# Music (player, queue, library)
+skip_next = skip_next
+skip_previous = skip_previous
+shuffle = shuffle
+repeat = repeat
+repeat_one = repeat_one
+queue_music = queue_music
+album = album
+artist = artist
+bedtime = bedtime
+
+# Calendar (bottom bar views, Today)
+view_week = view_week
+view_agenda = view_agenda
+today = today

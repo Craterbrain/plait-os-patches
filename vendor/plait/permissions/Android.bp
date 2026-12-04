@@ -1,0 +1,8 @@
+// PlaitOS's default runtime-permission grants for its system apps (default-permissions-plait.xml).
+prebuilt_etc {
+    name: "default-permissions-plait",
+    src: "default-permissions-plait.xml",
+    sub_dir: "default-permissions",
+    product_specific: true,
+    filename_from_src: true,
+}

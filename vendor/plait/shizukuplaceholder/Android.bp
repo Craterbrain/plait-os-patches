@@ -1,0 +1,12 @@
+// Code-less placeholder named moe.shizuku.privileged.api (source: plait-broker/shizuku-placeholder, built by its build.sh): apps like
+// Aurora Store show their Shizuku features only when that package exists. PlaitShizukuVisibility (a frameworks/base patch) hides it from
+// every app except the ones authorized in Plait Broker. Not a Shizuku server and not a launcher app.
+android_app_import {
+    name: "PlaitShizukuPlaceholder",
+    apk: "PlaitShizukuPlaceholder.apk",
+    default_dev_cert: true,
+    product_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}

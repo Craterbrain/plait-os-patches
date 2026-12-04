@@ -114,7 +114,7 @@ private fun VerifyArchiveDialog(system: SystemBackend, pkg: String, userId: Int,
 fun SelectScreen(vm: BackupViewModel, flow: Flow, onBack: () -> Unit, onNext: () -> Unit) {
     val selected = vm.selection(flow)
     val rows: List<String> = if (flow == Flow.BACKUP) (if (vm.phoneDataList) vm.visiblePersonal() else vm.visibleApps().map { it.packageName })
-    else vm.visibleArchives().map { it.packageName }.sortedBy { Personal.of(it) == null }
+    else vm.visibleArchives(flow).map { it.packageName }.sortedBy { Personal.of(it) == null }
     var menu by remember { mutableStateOf(false) }
     var filters by remember { mutableStateOf(false) }
     var verifyPackage by remember { mutableStateOf<String?>(null) }

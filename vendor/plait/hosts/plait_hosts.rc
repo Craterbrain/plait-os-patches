@@ -1,0 +1,10 @@
+# PlaitOS DNS blocklist: /data/plait/hosts is bind-mounted over /system/etc/hosts, so Android's resolver (netd) reads
+# the blocklist an adblocker wrote through Plait Broker. The verified system partition never changes, so the
+# bootloader stays locked. The broker writes the file in place (the mount follows the file) and keeps only blocking
+# entries. It creates the file from hosts.stock the first time; the overlay starts from the next boot.
+on post-fs-data
+    mkdir /data/plait 0775 root shell
+    # The ROM's own hosts file, refreshed every boot (before the mount hides it), for "Reset to stock"
+    copy /system/etc/hosts /data/plait/hosts.stock
+    chmod 0644 /data/plait/hosts.stock
+    mount none /data/plait/hosts /system/etc/hosts bind

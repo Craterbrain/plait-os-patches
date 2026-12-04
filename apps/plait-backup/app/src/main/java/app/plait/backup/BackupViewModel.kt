@@ -12,6 +12,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -98,7 +99,7 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
 
     /**
      * Deletes the backups in [selectedForDelete] (this user's), then reloads the list. Calls [done] with what to tell the
-     * person. The selection is cleared, and the backups are dropped from a Restore selection too.
+     * person. Deleted backups are dropped from both selections so failed deletions can be retried.
      */
     fun deleteSelected(done: (String) -> Unit) {
         if (deleting || running) return
@@ -106,21 +107,45 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
         if (pkgs.isEmpty()) return
         deleting = true
         viewModelScope.launch {
-            val problems = mutableListOf<String>()
-            val gone = withContext(Dispatchers.IO) {
-                pkgs.filter { pkg -> backend.deleteArchive(pkg, userId) { problems += it } }
+            val message = try {
+                val problems = mutableListOf<String>()
+                val gone = withContext(Dispatchers.IO) {
+                    pkgs.filter { pkg ->
+                        try {
+                            backend.deleteArchive(pkg, userId) { problems += it }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (failure: Exception) {
+                            problems += "Could not delete the backup of $pkg"
+                            android.util.Log.w("PlaitBackup", "Backup deletion failed for $pkg", failure)
+                            false
+                        }
+                    }.toSet()
+                }
+                selectedForDelete.removeAll(gone)
+                selectedArchives.removeAll(gone)
+                archives = archives.filterNot { it.userId == userId && it.packageName in gone }
+                val refreshed = try {
+                    archives = withContext(Dispatchers.IO) { backend.listArchives() }
+                    true
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    android.util.Log.w("PlaitBackup", "Could not refresh backups after deletion", failure)
+                    false
+                }
+                recordHistory(HistoryEntry(System.currentTimeMillis(), Flow.DELETE, gone.size, pkgs.size, pkgs))
+                val failed = pkgs.size - gone.size
+                val result = when {
+                    failed == 0 -> "Deleted ${gone.size} backup${if (gone.size == 1) "" else "s"}"
+                    gone.isEmpty() -> "Nothing deleted: ${problems.firstOrNull() ?: "the backups could not be removed"}"
+                    else -> "Deleted ${gone.size}, $failed could not be removed"
+                }
+                if (refreshed) result else "$result. Couldn’t refresh the backup list."
+            } finally {
+                deleting = false
             }
-            archives = withContext(Dispatchers.IO) { backend.listArchives() }
-            selectedForDelete.clear()
-            selectedArchives.removeAll(gone.toSet())
-            recordHistory(HistoryEntry(System.currentTimeMillis(), Flow.DELETE, gone.size, pkgs.size, pkgs))
-            deleting = false
-            val failed = pkgs.size - gone.size
-            done(when {
-                failed == 0 -> "Deleted ${gone.size} backup${if (gone.size == 1) "" else "s"}"
-                gone.isEmpty() -> "Nothing deleted: ${problems.firstOrNull() ?: "the backups could not be removed"}"
-                else -> "Deleted ${gone.size}, $failed could not be removed"
-            })
+            done(message)
         }
     }
 
@@ -254,8 +279,9 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** The restore list (see [ArchiveList]): phone data first, then the apps, filtered and sorted by the same sheet as Backup. */
-    fun visibleArchives(): List<ArchiveApp> = ArchiveList.visible(
-        archives, apps.associate { it.packageName to ArchiveList.Installed(it.system, it.installedAt) }, ::label, query,
+    fun visibleArchives(flow: Flow): List<ArchiveApp> = ArchiveList.visible(
+        if (flow == Flow.DELETE) archives.filter { it.userId == userId } else archives,
+        apps.associate { it.packageName to ArchiveList.Installed(it.system, it.installedAt) }, ::label, query,
         showSystem, showInstalled, showNotInstalled, sort, sortAscending,
     )
 

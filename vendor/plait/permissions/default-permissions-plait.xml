@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  PlaitOS: runtime permissions granted to its own system apps by default.
+  Files (DocumentsUI) reads the media index for Home's Photos: where each album is (its folder path), how many
+  photos it has, and which folders hold only scattered single photos (gathered into Other).
+-->
+<exceptions>
+    <exception package="com.android.documentsui">
+        <permission name="android.permission.READ_MEDIA_IMAGES" fixed="false" />
+    </exception>
+</exceptions>

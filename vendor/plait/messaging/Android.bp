@@ -1,0 +1,10 @@
+// Plait's build of GrapheneOS Messaging. Keep the SMS app's package and power-save allowlist.
+android_app_import {
+    name: "PlaitMessaging",
+    apk: "PlaitMessaging.apk",
+    default_dev_cert: true,
+    product_specific: true,
+    optional_uses_libs: ["androidx.window.extensions", "androidx.window.sidecar"],
+    overrides: ["Messaging"],
+    required: ["whitelist_com.android.messaging.xml"],
+}

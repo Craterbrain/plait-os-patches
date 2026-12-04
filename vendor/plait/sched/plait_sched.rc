@@ -1,0 +1,70 @@
+# PlaitOS scheduler switch (Settings > PlaitOS > Misc > CASS scheduler, or Battery Lab through Plait Broker, sets persist.plait.sched):
+#   stock           the Pixel scheduler: stock runqueue selection (vh_sched's hooks) and the sched_pixel governor
+#   cass            Sultan's CASS picks the CPU for each wakeup; sched_pixel stays the governor
+#   cass_schedutil  CASS plus schedutil, Sultan's own setup (the Power HAL's sched_pixel tunables then go unused)
+# The kernel's switch is /proc/sys/kernel/sched_cass (CONFIG_SCHED_CASS in PlaitOS's kernel). init.pixel-perf.rc
+# sets sched_pixel "on init"; this trigger fires later, when persistent properties load, and again on each change.
+on property:persist.plait.sched=stock
+    write /proc/sys/kernel/sched_cass 0
+    write /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor sched_pixel
+    write /sys/devices/system/cpu/cpu4/cpufreq/scaling_governor sched_pixel
+    write /sys/devices/system/cpu/cpu8/cpufreq/scaling_governor sched_pixel
+
+on property:persist.plait.sched=cass
+    write /proc/sys/kernel/sched_cass 1
+    write /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor sched_pixel
+    write /sys/devices/system/cpu/cpu4/cpufreq/scaling_governor sched_pixel
+    write /sys/devices/system/cpu/cpu8/cpufreq/scaling_governor sched_pixel
+
+on property:persist.plait.sched=cass_schedutil
+    write /proc/sys/kernel/sched_cass 1
+    write /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor schedutil
+    write /sys/devices/system/cpu/cpu4/cpufreq/scaling_governor schedutil
+    write /sys/devices/system/cpu/cpu8/cpufreq/scaling_governor schedutil
+    setprop sys.plait.sched_retune 1
+
+# Leaving schedutil while running: sched_pixel starts again with fresh default tunables (sugov_init), losing
+# init.pixel-perf.rc's rate limits and the Power HAL's tuned values (written when the HAL starts, ResetOnInit).
+# Put the rate limits back and restart the HAL so it rewrites the rest. At boot the HAL has already started (late-fs)
+# before persistent properties load, so this only runs after a switch made while the phone is on.
+on property:persist.plait.sched=stock && property:sys.plait.sched_retune=1
+    setprop sys.plait.sched_retune 0
+    write /sys/devices/system/cpu/cpu0/cpufreq/sched_pixel/up_rate_limit_us 500
+    write /sys/devices/system/cpu/cpu4/cpufreq/sched_pixel/up_rate_limit_us 500
+    write /sys/devices/system/cpu/cpu8/cpufreq/sched_pixel/up_rate_limit_us 500
+    write /sys/devices/system/cpu/cpu0/cpufreq/sched_pixel/down_rate_limit_us 500
+    write /sys/devices/system/cpu/cpu4/cpufreq/sched_pixel/down_rate_limit_us 500
+    write /sys/devices/system/cpu/cpu8/cpufreq/sched_pixel/down_rate_limit_us 500
+    restart vendor.power-hal-aidl
+
+on property:persist.plait.sched=cass && property:sys.plait.sched_retune=1
+    setprop sys.plait.sched_retune 0
+    write /sys/devices/system/cpu/cpu0/cpufreq/sched_pixel/up_rate_limit_us 500
+    write /sys/devices/system/cpu/cpu4/cpufreq/sched_pixel/up_rate_limit_us 500
+    write /sys/devices/system/cpu/cpu8/cpufreq/sched_pixel/up_rate_limit_us 500
+    write /sys/devices/system/cpu/cpu0/cpufreq/sched_pixel/down_rate_limit_us 500
+    write /sys/devices/system/cpu/cpu4/cpufreq/sched_pixel/down_rate_limit_us 500
+    write /sys/devices/system/cpu/cpu8/cpufreq/sched_pixel/down_rate_limit_us 500
+    restart vendor.power-hal-aidl
+
+# Eco mode (Battery Lab sets persist.plait.eco through Plait Broker): never the big core (Cortex-X3, CPU 8).
+#   top-app      0-7: little + mid cores for the app on screen, SurfaceFlinger, the composer and system_server's UI
+#                threads. It only has work while the screen is on: within ~2 s of screen off, ActivityManager moves
+#                the app that was on screen to background (top sleeping), leaving top-app with idle display threads.
+#   foreground   0-3: little cores for foreground services (music, navigation), most of system_server and SystemUI,
+#                so playback and other work with the screen off stays on the little cores.
+#   background, system-background and restricted are 0-3 on stock already.
+# Stock is top-app 0-8 and foreground 0-7, written by init.zuma.rc on sys.boot_completed. Vendor init files are
+# parsed after system_ext's, so that write would win on the same trigger: setting sys.plait.boot_done queues a property
+# trigger that runs after every boot_completed action. The Power HAL rewrites foreground (not top-app) around camera
+# launch; switching eco off and on puts it back.
+on property:sys.boot_completed=1
+    setprop sys.plait.boot_done 1
+
+on property:sys.plait.boot_done=1 && property:persist.plait.eco=1
+    write /dev/cpuset/top-app/cpus 0-7
+    write /dev/cpuset/foreground/cpus 0-3
+
+on property:sys.plait.boot_done=1 && property:persist.plait.eco=0
+    write /dev/cpuset/top-app/cpus 0-8
+    write /dev/cpuset/foreground/cpus 0-7

@@ -1,0 +1,10 @@
+// Network shares (app.plait.shares, ~/Projects/plait-shares): SMB and NFS shares as storage roots in Files. Built into
+// the ROM so it is a PlaitOS app to Plait Broker (a system app signed with the ROM's key), which then opens NFS
+// connections from reserved ports for it. Signed by the ROM build like the other PlaitOS apps.
+android_app_import {
+    name: "PlaitShares",
+    apk: "PlaitShares.apk",
+    default_dev_cert: true,
+    product_specific: true,
+    optional_uses_libs: ["androidx.window.extensions", "androidx.window.sidecar"],
+}

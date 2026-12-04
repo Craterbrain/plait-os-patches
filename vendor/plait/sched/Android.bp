@@ -1,0 +1,8 @@
+// The scheduler switch's init script (CASS on/off and the CPU governor). Its SELinux rules and property type come
+// from vendor/plait/sched/sepolicy (SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS in config/plait.mk).
+prebuilt_etc {
+    name: "plait_sched.rc",
+    src: "plait_sched.rc",
+    sub_dir: "init",
+    system_ext_specific: true,
+}

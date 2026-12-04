@@ -1,0 +1,24 @@
+// LocalSend (org.localsend.localsend_app, github.com/localsend/localsend, Apache-2.0): send files to nearby devices
+// over the local network, no account or internet. Preinstalled so Files can hand a selection to it ("Send nearby").
+//
+// The developer's release, unmodified and keeping its own signature (presigned): it is an ordinary app with no
+// system privileges, and LocalSend's updates (GitHub, F-Droid, Obtainium; one developer key) install over this copy.
+// The APK is fetched by fetch.sh (pinned version and SHA-256), not kept in git.
+license {
+    name: "vendor_plait_localsend_license",
+    visibility: [":__subpackages__"],
+    license_kinds: ["SPDX-license-identifier-Apache-2.0"],
+    license_text: ["LICENSE"],
+}
+
+android_app_import {
+    name: "LocalSend",
+    licenses: ["vendor_plait_localsend_license"],
+    apk: "LocalSend.apk",
+    presigned: true,
+    preprocessed: true,
+    product_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}

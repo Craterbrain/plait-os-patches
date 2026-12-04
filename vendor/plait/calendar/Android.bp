@@ -1,0 +1,11 @@
+// Plait Calendar uses the platform calendar provider and optional account sync adapters.
+android_app_import {
+    name: "PlaitCalendar",
+    apk: "PlaitCalendar.apk",
+    default_dev_cert: true,
+    product_specific: true,
+    // The phone's calendar app instead of the stock one (packages/apps/Calendar): it handles the date and reminder
+    // intents the stock app did, and the event reminders' notifications
+    overrides: ["Calendar"],
+    optional_uses_libs: ["androidx.window.extensions", "androidx.window.sidecar"],
+}

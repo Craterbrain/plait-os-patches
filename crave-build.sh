@@ -3,11 +3,11 @@
 # computer: download the two zips this prints, then sign them locally with
 #   scripts/build-rom.sh --from-target-files husky-target_files.zip --otatools husky-otatools.zip --target-files-sha256 HASH --otatools-sha256 HASH
 #
-# Run it from the root of a synced GrapheneOS tree (tag 2026100600, the one the patches were made on):
+# Run it from the root of a synced GrapheneOS tree (tag 2026111300, the one the patches were made on):
 #   crave run --no-patch -- "bash <(curl -fsSL https://raw.githubusercontent.com/Craterbrain/plait-os-patches/main/crave-build.sh)"
 #
-# Needs: PLAIT_VENDOR  where vendor/plait comes from: a git URL (the PlaitOS overlay holds prebuilt APKs and is not
-#                      in the public patches repo) or a directory of the tree on this machine.
+# vendor/plait comes from this repo, with its apps built by build-apps.sh (needs a JDK and the Android SDK, see
+# BUILD.md). PLAIT_VENDOR (a git URL or a directory) uses a vendor/plait whose APKs are already built instead.
 # Optional: PATCHES_URL (default the public patches repo), PATCHES_REF (default main), PROFILE=release|fast.
 # Nothing here reads, needs or accepts a signing key.
 set -euo pipefail
@@ -15,18 +15,21 @@ unset OFFICIAL_BUILD   # never build GrapheneOS's Updater (releases.grapheneos.o
 PATCHES_URL="${PATCHES_URL:-https://github.com/Craterbrain/plait-os-patches.git}"
 PATCHES_REF="${PATCHES_REF:-main}"
 PROFILE="${PROFILE:-release}"
-: "${PLAIT_VENDOR:?set PLAIT_VENDOR to the git URL (or directory) of the vendor/plait overlay}"
+PLAIT_VENDOR="${PLAIT_VENDOR:-}"
 [ -d build/soong ] && [ -d vendor/adevtool ] || { echo "run this from the root of a synced GrapheneOS tree"; exit 1; }
 ROOT="$PWD"
 WORK="$(mktemp -d)"
 
 echo "== patches =="
-git clone --depth 1 --branch "$PATCHES_REF" "$PATCHES_URL" "$WORK/patches"
+git clone --depth 1 --recurse-submodules --shallow-submodules --branch "$PATCHES_REF" "$PATCHES_URL" "$WORK/patches"
 bash "$WORK/patches/apply-patches.sh" "$WORK/patches" "$ROOT"
 
 echo "== vendor/plait =="
 rm -rf vendor/plait
-if [ -d "$PLAIT_VENDOR" ]; then cp -a "$PLAIT_VENDOR" vendor/plait; else git clone --depth 1 "$PLAIT_VENDOR" vendor/plait; fi
+if [ -z "$PLAIT_VENDOR" ]; then
+  bash "$WORK/patches/build-apps.sh"
+  cp -a "$WORK/patches/vendor/plait" vendor/plait
+elif [ -d "$PLAIT_VENDOR" ]; then cp -a "$PLAIT_VENDOR" vendor/plait; else git clone --depth 1 "$PLAIT_VENDOR" vendor/plait; fi
 rm -rf vendor/plait/.git
 
 echo "== Google vendor blobs (adevtool) =="

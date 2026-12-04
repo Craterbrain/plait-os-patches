@@ -18,6 +18,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.Parcel;
+import android.os.ParcelFileDescriptor;
 import android.os.RemoteException;
 import android.os.SELinux;
 import android.os.SystemClock;
@@ -84,6 +85,8 @@ public class BrokerService extends IShizukuService.Stub {
     public static final int TX_SET_GATES = 10015; // master switch for gated functions
     public static final int TX_RESET_HOSTS = 10016; // puts the stock hosts file back
     public static final int TX_SET_SHIZUKU_VISIBLE = 10017; // the manager's per-app "Show Shizuku" switch
+    /** A connection from a reserved port (NFS), for PlaitOS apps only: (String host, int port) -> ParcelFileDescriptor */
+    public static final int TX_RESERVED_SOCKET = 10018;
 
     private static final Logger LOGGER = new Logger("BrokerService");
 
@@ -146,6 +149,7 @@ public class BrokerService extends IShizukuService.Stub {
     private final Handler mainHandler = new Handler(Looper.myLooper());
     private final List<Client> clients = new ArrayList<>();
     private final Policy policy = new Policy();
+    private final PlaitApps plaitApps = new PlaitApps(MANAGER_PACKAGE);
     private final InstallGuard installGuard = new InstallGuard(policy, this::askInstallerName);
     private final int managerAppId;
 
@@ -161,7 +165,10 @@ public class BrokerService extends IShizukuService.Stub {
 
     public BrokerService() {
         HandlerUtil.setMainHandler(mainHandler);
-        LOGGER.i("starting broker (uid %d, context %s)", OsUtils.getUid(), OsUtils.getSELinuxContext());
+        // The reserved-port capability init gives the Broker stays with the Broker, not the commands it runs
+        ReservedPorts.keepToSelf();
+        LOGGER.i("starting broker (uid %d, context %s, reserved ports %s)", OsUtils.getUid(), OsUtils.getSELinuxContext(),
+                ReservedPorts.available() ? "yes" : "no");
         waitForSystemService("package");
         waitForSystemService("activity");
         waitForSystemService("user");
@@ -913,6 +920,15 @@ public class BrokerService extends IShizukuService.Stub {
             }
             case ASK: {
                 Boolean allowed = policy.decision(uid, Policy.CAP_ASK, d.key);
+                if (allowed == null && plaitApps.contains(pkg, UserHandleCompat.getUserId(uid))) {
+                    // PlaitOS's own apps are not asked; it is listed under "Asked once" as allowed, to switch off there
+                    synchronized (authorizationLock) {
+                        if (generation != revocationGeneration(uid) || !policy.isAllowed(uid)) return "Broker access was revoked";
+                        policy.setCap(uid, Policy.CAP_ASK, d.key, true);
+                    }
+                    policy.log(uid, pkg, "ask", d.key, "allowed automatically: a PlaitOS app");
+                    allowed = true;
+                }
                 if (allowed == null) {
                     int answer = ask(uid, pkg, "ask", d.reason, d.key.equals("hosts") ? HOSTS_DETAIL : d.key);
                     synchronized (authorizationLock) {
@@ -1004,6 +1020,15 @@ public class BrokerService extends IShizukuService.Stub {
         }
         if (!manager && !policy.checkIdentity(uid, pkg, Identity.signingCert(pkg, UserHandleCompat.getUserId(uid)))) {
             policy.log(uid, pkg, "attach", null, "signed by someone else than before: earlier decisions dropped");
+        }
+        // PlaitOS's own apps are let in without asking, the first time (what you set for them later stays)
+        if (!manager && policy.find(uid) == null && plaitApps.contains(pkg, UserHandleCompat.getUserId(uid))) {
+            synchronized (authorizationLock) {
+                if (policy.setMode(uid, pkg, Policy.MODE_PERMISSIVE)) {
+                    policy.checkIdentity(uid, pkg, Identity.signingCert(pkg, UserHandleCompat.getUserId(uid)));
+                    policy.log(uid, pkg, "consent", Policy.MODE_PERMISSIVE, "allowed automatically: a PlaitOS app");
+                }
+            }
         }
         Client client = findClient(uid, pid);
         if (client == null) {
@@ -1175,6 +1200,40 @@ public class BrokerService extends IShizukuService.Stub {
         }
     }
 
+    /**
+     * A connection from a reserved port to host:port, handed to the calling PlaitOS app (NFS servers accept only those
+     * by default). Other apps never get one: a reserved port is what such a server trusts instead of a password.
+     */
+    private void reservedSocket(String host, int port, Parcel reply) {
+        int uid = Binder.getCallingUid(), pid = Binder.getCallingPid();
+        Client c = findClient(uid, pid);
+        String pkg = c != null ? c.packageName : null;
+        String target = host + ":" + port;
+        if (c == null || !c.allowed || !policy.isAllowed(uid)) {
+            policy.log(uid, pkg, "reserved port", target, "refused: not allowed to use the Broker");
+            reply.writeException(new SecurityException("Not allowed to use the Broker"));
+            return;
+        }
+        if (!plaitApps.contains(pkg, UserHandleCompat.getUserId(uid))) {
+            policy.log(uid, pkg, "reserved port", target, "refused: only PlaitOS apps");
+            reply.writeException(new SecurityException("Reserved-port connections are only for PlaitOS apps"));
+            return;
+        }
+        if (host == null || host.isEmpty() || port < 1 || port > 65535) {
+            reply.writeException(new IllegalArgumentException("Bad address " + target));
+            return;
+        }
+        try (ParcelFileDescriptor pfd = ReservedPorts.connect(host, port, 10_000)) {
+            policy.log(uid, pkg, "reserved port", target, "connected");
+            reply.writeNoException();
+            reply.writeInt(1);
+            pfd.writeToParcel(reply, 0);
+        } catch (IOException e) {
+            policy.log(uid, pkg, "reserved port", target, "failed: " + e.getMessage());
+            reply.writeException(new IllegalStateException(e.getMessage()));
+        }
+    }
+
     @Override
     public boolean onTransact(int code, Parcel data, Parcel reply, int flags) throws RemoteException {
         if (code == ShizukuApiConstants.BINDER_TRANSACTION_transact) {
@@ -1301,6 +1360,13 @@ public class BrokerService extends IShizukuService.Stub {
                 }
                 policy.log(OsUtils.getUid(), "Broker", "gated functions", null, enabled ? "switched on" : "switched off");
                 reply.writeNoException();
+                return true;
+            }
+            case TX_RESERVED_SOCKET: {
+                data.enforceInterface(ShizukuApiConstants.BINDER_DESCRIPTOR);
+                String host = data.readString();
+                int port = data.readInt();
+                reservedSocket(host, port, reply);
                 return true;
             }
             case TX_REMOVE:

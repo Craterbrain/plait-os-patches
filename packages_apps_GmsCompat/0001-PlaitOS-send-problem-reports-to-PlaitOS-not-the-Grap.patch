@@ -1,0 +1,30 @@
+From 81616c126057c8f32b83803692c724970483df20 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Thu, 3 Dec 2026 20:31:34 -0600
+Subject: [PATCH] PlaitOS: send problem reports to PlaitOS, not the GrapheneOS
+ tracker
+
+The report button opened github.com/GrapheneOS/os-issue-tracker, so PlaitOS
+problems would have been filed with GrapheneOS.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/app/grapheneos/gmscompat/BinderGms2Gca.kt | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/app/grapheneos/gmscompat/BinderGms2Gca.kt b/src/app/grapheneos/gmscompat/BinderGms2Gca.kt
+index be60a9c..c1dce65 100644
+--- a/src/app/grapheneos/gmscompat/BinderGms2Gca.kt
++++ b/src/app/grapheneos/gmscompat/BinderGms2Gca.kt
+@@ -389,7 +389,7 @@ object BinderGms2Gca : IGms2Gca.Stub() {
+         intent.setPackage(LogViewerApp.getPackageName());
+ 
+         val reportAction = run {
+-            val url = "https://github.com/GrapheneOS/os-issue-tracker/issues"
++            val url = "https://github.com/Craterbrain/plait-os-patches/issues"
+             val urlIntent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+             val label = ctx.getText(R.string.notif_gms_crash_report)
+             Notification.Action.Builder(null, label, activityPendingIntent(urlIntent)).build()
+-- 
+2.56.1
+

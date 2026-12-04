@@ -1,0 +1,30 @@
+From 33063b487c98b374d995c9c0030eb523fa1dba3f Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Thu, 3 Dec 2026 20:31:34 -0600
+Subject: [PATCH] PlaitOS: send problem reports to PlaitOS, not the GrapheneOS
+ tracker
+
+The report button opened github.com/GrapheneOS/os-issue-tracker, so PlaitOS
+problems would have been filed with GrapheneOS.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ src/app/grapheneos/logviewer/BaseActivity.java | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/src/app/grapheneos/logviewer/BaseActivity.java b/src/app/grapheneos/logviewer/BaseActivity.java
+index bb7ac7b..08154d0 100644
+--- a/src/app/grapheneos/logviewer/BaseActivity.java
++++ b/src/app/grapheneos/logviewer/BaseActivity.java
+@@ -150,7 +150,7 @@ public abstract class BaseActivity extends Activity {
+             b.setText(R.string.action_report);
+             b.setOnClickListener(v -> {
+                 viewModel.copyToClipbord(this);
+-                String url = "https://github.com/GrapheneOS/os-issue-tracker/issues";
++                String url = "https://github.com/Craterbrain/plait-os-patches/issues";
+                 startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(url)));
+             });
+             btnLayout.addView(b);
+-- 
+2.56.1
+

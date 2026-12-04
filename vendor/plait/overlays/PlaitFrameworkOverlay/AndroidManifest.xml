@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Static, above Google's auto-generated husky overlay (priority 1) so PlaitOS's values win where both set one -->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.plait.overlay.framework">
+    <application android:hasCode="false" />
+    <overlay android:targetPackage="android" android:isStatic="true" android:priority="10" />
+</manifest>

@@ -1,0 +1,8 @@
+// The PlaitOS boot animation (branding/make_bootanim.py in plait-os): strands weave into the PlaitOS mark.
+// GrapheneOS's branding/bootanimation_zip picks it when soong config bootanimation_zip.canvas_size is "plait"
+// (set in plait_husky.mk; patch branding/0001).
+filegroup {
+    name: "plait_bootanimation_zip",
+    srcs: ["plait-1344.zip"],
+    visibility: ["//branding"],
+}

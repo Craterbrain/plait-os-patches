@@ -1,0 +1,249 @@
+From 7933abc1319487192db0236ff083f034f44c737d Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Mon, 30 Nov 2026 23:39:32 -0600
+Subject: [PATCH] PlaitOS: refine the Files grid items
+
+---
+ .../layout/item_doc_grid_m3.xml                    | 92 +++++++++++-----------
+ .../documentsui/dirlist/GridDocumentHolder.java    | 28 +++----
+ 2 files changed, 54 insertions(+), 66 deletions(-)
+
+diff --git a/res/flag(com.android.documentsui.flags.use_material3)/layout/item_doc_grid_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/layout/item_doc_grid_m3.xml
+index 3acb6f6..008bbff 100644
+--- a/res/flag(com.android.documentsui.flags.use_material3)/layout/item_doc_grid_m3.xml
++++ b/res/flag(com.android.documentsui.flags.use_material3)/layout/item_doc_grid_m3.xml
+@@ -14,15 +14,17 @@
+      limitations under the License.
+ -->
+ 
+-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+     xmlns:app="http://schemas.android.com/apk/res-auto"
+     android:id="@+id/item_root"
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+     android:layout_margin="2dp"
++    android:paddingStart="8dp"
++    android:paddingEnd="8dp"
+     android:paddingTop="6dp"
+-    android:paddingBottom="6dp"
+-    android:paddingHorizontal="7dp"
++    android:paddingBottom="10dp"
++    android:orientation="vertical"
+     android:background="@drawable/plait_tile_cell"
+     android:clickable="true"
+     android:defaultFocusHighlightEnabled="false"
+@@ -33,11 +35,17 @@
+          visibility of which is controlled by code in
+          DirectoryFragment.java. -->
+ 
++    <!-- PlaitOS: the icon sits beside the size and date; the name gets the full width below. -->
++    <LinearLayout
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:orientation="horizontal"
++        android:gravity="center_vertical">
++
+     <FrameLayout
+         android:id="@+id/thumbnail"
+         android:layout_width="56dp"
+         android:layout_height="56dp"
+-        android:layout_alignParentStart="true"
+         android:duplicateParentState="true">
+ 
+         <com.google.android.material.card.MaterialCardView
+@@ -46,8 +54,9 @@
+             android:layout_height="56dp"
+             android:layout_gravity="center"
+             style="@style/GridThumbnailCardViewStyle"
+-            app:cardCornerRadius="16dp"
+-            app:cardBackgroundColor="?attr/colorSurfaceContainerHighest"
++            app:cardCornerRadius="14dp"
++            app:cardBackgroundColor="@android:color/transparent"
++            app:cardElevation="0dp"
+             app:strokeWidth="0dp">
+ 
+             <com.google.android.material.imageview.ShapeableImageView
+@@ -60,8 +69,8 @@
+ 
+             <com.android.documentsui.GridItemThumbnail
+                 android:id="@+id/icon_mime_lg"
+-                android:layout_width="26dp"
+-                android:layout_height="26dp"
++                android:layout_width="36dp"
++                android:layout_height="36dp"
+                 android:layout_gravity="center"
+                 android:contentDescription="@null"
+                 android:scaleType="fitCenter" />
+@@ -242,60 +251,31 @@
+ 
+     </FrameLayout>
+ 
+-    <!-- Item nameplate. Has some text fields (title, size, mod-time, etc). -->
+-
+-    <LinearLayout
+-        android:id="@+id/nameplate"
+-        android:layout_width="match_parent"
+-        android:layout_height="wrap_content"
+-        android:layout_below="@id/thumbnail"
+-        android:layout_marginTop="5dp"
+-        android:orientation="vertical"
+-        android:duplicateParentState="true">
+-
+-        <!-- Top row. -->
++        <!-- PlaitOS: size and date sit beside the icon. -->
+         <LinearLayout
+-            android:layout_width="match_parent"
++            android:id="@+id/metadata"
++            android:layout_width="0dp"
+             android:layout_height="wrap_content"
+-            android:gravity="start"
+-            android:orientation="horizontal">
+-
+-            <com.google.android.material.textview.MaterialTextView
+-                android:id="@android:id/title"
+-                android:layout_width="match_parent"
+-                android:layout_height="wrap_content"
+-                android:ellipsize="end"
+-                android:maxLines="2"
+-                android:gravity="start"
+-                android:textAlignment="viewStart"
+-                android:textSize="12sp"
+-                android:lineSpacingMultiplier="1.05"
+-                android:textColor="?attr/colorOnSurface" />
+-
+-        </LinearLayout>
+-
+-        <!-- Bottom row. -->
+-        <LinearLayout
+-            android:layout_width="match_parent"
+-            android:layout_height="wrap_content"
+-            android:gravity="start"
+-            android:orientation="vertical">
++            android:layout_weight="1"
++            android:layout_marginStart="4dp"
++            android:orientation="vertical"
++            android:gravity="center_vertical"
++            android:duplicateParentState="true">
+ 
+             <com.google.android.material.textview.MaterialTextView
+                 android:id="@+id/details"
+                 android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
+-                android:layout_marginEnd="4dp"
+                 android:ellipsize="end"
+                 android:singleLine="true"
+                 android:textAlignment="viewStart"
++                android:textSize="10sp"
+                 android:textAppearance="@style/ItemCaptionTextM3" />
+ 
+             <com.google.android.material.textview.MaterialTextView
+                 android:id="@+id/bullet"
+                 android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
+-                android:layout_marginEnd="4dp"
+                 android:singleLine="true"
+                 android:text="@string/bullet"
+                 android:textAlignment="viewStart"
+@@ -307,12 +287,28 @@
+                 android:layout_width="wrap_content"
+                 android:layout_height="wrap_content"
+                 android:ellipsize="end"
+-                android:maxLines="2"
++                android:singleLine="true"
+                 android:textAlignment="viewStart"
++                android:textSize="10sp"
+                 android:textAppearance="@style/ItemCaptionTextM3" />
+ 
+         </LinearLayout>
+ 
+     </LinearLayout>
+ 
+-</RelativeLayout>
++    <com.google.android.material.textview.MaterialTextView
++        android:id="@android:id/title"
++        android:layout_width="match_parent"
++        android:layout_height="wrap_content"
++        android:layout_marginTop="6dp"
++        android:ellipsize="end"
++        android:maxLines="2"
++        android:minLines="2"
++        android:gravity="start"
++        android:textAlignment="viewStart"
++        android:textSize="13sp"
++        android:fontFamily="@string/config_fontFamilyMedium"
++        android:lineSpacingMultiplier="1.05"
++        android:textColor="?attr/colorOnSurface" />
++
++</LinearLayout>
+diff --git a/src/com/android/documentsui/dirlist/GridDocumentHolder.java b/src/com/android/documentsui/dirlist/GridDocumentHolder.java
+index ad05297..318647a 100644
+--- a/src/com/android/documentsui/dirlist/GridDocumentHolder.java
++++ b/src/com/android/documentsui/dirlist/GridDocumentHolder.java
+@@ -117,6 +117,7 @@ final class GridDocumentHolder extends DocumentHolder {
+         mTitle = (TextView) itemView.findViewById(android.R.id.title);
+         if (isUseMaterial3FlagEnabled()) { // PlaitOS: every activity
+             mTitle.setSingleLine(false);
++            mTitle.setMinLines(2);
+             mTitle.setMaxLines(2);
+             mTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+             if (mIconLayout != null && mIconLayout.getParent() instanceof ViewGroup) {
+@@ -309,6 +310,7 @@ final class GridDocumentHolder extends DocumentHolder {
+             DocumentInfo doc, String modelId, @Nullable String summary, boolean justFinishedSync) {
+         mModelId = modelId;
+         mDoc = doc;
++        final boolean compact = mEnv.getDisplayState().plaitCompactGrid;
+ 
+         // Only have a selection region when the Material3 flag is on and if this is in non-browsing
+         // mode, the item must not be a folder.
+@@ -321,21 +323,12 @@ final class GridDocumentHolder extends DocumentHolder {
+             mSelectionCircle.setVisibility(View.GONE);
+         }
+         if (mIconWrapper != null) {
+-            final boolean compact = mEnv.getDisplayState().plaitCompactGrid;
+-            final boolean photo = mDoc.isThumbnailSupported()
+-                    && mDoc.mimeType != null && mDoc.mimeType.startsWith("image/");
+             final float density = itemView.getResources().getDisplayMetrics().density;
+-            final int extent = Math.round((photo ? (compact ? 46 : 56) : (compact ? 32 : 38)) * density);
++            final int extent = Math.round((compact ? 32 : 56) * density);
+             final View thumbnail = itemView.findViewById(getRes(R.id.thumbnail));
+             resize(thumbnail, extent);
+             resize(mIconWrapper, extent);
+-            resize(mIconMimeLg, Math.round((compact ? 20 : 24) * density));
+-            // PlaitOS: folders sit on the tonal tile, files on the neutral one
+-            mIconWrapper.setCardBackgroundColor(
+-                    com.google.android.material.color.MaterialColors.getColor(mIconWrapper,
+-                            mDoc.isDirectory()
+-                                    ? com.google.android.material.R.attr.colorPrimaryContainer
+-                                    : com.google.android.material.R.attr.colorSurfaceContainerHighest));
++            resize(mIconMimeLg, Math.round((compact ? 28 : 36) * density));
+         }
+ 
+         mIconHelper.stopLoading(mIconThumb);
+@@ -350,6 +343,11 @@ final class GridDocumentHolder extends DocumentHolder {
+         if (isUseMaterial3FlagEnabled()) {
+             // Only Normal type works with ellipsize=middle.
+             mTitle.setText(mDoc.displayName, TextView.BufferType.NORMAL);
++            mTitle.setSingleLine(false);
++            mTitle.setMinLines(2);
++            mTitle.setMaxLines(2);
++            mTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
++            mTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, compact ? 12 : 13);
+         } else {
+             mTitle.setText(mDoc.displayName, TextView.BufferType.SPANNABLE);
+         }
+@@ -376,13 +374,7 @@ final class GridDocumentHolder extends DocumentHolder {
+                 }
+             } else {
+                 mDate.setVisibility(View.VISIBLE);
+-                mDate.setText(isUseMaterial3FlagEnabled()
+-                        ? android.text.format.DateUtils.formatDateTime(mContext, mDoc.lastModified,
+-                                android.text.format.DateUtils.FORMAT_SHOW_DATE
+-                                | android.text.format.DateUtils.FORMAT_NO_YEAR
+-                                | android.text.format.DateUtils.FORMAT_SHOW_TIME
+-                                | android.text.format.DateUtils.FORMAT_ABBREV_MONTH)
+-                        : Shared.formatTime(mContext, mDoc.lastModified));
++                mDate.setText(Shared.formatTime(mContext, mDoc.lastModified));
+             }
+ 
+             final long docSize = mDoc.size;

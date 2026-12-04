@@ -1,0 +1,8 @@
+// The DNS blocklist overlay: init mounts /data/plait/hosts over /system/etc/hosts at boot. Its SELinux type comes
+// from vendor/plait/hosts/sepolicy (SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS in config/plait.mk).
+prebuilt_etc {
+    name: "plait_hosts.rc",
+    src: "plait_hosts.rc",
+    sub_dir: "init",
+    system_ext_specific: true,
+}

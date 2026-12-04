@@ -1,0 +1,26 @@
+// DAVx⁵ (at.bitfire.davdroid, github.com/bitfireAT/davx5-ose, GPL-3.0): CalDAV and CardDAV sync for calendars, tasks
+// and contacts (Nextcloud, Fastmail, iCloud, Google, any DAV server). It registers Android sync adapters for the
+// calendar and contacts providers, so its accounts show up in Plait Calendar's account list and in Contacts.
+//
+// The developer's release, unmodified and keeping its own signature (presigned): an ordinary app with no system
+// privileges, so DAVx⁵'s own updates (F-Droid, GitHub, Obtainium; signed by bitfire) install over this copy.
+// Source: https://github.com/bitfireAT/davx5-ose at the tag in fetch.sh (GPL-3.0 source offer).
+// The APK is fetched by fetch.sh (pinned version and SHA-256), not kept in git.
+license {
+    name: "vendor_plait_davx5_license",
+    visibility: [":__subpackages__"],
+    license_kinds: ["SPDX-license-identifier-GPL-3.0"],
+    license_text: ["LICENSE"],
+}
+
+android_app_import {
+    name: "DAVx5",
+    licenses: ["vendor_plait_davx5_license"],
+    apk: "DAVx5.apk",
+    presigned: true,
+    preprocessed: true,
+    product_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}

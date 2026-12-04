@@ -1,0 +1,7 @@
+# The charging limit's properties: system_server (PlaitChargeLimitService) sets them, init's script reads them
+system_internal_prop(plait_chargelimit_prop)
+set_prop(system_server, plait_chargelimit_prop)
+
+# init writes the Pixel charger's stop and resume levels and the charge deadline (plait_chargelimit.rc)
+allow init sysfs_batteryinfo:dir search;
+allow init sysfs_batteryinfo:file { open write getattr };

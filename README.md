@@ -1,14 +1,18 @@
 # PlaitOS patches
 
+PlaitOS is built on [GrapheneOS](https://grapheneos.org) but is an independent project: it is **not affiliated with, endorsed by or supported by GrapheneOS**. Please report PlaitOS problems here, not to GrapheneOS.
+
 🚧 **Under construction.** This repo holds the patch sets and the cloud-build scripts; what else belongs here (docs, licensing notes) is still to be decided.
 
 - One folder per source repo (`frameworks_base` → `frameworks/base`, …), `git format-patch` series for a GrapheneOS tree (tag `2026111300`). Many are ports from crDroid / LineageOS / AICP and keep their original authorship.
 - `apply-patches.sh [--check] PATCHES_DIR [TREE]` applies them to a synced tree (skips ones already applied).
+- `vendor/plait` is the PlaitOS product layer (product makefiles, init scripts, SELinux policy, overlays, boot animation); `build-apps.sh` builds the apps it imports.
+- **[BUILD.md](BUILD.md)**: how to build PlaitOS yourself, step by step.
 - `crave-build.sh` builds **unsigned** target files in the cloud; signing happens on your own computer. No signing key is ever needed or accepted here.
 
 ## App sources (`apps/`)
 
-The apps built into the ROM, as staged into `vendor/plait` (the ROM build imports their APKs and signs them with the release key):
+The apps built into the ROM; `build-apps.sh` builds them into `vendor/plait` (the ROM build imports their APKs and signs them with the release key). DAVx5 and LocalSend are their developers' unmodified releases, fetched with a pinned checksum:
 
 | App | Folder |
 |---|---|
@@ -16,6 +20,9 @@ The apps built into the ROM, as staged into `vendor/plait` (the ROM build import
 | Loudness Boost | `apps/loudness-boost` |
 | Plait Design (the shared look: theme, components, icons; the apps build against it) | `apps/plait-design` |
 | Plait Backup | `apps/plait-backup` (ROM build: `./gradlew assembleRelease -PplaitRom=true`, no root fallback) |
+| Plait Calendar | `apps/plait-calendar` |
+| Network shares | `apps/plait-shares` |
+| Plait Messages | `apps/plait-messaging` (a patch series on [GrapheneOS Messaging](https://github.com/GrapheneOS/Messaging), tag `18`) |
 | Plait Broker, Plait Shield, Plait Scan | `apps/plait-broker` (modules `broker`, `shield`, `scanner`) |
 
 Clone with `git clone --recurse-submodules`.

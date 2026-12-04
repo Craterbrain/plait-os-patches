@@ -31,6 +31,9 @@ declare -A MAP=(
   [packages_apps_ExactCalculator]=packages/apps/ExactCalculator
   [packages_apps_Gallery2]=packages/apps/Gallery2
   [packages_apps_DocumentsUI]=packages/apps/DocumentsUI
+  [device_common]=device/common
+  [packages_apps_GmsCompat]=packages/apps/GmsCompat
+  [packages_apps_LogViewer]=packages/apps/LogViewer
 )
 
 [ "$CHECK" = 1 ] || git config --global user.email >/dev/null 2>&1 || [ "$CHECK" = 1 ] || git config --global user.email "plaitos-build@localhost"

@@ -1,0 +1,23 @@
+// Loudness Boost (app.loudness, ~/Projects/loudness-boost): a global DynamicsProcessing effect (15-band EQ, gain,
+// limiter) on audio session 0. Session 0 needs MODIFY_AUDIO_SETTINGS_PRIVILEGED, hence a privileged system app with an
+// allowlist entry; android:persistent (honoured for system apps) starts it at boot and keeps it alive.
+// Signed by the ROM build like every other app (dev cert, swapped for the release key). Update the APK with
+// scripts/stage-loudness.sh after changing the app.
+android_app_import {
+    name: "LoudnessBoost",
+    apk: "LoudnessBoost.apk",
+    default_dev_cert: true,
+    privileged: true,
+    system_ext_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}
+
+prebuilt_etc {
+    name: "privapp-permissions-app.loudness",
+    src: "privapp-permissions-app.loudness.xml",
+    sub_dir: "permissions",
+    system_ext_specific: true,
+    filename_from_src: true,
+}

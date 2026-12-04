@@ -1,0 +1,10 @@
+# The scheduler switch and eco mode: Plait Broker (shell) sets them for Battery Lab, Settings (system_app) sets the
+# scheduler from its CASS switch (PlaitOS > Misc); init applies them (plait_sched.rc)
+system_internal_prop(plait_sched_prop)
+set_prop(shell, plait_sched_prop)
+set_prop(system_app, plait_sched_prop)
+
+# /proc/sys/kernel/sched_cass (CASS on/off): init writes it from plait_sched.rc, shell (Plait Broker) reads it
+type proc_plait_sched_cass, fs_type, proc_type;
+allow init proc_plait_sched_cass:file w_file_perms;
+allow shell proc_plait_sched_cass:file r_file_perms;

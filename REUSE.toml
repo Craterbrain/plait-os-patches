@@ -20,14 +20,14 @@ path = ["art/**", "frameworks_base/**", "frameworks_native/**", "frameworks_libs
         "external_zstd/**", "packages_apps_Contacts/**", "packages_apps_Dialer/**", "packages_apps_Launcher3/**",
         "packages_apps_Settings/**", "packages_apps_ThemePicker/**", "packages_apps_Traceur/**", "apps/plait-messaging/**",
         "packages_apps_DeskClock/**", "packages_apps_DocumentsUI/**", "packages_apps_ExactCalculator/**",
-        "packages_apps_Gallery2/**"]
+        "packages_apps_Gallery2/**", "device_common/**"]
 precedence = "override"
 SPDX-FileCopyrightText = ["The Android Open Source Project and the patch authors named in each patch's From: line", "2026 Craterbrain"]
 SPDX-License-Identifier = "Apache-2.0"
 
 # GrapheneOS's own projects are MIT: patches to them are MIT (their LICENSE is in each folder)
 [[annotations]]
-path = ["branding/**", "packages_apps_SetupWizard2/**", "packages_apps_Updater/**"]
+path = ["branding/**", "packages_apps_SetupWizard2/**", "packages_apps_Updater/**", "packages_apps_GmsCompat/**", "packages_apps_LogViewer/**"]
 precedence = "override"
 SPDX-FileCopyrightText = ["GrapheneOS and contributors (see LICENSE in this folder)", "2026 Craterbrain"]
 SPDX-License-Identifier = "MIT"
@@ -38,6 +38,26 @@ path = "apps/plait-broker/broker/**"
 precedence = "override"
 SPDX-FileCopyrightText = ["Shizuku: 2021- RikkaApps (where a file comes from Shizuku, notably rikka/shizuku/**)", "2026 Craterbrain"]
 SPDX-License-Identifier = "Apache-2.0"
+
+# ---- vendor/plait: the licence texts of the two third-party apps it fetches (the Android.bp files are PlaitOS's own) ----
+[[annotations]]
+path = "vendor/plait/davx5/LICENSE"
+precedence = "override"
+SPDX-FileCopyrightText = "bitfire web engineering (DAVx5)"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = "vendor/plait/localsend/LICENSE"
+precedence = "override"
+SPDX-FileCopyrightText = "2022-2026 Tien Do Nam (LocalSend)"
+SPDX-License-Identifier = "Apache-2.0"
+
+# The default wallpaper: NASA imagery (Artemis II, art002e009298), cropped
+[[annotations]]
+path = "vendor/plait/overlays/PlaitFrameworkOverlay/res/drawable-nodpi/default_wallpaper.jpg"
+precedence = "override"
+SPDX-FileCopyrightText = "NASA (art002e009298, https://www.nasa.gov/image-detail/amf-art002e009298/)"
+SPDX-License-Identifier = "LicenseRef-NASA-Media"
 
 # ---- Plait Scan data files ----
 [[annotations]]

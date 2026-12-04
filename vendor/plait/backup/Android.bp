@@ -1,0 +1,16 @@
+// Plait Backup (app.plait.backup, ~/Projects/plait-backup): the backup/restore app. A plain system app: it needs no
+// privileged permission itself. Root-depth backups and restores go through the plait_backup system service
+// (frameworks/base PlaitBackupService + installd), which only accepts calls backed by a grant signed by Plait Broker.
+// The service also switches on its All files access and Usage access by default (patch 0085), unless the user turned
+// them off.
+// Signed by the ROM build like every other app (dev cert, swapped for the release key). Restage the APK with
+// scripts/stage-plait-backup.sh after changing the app.
+android_app_import {
+    name: "PlaitBackup",
+    apk: "PlaitBackup.apk",
+    default_dev_cert: true,
+    system_ext_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}

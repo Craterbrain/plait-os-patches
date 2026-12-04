@@ -1,0 +1,2 @@
+# PlaitOS's CASS switch has its own label so Plait Broker (shell) can read it for Battery Lab; init writes it
+genfscon proc /sys/kernel/sched_cass u:object_r:proc_plait_sched_cass:s0

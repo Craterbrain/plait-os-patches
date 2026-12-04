@@ -1,0 +1,2 @@
+# SystemUI uses the pocket service (keyguard and face unlock check whether the phone is in a pocket)
+allow systemui_app pocket_service:service_manager find;

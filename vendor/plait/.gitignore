@@ -1,0 +1,3 @@
+# Built or fetched by build-apps.sh, never kept in git: the PlaitOS apps from apps/, DAVx5 and LocalSend from their
+# pinned upstream releases (fetch.sh), the Shizuku placeholder from apps/plait-broker/shizuku-placeholder
+*.apk

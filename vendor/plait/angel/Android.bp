@@ -1,0 +1,17 @@
+// Angel Launcher (vibes.launcher.angel, github.com/Craterbrain/angel-launcher): the user's own home app, built in as an
+// option beside Launcher3 (Launcher3 stays the default home app; pick Angel in Settings > Apps > Default apps).
+//
+// A system app, so its android:persistent keeps it running by itself and it skips the "locked in memory" notification.
+// Not privileged: it asks for no privileged permission. Signed by the ROM build like every other app: the build signs it
+// with the dev cert and the release step swaps that for the PlaitOS release key. One set of keys for the whole system,
+// nothing separate to explain. The cost: Angel's own releases (signed with the Angel key) will not install over this
+// copy, so an update of Angel means a new ROM build.
+android_app_import {
+    name: "AngelLauncher",
+    apk: "AngelLauncher.apk",
+    default_dev_cert: true,
+    system_ext_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}

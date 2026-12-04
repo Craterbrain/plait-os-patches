@@ -1,0 +1,17 @@
+# PlaitOS backups (frameworks/native installd PlaitBackup.cpp, for system_server's plait_backup service).
+# The streams are pipes made by the Plait Backup app (an untrusted app) or by system_server; installd may already
+# use their fds (fs-verity), this adds reading and writing them.
+allow installd untrusted_app_all:fifo_file { read write getattr };
+allow installd system_server:fd use;
+allow installd system_server:fifo_file { read write getattr };
+
+# An app's Android/data, obb and media dirs: installd already creates and deletes them; backups read the files and
+# restores create them (then restorecon relabels).
+allow installd media_rw_data_file:dir { create_dir_perms relabelfrom };
+allow installd media_rw_data_file:{ file lnk_file } { create_file_perms relabelfrom relabelto };
+
+# Private restore journals are root-owned 0700 directories beside app data. installd
+# labels the journal before extracting and relabels restored entries after the swap.
+type plait_restore_stage_file, file_type, data_file_type, core_data_file_type;
+allow installd plait_restore_stage_file:dir { create_dir_perms relabelfrom relabelto };
+allow installd plait_restore_stage_file:{ file lnk_file } { create_file_perms relabelfrom };

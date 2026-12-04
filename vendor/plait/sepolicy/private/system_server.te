@@ -1,0 +1,6 @@
+# system_server publishes and looks up the pocket service (crDroid grants the same);
+# the pocket judge sysfs bridge is not used on PlaitOS devices, so no sysfs rules
+allow system_server pocket_service:service_manager { add find };
+
+# The plait_backup service (PlaitBackupService)
+allow system_server plait_backup_service:service_manager { add find };

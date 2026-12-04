@@ -1,0 +1,12 @@
+// Plait Scan: LAN scanner (hosts, services, vendors). An ordinary (non-privileged) app: the neighbor table (MAC
+// addresses) comes from Plait Broker's `ip neigh`, under the capabilities its manifest declares (res/xml/plait_broker.xml).
+// Built with Gradle in the broker repo and staged by scripts/stage-broker.sh.
+android_app_import {
+    name: "PlaitScan",
+    apk: "PlaitScan.apk",
+    default_dev_cert: true,
+    product_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}

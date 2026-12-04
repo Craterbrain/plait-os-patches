@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- PlaitOS framework resource overrides (build time, applies to every PlaitOS product). -->
+<resources>
+    <!-- Lets long-press power act while the screen is off (needed for the screen-off torch gesture). -->
+    <bool name="config_supportLongPressPowerWhenNonInteractive">true</bool>
+    <!-- Dark theme on by default (2 = MODE_NIGHT_YES); the user can still change it in Settings > Display. -->
+    <integer name="config_defaultNightMode">2</integer>
+</resources>

@@ -1,0 +1,126 @@
+From 140ccbf23863386b410d7c5d2bfcd4e5af94afc5 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Thu, 3 Dec 2026 22:06:54 -0600
+Subject: [PATCH] PlaitOS: CASS scheduler switch on the Misc page
+
+A Performance section with one switch for the system property
+persist.plait.sched, which vendor/plait/sched applies at boot and on every
+change: on is CASS ("cass"), off is the stock Pixel scheduler ("stock").
+Off by default. CASS with schedutil ("cass_schedutil", set from Battery
+Lab) shows as on and is kept until switched off. Only the main user can
+change it, and Reset PlaitOS settings puts it back to stock.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ res/values/plait_strings.xml                  |  3 +++
+ res/xml/plait_misc.xml                        | 10 +++++++
+ .../settings/plait/PlaitControllers.kt        | 27 +++++++++++++++++++
+ .../android/settings/plait/PlaitSettings.kt   |  6 +++++
+ 4 files changed, 46 insertions(+)
+
+diff --git a/res/values/plait_strings.xml b/res/values/plait_strings.xml
+index 5c3fcd5..2ce57c5 100644
+--- a/res/values/plait_strings.xml
++++ b/res/values/plait_strings.xml
+@@ -124,6 +124,9 @@
+     <string name="plait_charge_limit_alarm_summary">From nine hours before your next alarm, charges slowly so the battery reaches 100% when it rings, then returns to the limit</string>
+     <string name="plait_downgrade_title">Approve one app downgrade</string>
+     <string name="plait_downgrade_summary">Enter an installed app’s package name to allow one downgrade explicitly requested through ADB for the owner. Leave blank to cancel. Approval expires after an hour or at restart.</string>
++    <string name="plait_performance_category">Performance</string>
++    <string name="plait_sched_cass_title">CASS scheduler</string>
++    <string name="plait_sched_cass_summary">Uses the capacity-aware CPU scheduler (CASS) to choose which CPU core runs each task. When off, the stock Pixel scheduler is used</string>
+     <string name="plait_tuner_title">System UI Tuner</string>
+     <string name="plait_tuner_summary">More status bar and system UI options</string>
+ 
+diff --git a/res/xml/plait_misc.xml b/res/xml/plait_misc.xml
+index 36984ad..3f87494 100644
+--- a/res/xml/plait_misc.xml
++++ b/res/xml/plait_misc.xml
+@@ -37,6 +37,16 @@
+             android:dependency="plait_charge_limit_enabled"
+             settings:controller="com.android.settings.plait.PlaitPrimaryUserSwitchController" />
+     </PreferenceCategory>
++    <PreferenceCategory android:key="plait_performance_category" android:title="@string/plait_performance_category">
++        <!-- Not a Settings key: the switch is the system property persist.plait.sched (vendor/plait/sched) -->
++        <SwitchPreferenceCompat
++            android:key="plait_sched_cass"
++            android:persistent="false"
++            android:icon="@drawable/ic_plait_sym_memory"
++            android:title="@string/plait_sched_cass_title"
++            android:summary="@string/plait_sched_cass_summary"
++            settings:controller="com.android.settings.plait.PlaitCassController" />
++    </PreferenceCategory>
+     <Preference
+         android:key="plait_system_ui_tuner"
+         android:icon="@drawable/ic_plait_sym_tune"
+diff --git a/src/com/android/settings/plait/PlaitControllers.kt b/src/com/android/settings/plait/PlaitControllers.kt
+index cd59a15..66f0d59 100644
+--- a/src/com/android/settings/plait/PlaitControllers.kt
++++ b/src/com/android/settings/plait/PlaitControllers.kt
+@@ -7,6 +7,7 @@ package com.android.settings.plait
+ 
+ import android.app.TimePickerDialog
+ import android.content.Context
++import android.os.SystemProperties
+ import android.os.UserHandle
+ import android.provider.Settings
+ import android.text.TextUtils
+@@ -99,6 +100,32 @@ class PlaitPrimaryUserSwitchController(context: Context, key: String) :
+         if (UserHandle.myUserId() == UserHandle.USER_SYSTEM) AVAILABLE else DISABLED_FOR_USER
+ }
+ 
++/**
++ * The CASS scheduler switch: the system property persist.plait.sched, which init applies
++ * (vendor/plait/sched/plait_sched.rc). On is "cass", off is "stock". Battery Lab can also choose
++ * "cass_schedutil" (CASS with the schedutil governor); the switch shows that as on and leaves it
++ * as it is until it is switched off. Unset, as on a new install, is stock.
++ */
++class PlaitCassController(context: Context, key: String) : TogglePreferenceController(context, key) {
++
++    override fun getAvailabilityStatus() =
++        if (UserHandle.myUserId() == UserHandle.USER_SYSTEM) AVAILABLE else DISABLED_FOR_USER
++
++    override fun isChecked() = SystemProperties.get(PROP).startsWith("cass")
++
++    override fun setChecked(isChecked: Boolean): Boolean {
++        if (isChecked == isChecked()) return true
++        SystemProperties.set(PROP, if (isChecked) "cass" else "stock")
++        return true
++    }
++
++    override fun getSliceHighlightMenuRes() = NO_RES
++
++    companion object {
++        const val PROP = "persist.plait.sched"
++    }
++}
++
+ /** Lists only the main user may change (they act on the whole device). */
+ class PlaitPrimaryUserListController(context: Context, key: String) :
+     PlaitListController(context, key) {
+diff --git a/src/com/android/settings/plait/PlaitSettings.kt b/src/com/android/settings/plait/PlaitSettings.kt
+index 8c3bca8..828ed1b 100644
+--- a/src/com/android/settings/plait/PlaitSettings.kt
++++ b/src/com/android/settings/plait/PlaitSettings.kt
+@@ -6,6 +6,7 @@
+ package com.android.settings.plait
+ 
+ import android.content.Context
++import android.os.SystemProperties
+ import android.os.UserHandle
+ import android.provider.Settings
+ 
+@@ -183,5 +184,10 @@ object PlaitSettings {
+     fun resetAll(context: Context) {
+         for ((key, k) in KEYS) putString(context, k.table, key, null)
+         for ((key, table) in STRING_KEYS) putString(context, table, key, null)
++        // The CASS switch is a device-wide system property, not a Settings key: only the main user resets it
++        if (UserHandle.myUserId() == UserHandle.USER_SYSTEM &&
++            SystemProperties.get(PlaitCassController.PROP).isNotEmpty()) {
++            SystemProperties.set(PlaitCassController.PROP, "stock")
++        }
+     }
+ }
+-- 
+2.56.1
+

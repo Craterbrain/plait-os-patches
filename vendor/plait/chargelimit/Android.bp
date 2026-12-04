@@ -1,0 +1,8 @@
+// The charging limit's init script (writes the charger's stop and resume levels). Its SELinux rules and property
+// type come from vendor/plait/chargelimit/sepolicy (SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS in config/plait.mk).
+prebuilt_etc {
+    name: "plait_chargelimit.rc",
+    src: "plait_chargelimit.rc",
+    sub_dir: "init",
+    system_ext_specific: true,
+}

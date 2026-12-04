@@ -1,0 +1,12 @@
+// Plait Shield: ad blocker and DNS provider picker. An ordinary (non-privileged) app: everything privileged goes
+// through Plait Broker, under the capabilities it declares in its manifest (res/xml/plait_broker.xml). Built with
+// Gradle in the broker repo and staged by scripts/stage-broker.sh.
+android_app_import {
+    name: "PlaitShield",
+    apk: "PlaitShield.apk",
+    default_dev_cert: true,
+    product_specific: true,
+    dex_preopt: {
+        enabled: false,
+    },
+}
