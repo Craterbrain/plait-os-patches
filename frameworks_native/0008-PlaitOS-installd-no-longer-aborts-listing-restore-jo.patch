@@ -1,0 +1,41 @@
+From df049645c79042319cb93fbe6f7addfb020c2eaf Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Wed, 2 Dec 2026 17:10:12 -0600
+Subject: [PATCH] PlaitOS: installd no longer aborts listing restore journals
+
+listEntries() passed fdopendir() a descriptor that a unique_fd still owned, so
+fdsan aborted installd every time cleanupInvalidPackageDirs() recovered restore
+journals (on every boot and user unlock). Release the descriptor before
+fdopendir() and close it ourselves if that fails.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ cmds/installd/PlaitBackup.cpp | 12 +++++++++---
+ 1 file changed, 9 insertions(+), 3 deletions(-)
+
+diff --git a/cmds/installd/PlaitBackup.cpp b/cmds/installd/PlaitBackup.cpp
+index 9525961..f955722 100644
+--- a/cmds/installd/PlaitBackup.cpp
++++ b/cmds/installd/PlaitBackup.cpp
+@@ -565,9 +565,15 @@ bool journalTarget(int stageFd, int liveFd, bool create) {
+ int listEntries(int fd, bool skipCaches, std::vector<std::string>* entries) {
+     unique_fd separate = openDirectory(fd, ".");
+     if (separate < 0) return -errno;
+-    DIR* raw = fdopendir(separate.get());
+-    if (!raw) return -errno;
+-    (void) separate.release();
++    // fdopendir() takes the descriptor over and fdsan aborts if a unique_fd still owns it, so release
++    // it first (and close it ourselves if fdopendir fails).
++    const int rawFd = separate.release();
++    DIR* raw = fdopendir(rawFd);
++    if (!raw) {
++        const int e = errno;
++        close(rawFd);
++        return -e;
++    }
+     std::unique_ptr<DIR, decltype(&closedir)> dir(raw, closedir);
+     for (;;) {
+         errno = 0;
+-- 
+2.56.1
+
