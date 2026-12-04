@@ -72,8 +72,12 @@ As in [Extracting vendor files for Pixel devices](https://grapheneos.org/build#e
 ```sh
 yarn --cwd vendor/adevtool/ install
 source build/envsetup.sh
-adevtool generate-all -d husky
+PLAIT_MEM_BUDGET=off adevtool generate-all -d husky
 ```
+
+`PLAIT_MEM_BUDGET=off` matters: one of the patches (`build_soong`) makes Soong print a note about the memory it plans
+the build with, and adevtool stops on any line Soong prints to stderr. The variable turns that note (and the planning)
+off for this one command.
 
 ## 7. Build
 
@@ -113,8 +117,12 @@ As in [Generating signed factory images and full update packages](https://graphe
 without `finalize.sh` (step 7 did its job):
 
 ```sh
-script/generate-release.sh husky "$BUILD_NUMBER"
+mkdir -p ~/.cache/plait-tmp
+TMPDIR=~/.cache/plait-tmp script/generate-release.sh husky "$BUILD_NUMBER"
 ```
+
+Signing needs several GB of scratch space. `TMPDIR` points it at your disk, because on many distributions `/tmp` is in
+memory and too small.
 
 The results are in `releases/$BUILD_NUMBER/release-husky-$BUILD_NUMBER/`: `husky-install-….zip` (and its `.sig`),
 `husky-factory-….zip` and `husky-ota_update-….zip`. Incremental updates: `script/generate-delta.sh husky OLD NEW`, as in

@@ -36,7 +36,7 @@ echo "== Google vendor blobs (adevtool) =="
 if [ ! -d vendor/google_devices/husky ]; then
   yarn --cwd vendor/adevtool install --frozen-lockfile
   source build/envsetup.sh >/dev/null
-  yarn --cwd vendor/adevtool run adevtool generate-all -d husky
+  PLAIT_MEM_BUDGET=off yarn --cwd vendor/adevtool run adevtool generate-all -d husky   # the soong_ui patch's stderr note stops adevtool
 fi
 
 echo "== build ($PROFILE) =="
