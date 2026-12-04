@@ -105,6 +105,7 @@ object PlaitIcon {
     @get:DrawableRes val Battery: Int get() = R.drawable.ps_battery
     @get:DrawableRes val Charging: Int get() = R.drawable.ps_charging
     @get:DrawableRes val BatteryAlert: Int get() = R.drawable.ps_battery_alert
+    @get:DrawableRes val Eco: Int get() = R.drawable.ps_eco
     @get:DrawableRes val Swap: Int get() = R.drawable.ps_swap
     @get:DrawableRes val Speed: Int get() = R.drawable.ps_speed
     @get:DrawableRes val Volume: Int get() = R.drawable.ps_volume
