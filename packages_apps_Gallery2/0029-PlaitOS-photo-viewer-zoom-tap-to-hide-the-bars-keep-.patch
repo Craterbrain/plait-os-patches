@@ -1,0 +1,529 @@
+From d1d76b46a94c0acc321c6d655b322ab65ba573ef Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Sat, 5 Dec 2026 09:57:42 -0600
+Subject: [PATCH] PlaitOS: photo viewer zoom, tap to hide the bars, keep the
+ photo on rotation
+
+- Pinch to zoom (up to 8x), drag to move while zoomed, double tap to zoom in
+  (2.5x) or back out (PlaitZoomImageView; PhotoPager owns the gestures). A
+  zoomed photo doesn't page; past 1.5x the photo itself is decoded (up to
+  4096 px) in place of the 1200 px copy.
+- A single tap hides the title bar, the action bar and the system bars
+  (black background), and shows them again. PhotoPager turned every touch
+  release into a cancel, so taps never reached anything.
+- Rotation no longer returns to the library: the open photo, the photos it
+  swipes through and the hidden bars are saved and the viewer reopens once
+  the library loads. A recreated activity no longer re-reads the VIEW intent.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../gallery3d/app/PlaitGalleryActivity.java   | 235 +++++++++++++++++-
+ .../gallery3d/util/PlaitZoomImageView.java    | 153 ++++++++++++
+ 2 files changed, 377 insertions(+), 11 deletions(-)
+ create mode 100644 src/com/android/gallery3d/util/PlaitZoomImageView.java
+
+diff --git a/src/com/android/gallery3d/app/PlaitGalleryActivity.java b/src/com/android/gallery3d/app/PlaitGalleryActivity.java
+index 5eaa1a2..3eb4a56 100644
+--- a/src/com/android/gallery3d/app/PlaitGalleryActivity.java
++++ b/src/com/android/gallery3d/app/PlaitGalleryActivity.java
+@@ -163,6 +163,17 @@ public final class PlaitGalleryActivity extends Activity {
+     private Uri pendingView;
+     private boolean externalView;
+ 
++    // PlaitOS: the viewer's bars, which a single tap hides (with the system bars) and shows again
++    private LinearLayout viewerRoot;
++    private LinearLayout viewerTitle;
++    private LinearLayout viewerActions;
++    private boolean chromeHidden;
++
++    // PlaitOS: the open photo, kept across a rotation (the activity is recreated): reopened once the library loads
++    private Uri restoreViewer;
++    private ArrayList<String> restoreViewerList;
++    private boolean restoreChromeHidden;
++
+     private void readViewIntent(Intent intent) {
+         String action = intent == null ? null : intent.getAction();
+         if (!Intent.ACTION_VIEW.equals(action) && !"com.android.camera.action.REVIEW".equals(action)) return;
+@@ -262,11 +273,20 @@ public final class PlaitGalleryActivity extends Activity {
+     @Override public void onCreate(Bundle state) {
+         super.onCreate(state);
+         readPickerIntent(getIntent());
+-        readViewIntent(getIntent());
++        // A recreated activity (rotation) restores what was on screen instead of reopening the photo it was
++        // started for, which may no longer be the one shown
++        if (state == null) readViewIntent(getIntent());
+         if (state != null) {
+             tab = state.getInt("tab");
+             category = state.getString("category");
+             query = state.getString("query", "");
++            String viewer = state.getString("viewer");
++            if (viewer != null) {
++                restoreViewer = Uri.parse(viewer);
++                restoreViewerList = state.getStringArrayList("viewer_list");
++                externalView = state.getBoolean("viewer_external");
++                restoreChromeHidden = state.getBoolean("viewer_chrome_hidden");
++            }
+         }
+         showLibrary();
+         if (state != null) {
+@@ -290,6 +310,53 @@ public final class PlaitGalleryActivity extends Activity {
+         ArrayList<String> selectedUris = new ArrayList<>();
+         for (Uri uri : checkedMedia) selectedUris.add(uri.toString());
+         state.putStringArrayList("selection", selectedUris);
++        // The open photo, and the photos the viewer swipes through
++        Uri viewer = selected != null ? selected.uri : restoreViewer;
++        if (viewer != null) {
++            state.putString("viewer", viewer.toString());
++            ArrayList<String> list = new ArrayList<>();
++            if (selected != null) {
++                for (Media item : viewerPhotos) list.add(item.uri.toString());
++            } else if (restoreViewerList != null) {
++                list.addAll(restoreViewerList);
++            }
++            state.putStringArrayList("viewer_list", list);
++            state.putBoolean("viewer_external", externalView);
++            state.putBoolean("viewer_chrome_hidden", selected != null ? chromeHidden : restoreChromeHidden);
++        }
++    }
++
++    /** Reopens the photo that was open before the activity was recreated, now that the library is loaded. */
++    private void restoreViewer() {
++        Uri uri = restoreViewer;
++        List<String> list = restoreViewerList;
++        restoreViewer = null;
++        restoreViewerList = null;
++        java.util.Map<String, Media> byUri = new java.util.HashMap<>();
++        for (Media item : media) byUri.put(item.uri.toString(), item);
++        Media item = byUri.get(uri.toString());
++        if (item == null) {
++            // Not in the library (a photo another app opened): the same path that first opened it
++            if (externalView) {
++                pendingView = uri;
++                openPendingView();
++                if (restoreChromeHidden && selected != null) toggleChrome();
++                restoreChromeHidden = false;
++            } else {
++                updateTiles();
++            }
++            return;
++        }
++        viewerPhotos.clear();
++        if (list != null) {
++            for (String entry : list) {
++                Media known = byUri.get(entry);
++                if (known != null) viewerPhotos.add(known);
++            }
++        }
++        showPhoto(item);
++        if (restoreChromeHidden) toggleChrome();
++        restoreChromeHidden = false;
+     }
+ 
+     @Override public void onRequestPermissionsResult(int request, String[] permissions,
+@@ -374,6 +441,10 @@ public final class PlaitGalleryActivity extends Activity {
+                     updateLibraryTitle();
+                 }
+                 if (!loadError) classifierWorker.execute(() -> indexPhotos(request, loaded));
++                if (restoreViewer != null && !loadError) {
++                    restoreViewer();
++                    return;
++                }
+                 if (pendingView != null) {
+                     openPendingView();
+                     return;
+@@ -523,6 +594,10 @@ public final class PlaitGalleryActivity extends Activity {
+     private void showLibrary() {
+         selected = null;
+         viewerPhotos.clear();
++        // Leaving the viewer: its bars and the system bars come back
++        chromeHidden = false;
++        viewerRoot = viewerTitle = viewerActions = null;
++        setSystemBarsHidden(false);
+         checkedMedia.clear();
+         root = column();
+         android.widget.FrameLayout viewport = new android.widget.FrameLayout(this);
+@@ -1107,6 +1182,8 @@ public final class PlaitGalleryActivity extends Activity {
+ 
+     private void showPhoto(Media item) {
+         selected = item;
++        chromeHidden = false;
++        setSystemBarsHidden(false);
+         LinearLayout photo = column();
+         LinearLayout titleSlot = column();
+         updateViewerHeader(titleSlot);
+@@ -1117,7 +1194,7 @@ public final class PlaitGalleryActivity extends Activity {
+         if (getResources().getConfiguration().getLayoutDirection() == View.LAYOUT_DIRECTION_RTL) {
+             java.util.Collections.reverse(pages);
+         }
+-        ViewPager pager = new PhotoPager();
++        PhotoPager pager = new PhotoPager();
+         pager.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
+         pager.setAdapter(new PagerAdapter() {
+             @Override public int getCount() {
+@@ -1130,11 +1207,14 @@ public final class PlaitGalleryActivity extends Activity {
+ 
+             @Override public Object instantiateItem(ViewGroup container, int position) {
+                 Media page = pages.get(position);
+-                ImageView image = new ImageView(PlaitGalleryActivity.this);
++                // PlaitOS: pinch, double tap and drag zoom (the gestures come from PhotoPager)
++                com.android.gallery3d.util.PlaitZoomImageView image =
++                        new com.android.gallery3d.util.PlaitZoomImageView(PlaitGalleryActivity.this);
+                 image.setContentDescription(page.name);
+-                image.setScaleType(ImageView.ScaleType.FIT_CENTER);
++                image.setOnZoomListener(view -> loadFullImage(view, page.uri));
+                 loadImage(image, page.uri, 1200, false);
+                 container.addView(image);
++                pager.pages.put(position, image);
+                 return image;
+             }
+ 
+@@ -1142,11 +1222,16 @@ public final class PlaitGalleryActivity extends Activity {
+                 View view = (View) page;
+                 view.setTag(null);
+                 container.removeView(view);
++                if (pager.pages.get(position) == view) pager.pages.remove(position);
+             }
+         });
+         pager.setCurrentItem(Math.max(0, pages.indexOf(item)), false);
+         pager.addOnPageChangeListener(new ViewPager.SimpleOnPageChangeListener() {
+             @Override public void onPageSelected(int position) {
++                // The photo swiped away goes back to fitted, ready for the next time it is shown
++                for (int i = 0; i < pager.pages.size(); i++) {
++                    if (pager.pages.keyAt(i) != position) pager.pages.valueAt(i).reset();
++                }
+                 Media page = pages.get(position);
+                 selected = page;
+                 for (Media latest : media) {
+@@ -1182,21 +1267,155 @@ public final class PlaitGalleryActivity extends Activity {
+         if (!foreign) addViewerAction(actions, R.drawable.ps_delete, R.string.plait_gallery_trash,
+                 this::trashPhoto);
+         photo.addView(actions);
++        viewerRoot = photo;
++        viewerTitle = titleSlot;
++        viewerActions = actions;
+         setContentView(photo);
+     }
+ 
++    /** Single tap on the photo: hides the viewer's bars and the system bars, or shows them again. */
++    private void toggleChrome() {
++        if (viewerRoot == null) return;
++        chromeHidden = !chromeHidden;
++        int visibility = chromeHidden ? View.GONE : View.VISIBLE;
++        viewerTitle.setVisibility(visibility);
++        viewerActions.setVisibility(visibility);
++        viewerRoot.setBackgroundColor(chromeHidden ? android.graphics.Color.BLACK : android.graphics.Color.TRANSPARENT);
++        setSystemBarsHidden(chromeHidden);
++    }
++
++    private void setSystemBarsHidden(boolean hidden) {
++        android.view.WindowInsetsController bars = getWindow().getInsetsController();
++        if (bars == null) return;
++        if (hidden) {
++            bars.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
++            bars.hide(android.view.WindowInsets.Type.systemBars());
++        } else {
++            bars.show(android.view.WindowInsets.Type.systemBars());
++        }
++    }
++
++    /**
++     * Zoomed in: the viewer only has a 1200 px copy, so decode the photo itself (up to 4096 px on its long side, the
++     * camera's full size) and swap it in. The zoom view keeps what is on screen across the swap.
++     */
++    private void loadFullImage(com.android.gallery3d.util.PlaitZoomImageView view, Uri uri) {
++        Object binding = new Object();
++        view.setTag(binding); // a smaller copy still loading must not replace this one
++        thumbnails.execute(() -> {
++            try {
++                Bitmap full = decodeScaled(uri, 4096);
++                runOnUiThread(() -> {
++                    if (!isDestroyed() && view.getTag() == binding) view.setImageBitmap(full);
++                });
++            } catch (IOException | RuntimeException | OutOfMemoryError unavailable) {
++                // keep the smaller copy
++            }
++        });
++    }
++
+     private final class PhotoPager extends ViewPager {
+         private final ViewConfiguration gestures = ViewConfiguration.get(PlaitGalleryActivity.this);
+         private float touchStartX;
+         private boolean singlePointer;
+         private VelocityTracker velocity;
++        /** The zoomable page views by position (the adapter keeps it up to date). */
++        final android.util.SparseArray<com.android.gallery3d.util.PlaitZoomImageView> pages =
++                new android.util.SparseArray<>();
++        // PlaitOS: a gesture on a zoomed photo, or a pinch, belongs to the photo, not to the pager
++        private boolean zoomGesture;
++        private float lastX;
++        private float lastY;
++        private float lastFocusX;
++        private float lastFocusY;
++        private final android.view.ScaleGestureDetector pinch = new android.view.ScaleGestureDetector(
++                PlaitGalleryActivity.this, new android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
++                    @Override public boolean onScaleBegin(android.view.ScaleGestureDetector detector) {
++                        lastFocusX = detector.getFocusX();
++                        lastFocusY = detector.getFocusY();
++                        return current() != null;
++                    }
++
++                    @Override public boolean onScale(android.view.ScaleGestureDetector detector) {
++                        com.android.gallery3d.util.PlaitZoomImageView photo = current();
++                        if (photo == null) return false;
++                        float fx = detector.getFocusX(), fy = detector.getFocusY();
++                        photo.zoomBy(detector.getScaleFactor(), localX(photo, fx), localY(photo, fy));
++                        photo.panBy(fx - lastFocusX, fy - lastFocusY); // two fingers also move the photo
++                        lastFocusX = fx;
++                        lastFocusY = fy;
++                        return true;
++                    }
++                });
++        private final android.view.GestureDetector taps = new android.view.GestureDetector(
++                PlaitGalleryActivity.this, new android.view.GestureDetector.SimpleOnGestureListener() {
++                    @Override public boolean onSingleTapConfirmed(MotionEvent event) {
++                        toggleChrome();
++                        return true;
++                    }
++
++                    @Override public boolean onDoubleTap(MotionEvent event) {
++                        com.android.gallery3d.util.PlaitZoomImageView photo = current();
++                        if (photo != null) photo.toggleZoom(localX(photo, event.getX()), localY(photo, event.getY()));
++                        return true;
++                    }
++                });
+ 
+         PhotoPager() {
+             super(PlaitGalleryActivity.this);
+         }
+ 
++        com.android.gallery3d.util.PlaitZoomImageView current() {
++            return pages.get(getCurrentItem());
++        }
++
++        private float localX(View photo, float x) {
++            return x + getScrollX() - photo.getLeft();
++        }
++
++        private float localY(View photo, float y) {
++            return y + getScrollY() - photo.getTop();
++        }
++
++        private void cancelPaging(MotionEvent event) {
++            MotionEvent cancel = MotionEvent.obtain(event);
++            cancel.setAction(MotionEvent.ACTION_CANCEL);
++            try {
++                super.dispatchTouchEvent(cancel);
++            } finally {
++                cancel.recycle();
++            }
++        }
++
+         @Override public boolean dispatchTouchEvent(MotionEvent event) {
+             int action = event.getActionMasked();
++            pinch.onTouchEvent(event);
++            taps.onTouchEvent(event);
++            if (action == MotionEvent.ACTION_DOWN) {
++                com.android.gallery3d.util.PlaitZoomImageView photo = current();
++                zoomGesture = photo != null && photo.isZoomed();
++            } else if (action == MotionEvent.ACTION_POINTER_DOWN && !zoomGesture) {
++                // A second finger: a pinch. The pager lets go of any swipe it started
++                cancelPaging(event);
++                releaseTracker();
++                zoomGesture = true;
++            }
++            if (zoomGesture) {
++                int index = action == MotionEvent.ACTION_POINTER_UP && event.getActionIndex() == 0 ? 1 : 0;
++                float x = event.getX(Math.min(index, event.getPointerCount() - 1));
++                float y = event.getY(Math.min(index, event.getPointerCount() - 1));
++                com.android.gallery3d.util.PlaitZoomImageView photo = current();
++                if (action == MotionEvent.ACTION_MOVE && photo != null && !pinch.isInProgress()
++                        && event.getPointerCount() == 1) {
++                    photo.panBy(x - lastX, y - lastY);
++                }
++                lastX = x;
++                lastY = y;
++                if (action == MotionEvent.ACTION_UP || action == MotionEvent.ACTION_CANCEL) zoomGesture = false;
++                return true;
++            }
++            lastX = event.getX();
++            lastY = event.getY();
+             if (action == MotionEvent.ACTION_DOWN) {
+                 releaseTracker();
+                 velocity = VelocityTracker.obtain();
+@@ -1215,13 +1434,7 @@ public final class PlaitGalleryActivity extends Activity {
+                 if (singlePointer && getWidth() > 0 && projected >= getWidth() * .35f) {
+                     next += distance < 0 ? 1 : -1;
+                 }
+-                MotionEvent cancel = MotionEvent.obtain(event);
+-                cancel.setAction(MotionEvent.ACTION_CANCEL);
+-                try {
+-                    super.dispatchTouchEvent(cancel);
+-                } finally {
+-                    cancel.recycle();
+-                }
++                cancelPaging(event);
+                 if (next != page) setCurrentItem(next, true);
+                 return true;
+             }
+diff --git a/src/com/android/gallery3d/util/PlaitZoomImageView.java b/src/com/android/gallery3d/util/PlaitZoomImageView.java
+new file mode 100644
+index 0000000..0ff12ed
+--- /dev/null
++++ b/src/com/android/gallery3d/util/PlaitZoomImageView.java
+@@ -0,0 +1,153 @@
++/*
++ * SPDX-FileCopyrightText: PlaitOS
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.gallery3d.util;
++
++import android.animation.ValueAnimator;
++import android.content.Context;
++import android.graphics.Matrix;
++import android.graphics.RectF;
++import android.graphics.drawable.Drawable;
++import android.view.animation.DecelerateInterpolator;
++import android.widget.ImageView;
++
++/**
++ * A photo that fits the view like FIT_CENTER and can be zoomed and moved. The zoom (1x = fitted, up to {@link #MAX})
++ * and the offset are kept relative to the fitted photo, so a sharper copy of the same photo (another bitmap size)
++ * or a new view size keeps what is on screen. The gestures come from the viewer's pager, which owns the touches.
++ */
++public final class PlaitZoomImageView extends ImageView {
++    public static final float MAX = 8f;
++    public static final float DOUBLE_TAP = 2.5f;
++
++    /** Called once, the first time the photo is zoomed past 1.5x (time to load a sharper copy). */
++    public interface OnZoomListener {
++        void onZoomedIn(PlaitZoomImageView view);
++    }
++
++    private final Matrix fit = new Matrix();
++    private final Matrix draw = new Matrix();
++    private final RectF bounds = new RectF();
++    private float scale = 1f;
++    private float tx;
++    private float ty;
++    private boolean notified;
++    private OnZoomListener listener;
++    private ValueAnimator animator;
++
++    public PlaitZoomImageView(Context context) {
++        super(context);
++        super.setScaleType(ScaleType.MATRIX);
++    }
++
++    public void setOnZoomListener(OnZoomListener listener) {
++        this.listener = listener;
++    }
++
++    @Override public void setScaleType(ScaleType type) {
++        // Always MATRIX: the fit is computed here
++    }
++
++    @Override public void setImageDrawable(Drawable drawable) {
++        super.setImageDrawable(drawable);
++        updateFit();
++    }
++
++    @Override protected void onSizeChanged(int w, int h, int oldw, int oldh) {
++        super.onSizeChanged(w, h, oldw, oldh);
++        updateFit();
++    }
++
++    public boolean isZoomed() {
++        return scale > 1.01f;
++    }
++
++    /** Zooms by {@code factor} around a point of this view, within 1x and {@link #MAX}. */
++    public void zoomBy(float factor, float focusX, float focusY) {
++        float target = Math.max(1f, Math.min(MAX, scale * factor));
++        float applied = target / scale;
++        tx = (tx - focusX) * applied + focusX;
++        ty = (ty - focusY) * applied + focusY;
++        scale = target;
++        apply();
++        if (!notified && scale > 1.5f && listener != null) {
++            notified = true;
++            listener.onZoomedIn(this);
++        }
++    }
++
++    /** Moves the zoomed photo; it never leaves a gap at an edge it could cover. */
++    public void panBy(float dx, float dy) {
++        tx += dx;
++        ty += dy;
++        apply();
++    }
++
++    public void reset() {
++        cancelAnimation();
++        scale = 1f;
++        tx = 0;
++        ty = 0;
++        apply();
++    }
++
++    /** Double tap: zooms in on the point, or back out to the fitted photo. */
++    public void toggleZoom(float focusX, float focusY) {
++        float target = isZoomed() ? 1f : DOUBLE_TAP;
++        cancelAnimation();
++        animator = ValueAnimator.ofFloat(scale, target);
++        animator.setDuration(220);
++        animator.setInterpolator(new DecelerateInterpolator());
++        animator.addUpdateListener(a -> zoomBy((float) a.getAnimatedValue() / scale, focusX, focusY));
++        animator.start();
++    }
++
++    private void cancelAnimation() {
++        if (animator != null) animator.cancel();
++        animator = null;
++    }
++
++    private void updateFit() {
++        Drawable d = getDrawable();
++        int vw = getWidth(), vh = getHeight();
++        fit.reset();
++        if (d != null && vw > 0 && vh > 0 && d.getIntrinsicWidth() > 0 && d.getIntrinsicHeight() > 0) {
++            float dw = d.getIntrinsicWidth(), dh = d.getIntrinsicHeight();
++            float s = Math.min(vw / dw, vh / dh);
++            fit.setScale(s, s);
++            fit.postTranslate((vw - dw * s) / 2f, (vh - dh * s) / 2f);
++        }
++        apply();
++    }
++
++    private void apply() {
++        Drawable d = getDrawable();
++        if (d != null) {
++            // Keep the photo on screen: centred along an axis where it is smaller than the view, otherwise no gap
++            bounds.set(0, 0, d.getIntrinsicWidth(), d.getIntrinsicHeight());
++            fit.mapRect(bounds);
++            float left = bounds.left * scale + tx, top = bounds.top * scale + ty;
++            float w = bounds.width() * scale, h = bounds.height() * scale;
++            tx += clampShift(left, w, getWidth());
++            ty += clampShift(top, h, getHeight());
++        }
++        draw.set(fit);
++        draw.postScale(scale, scale);
++        draw.postTranslate(tx, ty);
++        setImageMatrix(draw);
++    }
++
++    private static float clampShift(float start, float size, int view) {
++        if (size <= view) return (view - size) / 2f - start;
++        if (start > 0) return -start;
++        if (start + size < view) return view - (start + size);
++        return 0;
++    }
++
++    @Override protected void onDetachedFromWindow() {
++        cancelAnimation();
++        super.onDetachedFromWindow();
++    }
++}
+-- 
+2.56.1
+
