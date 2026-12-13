@@ -31,4 +31,5 @@ plugins {
 
 rootProject.name = "plait-design"
 include(":design")
+include(":views")
 include(":sample")

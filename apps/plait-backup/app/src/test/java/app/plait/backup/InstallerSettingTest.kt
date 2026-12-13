@@ -4,9 +4,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 
 class InstallerSettingTest {
+    @get:Rule
+    val temp = TemporaryFolder(java.io.File("/tmp"))
+
     @Test
     fun theRecordedInstallerIsReadFromTheArchive() {
         assertEquals("com.android.vending", InstallerSetting.parseRecorded("com.android.vending"))
@@ -74,7 +79,7 @@ class InstallerSettingTest {
 
     @Test
     fun theGeneratedScriptsAreValidShell() {
-        val dir = java.io.File("build/scripts").apply { mkdirs() }
+        val dir = temp.newFolder()
         val scripts = mapOf(
             "restore_apk_plain.sh" to DevRootBackend.restoreScript("app.plait.testclient", 0, Part.entries.toSet()),
             "restore_apk_store.sh" to DevRootBackend.restoreScript("app.plait.testclient", 0, Part.entries.toSet(), installer = InstallerSetting.PLAY_STORE),
@@ -85,6 +90,18 @@ class InstallerSettingTest {
             val p = ProcessBuilder("sh", "-n", f.path).redirectErrorStream(true).start()
             val out = p.inputStream.bufferedReader().readText()
             assertEquals("$name: $out", 0, p.waitFor())
+        }
+    }
+
+    @Test
+    fun preferencesKeepStableIdsAndDefaultForUnknownValues() {
+        val saved = mapOf("original" to InstallerChoice.ORIGINAL, "play" to InstallerChoice.PLAY, "none" to InstallerChoice.NONE)
+        for ((id, choice) in saved) {
+            assertEquals(id, choice.id)
+            assertEquals(choice, InstallerSetting.fromSavedId(id))
+        }
+        for (id in listOf(null, "", "future-store", "PLAY")) {
+            assertEquals(InstallerChoice.ORIGINAL, InstallerSetting.fromSavedId(id))
         }
     }
 }

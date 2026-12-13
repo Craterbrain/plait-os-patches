@@ -1,6 +1,5 @@
 package app.plait.scan
 
-import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.InetSocketAddress
@@ -41,10 +40,14 @@ object Whois {
 object Rdap {
     fun fetch(url: String, timeoutMs: Int = 8000): JSONObject {
         val c = URL(url).openConnection() as HttpURLConnection
-        c.connectTimeout = timeoutMs; c.readTimeout = timeoutMs; c.instanceFollowRedirects = true
-        c.setRequestProperty("Accept", "application/rdap+json, application/json")
-        if (c.responseCode !in 200..299) throw java.io.IOException("RDAP answered ${c.responseCode}")
-        return JSONObject(c.inputStream.use { it.readUpTo(1024 * 1024) }.toString(Charsets.UTF_8))
+        try {
+            c.connectTimeout = timeoutMs; c.readTimeout = timeoutMs; c.instanceFollowRedirects = true
+            c.setRequestProperty("Accept", "application/rdap+json, application/json")
+            if (c.responseCode !in 200..299) throw java.io.IOException("RDAP answered ${c.responseCode}")
+            return JSONObject(c.inputStream.use { it.readUpTo(1024 * 1024) }.toString(Charsets.UTF_8))
+        } finally {
+            c.disconnect()
+        }
     }
 
     private fun vcardName(entity: JSONObject): String? {

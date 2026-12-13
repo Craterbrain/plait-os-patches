@@ -1,0 +1,1525 @@
+From 83d4694c22230912eda2aa0fadaf2c3f444f99fd Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 23:14:26 -0600
+Subject: [PATCH] PlaitOS: Gallery takes its look from the shared plait-design
+ library
+
+The colours, bottom bars, tiles, sheets, chips, search field and dialogs come from plait-design-views instead of copies
+(PlaitBars and PlaitSheet are gone). The library and editor follow light mode, and thumbnail marks are the design
+guide's icons. versionCode 40080.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
+---
+ Android.bp                                    |   1 +
+ AndroidManifest.xml                           |   2 +-
+ res/drawable/filtershow_scrubber.xml          |   2 +-
+ res/drawable/filtershow_slider.xml            |   6 +-
+ res/drawable/plait_editor_round_tile.xml      |   2 +-
+ res/drawable/plait_editor_round_tone.xml      |   2 +-
+ res/drawable/plait_editor_save_button.xml     |   2 +-
+ res/drawable/plait_editor_tile_bg.xml         |   2 +-
+ res/drawable/plait_handle.xml                 |   2 +-
+ res/drawable/plait_selected.xml               |   2 +-
+ res/layout-land/filtershow_main_panel.xml     |   2 +-
+ res/layout/filtershow_actionbar.xml           |   2 +-
+ res/layout/filtershow_editor_panel.xml        |  16 +-
+ res/layout/filtershow_main_panel.xml          |   4 +-
+ res/layout/filtershow_seekbar.xml             |   6 +-
+ res/values-night/plait_editor_colors.xml      |  16 --
+ res/values/filtershow_color.xml               |   4 +-
+ res/values/plait_editor_colors.xml            |  16 +-
+ res/values/plait_gallery.xml                  |   4 +-
+ res/values/styles.xml                         |   4 +-
+ .../gallery3d/app/PlaitGalleryActivity.java   | 132 ++++-----
+ .../filtershow/FilterShowActivity.java        |   4 +-
+ .../filtershow/category/MainPanel.java        |  16 +-
+ .../filtershow/category/PlaitToolTiles.java   |  10 +-
+ .../filtershow/category/PlaitToolsPanel.java  |   6 +-
+ .../filtershow/editors/EditorDraw.java        |  48 ++--
+ .../filtershow/editors/EditorPanel.java       |  10 +-
+ .../filtershow/imageshow/ImageDraw.java       |  16 +-
+ .../filtershow/imageshow/ImageShow.java       |   6 +-
+ src/com/android/gallery3d/util/PlaitBars.java | 142 ----------
+ .../android/gallery3d/util/PlaitSheet.java    | 255 ------------------
+ 31 files changed, 142 insertions(+), 600 deletions(-)
+ delete mode 100644 res/values-night/plait_editor_colors.xml
+ delete mode 100644 src/com/android/gallery3d/util/PlaitBars.java
+ delete mode 100644 src/com/android/gallery3d/util/PlaitSheet.java
+
+diff --git a/Android.bp b/Android.bp
+index 2537959..d08348a 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -19,6 +19,7 @@ android_app {
+         "com.android.gallery3d.common2",
+         "xmp_toolkit",
+         "tensorflowlite_java",
++        "plait-design-views",
+     ],
+ 
+     srcs: [
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index 4c47650..93b9ea9 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ 
+-<manifest android:versionCode="40079"
++<manifest android:versionCode="40080"
+         android:versionName="1.1.40068"
+         xmlns:android="http://schemas.android.com/apk/res/android"
+         package="com.android.gallery3d">
+diff --git a/res/drawable/filtershow_scrubber.xml b/res/drawable/filtershow_scrubber.xml
+index 29f90fb..d3d26e4 100644
+--- a/res/drawable/filtershow_scrubber.xml
++++ b/res/drawable/filtershow_scrubber.xml
+@@ -1,4 +1,4 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <!-- PlaitOS: slider thumb, the accent (was holo scrubber bitmaps) -->
+ <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+-    <solid android:color="@color/plait_editor_accent" /><size android:width="20dp" android:height="20dp" /></shape>
++    <solid android:color="@color/plait_primary" /><size android:width="20dp" android:height="20dp" /></shape>
+diff --git a/res/drawable/filtershow_slider.xml b/res/drawable/filtershow_slider.xml
+index 3b6905a..d523013 100644
+--- a/res/drawable/filtershow_slider.xml
++++ b/res/drawable/filtershow_slider.xml
+@@ -2,9 +2,9 @@
+ <!-- PlaitOS: slider track, accent progress on a muted track (was holo scrubber bitmaps) -->
+ <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+     <item android:id="@android:id/background" android:gravity="center_vertical" android:height="4dp">
+-        <shape><corners android:radius="2dp" /><solid android:color="@color/plait_bar_icon" /></shape></item>
++        <shape><corners android:radius="2dp" /><solid android:color="@color/plait_on_surface_variant" /></shape></item>
+     <item android:id="@android:id/secondaryProgress" android:gravity="center_vertical" android:height="4dp">
+-        <clip><shape><corners android:radius="2dp" /><solid android:color="@color/plait_editor_tone" /></shape></clip></item>
++        <clip><shape><corners android:radius="2dp" /><solid android:color="@color/plait_primary_container" /></shape></clip></item>
+     <item android:id="@android:id/progress" android:gravity="center_vertical" android:height="4dp">
+-        <clip><shape><corners android:radius="2dp" /><solid android:color="@color/plait_editor_accent" /></shape></clip></item>
++        <clip><shape><corners android:radius="2dp" /><solid android:color="@color/plait_primary" /></shape></clip></item>
+ </layer-list>
+diff --git a/res/drawable/plait_editor_round_tile.xml b/res/drawable/plait_editor_round_tile.xml
+index 197d7c1..98b18ed 100644
+--- a/res/drawable/plait_editor_round_tile.xml
++++ b/res/drawable/plait_editor_round_tile.xml
+@@ -3,7 +3,7 @@
+ <ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="?android:attr/colorControlHighlight">
+     <item>
+         <shape android:shape="oval">
+-            <solid android:color="@color/plait_editor_tile" />
++            <solid android:color="@color/plait_surface_container_high" />
+         </shape>
+     </item>
+ </ripple>
+diff --git a/res/drawable/plait_editor_round_tone.xml b/res/drawable/plait_editor_round_tone.xml
+index 5d7bf43..2cfb6c9 100644
+--- a/res/drawable/plait_editor_round_tone.xml
++++ b/res/drawable/plait_editor_round_tone.xml
+@@ -3,7 +3,7 @@
+ <ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="?android:attr/colorControlHighlight">
+     <item>
+         <shape android:shape="oval">
+-            <solid android:color="@color/plait_editor_tone" />
++            <solid android:color="@color/plait_primary_container" />
+         </shape>
+     </item>
+ </ripple>
+diff --git a/res/drawable/plait_editor_save_button.xml b/res/drawable/plait_editor_save_button.xml
+index e6c0dad..d79b61b 100644
+--- a/res/drawable/plait_editor_save_button.xml
++++ b/res/drawable/plait_editor_save_button.xml
+@@ -2,7 +2,7 @@
+     android:color="?android:attr/colorControlHighlight">
+     <item>
+         <shape>
+-            <solid android:color="@color/plait_editor_tone" />
++            <solid android:color="@color/plait_primary_container" />
+             <corners android:radius="24dp" />
+         </shape>
+     </item>
+diff --git a/res/drawable/plait_editor_tile_bg.xml b/res/drawable/plait_editor_tile_bg.xml
+index 4fa065b..bdd51a1 100644
+--- a/res/drawable/plait_editor_tile_bg.xml
++++ b/res/drawable/plait_editor_tile_bg.xml
+@@ -4,7 +4,7 @@
+     <item>
+         <shape android:shape="rectangle">
+             <corners android:radius="12dp" />
+-            <solid android:color="@color/plait_editor_tone" />
++            <solid android:color="@color/plait_primary_container" />
+         </shape>
+     </item>
+ </ripple>
+diff --git a/res/drawable/plait_handle.xml b/res/drawable/plait_handle.xml
+index 12fdc6d..387ec32 100644
+--- a/res/drawable/plait_handle.xml
++++ b/res/drawable/plait_handle.xml
+@@ -1,7 +1,7 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <!-- PlaitOS: crop corner and curve point handle (was the camera_crop bitmap): accent dot, white ring -->
+ <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
+-    <solid android:color="@color/plait_editor_accent" />
++    <solid android:color="@color/plait_primary" />
+     <stroke android:width="2dp" android:color="#FFFFFFFF" />
+     <size android:width="24dp" android:height="24dp" />
+ </shape>
+diff --git a/res/drawable/plait_selected.xml b/res/drawable/plait_selected.xml
+index 9ec8e16..e20c98b 100644
+--- a/res/drawable/plait_selected.xml
++++ b/res/drawable/plait_selected.xml
+@@ -1,3 +1,3 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <!-- PlaitOS: selected state, a tint of the accent (was a holo bitmap) -->
+-<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="@color/plait_editor_tone" /></shape>
++<shape xmlns:android="http://schemas.android.com/apk/res/android"><solid android:color="@color/plait_primary_container" /></shape>
+diff --git a/res/layout-land/filtershow_main_panel.xml b/res/layout-land/filtershow_main_panel.xml
+index 8ba23d9..93b47c8 100644
+--- a/res/layout-land/filtershow_main_panel.xml
++++ b/res/layout-land/filtershow_main_panel.xml
+@@ -39,7 +39,7 @@
+ 
+         <LinearLayout android:layout_width="match_parent"
+                       android:layout_height="match_parent"
+-                      android:background="@color/plait_bar">
++                      android:background="@color/plait_surface_container_low">
+ 
+             <!-- PlaitOS: three tabs as in Snapseed: Looks, Tools (a grid of every tool), Export -->
+ <Button
+diff --git a/res/layout/filtershow_actionbar.xml b/res/layout/filtershow_actionbar.xml
+index 198db45..4144910 100644
+--- a/res/layout/filtershow_actionbar.xml
++++ b/res/layout/filtershow_actionbar.xml
+@@ -51,5 +51,5 @@
+         android:paddingStart="16dp"
+         android:paddingEnd="16dp"
+         android:background="@drawable/plait_editor_save_button"
+-        android:textColor="@color/plait_editor_on_tone" />
++        android:textColor="@color/plait_on_primary_container" />
+ </LinearLayout>
+diff --git a/res/layout/filtershow_editor_panel.xml b/res/layout/filtershow_editor_panel.xml
+index 4e96bab..9fbf6e7 100644
+--- a/res/layout/filtershow_editor_panel.xml
++++ b/res/layout/filtershow_editor_panel.xml
+@@ -23,7 +23,7 @@
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+     android:orientation="vertical"
+-    android:background="@color/plait_bar"
++    android:background="@color/plait_surface_container_low"
+     android:paddingTop="8dp"
+     android:visibility="visible" >
+ 
+@@ -41,9 +41,9 @@
+                 android:layout_width="match_parent"
+                 android:layout_height="48dp"
+                 android:layout_gravity="center_vertical"
+-                android:progressTint="@color/plait_editor_accent"
+-                android:thumbTint="@color/plait_editor_accent"
+-                android:progressBackgroundTint="@color/plait_editor_on_tile"
++                android:progressTint="@color/plait_primary"
++                android:thumbTint="@color/plait_primary"
++                android:progressBackgroundTint="@color/plait_on_surface_variant"
+                 style="@style/FilterShowSlider"/>
+ 
+     </LinearLayout>
+@@ -66,7 +66,7 @@
+                 android:background="@drawable/plait_editor_round_tile"
+                 android:src="@drawable/ps_close"
+                 android:contentDescription="@android:string/cancel"
+-                android:tint="@color/plait_editor_on_tile"/>
++                android:tint="@color/plait_on_surface_variant"/>
+ 
+         <LinearLayout
+                 android:id="@+id/panelAccessoryViewList"
+@@ -83,11 +83,11 @@
+                     android:layout_gravity="center"
+                     android:background="@android:color/transparent"
+                     android:text="@string/apply_effect"
+-                    android:textColor="@color/plait_editor_label"
++                    android:textColor="@color/plait_on_surface"
+                     android:textSize="16sp"
+                     android:textAllCaps="false"
+                     android:drawableEnd="@drawable/ps_expand_more"
+-                    android:drawableTint="@color/plait_editor_on_tile"
++                    android:drawableTint="@color/plait_on_surface_variant"
+                     />
+ 
+         </LinearLayout>
+@@ -99,7 +99,7 @@
+                 android:background="@drawable/plait_editor_round_tone"
+                 android:src="@drawable/ps_check"
+                 android:contentDescription="@string/plait_editor_apply"
+-                android:tint="@color/plait_editor_on_tone"/>
++                android:tint="@color/plait_on_primary_container"/>
+     </LinearLayout>
+ 
+     <FrameLayout android:id="@+id/state_panel_container"
+diff --git a/res/layout/filtershow_main_panel.xml b/res/layout/filtershow_main_panel.xml
+index 2e2e579..f96c921 100644
+--- a/res/layout/filtershow_main_panel.xml
++++ b/res/layout/filtershow_main_panel.xml
+@@ -22,7 +22,7 @@
+               android:orientation="vertical"
+               android:animateLayoutChanges="false"
+               android:visibility="visible"
+-              android:background="@color/plait_bar" >
++              android:background="@color/plait_surface_container_low" >
+ 
+     <FrameLayout android:id="@+id/state_panel_container"
+                  android:layout_width="match_parent"
+@@ -50,7 +50,7 @@
+ 
+         <LinearLayout android:layout_width="match_parent"
+                       android:layout_height="match_parent"
+-                      android:background="@color/plait_bar">
++                      android:background="@color/plait_surface_container_low">
+ 
+             <!-- PlaitOS: three tabs as in Snapseed: Looks, Tools (a grid of every tool), Export -->
+ <Button
+diff --git a/res/layout/filtershow_seekbar.xml b/res/layout/filtershow_seekbar.xml
+index 983cb12..67e3166 100644
+--- a/res/layout/filtershow_seekbar.xml
++++ b/res/layout/filtershow_seekbar.xml
+@@ -27,9 +27,9 @@
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+         android:minHeight="48dp"
+-        android:progressTint="@color/plait_editor_accent"
+-        android:thumbTint="@color/plait_editor_accent"
+-        android:progressBackgroundTint="@color/plait_editor_on_tile"
++        android:progressTint="@color/plait_primary"
++        android:thumbTint="@color/plait_primary"
++        android:progressBackgroundTint="@color/plait_on_surface_variant"
+         android:visibility="gone" />
+     <!-- PlaitOS: the platform Material slider tinted with the accent (was the stock
+          FilterShowSlider artwork, grey and white) -->
+diff --git a/res/values-night/plait_editor_colors.xml b/res/values-night/plait_editor_colors.xml
+deleted file mode 100644
+index 4200d36..0000000
+--- a/res/values-night/plait_editor_colors.xml
++++ /dev/null
+@@ -1,16 +0,0 @@
+-<resources>
+-    <color name="plait_editor_tone">@android:color/system_primary_container_dark</color>
+-    <color name="plait_editor_on_tone">@android:color/system_on_primary_container_dark</color>
+-    <color name="plait_editor_tile">@android:color/system_surface_container_high_dark</color>
+-    <color name="plait_editor_on_tile">@android:color/system_on_surface_variant_dark</color>
+-    <color name="plait_editor_accent">@android:color/system_primary_dark</color>
+-    <color name="plait_editor_label">@android:color/system_on_surface_dark</color>
+-    <color name="plait_editor_hud">#B3000000</color>
+-    <!-- PlaitOS: every bottom bar (PlaitBars): surfaceContainerLow, accent indicator, solid primary for the main action -->
+-    <color name="plait_bar">@android:color/system_surface_container_low_dark</color>
+-    <color name="plait_bar_icon">@android:color/system_on_surface_variant_dark</color>
+-    <color name="plait_bar_label_selected">@android:color/system_on_surface_dark</color>
+-    <color name="plait_on_accent">@android:color/system_on_primary_dark</color>
+-    <!-- PlaitOS: sheets (PlaitSheet): the raised surface -->
+-    <color name="plait_sheet">@android:color/system_surface_container_high_dark</color>
+-</resources>
+diff --git a/res/values/filtershow_color.xml b/res/values/filtershow_color.xml
+index ce2f541..ec5e71a 100644
+--- a/res/values/filtershow_color.xml
++++ b/res/values/filtershow_color.xml
+@@ -17,7 +17,7 @@
+ <resources>
+     <color name="red">#FF0000</color>
+     <color name="background_screen">#101010</color>
+-    <color name="background_main_toolbar">@color/plait_bar</color>
++    <color name="background_main_toolbar">@color/plait_surface_container_low</color>
+     <color name="toolbar_separation_line">#333333</color>
+     <color name="slider_dot_color">#646464</color>
+     <color name="slider_line_color">#888888</color>
+@@ -32,6 +32,6 @@
+     <color name="filtershow_category_selection">#ffffffff</color>
+     <color name="draw_rect_border">#888888</color>
+     <color name="color_chooser_unslected_border">#00000000</color>
+-    <color name="color_chooser_slected_border">@color/plait_editor_accent</color>
++    <color name="color_chooser_slected_border">@color/plait_primary</color>
+ 
+ </resources>
+\ No newline at end of file
+diff --git a/res/values/plait_editor_colors.xml b/res/values/plait_editor_colors.xml
+index 05c7a93..e9cf5f0 100644
+--- a/res/values/plait_editor_colors.xml
++++ b/res/values/plait_editor_colors.xml
+@@ -1,17 +1,5 @@
++<?xml version="1.0" encoding="utf-8"?>
+ <resources>
+-    <color name="plait_editor_tone">@android:color/system_primary_container_light</color>
+-    <color name="plait_editor_on_tone">@android:color/system_on_primary_container_light</color>
+-    <!-- PlaitOS: tool tiles (unselected), the accent ring and the value pill -->
+-    <color name="plait_editor_tile">@android:color/system_surface_container_high_light</color>
+-    <color name="plait_editor_on_tile">@android:color/system_on_surface_variant_light</color>
+-    <color name="plait_editor_accent">@android:color/system_primary_light</color>
+-    <color name="plait_editor_label">@android:color/system_on_surface_light</color>
++    <!-- PlaitOS: the value pill over the photo. Every other colour is a plait-design role. -->
+     <color name="plait_editor_hud">#B3000000</color>
+-    <!-- PlaitOS: every bottom bar (PlaitBars): surfaceContainerLow, accent indicator, solid primary for the main action -->
+-    <color name="plait_bar">@android:color/system_surface_container_low_light</color>
+-    <color name="plait_bar_icon">@android:color/system_on_surface_variant_light</color>
+-    <color name="plait_bar_label_selected">@android:color/system_on_surface_light</color>
+-    <color name="plait_on_accent">@android:color/system_on_primary_light</color>
+-    <!-- PlaitOS: sheets (PlaitSheet): the raised surface -->
+-    <color name="plait_sheet">@android:color/system_surface_container_high_light</color>
+ </resources>
+diff --git a/res/values/plait_gallery.xml b/res/values/plait_gallery.xml
+index f9d1617..b073ceb 100644
+--- a/res/values/plait_gallery.xml
++++ b/res/values/plait_gallery.xml
+@@ -1,7 +1,5 @@
+ <resources>
+-    <style name="Theme.PlaitGallery" parent="android:style/Theme.DeviceDefault.NoActionBar">
+-        <item name="android:windowBackground">?android:attr/colorBackground</item>
+-    </style>
++    <style name="Theme.PlaitGallery" parent="PlaitTheme.NoActionBar" />
+     <string name="plait_gallery_photos">Photos</string>
+     <string name="plait_gallery_albums">Albums</string>
+     <string name="plait_gallery_explore">Explore</string>
+diff --git a/res/values/styles.xml b/res/values/styles.xml
+index e76c5b1..9b0506b 100644
+--- a/res/values/styles.xml
++++ b/res/values/styles.xml
+@@ -32,9 +32,7 @@
+         <item name="android:colorBackground">@null</item>
+         <item name="android:colorBackgroundCacheHint">@null</item>
+     </style>
+-    <style name="Theme.FilterShow" parent="android:style/Theme.DeviceDefault">
+-        <item name="android:windowBackground">?android:attr/colorBackground</item>
+-    </style>
++    <style name="Theme.FilterShow" parent="PlaitTheme" />
+     <style name="Theme.Crop" parent="Theme.GalleryBase">
+         <item name="android:displayOptions"></item>
+         <item name="android:windowContentOverlay">@null</item>
+diff --git a/src/com/android/gallery3d/app/PlaitGalleryActivity.java b/src/com/android/gallery3d/app/PlaitGalleryActivity.java
+index 8ce8fac..c116f7f 100644
+--- a/src/com/android/gallery3d/app/PlaitGalleryActivity.java
++++ b/src/com/android/gallery3d/app/PlaitGalleryActivity.java
+@@ -38,7 +38,6 @@ import android.widget.Button;
+ import android.widget.EditText;
+ import android.widget.ListView;
+ import android.graphics.drawable.GradientDrawable;
+-import android.graphics.drawable.RippleDrawable;
+ import android.content.res.ColorStateList;
+ import android.text.TextUtils;
+ import android.graphics.Typeface;
+@@ -557,19 +556,15 @@ public final class PlaitGalleryActivity extends Activity {
+                 new LinearLayout.LayoutParams(dp(48), dp(48)));
+         TextView name = new TextView(this);
+         name.setText(title);
+-        name.setTextSize(library ? 28 : 18);
+-        name.setTextColor(color(android.R.attr.textColorPrimary));
+-        name.setTypeface(null, Typeface.BOLD);
++        app.plait.design.views.PlaitViews.styleTitle(name);
++        if (!library) name.setTextSize(18);
+         name.setMaxLines(1);
+         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+         header.addView(name, new LinearLayout.LayoutParams(0, dp(56), 1));
+         name.setGravity(Gravity.CENTER_VERTICAL);
+         if (library) {
+-            ImageButton gear = new ImageButton(this, null, android.R.attr.borderlessButtonStyle);
+-            gear.setImageResource(R.drawable.ps_settings);
+-            gear.setContentDescription(getText(R.string.plait_gallery_settings));
+-            gear.setOnClickListener(view -> settings());
+-            header.addView(gear, new LinearLayout.LayoutParams(dp(48), dp(48)));
++            header.addView(viewerButton(R.drawable.ps_settings,
++                    R.string.plait_gallery_settings, this::settings), new LinearLayout.LayoutParams(dp(48), dp(48)));
+         }
+         return header;
+     }
+@@ -583,7 +578,7 @@ public final class PlaitGalleryActivity extends Activity {
+             int start = name.length() + 2;
+             label.setSpan(new RelativeSizeSpan(0.48f), start, label.length(),
+                     Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+-            label.setSpan(new ForegroundColorSpan(color(android.R.attr.textColorSecondary)),
++            label.setSpan(new ForegroundColorSpan(getColor(R.color.plait_on_surface_variant)),
+                     start, label.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+             return label;
+         } catch (PackageManager.NameNotFoundException exception) {
+@@ -603,24 +598,19 @@ public final class PlaitGalleryActivity extends Activity {
+         android.widget.FrameLayout viewport = new android.widget.FrameLayout(this);
+         root.addView(viewport, new LinearLayout.LayoutParams(-1, 0, 1));
+         LinearLayout topChrome = column();
+-        int background = color(android.R.attr.colorBackground);
++        int background = getColor(R.color.plait_surface);
+         libraryTitle = column();
+         libraryTitle.setBackgroundColor(background);
+         libraryTitle.setZ(dp(1));
++        libraryTitle.setOutlineProvider(null); // in front of the search bar, without a shadow on it
+         updateLibraryTitle();
+         topChrome.addView(libraryTitle);
+         LinearLayout searchBar = column();
+         searchBar.setBackgroundColor(background);
+         topChrome.addView(searchBar);
+-        EditText search = new EditText(this);
+-        search.setSingleLine(true);
+-        search.setHint(R.string.plait_gallery_search);
++        EditText search = app.plait.design.views.PlaitViews.searchField(this,
++                getText(R.string.plait_gallery_search), R.drawable.ps_search);
+         search.setText(query);
+-        search.setPadding(dp(16), 0, dp(16), 0);
+-        search.setTextSize(16);
+-        search.setTextColor(color(android.R.attr.textColorPrimary));
+-        search.setHintTextColor(color(android.R.attr.textColorSecondary));
+-        search.setBackground(shape(color(android.R.attr.colorBackgroundFloating), 24));
+         search.addTextChangedListener(new TextWatcher() {
+             @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
+             @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+@@ -665,7 +655,7 @@ public final class PlaitGalleryActivity extends Activity {
+         grid.setAdapter(new TileAdapter());
+         viewport.addView(grid, new android.widget.FrameLayout.LayoutParams(-1, -1));
+         viewport.addView(topChrome, new android.widget.FrameLayout.LayoutParams(-1, -2, Gravity.TOP));
+-        int barColor = com.android.gallery3d.util.PlaitBars.barColor(this);
++        int barColor = app.plait.design.views.PlaitViews.color(this, R.color.plait_surface_container_low);
+         getWindow().setNavigationBarColor(barColor);
+         getWindow().setNavigationBarDividerColor(barColor);
+         getWindow().setNavigationBarContrastEnforced(false);
+@@ -674,24 +664,24 @@ public final class PlaitGalleryActivity extends Activity {
+         int lightNav = View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
+         boolean light = androidx.core.graphics.ColorUtils.calculateLuminance(barColor) > 0.45;
+         decor.setSystemUiVisibility(light ? flags | lightNav : flags & ~lightNav);
+-        // PlaitOS: the shared bottom bar (PlaitBars): surfaceContainerLow, no divider, icon pills
++        // PlaitOS: the shared bottom bar (plait-design): surfaceContainerLow, no divider, icon pills
+         LinearLayout bottomBar = column();
+         LinearLayout navigation = new LinearLayout(this);
+-        com.android.gallery3d.util.PlaitBars.styleBar(navigation);
++        app.plait.design.views.PlaitViews.styleBar(navigation);
+         int[] labels = {R.string.plait_gallery_photos, R.string.plait_gallery_albums,
+                 R.string.plait_gallery_explore};
+         int[] icons = {R.drawable.ps_image, R.drawable.ps_folder, R.drawable.ps_search};
+         for (int index = 0; index < labels.length; index++) {
+             final int destination = index;
+-            LinearLayout button = com.android.gallery3d.util.PlaitBars.navItem(this, icons[index],
+-                    getText(labels[index]), tab == index, view -> {
++            LinearLayout button = app.plait.design.views.PlaitViews.navItem(this, icons[index],
++                    getText(labels[index]), tab == index, 0, view -> {
+                         tab = destination;
+                         category = null;
+                         query = "";
+                         showLibrary();
+                     });
+             navigation.addView(button, new LinearLayout.LayoutParams(0,
+-                    dp(com.android.gallery3d.util.PlaitBars.BAR_HEIGHT_DP), 1));
++                    dp(app.plait.design.views.PlaitViews.BAR_HEIGHT_DP), 1));
+         }
+         bottomBar.addView(navigation);
+         viewport.addView(bottomBar, new android.widget.FrameLayout.LayoutParams(
+@@ -741,9 +731,9 @@ public final class PlaitGalleryActivity extends Activity {
+         bar.addView(title, new LinearLayout.LayoutParams(0, dp(56), 1));
+         if (picker) {
+             // The one filled action: hand the selection back
+-            Button done = pickerDone();
++            TextView done = pickerDone();
+             done.setOnClickListener(view -> returnPicked(new ArrayList<>(checkedMedia)));
+-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, dp(40));
++            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, dp(48));
+             params.setMarginEnd(dp(8));
+             bar.addView(done, params);
+             libraryTitle.addView(bar);
+@@ -772,24 +762,15 @@ public final class PlaitGalleryActivity extends Activity {
+         return bar;
+     }
+ 
+-    /** The filled Done button (primary, 10 dp corners, as PlaitFilledButton). */
+-    private Button pickerDone() {
+-        Button done = new Button(this, null, android.R.attr.borderlessButtonStyle);
+-        done.setText(R.string.done);
+-        done.setAllCaps(false);
+-        done.setTextColor(getColor(R.color.plait_on_accent));
+-        done.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF),
+-                shape(getColor(R.color.plait_editor_accent), 10), null));
+-        done.setPadding(dp(20), 0, dp(20), 0);
+-        done.setMinWidth(0);
+-        done.setMinHeight(0);
+-        return done;
++    private TextView pickerDone() {
++        return app.plait.design.views.PlaitViews.button(this, getText(R.string.done),
++                app.plait.design.views.PlaitViews.ButtonKind.PRIMARY, null);
+     }
+ 
+     private ImageButton selectionButton(int icon, int description, Runnable action) {
+         ImageButton button = new ImageButton(this, null, android.R.attr.borderlessButtonStyle);
+         button.setImageResource(icon);
+-        button.setColorFilter(color(android.R.attr.textColorPrimary));
++        button.setColorFilter(getColor(R.color.plait_on_surface));
+         button.setContentDescription(getText(description));
+         button.setOnClickListener(view -> action.run());
+         return button;
+@@ -988,15 +969,6 @@ public final class PlaitGalleryActivity extends Activity {
+         }
+     }
+ 
+-    private int color(int attr) {
+-        android.content.res.TypedArray values = obtainStyledAttributes(new int[]{attr});
+-        try {
+-            return values.getColor(0, 0);
+-        } finally {
+-            values.recycle();
+-        }
+-    }
+-
+     private GradientDrawable shape(int fill, int radius) {
+         GradientDrawable drawable = new GradientDrawable();
+         drawable.setColor(fill);
+@@ -1008,23 +980,17 @@ public final class PlaitGalleryActivity extends Activity {
+         TextView text = new TextView(this);
+         text.setText(value);
+         text.setTextSize(size);
+-        text.setTextColor(color(android.R.attr.textColorPrimary));
++        text.setTextColor(getColor(R.color.plait_on_surface));
+         if (bold) text.setTypeface(null, Typeface.BOLD);
+         return text;
+     }
+ 
+     private void addChip(LinearLayout group, int name, String filter, boolean active) {
+-        Button chip = action(name, () -> {
+-            category = filter;
+-            showLibrary();
+-        });
+-        chip.setMinWidth(0);
+-        chip.setMinimumWidth(0);
+-        chip.setPadding(dp(12), 0, dp(12), 0);
+-        int accent = color(android.R.attr.colorAccent);
+-        if (active) chip.setTextColor(accent);
+-        chip.setBackground(shape(active ? (accent & 0xffffff) | 0x29000000
+-                : color(android.R.attr.colorBackgroundFloating), 18));
++        TextView chip = app.plait.design.views.PlaitViews.filterChip(this, getText(name), active,
++                view -> {
++                    category = filter;
++                    showLibrary();
++                });
+         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(-2, dp(36));
+         params.setMargins(dp(3), dp(4), dp(3), dp(8));
+         group.addView(chip, params);
+@@ -1156,7 +1122,7 @@ public final class PlaitGalleryActivity extends Activity {
+     private void settings() {
+         // PlaitOS: a sheet with a switch row (was a dialog with a checkbox)
+         boolean enabled = getPreferences(MODE_PRIVATE).getBoolean(GROUP_DATES, true);
+-        com.android.gallery3d.util.PlaitSheet sheet = new com.android.gallery3d.util.PlaitSheet(
++        app.plait.design.views.PlaitSheet sheet = new app.plait.design.views.PlaitSheet(
+                 this, getText(R.string.plait_gallery_settings));
+         sheet.add(sheet.switchRow(getText(R.string.plait_gallery_group_dates), null, enabled, checked -> {
+             getPreferences(MODE_PRIVATE).edit().putBoolean(GROUP_DATES, checked).apply();
+@@ -1246,10 +1212,10 @@ public final class PlaitGalleryActivity extends Activity {
+         photo.addView(pager, new LinearLayout.LayoutParams(-1, 0, 1));
+ 
+         LinearLayout actions = new LinearLayout(this);
+-        // PlaitOS: the shared bottom bar (PlaitBars), tonal action tiles
++        // PlaitOS: the shared bottom bar (plait-design), tonal action tiles
+         actions.setGravity(Gravity.CENTER_VERTICAL);
+-        com.android.gallery3d.util.PlaitBars.styleBar(actions);
+-        actions.setMinimumHeight(dp(com.android.gallery3d.util.PlaitBars.BAR_HEIGHT_DP));
++        app.plait.design.views.PlaitViews.styleBar(actions);
++        actions.setMinimumHeight(dp(app.plait.design.views.PlaitViews.BAR_HEIGHT_DP));
+         addViewerAction(actions, R.drawable.ps_edit, R.string.plait_gallery_edit,
+                 () -> open(selected, true));
+         addViewerAction(actions, R.drawable.ps_info, R.string.plait_gallery_details,
+@@ -1551,12 +1517,12 @@ public final class PlaitGalleryActivity extends Activity {
+         ImageButton button = viewerButton(icon, description, runnable);
+         cell.addView(button, new android.widget.FrameLayout.LayoutParams(dp(48), dp(48), Gravity.CENTER));
+         row.addView(cell, new LinearLayout.LayoutParams(0,
+-                dp(com.android.gallery3d.util.PlaitBars.BAR_HEIGHT_DP), 1));
++                dp(app.plait.design.views.PlaitViews.BAR_HEIGHT_DP), 1));
+     }
+ 
+-    /** PlaitOS: a tonal tile button (PlaitBars), the same in the viewer's header and bottom bar. */
++    /** PlaitOS: a tonal tile button (plait-design), the same in the viewer's header and bottom bar. */
+     private ImageButton viewerButton(int icon, int description, Runnable action) {
+-        return com.android.gallery3d.util.PlaitBars.actionTile(this, icon, getText(description), false,
++        return app.plait.design.views.PlaitViews.actionTile(this, icon, getText(description), false,
+                 view -> action.run());
+     }
+ 
+@@ -1580,7 +1546,7 @@ public final class PlaitGalleryActivity extends Activity {
+         }
+         // PlaitOS: a sheet of album rows (name, folder underneath) with New album first
+         List<Media> destinations = new ArrayList<>(albums.values());
+-        com.android.gallery3d.util.PlaitSheet sheet = new com.android.gallery3d.util.PlaitSheet(
++        app.plait.design.views.PlaitSheet sheet = new app.plait.design.views.PlaitSheet(
+                 this, getText(R.string.plait_gallery_add_to_album));
+         sheet.add(sheet.row(R.drawable.ps_album_add, getText(R.string.plait_gallery_new_album), null,
+                 () -> newAlbum(item)));
+@@ -1723,8 +1689,8 @@ public final class PlaitGalleryActivity extends Activity {
+             runOnUiThread(() -> {
+                 if (isDestroyed() || selected == null || !selected.uri.equals(item.uri)) return;
+                 // PlaitOS: a sheet of label-over-value details (was a dialog of plain text)
+-                com.android.gallery3d.util.PlaitSheet sheet =
+-                        new com.android.gallery3d.util.PlaitSheet(this, item.name);
++                app.plait.design.views.PlaitSheet sheet =
++                        new app.plait.design.views.PlaitSheet(this, item.name);
+                 for (String[] row : data) sheet.add(sheet.detail(row[0], row[1]));
+                 if (!exifRows.isEmpty()) {
+                     sheet.add(sheet.section(getText(R.string.plait_gallery_exif)));
+@@ -1868,8 +1834,8 @@ public final class PlaitGalleryActivity extends Activity {
+                 cell.setGravity(Gravity.CENTER_VERTICAL);
+                 cell.setPadding(dp(8), dp(8), dp(8), dp(8));
+             }
+-            cell.setBackground(shape(color(android.R.attr.colorBackgroundFloating),
+-                    collection ? 16 : 6));
++            cell.setBackground(shape(getColor(R.color.plait_surface_container),
++                    collection ? 14 : 6));
+             cell.setClipToOutline(true);
+             android.widget.FrameLayout imageFrame = new android.widget.FrameLayout(PlaitGalleryActivity.this);
+             int size = topic ? 62 : collection ? 106 : columns == 2 ? 145 : Math.max(85,
+@@ -1885,10 +1851,11 @@ public final class PlaitGalleryActivity extends Activity {
+                 View shade = new View(PlaitGalleryActivity.this);
+                 shade.setBackgroundColor(0x66000000);
+                 imageFrame.addView(shade, new android.widget.FrameLayout.LayoutParams(-1, -1));
+-                TextView mark = label("✓", 16, true);
+-                mark.setTextColor(color(android.R.attr.colorBackground));
+-                mark.setGravity(Gravity.CENTER);
+-                mark.setBackground(shape(color(android.R.attr.colorAccent), 16));
++                ImageView mark = new ImageView(PlaitGalleryActivity.this);
++                mark.setImageResource(R.drawable.ps_check);
++                mark.setImageTintList(ColorStateList.valueOf(getColor(R.color.plait_on_primary)));
++                mark.setPadding(dp(4), dp(4), dp(4), dp(4));
++                mark.setBackground(shape(getColor(R.color.plait_primary), 16));
+                 android.widget.FrameLayout.LayoutParams corner =
+                         new android.widget.FrameLayout.LayoutParams(dp(24), dp(24),
+                                 Gravity.TOP | Gravity.END);
+@@ -1897,12 +1864,13 @@ public final class PlaitGalleryActivity extends Activity {
+                 cell.setStateDescription(getText(R.string.plait_gallery_item_selected));
+             }
+             if (!collection && (tile.media.video || tile.media.favorite)) {
+-                TextView badge = label(tile.media.video ? "▶" : "★", 12, true);
+-                badge.setTextColor(0xffffffff);
++                ImageView badge = new ImageView(PlaitGalleryActivity.this);
++                badge.setImageResource(tile.media.video ? R.drawable.ps_play : R.drawable.ps_star_fill);
++                badge.setImageTintList(ColorStateList.valueOf(0xffffffff));
+                 badge.setBackground(shape(0xb3000000, 8));
+-                badge.setPadding(dp(6), dp(2), dp(6), dp(2));
++                badge.setPadding(dp(3), dp(3), dp(3), dp(3));
+                 android.widget.FrameLayout.LayoutParams badgeParams =
+-                        new android.widget.FrameLayout.LayoutParams(-2, -2, Gravity.BOTTOM | Gravity.END);
++                        new android.widget.FrameLayout.LayoutParams(dp(24), dp(24), Gravity.BOTTOM | Gravity.END);
+                 badgeParams.setMargins(dp(5), dp(5), dp(5), dp(5));
+                 imageFrame.addView(badge, badgeParams);
+             }
+@@ -1915,7 +1883,7 @@ public final class PlaitGalleryActivity extends Activity {
+                 caption.addView(title);
+                 TextView count = label(getResources().getQuantityString(R.plurals.plait_gallery_count,
+                         tile.count, tile.count), 12, false);
+-                count.setTextColor(color(android.R.attr.textColorSecondary));
++                count.setTextColor(getColor(R.color.plait_on_surface_variant));
+                 caption.addView(count);
+                 cell.addView(caption);
+             }
+diff --git a/src/com/android/gallery3d/filtershow/FilterShowActivity.java b/src/com/android/gallery3d/filtershow/FilterShowActivity.java
+index 29c980d..ba621b5 100644
+--- a/src/com/android/gallery3d/filtershow/FilterShowActivity.java
++++ b/src/com/android/gallery3d/filtershow/FilterShowActivity.java
+@@ -273,8 +273,8 @@ public class FilterShowActivity extends FragmentActivity implements OnItemClickL
+     @Override
+     public void onCreate(Bundle savedInstanceState) {
+         super.onCreate(savedInstanceState);
+-        // PlaitOS: the system navigation bar continues the editor's bottom bar (PlaitBars)
+-        getWindow().setNavigationBarColor(com.android.gallery3d.util.PlaitBars.barColor(this));
++        // PlaitOS: the system navigation bar continues the editor's bottom bar (plait-design)
++        getWindow().setNavigationBarColor(app.plait.design.views.PlaitViews.color(this, R.color.plait_surface_container_low));
+         getWindow().setNavigationBarContrastEnforced(false);
+ 
+         boolean onlyUsePortrait = getResources().getBoolean(R.bool.only_use_portrait);
+diff --git a/src/com/android/gallery3d/filtershow/category/MainPanel.java b/src/com/android/gallery3d/filtershow/category/MainPanel.java
+index a255505..92595c1 100644
+--- a/src/com/android/gallery3d/filtershow/category/MainPanel.java
++++ b/src/com/android/gallery3d/filtershow/category/MainPanel.java
+@@ -73,9 +73,9 @@ public class MainPanel extends Fragment {
+     }
+ 
+     private void setToolSelected(View tool, boolean selected) {
+-        // PlaitOS: the shared bottom bar (PlaitBars)
++        // PlaitOS: the shared bottom bar (plait-design)
+         if (tool instanceof LinearLayout) {
+-            com.android.gallery3d.util.PlaitBars.setSelected((LinearLayout) tool, selected);
++            app.plait.design.views.PlaitViews.setNavSelected((LinearLayout) tool, selected);
+         }
+     }
+ 
+@@ -87,16 +87,16 @@ public class MainPanel extends Fragment {
+         LinearLayout row = (LinearLayout) mMainView.findViewById(R.id.fxButton).getParent();
+         row.removeAllViews();
+         // The tool is looked up on tap: the category adapters may not be filled yet when the bar is built
+-        cropButton = com.android.gallery3d.util.PlaitBars.navItem(activity, R.drawable.ps_crop,
+-                getString(R.string.crop_action), false, v -> {
++        cropButton = app.plait.design.views.PlaitViews.navItem(activity, R.drawable.ps_crop,
++                getString(R.string.crop_action), false, 0, v -> {
+                     com.android.gallery3d.filtershow.filters.FilterRepresentation tool =
+                             activity.plaitFindTool("CROP");
+                     if (tool != null) activity.showRepresentation(tool);
+                 });
+-        toolsButton = com.android.gallery3d.util.PlaitBars.navItem(activity, R.drawable.ps_tune,
+-                getString(R.string.plait_editor_tools), false, v -> loadToolsPanel());
+-        markupButton = com.android.gallery3d.util.PlaitBars.navItem(activity, R.drawable.ps_markup,
+-                getString(R.string.plait_gallery_markup), false, v -> activity.showRepresentation(
++        toolsButton = app.plait.design.views.PlaitViews.navItem(activity, R.drawable.ps_tune,
++                getString(R.string.plait_editor_tools), false, 0, v -> loadToolsPanel());
++        markupButton = app.plait.design.views.PlaitViews.navItem(activity, R.drawable.ps_markup,
++                getString(R.string.plait_gallery_markup), false, 0, v -> activity.showRepresentation(
+                         new com.android.gallery3d.filtershow.filters.FilterDrawRepresentation()));
+         for (View tab : new View[] {cropButton, toolsButton, markupButton}) {
+             row.addView(tab, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+diff --git a/src/com/android/gallery3d/filtershow/category/PlaitToolTiles.java b/src/com/android/gallery3d/filtershow/category/PlaitToolTiles.java
+index 1b20002..71a2ab1 100644
+--- a/src/com/android/gallery3d/filtershow/category/PlaitToolTiles.java
++++ b/src/com/android/gallery3d/filtershow/category/PlaitToolTiles.java
+@@ -71,7 +71,7 @@ public final class PlaitToolTiles {
+ 
+         paint.reset();
+         paint.setAntiAlias(true);
+-        paint.setColor(context.getColor(selected ? R.color.plait_editor_tone : R.color.plait_editor_tile));
++        paint.setColor(context.getColor(selected ? R.color.plait_primary_container : R.color.plait_surface_container_high));
+         canvas.drawRoundRect(rect, radius, radius, paint);
+ 
+         Drawable symbol = context.getDrawable(icon);
+@@ -79,7 +79,7 @@ public final class PlaitToolTiles {
+             int size = Math.round(24 * density);
+             int cx = Math.round(rect.centerX()), cy = Math.round(rect.centerY());
+             symbol.setBounds(cx - size / 2, cy - size / 2, cx + size / 2, cy + size / 2);
+-            symbol.setTint(context.getColor(selected ? R.color.plait_editor_on_tone : R.color.plait_editor_on_tile));
++            symbol.setTint(context.getColor(selected ? R.color.plait_on_primary_container : R.color.plait_on_surface_variant));
+             symbol.draw(canvas);
+         }
+ 
+@@ -115,7 +115,7 @@ public final class PlaitToolTiles {
+             canvas.drawBitmap(preview, null, dst, paint);
+             canvas.restore();
+         } else {
+-            paint.setColor(context.getColor(R.color.plait_editor_tile));
++            paint.setColor(context.getColor(R.color.plait_surface_container_high));
+             canvas.drawRoundRect(rect, radius, radius, paint);
+         }
+         if (selected) {
+@@ -123,7 +123,7 @@ public final class PlaitToolTiles {
+             paint.setAntiAlias(true);
+             paint.setStyle(Paint.Style.STROKE);
+             paint.setStrokeWidth(3 * density);
+-            paint.setColor(context.getColor(R.color.plait_editor_accent));
++            paint.setColor(context.getColor(R.color.plait_primary));
+             float half = 1.5f * density;
+             canvas.drawRoundRect(new RectF(rect.left - half, rect.top - half, rect.right + half,
+                     rect.bottom + half), radius + half, radius + half, paint);
+@@ -138,7 +138,7 @@ public final class PlaitToolTiles {
+         paint.reset();
+         paint.setAntiAlias(true);
+         paint.setTextSize(12 * density);
+-        paint.setColor(context.getColor(selected ? R.color.plait_editor_accent : R.color.plait_editor_label));
++        paint.setColor(context.getColor(selected ? R.color.plait_primary : R.color.plait_on_surface));
+         paint.setFakeBoldText(selected);
+         String text = TextUtils.ellipsize(label, new android.text.TextPaint(paint), width - 4 * density,
+                 TextUtils.TruncateAt.END).toString();
+diff --git a/src/com/android/gallery3d/filtershow/category/PlaitToolsPanel.java b/src/com/android/gallery3d/filtershow/category/PlaitToolsPanel.java
+index 9236e36..f2ab2da 100644
+--- a/src/com/android/gallery3d/filtershow/category/PlaitToolsPanel.java
++++ b/src/com/android/gallery3d/filtershow/category/PlaitToolsPanel.java
+@@ -95,7 +95,7 @@ public class PlaitToolsPanel extends Fragment {
+         TextView header = new TextView(context);
+         header.setText(title);
+         header.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+-        header.setTextColor(context.getColor(R.color.plait_editor_on_tile));
++        header.setTextColor(context.getColor(R.color.plait_on_surface_variant));
+         header.setPadding(dp(8), dp(6), dp(8), dp(2));
+         root.addView(header);
+ 
+@@ -127,14 +127,14 @@ public class PlaitToolsPanel extends Fragment {
+         square.setDuplicateParentStateEnabled(true);
+         ImageView icon = new ImageView(context);
+         icon.setImageResource(tile.icon);
+-        icon.setImageTintList(ColorStateList.valueOf(context.getColor(R.color.plait_editor_on_tone)));
++        icon.setImageTintList(ColorStateList.valueOf(context.getColor(R.color.plait_on_primary_container)));
+         square.addView(icon, new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
+         cell.addView(square, new LinearLayout.LayoutParams(dp(52), dp(52)));
+ 
+         TextView label = new TextView(context);
+         label.setText(tile.label);
+         label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+-        label.setTextColor(context.getColor(R.color.plait_editor_label));
++        label.setTextColor(context.getColor(R.color.plait_on_surface));
+         label.setGravity(Gravity.CENTER);
+         label.setMaxLines(1);
+         label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+diff --git a/src/com/android/gallery3d/filtershow/editors/EditorDraw.java b/src/com/android/gallery3d/filtershow/editors/EditorDraw.java
+index 336d116..7a4719d 100644
+--- a/src/com/android/gallery3d/filtershow/editors/EditorDraw.java
++++ b/src/com/android/gallery3d/filtershow/editors/EditorDraw.java
+@@ -39,7 +39,7 @@ import com.android.gallery3d.R;
+ import com.android.gallery3d.filtershow.filters.FilterDrawRepresentation;
+ import com.android.gallery3d.filtershow.filters.FilterDrawRepresentation.StrokeData;
+ import com.android.gallery3d.filtershow.imageshow.ImageDraw;
+-import com.android.gallery3d.util.PlaitBars;
++import app.plait.design.views.PlaitViews;
+ 
+ import java.util.ArrayDeque;
+ 
+@@ -110,18 +110,18 @@ public class EditorDraw extends Editor {
+     public View createHeader(Runnable close) {
+         LinearLayout header = row();
+         header.setPadding(dp(4), 0, dp(8), 0);
+-        ImageButton dismiss = PlaitBars.actionTile(mContext, R.drawable.ps_close,
++        ImageButton dismiss = PlaitViews.actionTile(mContext, R.drawable.ps_close,
+                 mContext.getText(android.R.string.cancel), false, v -> close.run());
+-        header.addView(dismiss, PlaitBars.tileParams(mContext));
++        header.addView(dismiss, new LinearLayout.LayoutParams(PlaitViews.dp(mContext, 48), PlaitViews.dp(mContext, 48)));
+         TextView title = text(R.string.plait_gallery_markup, 24);
+         title.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
+         header.addView(title, new LinearLayout.LayoutParams(0, -2, 1));
+-        mUndoButton = PlaitBars.actionTile(mContext, R.drawable.ps_undo,
++        mUndoButton = PlaitViews.actionTile(mContext, R.drawable.ps_undo,
+                 mContext.getText(R.string.plait_markup_undo), false, v -> restore(mUndo, mRedo));
+-        mRedoButton = PlaitBars.actionTile(mContext, R.drawable.ps_redo,
++        mRedoButton = PlaitViews.actionTile(mContext, R.drawable.ps_redo,
+                 mContext.getText(R.string.plait_markup_redo), false, v -> restore(mRedo, mUndo));
+-        header.addView(mUndoButton, PlaitBars.tileParams(mContext));
+-        header.addView(mRedoButton, PlaitBars.tileParams(mContext));
++        header.addView(mUndoButton, new LinearLayout.LayoutParams(PlaitViews.dp(mContext, 48), PlaitViews.dp(mContext, 48)));
++        header.addView(mRedoButton, new LinearLayout.LayoutParams(PlaitViews.dp(mContext, 48), PlaitViews.dp(mContext, 48)));
+         updateHistoryButtons();
+         return header;
+     }
+@@ -132,14 +132,14 @@ public class EditorDraw extends Editor {
+         LinearLayout sheet = new LinearLayout(mContext);
+         sheet.setOrientation(LinearLayout.VERTICAL);
+         sheet.setPadding(dp(12), dp(10), dp(12), dp(12));
+-        GradientDrawable surface = rounded(mContext.getColor(R.color.plait_sheet), 0);
++        GradientDrawable surface = rounded(mContext.getColor(R.color.plait_surface_container_high), 0);
+         int corner = dp(28);
+         surface.setCornerRadii(new float[] {corner, corner, corner, corner, 0, 0, 0, 0});
+         sheet.setBackground(surface);
+         scroll.addView(sheet);
+ 
+         View handle = new View(mContext);
+-        handle.setBackground(rounded(mContext.getColor(R.color.plait_bar_icon), 2));
++        handle.setBackground(rounded(mContext.getColor(R.color.plait_on_surface_variant), 2));
+         handle.setAlpha(0.4f);
+         LinearLayout.LayoutParams grip = new LinearLayout.LayoutParams(dp(32), dp(4));
+         grip.gravity = Gravity.CENTER_HORIZONTAL;
+@@ -176,7 +176,7 @@ public class EditorDraw extends Editor {
+ 
+         LinearLayout controls = new LinearLayout(mContext);
+         controls.setOrientation(LinearLayout.VERTICAL);
+-        controls.setBackground(rounded(mContext.getColor(R.color.plait_bar), 14));
++        controls.setBackground(rounded(mContext.getColor(R.color.plait_surface_container_low), 14));
+         LinearLayout.LayoutParams group = new LinearLayout.LayoutParams(-1, -2);
+         group.topMargin = dp(8);
+         sheet.addView(controls, group);
+@@ -187,7 +187,7 @@ public class EditorDraw extends Editor {
+         mSizeValue = text(0, 12);
+         mSize = new SeekBar(mContext);
+         mSize.setMin(2);
+-        ColorStateList accent = ColorStateList.valueOf(mContext.getColor(R.color.plait_editor_accent));
++        ColorStateList accent = ColorStateList.valueOf(mContext.getColor(R.color.plait_primary));
+         mSize.setProgressTintList(accent);
+         mSize.setThumbTintList(accent);
+         slider.addView(mSizeLabel);
+@@ -226,9 +226,9 @@ public class EditorDraw extends Editor {
+         // between them. The inks scroll on narrow displays so every swatch keeps its 48 dp touch target.
+         LinearLayout actions = row();
+         actions.setMinimumHeight(dp(80));
+-        actions.addView(PlaitBars.actionTile(mContext, R.drawable.ps_close,
++        actions.addView(PlaitViews.actionTile(mContext, R.drawable.ps_close,
+                 mContext.getText(android.R.string.cancel), false, v -> cancel.run()),
+-                PlaitBars.tileParams(mContext));
++                new LinearLayout.LayoutParams(PlaitViews.dp(mContext, 48), PlaitViews.dp(mContext, 48)));
+         LinearLayout colors = row();
+         mPalette = new HorizontalScrollView(mContext);
+         mPalette.setHorizontalScrollBarEnabled(false);
+@@ -255,9 +255,9 @@ public class EditorDraw extends Editor {
+             colors.addView(target, new LinearLayout.LayoutParams(dp(48), dp(48), 1));
+             mSwatches[i] = swatch;
+         }
+-        actions.addView(PlaitBars.actionTile(mContext, R.drawable.ps_check,
++        actions.addView(PlaitViews.actionTile(mContext, R.drawable.ps_check,
+                 mContext.getText(R.string.plait_editor_apply), true, v -> save.run()),
+-                PlaitBars.tileParams(mContext));
++                new LinearLayout.LayoutParams(PlaitViews.dp(mContext, 48), PlaitViews.dp(mContext, 48)));
+         LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(-1, -2);
+         actionParams.topMargin = dp(4);
+         sheet.addView(actions, actionParams);
+@@ -272,12 +272,12 @@ public class EditorDraw extends Editor {
+             boolean selected = i == mTool;
+             tool.setSelected(selected);
+             ImageView icon = (ImageView) tool.getChildAt(0);
+-            icon.setBackground(rounded(mContext.getColor(selected ? R.color.plait_editor_tone
+-                    : R.color.plait_bar), 12));
++            icon.setBackground(rounded(mContext.getColor(selected ? R.color.plait_primary_container
++                    : R.color.plait_surface_container_low), 12));
+             icon.setImageTintList(ColorStateList.valueOf(mContext.getColor(
+-                    selected ? R.color.plait_editor_on_tone : R.color.plait_editor_on_tile)));
++                    selected ? R.color.plait_on_primary_container : R.color.plait_on_surface_variant)));
+             ((TextView) tool.getChildAt(1)).setTextColor(mContext.getColor(
+-                    selected ? R.color.plait_editor_accent : R.color.plait_bar_icon));
++                    selected ? R.color.plait_primary : R.color.plait_on_surface_variant));
+         }
+         // Redact has no ink; the palette's room stays so ✕ and ✓ do not move
+         mPalette.setVisibility(tool() == FilterDrawRepresentation.REDACT ? View.INVISIBLE : View.VISIBLE);
+@@ -293,7 +293,7 @@ public class EditorDraw extends Editor {
+                         0xffff00ff, 0xffff0000});
+             }
+             fill.setStroke(dp(i == mInk ? 2 : 1), mContext.getColor(i == mInk
+-                    ? R.color.plait_editor_accent : R.color.plait_bar_icon));
++                    ? R.color.plait_primary : R.color.plait_on_surface_variant));
+             mSwatches[i].setBackground(fill);
+             ((View) mSwatches[i].getParent()).setSelected(i == mInk);
+         }
+@@ -333,7 +333,7 @@ public class EditorDraw extends Editor {
+         Runnable refresh = () -> {
+             int color = Color.HSVToColor(hsv);
+             GradientDrawable fill = rounded(color, 12);
+-            fill.setStroke(dp(1), mContext.getColor(R.color.plait_bar_icon));
++            fill.setStroke(dp(1), mContext.getColor(R.color.plait_on_surface_variant));
+             preview.setBackground(fill);
+             float[] pure = {hsv[0], 1f, 1f};
+             float[] gray = {hsv[0], 0f, hsv[2]};
+@@ -364,7 +364,7 @@ public class EditorDraw extends Editor {
+             bar.setMaxHeight(dp(12));
+             bar.setSplitTrack(false); // no gap around the thumb (it showed the dialog's dark surface)
+             bar.setProgress(Math.round(channel == 0 ? hsv[0] : hsv[channel] * 100));
+-            bar.setThumbTintList(ColorStateList.valueOf(mContext.getColor(R.color.plait_editor_accent)));
++            bar.setThumbTintList(ColorStateList.valueOf(mContext.getColor(R.color.plait_primary)));
+             bar.setContentDescription(mContext.getText(labels[i]));
+             bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                 @Override public void onProgressChanged(SeekBar b, int value, boolean fromUser) {
+@@ -518,7 +518,7 @@ public class EditorDraw extends Editor {
+         TextView text = new TextView(mContext);
+         if (label != 0) text.setText(label);
+         text.setTextSize(size);
+-        text.setTextColor(mContext.getColor(R.color.plait_editor_label));
++        text.setTextColor(mContext.getColor(R.color.plait_on_surface));
+         return text;
+     }
+ 
+@@ -530,6 +530,6 @@ public class EditorDraw extends Editor {
+     }
+ 
+     private int dp(int value) {
+-        return PlaitBars.dp(mContext, value);
++        return PlaitViews.dp(mContext, value);
+     }
+ }
+diff --git a/src/com/android/gallery3d/filtershow/editors/EditorPanel.java b/src/com/android/gallery3d/filtershow/editors/EditorPanel.java
+index 90dd65a..668a4de 100644
+--- a/src/com/android/gallery3d/filtershow/editors/EditorPanel.java
++++ b/src/com/android/gallery3d/filtershow/editors/EditorPanel.java
+@@ -89,9 +89,11 @@ public class EditorPanel extends Fragment {
+         ImageButton cancelButton = (ImageButton) mMainView.findViewById(R.id.cancelFilter);
+         ImageButton applyButton = (ImageButton) mMainView.findViewById(R.id.applyFilter);
+         Button editTitle = (Button) mMainView.findViewById(R.id.applyEffect);
+-        // PlaitOS: the shared bottom bar's tiles (PlaitBars): cancel tonal, apply the one solid action
+-        com.android.gallery3d.util.PlaitBars.styleActionTile(cancelButton, R.drawable.ps_close, false);
+-        com.android.gallery3d.util.PlaitBars.styleActionTile(applyButton, R.drawable.ps_check, true);
++        // PlaitOS: the shared bottom bar's tiles (plait-design): cancel tonal, apply the one solid action
++        app.plait.design.views.PlaitViews.styleActionTile(cancelButton, R.drawable.ps_close,
++                activity.getText(android.R.string.cancel), false);
++        app.plait.design.views.PlaitViews.styleActionTile(applyButton, R.drawable.ps_check,
++                activity.getText(R.string.plait_editor_apply), true);
+         cancelButton.setOnClickListener(new View.OnClickListener() {
+             @Override
+             public void onClick(View v) {
+@@ -185,7 +187,7 @@ public class EditorPanel extends Fragment {
+     }
+ 
+     private static ImageButton tuneButton(FilterShowActivity activity, int icon, int description) {
+-        return com.android.gallery3d.util.PlaitBars.actionTile(activity, icon,
++        return app.plait.design.views.PlaitViews.actionTile(activity, icon,
+                 activity.getString(description), false, null);
+     }
+ 
+diff --git a/src/com/android/gallery3d/filtershow/imageshow/ImageDraw.java b/src/com/android/gallery3d/filtershow/imageshow/ImageDraw.java
+index d0cefc9..1da962f 100644
+--- a/src/com/android/gallery3d/filtershow/imageshow/ImageDraw.java
++++ b/src/com/android/gallery3d/filtershow/imageshow/ImageDraw.java
+@@ -14,7 +14,7 @@ import com.android.gallery3d.filtershow.editors.EditorDraw;
+ import com.android.gallery3d.filtershow.filters.FilterDrawRepresentation;
+ import com.android.gallery3d.filtershow.filters.FilterDrawRepresentation.StrokeData;
+ import com.android.gallery3d.filtershow.filters.ImageFilterDraw;
+-import com.android.gallery3d.util.PlaitBars;
++import app.plait.design.views.PlaitViews;
+ 
+ public class ImageDraw extends ImageShow {
+     private final EditorDraw mEditor;
+@@ -31,10 +31,10 @@ public class ImageDraw extends ImageShow {
+         mEditor = editor;
+         setPlaitNoUnveil(true);
+         mSelection.setStyle(Paint.Style.STROKE);
+-        mSelection.setStrokeWidth(PlaitBars.dp(context, 1));
+-        mSelection.setColor(context.getColor(R.color.plait_editor_accent));
++        mSelection.setStrokeWidth(PlaitViews.dp(context, 1));
++        mSelection.setColor(context.getColor(R.color.plait_primary));
+         mSelection.setPathEffect(new DashPathEffect(
+-                new float[] {PlaitBars.dp(context, 4), PlaitBars.dp(context, 3)}, 0));
++                new float[] {PlaitViews.dp(context, 4), PlaitViews.dp(context, 3)}, 0));
+     }
+ 
+     @Override
+@@ -76,7 +76,7 @@ public class ImageDraw extends ImageShow {
+                 mBefore = mEditor.snapshot();
+             } else {
+                 mBefore = mEditor.snapshot();
+-                float width = toImage.mapRadius(PlaitBars.dp(getContext(), mEditor.size()));
++                float width = toImage.mapRadius(PlaitViews.dp(getContext(), mEditor.size()));
+                 markup.startNewSection(x, y, mEditor.tool(), mEditor.ink(), width);
+                 mEditor.publish();
+             }
+@@ -123,7 +123,7 @@ public class ImageDraw extends ImageShow {
+     }
+ 
+     private int textAt(float x, float y, Matrix toScreen) {
+-        int slop = PlaitBars.dp(getContext(), 6);
++        int slop = PlaitViews.dp(getContext(), 6);
+         java.util.Vector<StrokeData> marks = mEditor.markup().getDrawing();
+         for (int i = marks.size() - 1; i >= 0; i--) {
+             StrokeData mark = marks.get(i);
+@@ -154,7 +154,7 @@ public class ImageDraw extends ImageShow {
+     public float textSize(int value) {
+         Matrix inverse = new Matrix();
+         imageToPreview().invert(inverse);
+-        return inverse.mapRadius(PlaitBars.dp(getContext(), value));
++        return inverse.mapRadius(PlaitViews.dp(getContext(), value));
+     }
+ 
+     public int textSliderValue(float sourceSize) {
+@@ -187,7 +187,7 @@ public class ImageDraw extends ImageShow {
+         if (selected < 0 || mEditor.markup() == null) return;
+         StrokeData mark = mEditor.markup().getDrawing().get(selected);
+         RectF bounds = ImageFilterDraw.textBounds(mark, imageToPreview(), mTextMeasure, mImageBounds.width());
+-        bounds.inset(-PlaitBars.dp(getContext(), 2), -PlaitBars.dp(getContext(), 2));
++        bounds.inset(-PlaitViews.dp(getContext(), 2), -PlaitViews.dp(getContext(), 2));
+         canvas.save();
+         canvas.clipRect(mImageBounds);
+         canvas.drawRect(bounds, mSelection);
+diff --git a/src/com/android/gallery3d/filtershow/imageshow/ImageShow.java b/src/com/android/gallery3d/filtershow/imageshow/ImageShow.java
+index 4769e80..7e4e697 100644
+--- a/src/com/android/gallery3d/filtershow/imageshow/ImageShow.java
++++ b/src/com/android/gallery3d/filtershow/imageshow/ImageShow.java
+@@ -336,7 +336,7 @@ public class ImageShow extends View implements OnGestureListener,
+                     mPlaitHudPaint.setColor(0x40FFFFFF);
+                     canvas.drawRoundRect(barLeft, barY, barRight, barY + 3 * density, density, density,
+                             mPlaitHudPaint);
+-                    mPlaitHudPaint.setColor(getContext().getColor(R.color.plait_editor_accent));
++                    mPlaitHudPaint.setColor(getContext().getColor(R.color.plait_primary));
+                     float end = mid + (barRight - mid) * Math.max(-1, Math.min(1, mPlaitHudFraction));
+                     canvas.drawRoundRect(Math.min(mid, end), barY, Math.max(mid, end), barY + 3 * density,
+                             density, density, mPlaitHudPaint);
+@@ -367,11 +367,11 @@ public class ImageShow extends View implements OnGestureListener,
+                 float rowTop = top + pad + i * rowHeight;
+                 boolean selected = i == mPlaitMenuSelected;
+                 if (selected) {
+-                    mPlaitHudPaint.setColor(getContext().getColor(R.color.plait_editor_tone));
++                    mPlaitHudPaint.setColor(getContext().getColor(R.color.plait_primary_container));
+                     canvas.drawRoundRect(left + pad, rowTop, left + width - pad, rowTop + rowHeight,
+                             10 * density, 10 * density, mPlaitHudPaint);
+                 }
+-                mPlaitHudPaint.setColor(selected ? getContext().getColor(R.color.plait_editor_on_tone)
++                mPlaitHudPaint.setColor(selected ? getContext().getColor(R.color.plait_on_primary_container)
+                         : android.graphics.Color.WHITE);
+                 mPlaitHudPaint.setFakeBoldText(selected);
+                 canvas.drawText(mPlaitMenu[i], left + 20 * density,
+diff --git a/src/com/android/gallery3d/util/PlaitBars.java b/src/com/android/gallery3d/util/PlaitBars.java
+deleted file mode 100644
+index dcad4a6..0000000
+--- a/src/com/android/gallery3d/util/PlaitBars.java
++++ /dev/null
+@@ -1,142 +0,0 @@
+-/*
+- * SPDX-FileCopyrightText: PlaitOS
+- * SPDX-License-Identifier: Apache-2.0
+- */
+-
+-package com.android.gallery3d.util;
+-
+-import android.content.Context;
+-import android.content.res.ColorStateList;
+-import android.graphics.drawable.Drawable;
+-import android.graphics.drawable.GradientDrawable;
+-import android.graphics.drawable.RippleDrawable;
+-import android.util.TypedValue;
+-import android.view.Gravity;
+-import android.view.View;
+-import android.view.ViewGroup;
+-import android.widget.ImageButton;
+-import android.widget.ImageView;
+-import android.widget.LinearLayout;
+-import android.widget.TextView;
+-
+-import com.android.gallery3d.R;
+-
+-/**
+- * PlaitOS: one look for every bottom bar in the Gallery, from the Plait design guide
+- * (plait-design PlaitNavigationBar / PlaitNavItem / TonalTile). All bars sit on surfaceContainerLow
+- * with no divider, 80 dp tall.
+- * <ul>
+- * <li>Sections (library tabs, the editor's Looks / Tools / Export): a 24 dp icon in a 64 x 32 pill,
+- * the selected one tinted with the accent (16 %), its icon in the accent; a 12 sp label.</li>
+- * <li>Actions (photo viewer, editor tool bar): 40 dp tonal tiles with 12 dp corners
+- * (primaryContainer); the one main action solid primary.</li>
+- * </ul>
+- */
+-public final class PlaitBars {
+-    public static final int BAR_HEIGHT_DP = 80;
+-    public static final int TILE_DP = 40;
+-
+-    private PlaitBars() {}
+-
+-    public static int barColor(Context context) {
+-        return context.getColor(R.color.plait_bar);
+-    }
+-
+-    /** The bar itself: surfaceContainerLow, no divider. */
+-    public static void styleBar(View bar) {
+-        bar.setBackgroundColor(barColor(bar.getContext()));
+-    }
+-
+-    /** A section item (icon in a pill + label); update it with {@link #setSelected}. */
+-    public static LinearLayout navItem(Context context, int icon, CharSequence label, boolean selected,
+-            View.OnClickListener onClick) {
+-        LinearLayout item = new LinearLayout(context);
+-        item.setOrientation(LinearLayout.VERTICAL);
+-        item.setGravity(Gravity.CENTER);
+-        item.setContentDescription(label);
+-        item.setFocusable(true);
+-        item.setClickable(true);
+-        item.setOnClickListener(onClick);
+-
+-        ImageView image = new ImageView(context);
+-        image.setImageResource(icon);
+-        image.setScaleType(ImageView.ScaleType.CENTER);
+-        item.addView(image, new LinearLayout.LayoutParams(dp(context, 64), dp(context, 32)));
+-
+-        TextView text = new TextView(context);
+-        text.setText(label);
+-        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+-        text.setGravity(Gravity.CENTER);
+-        text.setSingleLine();
+-        text.setPadding(0, dp(context, 4), 0, 0);
+-        item.addView(text, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+-                ViewGroup.LayoutParams.WRAP_CONTENT));
+-        setSelected(item, selected);
+-        return item;
+-    }
+-
+-    public static void setSelected(LinearLayout item, boolean selected) {
+-        Context context = item.getContext();
+-        ImageView image = (ImageView) item.getChildAt(0);
+-        TextView text = (TextView) item.getChildAt(1);
+-        int accent = context.getColor(R.color.plait_editor_accent);
+-        int icon = selected ? accent : context.getColor(R.color.plait_bar_icon);
+-        image.setImageTintList(ColorStateList.valueOf(icon));
+-        GradientDrawable pill = new GradientDrawable();
+-        pill.setCornerRadius(dp(context, 16));
+-        pill.setColor(selected ? (accent & 0xffffff) | 0x29000000 : 0);
+-        image.setBackground(new RippleDrawable(ColorStateList.valueOf(
+-                (accent & 0xffffff) | 0x29000000), pill, roundMask(context, 16)));
+-        text.setTextColor(context.getColor(selected ? R.color.plait_bar_label_selected
+-                : R.color.plait_bar_icon));
+-        text.setTypeface(android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT,
+-                selected ? 600 : 500, false));
+-        item.setSelected(selected);
+-    }
+-
+-    /** An action tile: tonal (primaryContainer), or solid primary for the one main action. */
+-    public static ImageButton actionTile(Context context, int icon, CharSequence description,
+-            boolean main, View.OnClickListener onClick) {
+-        ImageButton button = new ImageButton(context);
+-        styleActionTile(button, icon, main);
+-        button.setContentDescription(description);
+-        button.setTooltipText(description);
+-        if (onClick != null) button.setOnClickListener(onClick);
+-        return button;
+-    }
+-
+-    public static void styleActionTile(ImageButton button, int icon, boolean main) {
+-        Context context = button.getContext();
+-        if (icon != 0) button.setImageResource(icon);
+-        int container = context.getColor(main ? R.color.plait_editor_accent : R.color.plait_editor_tone);
+-        int content = context.getColor(main ? R.color.plait_on_accent : R.color.plait_editor_on_tone);
+-        GradientDrawable tile = new GradientDrawable();
+-        tile.setCornerRadius(dp(context, 12));
+-        tile.setColor(container);
+-        RippleDrawable ripple = new RippleDrawable(
+-                ColorStateList.valueOf((content & 0xffffff) | 0x33000000), tile, null);
+-        // The tile is 40 dp inside a 48 dp touch target
+-        android.graphics.drawable.InsetDrawable inset = new android.graphics.drawable.InsetDrawable(
+-                ripple, dp(context, 4));
+-        button.setBackground(inset);
+-        button.setImageTintList(ColorStateList.valueOf(content));
+-        button.setScaleType(ImageView.ScaleType.CENTER);
+-        button.setPadding(0, 0, 0, 0);
+-    }
+-
+-    /** Layout params for an action tile's 48 dp touch target. */
+-    public static LinearLayout.LayoutParams tileParams(Context context) {
+-        return new LinearLayout.LayoutParams(dp(context, 48), dp(context, 48));
+-    }
+-
+-    private static Drawable roundMask(Context context, int radiusDp) {
+-        GradientDrawable mask = new GradientDrawable();
+-        mask.setCornerRadius(dp(context, radiusDp));
+-        mask.setColor(0xffffffff);
+-        return mask;
+-    }
+-
+-    public static int dp(Context context, int value) {
+-        return Math.round(value * context.getResources().getDisplayMetrics().density);
+-    }
+-}
+diff --git a/src/com/android/gallery3d/util/PlaitSheet.java b/src/com/android/gallery3d/util/PlaitSheet.java
+deleted file mode 100644
+index bdb8ca7..0000000
+--- a/src/com/android/gallery3d/util/PlaitSheet.java
++++ /dev/null
+@@ -1,255 +0,0 @@
+-/*
+- * SPDX-FileCopyrightText: PlaitOS
+- * SPDX-License-Identifier: Apache-2.0
+- */
+-
+-package com.android.gallery3d.util;
+-
+-import android.app.Dialog;
+-import android.content.Context;
+-import android.content.res.ColorStateList;
+-import android.graphics.Typeface;
+-import android.graphics.drawable.ColorDrawable;
+-import android.graphics.drawable.GradientDrawable;
+-import android.graphics.drawable.RippleDrawable;
+-import android.util.TypedValue;
+-import android.view.Gravity;
+-import android.view.View;
+-import android.view.ViewGroup;
+-import android.view.Window;
+-import android.view.WindowManager;
+-import android.widget.FrameLayout;
+-import android.widget.ImageView;
+-import android.widget.LinearLayout;
+-import android.widget.ScrollView;
+-import android.widget.Switch;
+-import android.widget.TextView;
+-
+-import com.android.gallery3d.R;
+-
+-import java.util.function.Consumer;
+-
+-/**
+- * PlaitOS: the design guide's PlaitSheet for views (the Gallery has no Compose or Material
+- * components): pickers, details and quick settings slide up from the bottom on the raised surface
+- * with 28 dp top corners and a handle, an optional title, and rows from the guide (ListRow with a
+- * tonal tile, SwitchRow, a label over a value). Confirmations stay AlertDialogs.
+- */
+-public final class PlaitSheet {
+-    private final Context mContext;
+-    private final Dialog mDialog;
+-    private final LinearLayout mContent;
+-
+-    public PlaitSheet(Context context, CharSequence title) {
+-        mContext = context;
+-        mDialog = new Dialog(context);
+-        mDialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
+-
+-        LinearLayout sheet = new LinearLayout(context);
+-        sheet.setOrientation(LinearLayout.VERTICAL);
+-        GradientDrawable surface = new GradientDrawable();
+-        float r = dp(28);
+-        surface.setCornerRadii(new float[] {r, r, r, r, 0, 0, 0, 0});
+-        surface.setColor(context.getColor(R.color.plait_sheet));
+-        sheet.setBackground(surface);
+-        sheet.setPadding(dp(16), dp(10), dp(16), dp(24));
+-
+-        View handle = new View(context);
+-        GradientDrawable pill = new GradientDrawable();
+-        pill.setCornerRadius(dp(2));
+-        pill.setColor(context.getColor(R.color.plait_bar_icon));
+-        handle.setBackground(pill);
+-        handle.setAlpha(0.4f);
+-        LinearLayout.LayoutParams handleParams = new LinearLayout.LayoutParams(dp(32), dp(4));
+-        handleParams.gravity = Gravity.CENTER_HORIZONTAL;
+-        handleParams.bottomMargin = dp(14);
+-        sheet.addView(handle, handleParams);
+-
+-        if (title != null) {
+-            TextView heading = text(title, 22, R.color.plait_editor_label);
+-            heading.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
+-            heading.setPadding(dp(4), 0, dp(4), dp(8));
+-            sheet.addView(heading);
+-        }
+-
+-        mContent = new LinearLayout(context);
+-        mContent.setOrientation(LinearLayout.VERTICAL);
+-        ScrollView scroll = new ScrollView(context);
+-        scroll.addView(mContent);
+-        sheet.addView(scroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+-                ViewGroup.LayoutParams.WRAP_CONTENT));
+-
+-        // Short sheets open fully; a long one stops at 85 % of the screen and scrolls
+-        FrameLayout limiter = new FrameLayout(context) {
+-            @Override protected void onMeasure(int widthSpec, int heightSpec) {
+-                int max = (int) (getResources().getDisplayMetrics().heightPixels * 0.85f);
+-                super.onMeasure(widthSpec, MeasureSpec.makeMeasureSpec(
+-                        Math.min(max, MeasureSpec.getSize(heightSpec)), MeasureSpec.AT_MOST));
+-            }
+-        };
+-        limiter.addView(sheet);
+-        mDialog.setContentView(limiter);
+-        Window window = mDialog.getWindow();
+-        if (window != null) {
+-            window.setBackgroundDrawable(new ColorDrawable(0));
+-            window.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+-            window.setGravity(Gravity.BOTTOM);
+-            window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+-            window.setDimAmount(0.5f);
+-            window.setWindowAnimations(android.R.style.Animation_InputMethod);
+-            window.setNavigationBarColor(context.getColor(R.color.plait_sheet));
+-        }
+-    }
+-
+-    public PlaitSheet add(View view) {
+-        mContent.addView(view);
+-        return this;
+-    }
+-
+-    public void show() {
+-        mDialog.show();
+-    }
+-
+-    public void dismiss() {
+-        mDialog.dismiss();
+-    }
+-
+-    /** A list row: tonal tile, title, optional second line; tapping runs onClick and closes. */
+-    public View row(int icon, CharSequence title, CharSequence subtitle, Runnable onClick) {
+-        LinearLayout row = rowContainer();
+-        if (icon != 0) {
+-            FrameLayout tile = new FrameLayout(mContext);
+-            GradientDrawable shape = new GradientDrawable();
+-            shape.setCornerRadius(dp(12));
+-            shape.setColor(mContext.getColor(R.color.plait_editor_tone));
+-            tile.setBackground(shape);
+-            ImageView image = new ImageView(mContext);
+-            image.setImageResource(icon);
+-            image.setImageTintList(ColorStateList.valueOf(mContext.getColor(R.color.plait_editor_on_tone)));
+-            tile.addView(image, new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
+-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(dp(40), dp(40));
+-            params.setMarginEnd(dp(16));
+-            row.addView(tile, params);
+-        }
+-        row.addView(twoLines(title, subtitle, false), new LinearLayout.LayoutParams(0,
+-                ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+-        row.setOnClickListener(v -> {
+-            dismiss();
+-            if (onClick != null) onClick.run();
+-        });
+-        return row;
+-    }
+-
+-    /** A switch row: the whole row toggles it. */
+-    public View switchRow(CharSequence title, CharSequence subtitle, boolean checked,
+-            Consumer<Boolean> onChange) {
+-        LinearLayout row = rowContainer();
+-        row.addView(twoLines(title, subtitle, false), new LinearLayout.LayoutParams(0,
+-                ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+-        Switch toggle = new Switch(mContext);
+-        toggle.setChecked(checked);
+-        toggle.setClickable(false);
+-        toggle.setFocusable(false);
+-        int accent = mContext.getColor(R.color.plait_editor_accent);
+-        int muted = mContext.getColor(R.color.plait_bar_icon);
+-        int[][] states = {{android.R.attr.state_checked}, {}};
+-        toggle.setThumbTintList(new ColorStateList(states,
+-                new int[] {mContext.getColor(R.color.plait_on_accent), muted}));
+-        toggle.setTrackTintList(new ColorStateList(states,
+-                new int[] {accent, (muted & 0xffffff) | 0x40000000}));
+-        row.addView(toggle);
+-        row.setOnClickListener(v -> {
+-            toggle.setChecked(!toggle.isChecked());
+-            onChange.accept(toggle.isChecked());
+-        });
+-        return row;
+-    }
+-
+-    /** A detail: a muted label over its value (selectable, so it can be copied). */
+-    public View detail(CharSequence label, CharSequence value) {
+-        View lines = twoLines(value, label, true);
+-        lines.setPadding(dp(4), dp(8), dp(4), dp(8));
+-        return lines;
+-    }
+-
+-    /** A section label over a group of rows. */
+-    public View section(CharSequence label) {
+-        TextView text = text(label, 14, R.color.plait_editor_accent);
+-        text.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
+-        text.setPadding(dp(4), dp(16), dp(4), dp(4));
+-        return text;
+-    }
+-
+-    /** A row of buttons at the end of the sheet; main = the one filled (primary) button. */
+-    public View buttons(CharSequence[] labels, boolean[] main, Runnable[] actions) {
+-        LinearLayout row = new LinearLayout(mContext);
+-        row.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+-        row.setPadding(0, dp(12), 0, 0);
+-        for (int i = 0; i < labels.length; i++) {
+-            TextView button = text(labels[i], 14, main[i] ? R.color.plait_on_accent : R.color.plait_editor_on_tone);
+-            button.setTypeface(Typeface.create(Typeface.DEFAULT, 500, false));
+-            button.setGravity(Gravity.CENTER);
+-            button.setPadding(dp(20), 0, dp(20), 0);
+-            GradientDrawable shape = new GradientDrawable();
+-            shape.setCornerRadius(dp(10));
+-            shape.setColor(mContext.getColor(main[i] ? R.color.plait_editor_accent : R.color.plait_editor_tone));
+-            button.setBackground(new RippleDrawable(ColorStateList.valueOf(0x33FFFFFF), shape, null));
+-            final Runnable action = actions[i];
+-            button.setOnClickListener(v -> {
+-                dismiss();
+-                if (action != null) action.run();
+-            });
+-            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+-                    ViewGroup.LayoutParams.WRAP_CONTENT, dp(48));
+-            params.setMarginStart(dp(12));
+-            row.addView(button, params);
+-        }
+-        return row;
+-    }
+-
+-    private LinearLayout rowContainer() {
+-        LinearLayout row = new LinearLayout(mContext);
+-        row.setGravity(Gravity.CENTER_VERTICAL);
+-        row.setMinimumHeight(dp(64));
+-        row.setPadding(dp(4), dp(8), dp(4), dp(8));
+-        GradientDrawable mask = new GradientDrawable();
+-        mask.setCornerRadius(dp(14));
+-        mask.setColor(0xffffffff);
+-        row.setBackground(new RippleDrawable(ColorStateList.valueOf(
+-                (mContext.getColor(R.color.plait_editor_accent) & 0xffffff) | 0x29000000), null, mask));
+-        row.setClickable(true);
+-        row.setFocusable(true);
+-        return row;
+-    }
+-
+-    /** Title 16 sp over a second line 14 sp (or, as a detail, the label small above the value). */
+-    private View twoLines(CharSequence first, CharSequence second, boolean labelAbove) {
+-        LinearLayout lines = new LinearLayout(mContext);
+-        lines.setOrientation(LinearLayout.VERTICAL);
+-        TextView main = text(first, 16, R.color.plait_editor_label);
+-        if (labelAbove) {
+-            TextView label = text(second, 12, R.color.plait_bar_icon);
+-            lines.addView(label);
+-            main.setTextIsSelectable(true);
+-            lines.addView(main);
+-        } else {
+-            lines.addView(main);
+-            if (second != null && second.length() > 0) {
+-                lines.addView(text(second, 14, R.color.plait_bar_icon));
+-            }
+-        }
+-        return lines;
+-    }
+-
+-    private TextView text(CharSequence value, int sp, int color) {
+-        TextView text = new TextView(mContext);
+-        text.setText(value);
+-        text.setTextSize(TypedValue.COMPLEX_UNIT_SP, sp);
+-        text.setTextColor(mContext.getColor(color));
+-        return text;
+-    }
+-
+-    private int dp(int value) {
+-        return Math.round(value * mContext.getResources().getDisplayMetrics().density);
+-    }
+-}
+-- 
+2.56.1
+

@@ -36,8 +36,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.painter.Painter
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -59,19 +63,34 @@ fun PlaitIcon(
     tint: Color = LocalContentColor.current,
 ) = Icon(painterResource(icon), contentDescription, modifier, tint)
 
-/** The tonal tile: Android's themed-icon look, behind every system icon. */
+/** The tonal tile: Android's themed-icon look, behind every system icon. [active] = false dims it (a device that is gone). */
 @Composable
 fun TonalTile(
     @DrawableRes icon: Int,
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
     shape: Shape = RoundedCornerShape(12.dp),
-) {
+    active: Boolean = true,
+) = TonalTile(painterResource(icon), modifier, size, shape, active)
+
+/** The same tile for an icon held as a vector ([PlaitVector]). */
+@Composable
+fun TonalTile(
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    size: Dp = 40.dp,
+    shape: Shape = RoundedCornerShape(12.dp),
+    active: Boolean = true,
+) = TonalTile(rememberVectorPainter(icon), modifier, size, shape, active)
+
+@Composable
+private fun TonalTile(icon: Painter, modifier: Modifier, size: Dp, shape: Shape, active: Boolean) {
+    val c = MaterialTheme.colorScheme
     Box(
-        modifier.size(size).background(MaterialTheme.colorScheme.primaryContainer, shape),
+        modifier.size(size).background(if (active) c.primaryContainer else c.surfaceContainerHighest, shape),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(painterResource(icon), null, Modifier.size(size * 0.55f), MaterialTheme.colorScheme.onPrimaryContainer)
+        Icon(icon, null, Modifier.size(size * 0.55f), if (active) c.onPrimaryContainer else c.onSurfaceVariant)
     }
 }
 
@@ -83,7 +102,7 @@ fun PlaitAppTitle(title: String) {
         runCatching { context.packageManager.getPackageInfo(context.packageName, 0).versionName }.getOrNull()
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.headlineSmall,
+        Text(title, Modifier.weight(1f, fill = false), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1, overflow = TextOverflow.Ellipsis)
         if (!version.isNullOrBlank()) {
             androidx.compose.foundation.layout.Spacer(Modifier.width(10.dp))
@@ -230,6 +249,25 @@ fun PlaitCard(
     else Surface(modifier, shape = MaterialTheme.shapes.large, color = color, content = body)
 }
 
+/** A card of text under an optional [title]: results, facts, a form. 16 dp inside, [spacing] between its lines. */
+@Composable
+fun PlaitTextCard(title: String? = null, modifier: Modifier = Modifier, spacing: Dp = 6.dp, content: @Composable ColumnScope.() -> Unit) =
+    PlaitCard(modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(spacing)) {
+            if (title != null) Text(title, style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+            content()
+        }
+    }
+
+/** A fact on a [PlaitTextCard]: a muted label and its value, in fixed-width type (addresses, numbers). [small] for long values. */
+@Composable
+fun PlaitFact(label: String, value: String, modifier: Modifier = Modifier, small: Boolean = false) =
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text(label, Modifier.width(104.dp), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(value, Modifier.weight(1f), style = if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyMedium,
+            fontFamily = FontFamily.Monospace)
+    }
+
 /** A card that says something about a state (a problem, a warning, good news): a tint of the state colour over the surface, text stays readable. */
 @Composable
 fun NoticeCard(tone: Tone, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
@@ -239,8 +277,8 @@ fun NoticeCard(tone: Tone, modifier: Modifier = Modifier, content: @Composable C
         Tone.Neutral -> c.surfaceContainerHighest
         Tone.Success -> x.successContainer
         Tone.Warning -> x.warningContainer
-        Tone.Danger -> c.error.copy(alpha = 0.16f)
-        Tone.Accent -> c.primary.copy(alpha = 0.14f)
+        Tone.Danger -> c.error.copy(alpha = x.tint)
+        Tone.Accent -> c.primary.copy(alpha = x.tint)
     }
     Surface(modifier, shape = MaterialTheme.shapes.large, color = c.surfaceContainer) {
         Column(Modifier.background(tint).fillMaxWidth(), content = content)
@@ -258,13 +296,13 @@ fun StateChip(text: String, tone: Tone, modifier: Modifier = Modifier) {
         Tone.Neutral -> c.surfaceContainerHighest to c.onSurfaceVariant
         Tone.Success -> x.successContainer to x.success
         Tone.Warning -> x.warningContainer to x.warning
-        Tone.Danger -> c.error.copy(alpha = 0.15f) to c.error
-        Tone.Accent -> c.primary.copy(alpha = 0.16f) to c.primary
+        Tone.Danger -> c.error.copy(alpha = x.tint) to c.error
+        Tone.Accent -> c.primary.copy(alpha = x.tint) to c.primary
     }
     Text(
         text,
         modifier.background(bg, CircleShape).padding(horizontal = 10.dp, vertical = 4.dp),
-        style = MaterialTheme.typography.labelMedium, color = fg,
+        style = MaterialTheme.typography.labelMedium, color = fg, maxLines = 1, softWrap = false,
     )
 }
 
@@ -275,7 +313,7 @@ fun PlaitFilterChip(label: String, selected: Boolean, onClick: () -> Unit, modif
     Text(
         label,
         modifier.heightIn(min = 36.dp)
-            .background(if (selected) c.primary.copy(alpha = 0.16f) else Color.Transparent, CircleShape)
+            .background(if (selected) c.primary.copy(alpha = PlaitTheme.extras.tint) else Color.Transparent, CircleShape)
             .clickable(onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         style = MaterialTheme.typography.labelLarge,

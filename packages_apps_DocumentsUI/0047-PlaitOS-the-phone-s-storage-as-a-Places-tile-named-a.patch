@@ -1,0 +1,164 @@
+From 53246f0135db64467f77b70b9b476e08bf7f0b88 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Sat, 12 Dec 2026 07:39:16 -0600
+Subject: [PATCH] PlaitOS: the phone's storage as a Places tile named after the
+ phone; Recents keeps changes that arrive while paused
+
+Home's storage card is replaced by a Places tile between Documents and Trash, titled with the phone's model.
+SearchLoader (Recents and search with search v2) paused its content observer during loads and while stopped,
+dropping changes, so Recents could show an old list; LockingContentObserver now holds a missed change and
+delivers it when resumed.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
+---
+ .../documentsui/LockingContentObserver.java   | 27 ++++++++++++++++---
+ src/com/android/documentsui/PlaitPlaces.kt    | 24 +++++------------
+ .../documentsui/LockingContentObserverTest.kt | 13 ++++++++-
+ 3 files changed, 42 insertions(+), 22 deletions(-)
+
+diff --git a/src/com/android/documentsui/LockingContentObserver.java b/src/com/android/documentsui/LockingContentObserver.java
+index 3b837b5..ac8d577 100644
+--- a/src/com/android/documentsui/LockingContentObserver.java
++++ b/src/com/android/documentsui/LockingContentObserver.java
+@@ -37,8 +37,21 @@ public final class LockingContentObserver extends ContentObserver {
+     /** Remembers if the change notifications are paused. */
+     private final AtomicBoolean mPaused = new AtomicBoolean(false);
+ 
++    /**
++     * PlaitOS: remembers a change that arrived while paused. The search loader (Recents and search) pauses this
++     * observer for the whole of a load and while the screen is stopped, so a file added then was never shown: Recents
++     * kept the old list until it was opened again. The change is now delivered when the observer is resumed.
++     */
++    private final AtomicBoolean mMissed = new AtomicBoolean(false);
++    private final Handler mHandler;
++
+     public LockingContentObserver(ContentLock lock, Runnable contentChangedCallback) {
+-        super(new Handler(Looper.getMainLooper()));
++        this(new Handler(Looper.getMainLooper()), lock, contentChangedCallback);
++    }
++
++    private LockingContentObserver(Handler handler, ContentLock lock, Runnable contentChangedCallback) {
++        super(handler);
++        mHandler = handler;
+         mLock = lock;
+         mContentChangedCallback = contentChangedCallback;
+     }
+@@ -50,7 +63,14 @@ public final class LockingContentObserver extends ContentObserver {
+      * @param paused Whether or not the observer is paused.
+      */
+     public void setPaused(boolean paused) {
+-        mPaused.set(paused);
++        if (paused) {
++            mPaused.set(true);
++        } else if (mPaused.getAndSet(false) && mMissed.getAndSet(false)) {
++            if (DEBUG) {
++                Log.d(TAG, "Delivering a change that arrived while paused.");
++            }
++            mHandler.post(() -> mLock.runWhenUnlocked(mContentChangedCallback));
++        }
+     }
+ 
+     @Override
+@@ -62,8 +82,9 @@ public final class LockingContentObserver extends ContentObserver {
+     public void onChange(boolean selfChange) {
+         if (mPaused.get()) {
+             if (DEBUG) {
+-                Log.d(TAG, "Change dropped due to pause.");
++                Log.d(TAG, "Change held while paused.");
+             }
++            mMissed.set(true);
+             return;
+         }
+         if (DEBUG) {
+diff --git a/src/com/android/documentsui/PlaitPlaces.kt b/src/com/android/documentsui/PlaitPlaces.kt
+index 15b843e..e6b7517 100644
+--- a/src/com/android/documentsui/PlaitPlaces.kt
++++ b/src/com/android/documentsui/PlaitPlaces.kt
+@@ -273,6 +273,8 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val brows
+             if (internal != null) {
+                 add(folder("Download", R.string.plait_download, PlaitIcon.Download))
+                 add(folder("Documents", R.string.plait_group_documents, PlaitIcon.Document))
++                // PlaitOS: the phone's storage, named after the phone (its model); how full it is lives in Cleaning Tools
++                add(Place(phoneName(), PlaitIcon.Smartphone, null) { activity.onRootPicked(internal) })
+             }
+             addAll(rootsForUser.filter {
+                 it != internal && (it.isRecents || it.isStorage || it.isDownloads || it.isTrash) &&
+@@ -321,6 +323,9 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val brows
+         )
+     }
+ 
++    private fun phoneName(): String =
++        android.os.Build.MODEL.takeIf { it.isNotBlank() } ?: activity.getString(R.string.plait_internal_storage)
++
+     private fun readUsage(root: RootInfo): Storage {
+         val stats = runCatching { StatFs(Environment.getExternalStorageDirectory().path) }.getOrNull()
+         val total = stats?.totalBytes ?: 0
+@@ -334,7 +339,7 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val brows
+             available >= 0 -> activity.getString(R.string.plait_storage_free, Formatter.formatShortFileSize(activity, available))
+             else -> null
+         }
+-        val title = activity.getString(R.string.plait_internal_storage)
++        val title = phoneName()
+         return Storage(title, summary, total, available) { activity.onRootPicked(root) }
+     }
+ 
+@@ -345,23 +350,6 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val brows
+                 .padding(top = 4.dp, bottom = 24.dp + with(androidx.compose.ui.platform.LocalDensity.current) { navBarPx.toDp() }),
+         ) {
+             // The shared top bar shows Home, the title and the version (PlaitPathBar)
+-            ui.storage?.let { storage ->
+-                PlaitCard(Modifier.fillMaxWidth().padding(horizontal = 16.dp), onClick = storage.open) {
+-                    Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(horizontal = 10.dp, vertical = 8.dp),
+-                        verticalAlignment = Alignment.CenterVertically,
+-                        horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+-                        TonalTile(PlaitIcon.Smartphone, size = 48.dp)
+-                        Column(Modifier.weight(1f)) {
+-                            Text(storage.title, style = MaterialTheme.typography.titleSmall,
+-                                color = MaterialTheme.colorScheme.onSurface)
+-                            storage.summary?.let { Text(it, style = MaterialTheme.typography.bodySmall,
+-                                color = MaterialTheme.colorScheme.onSurfaceVariant) }
+-                            internalRoot?.let { StorageMeter(it, storage.total, storage.available, detailed = false) }
+-                        }
+-                        app.plait.design.PlaitIcon(PlaitIcon.ChevronRight, null, Modifier.size(18.dp))
+-                    }
+-                }
+-            }
+             if (ui.local.isNotEmpty()) {
+                 HomeSection(stringResource(R.string.plait_places))
+                 PlaceRows(ui.local)
+diff --git a/tests/unit/com/android/documentsui/LockingContentObserverTest.kt b/tests/unit/com/android/documentsui/LockingContentObserverTest.kt
+index 492c969..a2c76e6 100644
+--- a/tests/unit/com/android/documentsui/LockingContentObserverTest.kt
++++ b/tests/unit/com/android/documentsui/LockingContentObserverTest.kt
+@@ -17,6 +17,7 @@ package com.android.documentsui
+ 
+ import androidx.test.ext.junit.runners.AndroidJUnit4
+ import androidx.test.filters.SmallTest
++import androidx.test.platform.app.InstrumentationRegistry
+ import com.google.common.truth.Truth.assertThat
+ import org.junit.Test
+ import org.junit.runner.RunWith
+@@ -39,8 +40,18 @@ class LockingContentObserverTest {
+         // Still 1, no increase expected.
+         assertThat(runCount).isEqualTo(1)
+ 
++        // PlaitOS: the change held while paused is delivered on resume
+         observer.setPaused(false)
+-        observer.onChange(false)
++        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
+         assertThat(runCount).isEqualTo(2)
++
++        observer.onChange(false)
++        assertThat(runCount).isEqualTo(3)
++
++        // Nothing held: resuming delivers nothing
++        observer.setPaused(true)
++        observer.setPaused(false)
++        InstrumentationRegistry.getInstrumentation().waitForIdleSync()
++        assertThat(runCount).isEqualTo(3)
+     }
+ }
+-- 
+2.56.1
+

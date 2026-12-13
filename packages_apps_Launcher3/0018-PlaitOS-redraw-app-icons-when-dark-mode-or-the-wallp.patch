@@ -1,0 +1,102 @@
+From da175c6a6b2736b7a99d17f7051b40d9c6dca92d Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 13:51:36 -0600
+Subject: [PATCH] PlaitOS: redraw app icons when dark mode or the wallpaper's
+ colours change
+
+Icons drawn in the system palette (the PlaitOS app icon overlays) depend on dark mode, the wallpaper's accent
+colours and the system build; they are part of the icon cache's state now, and a configuration change re-checks them.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
+---
+ .../launcher3/graphics/ThemeManager.kt        | 33 ++++++++++++++++++-
+ .../launcher3/icons/LauncherIconProvider.java |  3 +-
+ 2 files changed, 34 insertions(+), 2 deletions(-)
+
+diff --git a/src/com/android/launcher3/graphics/ThemeManager.kt b/src/com/android/launcher3/graphics/ThemeManager.kt
+index 5ed1a63..7c39b40 100644
+--- a/src/com/android/launcher3/graphics/ThemeManager.kt
++++ b/src/com/android/launcher3/graphics/ThemeManager.kt
+@@ -105,6 +105,18 @@ constructor(
+         }
+         prefs.addListener(prefListener, PREF_ICON_SHAPE)
+         lifecycle.addCloseable(themePreference.forEach(mainExecutor) { verifyIconState() })
++        // PlaitOS: app icons drawn in the system palette (the PlaitOS icon overlays) change with dark mode and the
++        // wallpaper's colours, so a configuration change re-checks the palette too
++        val configListener =
++            object : android.content.ComponentCallbacks {
++                override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
++                    mainExecutor.execute { verifyIconState() }
++                }
++
++                @Deprecated("Deprecated in Java") override fun onLowMemory() {}
++            }
++        context.registerComponentCallbacks(configListener)
++        lifecycle.addCloseable { context.unregisterComponentCallbacks(configListener) }
+         lifecycle.addCloseable {
+             prefs.removeListener(prefListener, PREF_ICON_SHAPE)
+             iconState.closeController()
+@@ -116,7 +128,9 @@ constructor(
+         val oldState = iconState
+         if (newState == oldState) return
+         val hasThemedChanged =
+-            newState.themeCode != oldState.themeCode || newState.isCircle != oldState.isCircle
++            newState.themeCode != oldState.themeCode ||
++                newState.isCircle != oldState.isCircle ||
++                newState.paletteCode != oldState.paletteCode
+         iconState = newState
+         if (hasThemedChanged) {
+             // trigger listeners only for theme change, not shape change
+@@ -201,9 +215,24 @@ constructor(
+             shapeRadius = shapeModel?.shapeRadius ?: DEFAULT_ICON_RADIUS,
+             themeCode = themeCode,
+             fileShape = fileShape,
++            paletteCode = paletteCode(),
+         )
+     }
+ 
++    /**
++     * PlaitOS: what an icon drawn in the system palette depends on: dark mode, the wallpaper's accent colours, and
++     * the system build (an update can bring new icon overlays without changing the apps).
++     */
++    private fun paletteCode(): String {
++        val res = context.resources
++        val night = res.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK
++        val accent =
++            listOf(android.R.color.system_accent1_100, android.R.color.system_accent1_700).joinToString(",") {
++                Integer.toHexString(res.getColor(it, null))
++            }
++        return "$night|$accent|${android.os.Build.FINGERPRINT}"
++    }
++
+     data class IconState(
+         val iconMask: String,
+         val folderRadius: Float,
+@@ -215,6 +244,8 @@ constructor(
+         val folderShape: ShapeDelegate,
+         val shapeRadius: Float,
+         val fileShape: ShapeDelegate,
++        /** PlaitOS: see [paletteCode] */
++        val paletteCode: String = "",
+     ) {
+         val iconShapeInfo = IconShapeInfo.fromPath(iconShape.getPath(), DEFAULT_PATH_SIZE_INT)
+     }
+diff --git a/src/com/android/launcher3/icons/LauncherIconProvider.java b/src/com/android/launcher3/icons/LauncherIconProvider.java
+index 10cd5cb..0687143 100644
+--- a/src/com/android/launcher3/icons/LauncherIconProvider.java
++++ b/src/com/android/launcher3/icons/LauncherIconProvider.java
+@@ -69,8 +69,9 @@ public class LauncherIconProvider extends IconProvider {
+     @Override
+     public void updateSystemState() {
+         super.updateSystemState();
++        // PlaitOS: icons cached under one palette are drawn again under another (see ThemeManager.paletteCode)
+         mSystemState = mSystemState.withTheme(
+-                mThemeManager.getIconState().getThemeCode(),
++                mThemeManager.getIconState().getThemeCode() + "|" + mThemeManager.getIconState().getPaletteCode(),
+                 mThemeManager.getIconState().isCircle());
+     }
+ 
+-- 
+2.56.1
+

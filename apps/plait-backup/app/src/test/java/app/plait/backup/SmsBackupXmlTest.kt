@@ -125,4 +125,31 @@ class SmsBackupXmlTest {
         assertEquals(log.toString(), PersonalResult(1, 0, 0), r)
         assertEquals(listOf(1, 2, 3, 4), store.written.values.single().map { it.toInt() })
     }
+
+    @Test
+    fun `malformed attachment data fails the import`() {
+        val invalid = messages.replace("AQIDBA==", "AQ!IDBA==")
+        val p = parser(invalid).also { SmsBackupXml.sniff(it) }
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            SmsBackupXml.messages(p, mms = true) { _, _ -> error("invalid attachment reached writer") }
+        }
+    }
+
+    @Test
+    fun `empty messages and malformed numbers convert without losing literal body text`() {
+        val empty = parser("<smses count='0'/>")
+        assertEquals(SmsBackupXml.Kind.MESSAGES, SmsBackupXml.sniff(empty))
+        assertEquals("[]", SmsBackupXml.messages(empty, mms = false) { _, _ -> error("unexpected attachment") }.decodeToString())
+
+        val p = parser("""
+            <smses count="1">
+              <sms body="null" address="null" date="9223372036854775808" date_sent="9223372036854775807" type="bad"/>
+            </smses>
+        """.trimIndent())
+        assertEquals(SmsBackupXml.Kind.MESSAGES, SmsBackupXml.sniff(p))
+        val records = JSONArray(SmsBackupXml.messages(p, mms = false) { _, _ -> error("unexpected attachment") }.decodeToString())
+        val row = JSONObject(records.getJSONObject(0).getString("config"))
+        assertEquals(1, records.length())
+        assertEquals(mapOf("body" to "null", "date_sent" to Long.MAX_VALUE), PersonalFormat.jsonToFields(row))
+    }
 }

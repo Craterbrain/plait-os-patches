@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="app.plait.design.settings">
+  <application android:label="Settings sample" android:theme="@style/SampleTheme" android:supportsRtl="true">
+    <activity android:name=".SampleActivity" android:exported="true" android:label="Display &amp; touch">
+      <intent-filter>
+        <action android:name="android.intent.action.MAIN"/>
+        <category android:name="android.intent.category.LAUNCHER"/>
+      </intent-filter>
+    </activity>
+  </application>
+</manifest>

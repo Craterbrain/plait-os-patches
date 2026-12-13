@@ -2,7 +2,11 @@ package app.plait.design
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
@@ -20,19 +25,30 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -129,7 +145,7 @@ fun PlaitAvatar(name: String, modifier: Modifier = Modifier, key: String = name,
     val (bg, fg) = when (avatarTone(key)) {
         0 -> c.primaryContainer to c.onPrimaryContainer
         1 -> c.secondaryContainer to c.onSecondaryContainer
-        else -> c.tertiary.copy(alpha = 0.18f) to c.tertiary
+        else -> c.tertiary.copy(alpha = PlaitTheme.extras.tint) to c.tertiary
     }
     val initial = name.firstOrNull { it.isLetterOrDigit() }?.uppercaseChar()
     Box(modifier.size(size).background(bg, CircleShape), contentAlignment = Alignment.Center) {
@@ -141,35 +157,103 @@ fun PlaitAvatar(name: String, modifier: Modifier = Modifier, key: String = name,
     }
 }
 
+/**
+ * One row of a group in a lazy list, where only the visible rows exist: the same card and hairlines as [SettingsGroup],
+ * with the rounded ends on the first and last row. [selected] tints the row (the song that is playing).
+ */
+@Composable
+fun PlaitGroupedRow(index: Int, lastIndex: Int, modifier: Modifier = Modifier, inset: Dp = 68.dp, selected: Boolean = false,
+    color: Color = MaterialTheme.colorScheme.surfaceContainer, content: @Composable () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    val top = if (index == 0) 14.dp else 0.dp
+    val bottom = if (index == lastIndex) 14.dp else 0.dp
+    Column(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(top, top, bottom, bottom))
+            .background(if (selected) c.primary.copy(alpha = 0.12f) else color),
+    ) {
+        if (index > 0) HorizontalDivider(Modifier.padding(start = inset), color = c.outlineVariant.copy(alpha = 0.5f))
+        content()
+    }
+}
+
+/**
+ * A [PlaitFab] that also has a long press ([longClickLabel] says what it does). The overlay owns both gestures and
+ * what a screen reader says.
+ */
+@Composable
+fun PlaitFab(@DrawableRes icon: Int, contentDescription: String, onClick: () -> Unit, onLongClick: () -> Unit, longClickLabel: String,
+    modifier: Modifier = Modifier) {
+    Box {
+        PlaitFab(icon, onClick, Modifier.focusProperties { canFocus = false }.clearAndSetSemantics { })
+        Box(
+            modifier.matchParentSize().clip(RoundedCornerShape(16.dp))
+                .semantics {
+                    this.contentDescription = contentDescription
+                    onLongClick(label = longClickLabel) { onLongClick(); true }
+                }
+                .combinedClickable(role = Role.Button, onLongClickLabel = longClickLabel, onLongClick = onLongClick, onClick = onClick),
+        )
+    }
+}
+
 /** The floating button: 56 dp, 16 dp corners, the primary container. With [text] it is extended (icon plus label). */
 @Composable
-fun PlaitFab(@DrawableRes icon: Int, onClick: () -> Unit, modifier: Modifier = Modifier, text: String? = null, contentDescription: String? = text) {
+fun PlaitFab(@DrawableRes icon: Int, onClick: () -> Unit, modifier: Modifier = Modifier, text: String? = null, contentDescription: String? = text,
+    destructive: Boolean = false) {
     val c = MaterialTheme.colorScheme
+    val bg = if (destructive) c.errorContainer else c.primaryContainer
+    val fg = if (destructive) c.onErrorContainer else c.onPrimaryContainer
     val shape = RoundedCornerShape(16.dp)
     val elevation = FloatingActionButtonDefaults.loweredElevation()
     if (text != null) {
         ExtendedFloatingActionButton(
-            onClick = onClick, modifier = modifier, shape = shape, containerColor = c.primaryContainer, contentColor = c.onPrimaryContainer,
+            onClick = onClick, modifier = modifier, shape = shape, containerColor = bg, contentColor = fg,
             elevation = elevation, icon = { PlaitIcon(icon, null) }, text = { Text(text, style = MaterialTheme.typography.labelLarge) },
         )
     } else {
-        FloatingActionButton(onClick, modifier, shape, c.primaryContainer, c.onPrimaryContainer, elevation) { PlaitIcon(icon, contentDescription) }
+        FloatingActionButton(onClick, modifier, shape, bg, fg, elevation) { PlaitIcon(icon, contentDescription) }
     }
 }
+
+/**
+ * The bar at the top of a Scaffold. The root screen of an app passes [root] = true: its name with the installed version.
+ * A screen below it passes [onBack]. [actions] are the rare ones (Settings, an overflow).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun PlaitAppBar(title: String, root: Boolean = false, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}) =
+    TopAppBar(
+        title = { if (root) PlaitAppTitle(title) else Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        navigationIcon = { if (onBack != null) PlaitActionTile(PlaitIcon.Back, "Back", onBack, Modifier.padding(start = 4.dp)) },
+        actions = actions,
+    )
 
 /** The bottom bar, for an app's top-level sections only (never Settings: that is the gear in the header). */
 @Composable
 fun PlaitNavigationBar(modifier: Modifier = Modifier, content: @Composable RowScope.() -> Unit) =
     NavigationBar(modifier, containerColor = MaterialTheme.colorScheme.surfaceContainerLow, tonalElevation = 0.dp, content = content)
 
-/** One section of [PlaitNavigationBar]: a tint of the accent behind the selected one. */
+/**
+ * One section of [PlaitNavigationBar]: a tint of the accent behind the selected one, and a count ([badge]) on its icon.
+ * [collapsed] 0..1 fades the label out as the bar shrinks with the list ([PlaitCollapse]).
+ */
 @Composable
-fun RowScope.PlaitNavItem(selected: Boolean, onClick: () -> Unit, @DrawableRes icon: Int, label: String) {
+fun RowScope.PlaitNavItem(selected: Boolean, onClick: () -> Unit, @DrawableRes icon: Int, label: String, badge: Int = 0,
+    collapsed: Float = 0f, modifier: Modifier = Modifier) {
     val c = MaterialTheme.colorScheme
     NavigationBarItem(
-        selected = selected, onClick = onClick,
-        icon = { PlaitIcon(icon, null) },
-        label = { Text(label, style = MaterialTheme.typography.labelMedium) },
+        selected = selected, onClick = onClick, modifier = modifier,
+        icon = {
+            Box {
+                PlaitIcon(icon, label.takeIf { collapsed >= 0.5f })
+                // Starts at the icon's top end and grows away from it, so a wide count never covers the icon
+                PlaitBadge(badge, Modifier.align(Alignment.TopStart).offset(x = 15.dp, y = (-5).dp))
+            }
+        },
+        label = if (collapsed >= 0.5f) null else ({
+            Text(label, Modifier.alpha(1f - 2f * collapsed), style = MaterialTheme.typography.labelMedium, maxLines = 1, softWrap = false,
+                overflow = TextOverflow.Clip)
+        }),
         colors = NavigationBarItemDefaults.colors(
             selectedIconColor = c.primary, selectedTextColor = c.onSurface, indicatorColor = c.primary.copy(alpha = 0.16f),
             unselectedIconColor = c.onSurfaceVariant, unselectedTextColor = c.onSurfaceVariant,
@@ -198,6 +282,40 @@ fun PlaitSheet(
     ) {
         Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (title != null) Text(title, Modifier.padding(horizontal = 4.dp), style = MaterialTheme.typography.titleLarge)
+            content()
+        }
+    }
+}
+
+/** A [PlaitSheet] whose body scrolls under its title. A sheet with a lazy list bounds the list itself instead. */
+@Composable
+fun PlaitScrollSheet(onDismiss: () -> Unit, title: String? = null, content: @Composable ColumnScope.() -> Unit) =
+    PlaitSheet(onDismiss, title) {
+        Column(
+            Modifier.fillMaxWidth().heightIn(max = 560.dp).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp), content = content,
+        )
+    }
+
+/**
+ * The inside of a [PlaitSheet], for a sheet whose window is not Compose's (a BottomSheetDialogFragment): the same surface,
+ * handle, [title] and spacing. [actions] sit at the title's right. [scroll] false: the content scrolls itself.
+ */
+@Composable
+fun PlaitSheetSurface(title: String? = null, modifier: Modifier = Modifier, scroll: Boolean = true,
+    actions: @Composable RowScope.() -> Unit = {}, content: @Composable ColumnScope.() -> Unit) {
+    val c = MaterialTheme.colorScheme
+    Surface(modifier.fillMaxWidth(), shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp), color = c.surfaceContainerHigh) {
+        Column(
+            Modifier.fillMaxWidth().navigationBarsPadding().then(if (scroll) Modifier.verticalScroll(rememberScrollState()) else Modifier)
+                .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(Modifier.align(Alignment.CenterHorizontally).size(36.dp, 4.dp).background(c.onSurfaceVariant.copy(alpha = 0.4f), CircleShape))
+            if (title != null) Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f).padding(horizontal = 4.dp), style = MaterialTheme.typography.titleLarge)
+                actions()
+            }
             content()
         }
     }

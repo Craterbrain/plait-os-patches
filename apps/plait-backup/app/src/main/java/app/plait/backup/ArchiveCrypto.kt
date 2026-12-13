@@ -34,8 +34,11 @@ object ArchiveCrypto {
 
     fun derive(passphrase: CharArray, salt: ByteArray = randomBytes(16), iterations: Int = ITERATIONS): Key {
         val spec = PBEKeySpec(passphrase, salt, iterations, 256)
-        val bytes = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
-        spec.clearPassword()
+        val bytes = try {
+            SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256").generateSecret(spec).encoded
+        } finally {
+            spec.clearPassword()
+        }
         return Key(salt, iterations, bytes)
     }
 
@@ -43,6 +46,7 @@ object ArchiveCrypto {
     fun readParams(header: ByteArray): Pair<ByteArray, Int>? {
         if (header.size < HEADER || !header.copyOfRange(0, 8).contentEquals(MAGIC) || header[8] != VERSION) return null
         val iterations = ByteBuffer.wrap(header, 9, 4).int
+        if (iterations !in 1..ITERATIONS) return null
         return header.copyOfRange(13, 29) to iterations
     }
 

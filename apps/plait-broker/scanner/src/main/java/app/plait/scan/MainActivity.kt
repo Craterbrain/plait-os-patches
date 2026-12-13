@@ -1,42 +1,23 @@
 package app.plait.scan
 
-import app.plait.design.PlaitAppTitle
-
-import app.plait.design.Tone
-import app.plait.design.PlaitTonalButton
-import app.plait.design.PlaitFilledButton
-import app.plait.design.PlaitCard
-import app.plait.design.NoticeCard
-import app.plait.design.PlaitIcon
-import app.plait.design.PlaitNavItem
-import app.plait.design.PlaitNavigationBar
-import app.plait.design.PlaitSearchField
-import app.plait.design.TonalTile
+import androidx.core.net.toUri
+import app.plait.design.*
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import android.content.ClipData
 import android.content.ClipboardManager
-import android.content.Context
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -44,27 +25,18 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.TextButton
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import app.plait.design.PlaitTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -99,6 +71,7 @@ class MainActivity : ComponentActivity() {
 internal fun AppRoot(fixture: ScanFixture? = null) {
     val ctx = LocalContext.current
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(ScanNav.device, ScanNav.capture) { if (ScanNav.device != null) tab = 0 else if (ScanNav.capture != null) tab = 2 }
     val bluetooth = remember(fixture) { if (fixture == null) BtScanner(ctx) else null }
     Scaffold(
         bottomBar = {
@@ -137,11 +110,14 @@ private fun ScanScreen(active: Boolean, fixture: ScanFixture?) {
     var scanning by remember { mutableStateOf(false) }
     var oui by remember { mutableStateOf<Oui?>(null) }
     var selected by remember { mutableStateOf<String?>(null) }
+    var tunnels by remember { mutableStateOf<SystemTunnels.State?>(null) }
     BackHandler(enabled = active && selected != null) { selected = null }
+    LaunchedEffect(ScanNav.device) { ScanNav.device?.let { selected = it; ScanNav.device = null } }
 
     fun scan() {
         if (fixture != null) return
         val net = Scanner.lan(ctx).also { lan = it }
+        if (broker == Broker.State.READY) scope.launch { tunnels = withContext(Dispatchers.IO) { SystemTunnels.read() } }
         val db = oui
         if (scanning || db == null) return
         if (net == null) {
@@ -155,6 +131,8 @@ private fun ScanScreen(active: Boolean, fixture: ScanFixture?) {
                     status = s
                     if (found.isNotEmpty()) { hosts = found; LastScan.hosts = found; LastScan.lan = net }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
                 status = "Scan failed: ${e.message}"
             } finally {
@@ -184,13 +162,8 @@ private fun ScanScreen(active: Boolean, fixture: ScanFixture?) {
 
     val page = hosts.firstOrNull { it.ip == selected }
     Scaffold(topBar = {
-        TopAppBar(
-            title = {
-                if (page == null) PlaitAppTitle("Scan")
-                else Text(page.identity?.name?.takeIf { it.isNotBlank() } ?: page.name?.substringBefore('.') ?: page.ip)
-            },
-            navigationIcon = { if (page != null) IconButton(onClick = { selected = null }) { PlaitIcon(PlaitIcon.Back, "Back") } },
-        )
+        if (page == null) PlaitAppBar("Scan", root = true)
+        else PlaitAppBar(page.identity?.name?.takeIf { it.isNotBlank() } ?: page.name?.substringBefore('.') ?: page.ip, onBack = { selected = null })
     }, contentWindowInsets = WindowInsets(0)) { pad ->
         if (page != null) {
             DevicePage(page, pad, fixture = fixture != null)
@@ -206,44 +179,32 @@ private fun ScanScreen(active: Boolean, fixture: ScanFixture?) {
             contentPadding = PaddingValues(12.dp),
         ) {
             item {
-                PlaitCard(Modifier.fillMaxWidth().padding(bottom = 8.dp)) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Text(lan?.let { "Network ${it.label}" } ?: "No network", style = MaterialTheme.typography.titleMedium)
-                        lan?.let { Text("This phone ${it.self}   Gateway ${it.gateway ?: "?"}", style = MaterialTheme.typography.bodySmall) }
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            PlaitFilledButton(onClick = { scan() }, enabled = !scanning && broker == Broker.State.READY && (fixture != null || oui != null)) {
-                                Text(if (hosts.isEmpty()) "Scan" else "Scan again")
-                            }
-                            if (scanning) CircularProgressIndicator(Modifier.padding(4.dp))
-                            Text(status, style = MaterialTheme.typography.bodySmall)
+                PlaitTextCard(modifier = Modifier.padding(bottom = 8.dp)) {
+                    Text(lan?.let { "Network ${it.label}" } ?: "No network", style = MaterialTheme.typography.titleMedium)
+                    lan?.let { Text("This phone ${it.self}   Gateway ${it.gateway ?: "?"}", style = MaterialTheme.typography.bodySmall) }
+                    // PlaitOS system tunnels: Android shows no VPN for them, so say where the traffic goes
+                    tunnels?.takeIf { it.any }?.let {
+                        Text(SystemTunnels.describe(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        PlaitFilledButton(onClick = { scan() }, enabled = !scanning && broker == Broker.State.READY && (fixture != null || oui != null)) {
+                            Text(if (hosts.isEmpty()) "Scan" else "Scan again")
                         }
+                        if (scanning) PlaitSpinner(Modifier.size(24.dp))
+                        Text(status, style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
             if (broker != Broker.State.READY) {
-                item { Box(Modifier.padding(bottom = 8.dp)) { BrokerCard(broker) { Broker.requestAccess() } } }
+                item { Box(Modifier.padding(bottom = 8.dp)) { BrokerNotice("MAC addresses need Broker", if (broker == Broker.State.NOT_RUNNING)
+                    "The broker is not running. Android hides the neighbor table from apps; the broker reads it for you."
+                    else "Allow Scan in the broker. It only gets to run `ip neigh show` and `ip link show`.", broker) } }
             }
             if (hosts.isNotEmpty()) item { PlaitSearchField(query, { query = it }, "Search devices", Modifier.padding(bottom = 8.dp)) }
             if (hosts.isNotEmpty() && shown.isEmpty()) item {
                 Text("No devices match", Modifier.padding(8.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            itemsIndexed(shown, key = { _, h -> h.ip }) { i, h -> HostRow(h, first = i == 0, last = i == shown.lastIndex) { selected = h.ip } }
-        }
-    }
-}
-
-@Composable
-private fun BrokerCard(state: Broker.State, request: () -> Unit) {
-    NoticeCard(Tone.Danger, Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text("MAC addresses need Broker", style = MaterialTheme.typography.titleSmall)
-            when (state) {
-                Broker.State.NOT_RUNNING -> Text("The broker is not running. Android hides the neighbor table from apps; the broker reads it for you.")
-                else -> {
-                    Text("Allow Scan in the broker. It only gets to run `ip neigh show` and `ip link show`.")
-                    PlaitFilledButton(onClick = request) { Text("Request access") }
-                }
-            }
+            itemsIndexed(shown, key = { _, h -> h.ip }) { i, h -> HostRow(h, i, shown.lastIndex) { selected = h.ip } }
         }
     }
 }
@@ -270,23 +231,15 @@ private fun Kind.icon(): Int = when (this) {
 }
 
 @Composable
-private fun HostRow(h: Host, first: Boolean, last: Boolean, onOpen: () -> Unit) {
+private fun HostRow(h: Host, index: Int, lastIndex: Int, onOpen: () -> Unit) {
     val ctx = LocalContext.current
     val id = h.identity
     val kind = id?.kind ?: Kind.UNKNOWN
     val title = id?.name?.takeIf { it.isNotBlank() } ?: h.name?.substringBefore('.') ?: id?.model ?: h.vendor?.takeUnless { h.randomized } ?: kind.label
     val sub = listOfNotNull(kind.label.takeIf { id != null && it != title }, id?.model?.takeIf { it != title })
-    // One group of rows, drawn row by row so the list stays lazy; the hairline lines up with the text
-    val corner = 14.dp
-    val shape = RoundedCornerShape(topStart = if (first) corner else 0.dp, topEnd = if (first) corner else 0.dp,
-        bottomStart = if (last) corner else 0.dp, bottomEnd = if (last) corner else 0.dp)
-    Column(
-        Modifier.fillMaxWidth().clip(shape)
-            .background(if (h.alias != null) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer)
-            .clickable { onOpen() },
-    ) {
-        if (!first) HorizontalDivider(Modifier.padding(start = 68.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-        Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+    PlaitGroupedRow(index, lastIndex,
+        color = if (h.alias != null) MaterialTheme.colorScheme.surfaceContainerHigh else MaterialTheme.colorScheme.surfaceContainer) {
+        Row(Modifier.fillMaxWidth().clickable { onOpen() }.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             TonalTile(kind.icon())
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 val tags = listOfNotNull(if (h.self) "this phone" else null, if (h.gateway) "gateway" else null)
@@ -326,36 +279,24 @@ private fun DevicePage(h: Host, pad: PaddingValues, fixture: Boolean) {
     val kind = id?.kind ?: Kind.UNKNOWN
     LazyColumn(Modifier.padding(pad).fillMaxWidth(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            PlaitCard(Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(56.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-                        PlaitIcon(kind.icon(), kind.label, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(30.dp))
-                    }
-                    Column {
-                        Text(listOfNotNull(kind.label, id?.model).joinToString(" · "), style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "Confidence " + "●".repeat(id?.confidence ?: 0) + "○".repeat(3 - (id?.confidence ?: 0)),
-                            style = MaterialTheme.typography.bodySmall,
-                        )
-                    }
-                }
-            }
+            KindCard(kind.icon(), kind.label, id?.model, id?.confidence ?: 0)
         }
         item {
             PlaitCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Fact("IP address", h.ip + (h.rttMs?.let { "   ($it ms)" } ?: ""))
-                    Fact("MAC address", h.mac ?: "unknown")
-                    Fact("Vendor", if (h.randomized) "none: randomized MAC" else h.vendor ?: "unknown")
-                    h.name?.let { Fact("Host name", it) }
-                    h.facts?.mdnsHost?.let { Fact("mDNS name", "$it.local") }
-                    if (h.ipv6.isNotEmpty()) Fact("IPv6", h.ipv6.joinToString("\n"))
-                    if (h.alias != null) Fact("Note", "Same MAC as the gateway ${h.alias}")
-                    if (h.mac != null && !fixture) {
-                        TextButton(onClick = {
+                    PlaitFact("IP address", h.ip + (h.rttMs?.let { "   ($it ms)" } ?: ""))
+                    PlaitFact("MAC address", h.mac ?: "unknown")
+                    PlaitFact("Vendor", if (h.randomized) "none: randomized MAC" else h.vendor ?: "unknown")
+                    h.name?.let { PlaitFact("Host name", it) }
+                    h.facts?.mdnsHost?.let { PlaitFact("mDNS name", "$it.local") }
+                    if (h.ipv6.isNotEmpty()) PlaitFact("IPv6", h.ipv6.joinToString("\n"))
+                    if (h.alias != null) PlaitFact("Note", "Same MAC as the gateway ${h.alias}")
+                    if (!fixture) Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (h.mac != null) PlaitActionChip("Copy MAC", {
                             ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("MAC", h.mac))
                             Toast.makeText(ctx, "Copied ${h.mac}", Toast.LENGTH_SHORT).show()
-                        }) { Text("Copy MAC") }
+                        })
+                        if (!h.self) PlaitActionChip("See its traffic", { ScanNav.capture = "host ${h.ip}" })
                     }
                 }
             }
@@ -374,14 +315,6 @@ private fun DevicePage(h: Host, pad: PaddingValues, fixture: Boolean) {
     }
 }
 
-@Composable
-private fun Fact(label: String, value: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(96.dp))
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
-    }
-}
-
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun PortCard(ps: PortScan) {
@@ -390,7 +323,7 @@ private fun PortCard(ps: PortScan) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Open ports", style = MaterialTheme.typography.titleSmall)
             val all = ps.tried >= ps.total
-            LinearProgressIndicator(progress = { ps.tried / ps.total.toFloat() }, modifier = Modifier.fillMaxWidth())
+            PlaitProgressBar(ps.tried / ps.total.toFloat())
             Text(
                 when {
                     ps.running && ps.phase == PortScan.Phase.CACHED -> "Re-checking ${ps.unverified.size} ports from the last scan…"
@@ -432,19 +365,19 @@ private fun PortCard(ps: PortScan) {
                             modifier = Modifier.padding(start = 76.dp),
                         )
                     }
-                    DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    PlaitMenu(menu, { menu = false }) {
                         val address = "${ps.ip}:$port"
-                        DropdownMenuItem(text = { Text("Copy $address") }, onClick = {
+                        PlaitMenuItem("Copy $address", {
                             menu = false
                             ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("address", address))
                             Toast.makeText(ctx, "Copied $address", Toast.LENGTH_SHORT).show()
                         })
-                        DropdownMenuItem(text = { Text("Open in browser") }, onClick = {
+                        PlaitMenuItem("Open in browser", {
                             menu = false
                             val secure = info?.service == "HTTPS" || port in setOf(443, 4443, 5001, 8443, 9443)
                             val url = (if (secure) "https://" else "http://") + address
                             try {
-                                ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                ctx.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
                             } catch (e: Exception) {
                                 Toast.makeText(ctx, "No browser to open $url", Toast.LENGTH_SHORT).show()
                             }

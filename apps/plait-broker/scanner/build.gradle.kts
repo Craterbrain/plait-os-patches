@@ -10,8 +10,8 @@ android {
         applicationId = "app.plait.scan"
         minSdk = 31
         targetSdk = 36
-        versionCode = 7
-        versionName = "0.7"
+        versionCode = 11
+        versionName = "0.11"
     }
     buildTypes {
       create("screenshot") {

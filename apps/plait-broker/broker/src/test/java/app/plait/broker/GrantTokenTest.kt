@@ -1,5 +1,6 @@
 package app.plait.broker
 
+import app.plait.broker.grants.GrantStore
 import app.plait.broker.grants.GrantToken
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -19,6 +20,13 @@ class GrantTokenTest {
         scopes = setOf(GrantToken.SCOPE_BACKUP), targets = targets,
         issuedAt = 1_000L, expiresAt = exp, grantId = "g-1",
     )
+
+    @Test
+    fun auditLogKeepsMultilineDetailsTogetherAndSkipsBrokenLegacyRows() {
+        val line = GrantStore.logLine(42L, "backup\r\nfinished")
+        assertEquals(listOf(42L to "backup  finished", 40L to "issued"),
+            GrantStore.parseLog("$line\nbroken legacy row\n40|issued"))
+    }
 
     @Test
     fun signedTokenVerifiesAndRoundTrips() {

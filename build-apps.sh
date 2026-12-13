@@ -19,6 +19,9 @@ export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
 # GrapheneOS Messaging, the base of Plait Messages (apps/plait-messaging is a patch series on this tag)
 MESSAGING_URL="${MESSAGING_URL:-https://github.com/GrapheneOS/Messaging.git}"
 MESSAGING_TAG="${MESSAGING_TAG:-18}"
+# Tailscale, the base of the system tunnels (apps/plait-tailscale is a patch series on this commit)
+TAILSCALE_URL="${TAILSCALE_URL:-https://github.com/tailscale/tailscale.git}"
+TAILSCALE_COMMIT="${TAILSCALE_COMMIT:-6dce0b211825c52461325f914f842e9521e41e48}"
 
 die() { echo "error: $*" >&2; exit 1; }
 say() { echo; echo "== $*"; }
@@ -84,6 +87,14 @@ put "$(release_apk "$APPS/plait-shares/app")" shares/PlaitShares.apk
 say "Angel Launcher"
 gradle "$APPS/angel-launcher/angel-launcher" :app:assembleRelease
 put "$(release_apk "$APPS/angel-launcher/angel-launcher/app")" angel/AngelLauncher.apk
+
+say "System tunnels (Tailscale ${TAILSCALE_COMMIT:0:9} + apps/plait-tailscale)"
+# Tailscale's own Go toolchain is fetched by its ./tool/go (into ~/.cache/tailscale-go)
+git init -q "$WORK/tailscale"
+git -C "$WORK/tailscale" fetch -q --depth 1 "$TAILSCALE_URL" "$TAILSCALE_COMMIT"
+git -C "$WORK/tailscale" checkout -q FETCH_HEAD
+git -C "$WORK/tailscale" -c user.name=build -c user.email=build@localhost am -q "$APPS"/plait-tailscale/*.patch
+"$WORK/tailscale/cmd/plait-tunnels/build.sh" arm64 "$VENDOR/tunnels"
 
 say "DAVx5 and LocalSend (developers' releases, checksums pinned in fetch.sh)"
 bash "$VENDOR/davx5/fetch.sh"

@@ -1,0 +1,870 @@
+From 029b8715ea5df68584cc8583048d702ee2cf0811 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 06:55:33 -0600
+Subject: [PATCH] PlaitOS: SettingsLib and its Compose pages take their look
+ from plait-design
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
+---
+ ...lib_expressive_actionbutton_background.xml |  2 +-
+ .../settingslib_expressive_icon_back.xml      | 10 +--
+ .../res/values-v36/styles_expressive.xml      |  6 +-
+ ...ib_expressive_color_main_switch_bar_bg.xml |  3 +-
+ packages/SettingsLib/SettingsTheme/Android.bp |  1 +
+ .../res/values-night-v36/colors.xml           |  4 +-
+ .../SettingsTheme/res/values-v36/colors.xml   |  4 +-
+ .../SettingsTheme/res/values-v36/dimens.xml   |  4 +-
+ .../res/values-v36/themes_expressive.xml      |  9 +-
+ .../widget/SettingsBasePreferenceFragment.kt  |  4 +-
+ packages/SettingsLib/Spa/spa/Android.bp       |  1 +
+ .../spa/framework/theme/MaterialColors.kt     |  9 +-
+ .../spa/widget/banner/SettingsBanner.kt       |  8 +-
+ .../banner/SettingsCollapsibleBanner.kt       |  4 +-
+ .../spa/widget/button/ActionButtons.kt        |  6 +-
+ .../spa/widget/card/SettingsCard.kt           |  6 +-
+ .../widget/card/SettingsCollapsibleCard.kt    |  4 +-
+ .../spa/widget/preference/BaseLayout.kt       |  2 -
+ .../widget/preference/MainSwitchPreference.kt | 15 ++--
+ .../widget/preference/TopIntroPreference.kt   |  3 +-
+ .../spa/widget/scaffold/Actions.kt            |  9 +-
+ .../spa/widget/scaffold/CustomizedAppBar.kt   |  4 +-
+ .../widget/scaffold/MorphingTitleTopAppBar.kt | 18 +++-
+ .../settingslib/spa/widget/ui/Category.kt     | 10 +--
+ .../settingslib/spa/widget/ui/LazyCategory.kt | 20 +++--
+ .../settingslib/spa/widget/ui/PlaitGroup.kt   | 82 +++++++++++++++++++
+ .../settingslib/spa/widget/ui/Switch.kt       | 39 +--------
+ .../android/settingslib/spa/widget/ui/Text.kt |  4 +-
+ 28 files changed, 185 insertions(+), 106 deletions(-)
+ create mode 100644 packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/PlaitGroup.kt
+
+diff --git a/packages/SettingsLib/ActionButtonsPreference/res/color-v36/settingslib_expressive_actionbutton_background.xml b/packages/SettingsLib/ActionButtonsPreference/res/color-v36/settingslib_expressive_actionbutton_background.xml
+index ec9ee2211..850c4d9c1 100644
+--- a/packages/SettingsLib/ActionButtonsPreference/res/color-v36/settingslib_expressive_actionbutton_background.xml
++++ b/packages/SettingsLib/ActionButtonsPreference/res/color-v36/settingslib_expressive_actionbutton_background.xml
+@@ -17,7 +17,7 @@
+ 
+ <selector xmlns:android="http://schemas.android.com/apk/res/android">
+     <item android:state_enabled="false"
+-        android:color="@color/settingslib_materialColorSurface"/>
++        android:color="@color/plait_surface_container"/>
+     <item android:state_checked="true" android:color="?attr/colorContainerChecked"/>
+     <item android:state_checkable="true" android:color="?attr/colorContainerUnchecked"/>
+     <item android:color="@color/settingslib_materialColorPrimaryContainer" />
+diff --git a/packages/SettingsLib/CollapsingToolbarBaseActivity/res/drawable-v36/settingslib_expressive_icon_back.xml b/packages/SettingsLib/CollapsingToolbarBaseActivity/res/drawable-v36/settingslib_expressive_icon_back.xml
+index 9e4524f27..c4a7cc510 100644
+--- a/packages/SettingsLib/CollapsingToolbarBaseActivity/res/drawable-v36/settingslib_expressive_icon_back.xml
++++ b/packages/SettingsLib/CollapsingToolbarBaseActivity/res/drawable-v36/settingslib_expressive_icon_back.xml
+@@ -14,13 +14,13 @@
+   See the License for the specific language governing permissions and
+   limitations under the License.
+ -->
+-<!-- PlaitOS: a plain back arrow (Material Symbols Rounded "arrow_back", Apache License 2.0), no filled circle;
+-     the 40 dp layer keeps the touch target and the ripple. -->
++<!-- PlaitOS: the back arrow (Material Symbols Rounded "arrow_back", Apache License 2.0) on plait-design's tonal tile -->
+ <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+     <item>
+         <shape>
+-            <size android:width="40dp" android:height="40dp" />
+-            <solid android:color="@android:color/transparent" />
++            <size android:width="@dimen/plait_tile_size" android:height="@dimen/plait_tile_size" />
++            <solid android:color="@color/plait_primary_container" />
++            <corners android:radius="@dimen/plait_radius_tile" />
+         </shape>
+     </item>
+     <item
+@@ -32,7 +32,7 @@
+             android:height="24dp"
+             android:viewportWidth="960"
+             android:viewportHeight="960"
+-            android:tint="@color/settingslib_materialColorOnSurface"
++            android:tint="@color/plait_on_primary_container"
+             android:autoMirrored="true">
+             <group android:translateY="960">
+                 <path
+diff --git a/packages/SettingsLib/CollapsingToolbarBaseActivity/res/values-v36/styles_expressive.xml b/packages/SettingsLib/CollapsingToolbarBaseActivity/res/values-v36/styles_expressive.xml
+index 9e6e8bf22..ff9645ab0 100644
+--- a/packages/SettingsLib/CollapsingToolbarBaseActivity/res/values-v36/styles_expressive.xml
++++ b/packages/SettingsLib/CollapsingToolbarBaseActivity/res/values-v36/styles_expressive.xml
+@@ -38,11 +38,13 @@
+     <style name="SettingsLibCollapsingToolbarTitle.Collapsed" parent="@style/TextAppearance.SettingsLib.TitleLarge.Emphasized">
+         <!--set dp because we don't want size adjust when font size change-->
+         <!-- PlaitOS: the 24 dp header title (plait-design headlineSmall) -->
+-        <item name="android:textSize">24dp</item>
++        <item name="android:textSize">@dimen/plait_title_size</item>
++        <item name="android:fontFamily">sans-serif-medium</item> <!-- PlaitOS -->
+     </style>
+ 
+     <style name="SettingsLibCollapsingToolbarTitle.Expanded" parent="@style/TextAppearance.SettingsLib.DisplaySmall.Emphasized">
+-        <item name="android:textSize">24dp</item>
++        <item name="android:textSize">@dimen/plait_title_size</item>
++        <item name="android:fontFamily">sans-serif-medium</item> <!-- PlaitOS -->
+     </style>
+ 
+     <style name="Widget.SettingsLib.Material3Expressive.FloatingToolbar" parent="Base.Widget.Material3.FloatingToolbar">
+diff --git a/packages/SettingsLib/MainSwitchPreference/res/color-v36/settingslib_expressive_color_main_switch_bar_bg.xml b/packages/SettingsLib/MainSwitchPreference/res/color-v36/settingslib_expressive_color_main_switch_bar_bg.xml
+index 0ddf3f370..ad8f7b0cb 100644
+--- a/packages/SettingsLib/MainSwitchPreference/res/color-v36/settingslib_expressive_color_main_switch_bar_bg.xml
++++ b/packages/SettingsLib/MainSwitchPreference/res/color-v36/settingslib_expressive_color_main_switch_bar_bg.xml
+@@ -24,6 +24,5 @@
+     <!-- State Enabled -->
+     <!-- PlaitOS: a tint of the accent, not the solid container -->
+     <item
+-        android:alpha="0.16"
+-        android:color="@color/settingslib_materialColorPrimary"/>
++        android:color="@color/plait_accent_tint"/>
+ </selector>
+\ No newline at end of file
+diff --git a/packages/SettingsLib/SettingsTheme/Android.bp b/packages/SettingsLib/SettingsTheme/Android.bp
+index 826f63209..d0b395add 100644
+--- a/packages/SettingsLib/SettingsTheme/Android.bp
++++ b/packages/SettingsLib/SettingsTheme/Android.bp
+@@ -22,6 +22,7 @@ android_library {
+         "aconfig_settingstheme_exported_flags_java_lib",
+         "androidx.preference_preference",
+         "com.google.android.material_material",
++        "plait-design-res", // PlaitOS: the shared look
+     ],
+     sdk_version: "system_current",
+     min_sdk_version: "23",
+diff --git a/packages/SettingsLib/SettingsTheme/res/values-night-v36/colors.xml b/packages/SettingsLib/SettingsTheme/res/values-night-v36/colors.xml
+index 26b652a75..e6c8cf93c 100644
+--- a/packages/SettingsLib/SettingsTheme/res/values-night-v36/colors.xml
++++ b/packages/SettingsLib/SettingsTheme/res/values-night-v36/colors.xml
+@@ -46,5 +46,7 @@
+     <color name="settingslib_colorSurfaceHeader">@color/settingslib_materialColorSurfaceVariant</color>
+ 
+     <color name="settingslib_text_color_preference_category_title">@color/settingslib_materialColorPrimary</color>
+-    <color name="legacy_settingslib_materialColorSurfaceContainer">@android:color/system_neutral1_900</color>
++    <!-- PlaitOS: here too, or the dark value for Android 14 would win -->
++    <color name="legacy_settingslib_materialColorSurfaceContainer">@color/plait_surface</color>
++    <color name="settingslib_materialColorSurfaceBright">@color/plait_surface_container</color>
+ </resources>
+diff --git a/packages/SettingsLib/SettingsTheme/res/values-v36/colors.xml b/packages/SettingsLib/SettingsTheme/res/values-v36/colors.xml
+index b6a103741..e0e37c877 100644
+--- a/packages/SettingsLib/SettingsTheme/res/values-v36/colors.xml
++++ b/packages/SettingsLib/SettingsTheme/res/values-v36/colors.xml
+@@ -54,5 +54,7 @@
+     <color name="settingslib_spinner_title_color">@color/settingslib_materialColorOnPrimaryContainer</color>
+     <!-- The text color of dropdown item title -->
+     <color name="settingslib_spinner_dropdown_color">@color/settingslib_materialColorOnPrimaryContainer</color>
+-    <color name="legacy_settingslib_materialColorSurfaceContainer">@android:color/system_neutral1_50</color>
++    <!-- PlaitOS: the page and the cards on it, as in every PlaitOS app (plait-design). These follow dark mode themselves. -->
++    <color name="legacy_settingslib_materialColorSurfaceContainer">@color/plait_surface</color>
++    <color name="settingslib_materialColorSurfaceBright">@color/plait_surface_container</color>
+ </resources>
+diff --git a/packages/SettingsLib/SettingsTheme/res/values-v36/dimens.xml b/packages/SettingsLib/SettingsTheme/res/values-v36/dimens.xml
+index fb195d1bc..dd667411e 100644
+--- a/packages/SettingsLib/SettingsTheme/res/values-v36/dimens.xml
++++ b/packages/SettingsLib/SettingsTheme/res/values-v36/dimens.xml
+@@ -16,6 +16,6 @@
+   -->
+ 
+ <resources>
+-    <!-- PlaitOS: groups have 14 dp corners (plait-design) -->
+-    <dimen name="settingslib_preference_corner_radius">14dp</dimen>
++    <!-- PlaitOS -->
++    <dimen name="settingslib_preference_corner_radius">@dimen/plait_radius_group</dimen>
+ </resources>
+\ No newline at end of file
+diff --git a/packages/SettingsLib/SettingsTheme/res/values-v36/themes_expressive.xml b/packages/SettingsLib/SettingsTheme/res/values-v36/themes_expressive.xml
+index 3d6f3b01d..86e3d17b6 100644
+--- a/packages/SettingsLib/SettingsTheme/res/values-v36/themes_expressive.xml
++++ b/packages/SettingsLib/SettingsTheme/res/values-v36/themes_expressive.xml
+@@ -64,14 +64,15 @@
+         <item name="android:alertDialogTheme">@style/Theme.DeviceDefault.AlertDialog.SettingsLib.Expressive</item>
+     </style>
+ 
++    <!-- PlaitOS: a dialog's buttons are plain text, as in plait-design -->
+     <style name="Theme.AlertDialog.SettingsLib.Expressive">
+         <item name="colorAccent">@color/settingslib_materialColorPrimary</item>
+         <item name="android:colorBackground">@color/settingslib_materialColorSurfaceContainerHigh</item>
+         <item name="android:windowTitleStyle">@style/Widget.SettingsLib.DialogWindowTitle</item>
+         <item name="dialogPreferredPadding">@dimen/settingslib_expressive_space_small4</item>
+         <item name="buttonBarStyle">@style/Widget.SettingsLib.ButtonBar</item>
+-        <item name="buttonBarPositiveButtonStyle">@style/Widget.SettingsLib.DialogButton.Filled</item>
+-        <item name="buttonBarNegativeButtonStyle">@style/Widget.SettingsLib.DialogButton.Outline</item>
++        <item name="buttonBarPositiveButtonStyle">@style/Widget.SettingsLib.DialogButton</item>
++        <item name="buttonBarNegativeButtonStyle">@style/Widget.SettingsLib.DialogButton</item>
+         <item name="buttonBarNeutralButtonStyle">@style/Widget.SettingsLib.DialogButton</item>
+     </style>
+ 
+@@ -81,8 +82,8 @@
+         <item name="android:dialogPreferredPadding">@dimen/settingslib_expressive_space_small4</item>
+         <item name="android:windowTitleStyle">@style/Widget.SettingsLib.DialogWindowTitle</item>
+         <item name="android:buttonBarStyle">@style/Widget.SettingsLib.ButtonBar</item>
+-        <item name="android:buttonBarPositiveButtonStyle">@style/Widget.SettingsLib.DialogButton.Filled</item>
+-        <item name="android:buttonBarNegativeButtonStyle">@style/Widget.SettingsLib.DialogButton.Outline</item>
++        <item name="android:buttonBarPositiveButtonStyle">@style/Widget.SettingsLib.DialogButton</item>
++        <item name="android:buttonBarNegativeButtonStyle">@style/Widget.SettingsLib.DialogButton</item>
+         <item name="android:buttonBarNeutralButtonStyle">@style/Widget.SettingsLib.DialogButton</item>
+     </style>
+ 
+diff --git a/packages/SettingsLib/SettingsTheme/src/com/android/settingslib/widget/SettingsBasePreferenceFragment.kt b/packages/SettingsLib/SettingsTheme/src/com/android/settingslib/widget/SettingsBasePreferenceFragment.kt
+index 51d5db4cc..2b5f20a59 100644
+--- a/packages/SettingsLib/SettingsTheme/src/com/android/settingslib/widget/SettingsBasePreferenceFragment.kt
++++ b/packages/SettingsLib/SettingsTheme/src/com/android/settingslib/widget/SettingsBasePreferenceFragment.kt
+@@ -302,8 +302,8 @@ abstract class SettingsBasePreferenceFragment : PreferenceFragmentCompat() {
+         override fun onDrawOver(canvas: Canvas, parent: RecyclerView, state: RecyclerView.State) {
+             val adapter = parent.adapter as? SettingsPreferenceGroupAdapter ?: return
+             val context = parent.context
+-            paint.color = context.getColor(R.color.settingslib_materialColorOutlineVariant)
+-            val thickness = maxOf(1f, context.resources.displayMetrics.density * 0.75f)
++            paint.color = context.getColor(app.plait.design.res.R.color.plait_divider)
++            val thickness = context.resources.getDimensionPixelSize(app.plait.design.res.R.dimen.plait_hairline_width).toFloat()
+             // The group's card is inset by the list item padding on each side (settingslib_round_background_*)
+             val inset = TypedValue().let {
+                 if (context.theme.resolveAttribute(android.R.attr.listPreferredItemPaddingEnd, it, true))
+diff --git a/packages/SettingsLib/Spa/spa/Android.bp b/packages/SettingsLib/Spa/spa/Android.bp
+index 17ce192c4..9eaa098cb 100644
+--- a/packages/SettingsLib/Spa/spa/Android.bp
++++ b/packages/SettingsLib/Spa/spa/Android.bp
+@@ -37,6 +37,7 @@ android_library {
+         "androidx.window_window",
+         "com.google.android.material_material",
+         "lottie_compose",
++        "plait-design-res", // PlaitOS: the shared look
+     ],
+     kotlincflags: [
+         "-Xjvm-default=all",
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/MaterialColors.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/MaterialColors.kt
+index d6704a534..f02cad058 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/MaterialColors.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/framework/theme/MaterialColors.kt
+@@ -33,8 +33,11 @@ internal fun materialColorScheme(isDarkTheme: Boolean): ColorScheme {
+     return remember(isDarkTheme) {
+         when {
+             Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+-                if (isDarkTheme) dynamicDarkColorScheme(context)
+-                else dynamicLightColorScheme(context)
++                val scheme =
++                    if (isDarkTheme) dynamicDarkColorScheme(context)
++                    else dynamicLightColorScheme(context)
++                // PlaitOS: the cards of a page, which SPA draws in surfaceBright, are plait-design's
++                scheme.copy(surfaceBright = scheme.surfaceContainer)
+             }
+             isDarkTheme -> darkColorScheme()
+             else -> lightColorScheme()
+@@ -50,4 +53,4 @@ val ColorScheme.surfaceTone: Color
+ 
+ /** The overall background color in Settings. */
+ val ColorScheme.settingsBackground: Color
+-    get() = surfaceContainer
++    get() = surface // PlaitOS: as in every PlaitOS app (plait-design)
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/banner/SettingsBanner.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/banner/SettingsBanner.kt
+index daa4ef0f5..e7f33cfe8 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/banner/SettingsBanner.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/banner/SettingsBanner.kt
+@@ -54,17 +54,17 @@ import androidx.compose.ui.unit.dp
+ import com.android.settingslib.spa.debug.UiModePreviews
+ import com.android.settingslib.spa.framework.compose.contentDescription
+ import com.android.settingslib.spa.framework.theme.SettingsDimension
+-import com.android.settingslib.spa.framework.theme.SettingsShape.CornerExtraLarge1
+ import com.android.settingslib.spa.framework.theme.SettingsShape.CornerExtraSmall2
+ import com.android.settingslib.spa.framework.theme.SettingsTheme
+ import com.android.settingslib.spa.framework.theme.isSpaExpressiveEnabled
++import com.android.settingslib.spa.widget.ui.PlaitGroup
+ import com.android.settingslib.spa.widget.ui.SettingsBody
+ import com.android.settingslib.spa.widget.ui.SettingsTitle
+ 
+ @Composable
+ fun SettingsBanner(content: @Composable ColumnScope.() -> Unit) {
+     Card(
+-        shape = CornerExtraLarge1,
++        shape = PlaitGroup.shape,
+         colors = CardDefaults.cardColors(containerColor = Color.Transparent),
+         modifier =
+             Modifier.fillMaxWidth()
+@@ -82,10 +82,10 @@ fun SettingsBannerContent(
+     content: @Composable ColumnScope.() -> Unit,
+ ) {
+     Card(
+-        shape = if (isSpaExpressiveEnabled) CornerExtraLarge1 else CornerExtraSmall2,
++        shape = if (isSpaExpressiveEnabled) PlaitGroup.shape else CornerExtraSmall2,
+         colors =
+             CardDefaults.cardColors(
+-                containerColor = containerColor.takeOrElse { MaterialTheme.colorScheme.surface }
++                containerColor = containerColor.takeOrElse { MaterialTheme.colorScheme.surfaceContainer }
+             ),
+         modifier = Modifier.fillMaxWidth().padding(vertical = 1.dp),
+         content = content,
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/banner/SettingsCollapsibleBanner.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/banner/SettingsCollapsibleBanner.kt
+index 88dcccfe2..67aeac21e 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/banner/SettingsCollapsibleBanner.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/banner/SettingsCollapsibleBanner.kt
+@@ -43,9 +43,9 @@ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.vector.ImageVector
+ import com.android.settingslib.spa.debug.UiModePreviews
+ import com.android.settingslib.spa.framework.theme.SettingsDimension
+-import com.android.settingslib.spa.framework.theme.SettingsShape
+ import com.android.settingslib.spa.framework.theme.SettingsTheme
+ import com.android.settingslib.spa.widget.ui.ExpandIcon
++import com.android.settingslib.spa.widget.ui.PlaitGroup
+ import com.android.settingslib.spa.widget.ui.SettingsDialogItem
+ import com.android.settingslib.spa.widget.ui.SettingsTitleSmall
+ 
+@@ -105,7 +105,7 @@ private fun Header(
+ @Composable
+ private fun BannerCount(modelSize: Int, expanded: Boolean) {
+     Surface(
+-        shape = SettingsShape.CornerExtraLarge1,
++        shape = PlaitGroup.shape,
+         color = MaterialTheme.colorScheme.secondaryContainer,
+     ) {
+         Row(
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/button/ActionButtons.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/button/ActionButtons.kt
+index a6b38f29d..efad8aaf2 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/button/ActionButtons.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/button/ActionButtons.kt
+@@ -201,9 +201,9 @@ private fun RowScope.ActionButton(actionButton: ActionButton) {
+         interactionSource = remember(actionButton) { MutableInteractionSource() },
+         shape = RectangleShape,
+         colors = ButtonDefaults.filledTonalButtonColors(
+-            containerColor = MaterialTheme.colorScheme.surface,
++            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+             contentColor = MaterialTheme.colorScheme.primary,
+-            disabledContainerColor = MaterialTheme.colorScheme.surface,
++            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+         ),
+         contentPadding = PaddingValues(horizontal = 4.dp, vertical = 20.dp),
+     ) {
+@@ -250,7 +250,7 @@ private fun IconButton(actionButton: ActionButton) {
+         colors = IconButtonDefaults.filledIconButtonColors(
+             containerColor = MaterialTheme.colorScheme.primaryContainer,
+             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+-            disabledContainerColor = MaterialTheme.colorScheme.surface,
++            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
+         ),
+     ) {
+         Icon(
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/card/SettingsCard.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/card/SettingsCard.kt
+index f16507576..4c76adf39 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/card/SettingsCard.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/card/SettingsCard.kt
+@@ -52,16 +52,16 @@ import androidx.compose.ui.unit.dp
+ import com.android.settingslib.spa.debug.UiModePreviews
+ import com.android.settingslib.spa.framework.compose.contentDescription
+ import com.android.settingslib.spa.framework.theme.SettingsDimension
+-import com.android.settingslib.spa.framework.theme.SettingsShape.CornerExtraLarge1
+ import com.android.settingslib.spa.framework.theme.SettingsShape.CornerExtraSmall2
+ import com.android.settingslib.spa.framework.theme.SettingsTheme
++import com.android.settingslib.spa.widget.ui.PlaitGroup
+ import com.android.settingslib.spa.widget.ui.SettingsBody
+ import com.android.settingslib.spa.widget.ui.SettingsTitle
+ 
+ @Composable
+ fun SettingsCard(content: @Composable ColumnScope.() -> Unit) {
+     Card(
+-        shape = CornerExtraLarge1,
++        shape = PlaitGroup.shape,
+         colors = CardDefaults.cardColors(
+             containerColor = Color.Transparent,
+         ),
+@@ -83,7 +83,7 @@ fun SettingsCardContent(
+     Card(
+         shape = CornerExtraSmall2,
+         colors = CardDefaults.cardColors(
+-            containerColor = containerColor.takeOrElse { MaterialTheme.colorScheme.surface },
++            containerColor = containerColor.takeOrElse { MaterialTheme.colorScheme.surfaceContainer },
+         ),
+         modifier = Modifier
+             .fillMaxWidth()
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/card/SettingsCollapsibleCard.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/card/SettingsCollapsibleCard.kt
+index d823c5706..d4b4f17db 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/card/SettingsCollapsibleCard.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/card/SettingsCollapsibleCard.kt
+@@ -43,9 +43,9 @@ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.vector.ImageVector
+ import com.android.settingslib.spa.debug.UiModePreviews
+ import com.android.settingslib.spa.framework.theme.SettingsDimension
+-import com.android.settingslib.spa.framework.theme.SettingsShape
+ import com.android.settingslib.spa.framework.theme.SettingsTheme
+ import com.android.settingslib.spa.widget.ui.ExpandIcon
++import com.android.settingslib.spa.widget.ui.PlaitGroup
+ import com.android.settingslib.spa.widget.ui.SettingsDialogItem
+ import com.android.settingslib.spa.widget.ui.SettingsTitleSmall
+ 
+@@ -105,7 +105,7 @@ private fun Header(
+ @Composable
+ private fun CardCount(modelSize: Int, expanded: Boolean) {
+     Surface(
+-        shape = SettingsShape.CornerExtraLarge1,
++        shape = PlaitGroup.shape,
+         color = MaterialTheme.colorScheme.secondaryContainer,
+     ) {
+         Row(
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/preference/BaseLayout.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/preference/BaseLayout.kt
+index f0d509d78..4cd592406 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/preference/BaseLayout.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/preference/BaseLayout.kt
+@@ -38,7 +38,6 @@ import com.android.settingslib.spa.framework.compose.highlightBackground
+ import com.android.settingslib.spa.framework.compose.thenIf
+ import com.android.settingslib.spa.framework.theme.SettingsDimension
+ import com.android.settingslib.spa.framework.theme.SettingsOpacity.alphaForEnabled
+-import com.android.settingslib.spa.framework.theme.SettingsShape
+ import com.android.settingslib.spa.framework.theme.SettingsSize
+ import com.android.settingslib.spa.framework.theme.SettingsSpace
+ import com.android.settingslib.spa.framework.theme.SettingsTheme
+@@ -71,7 +70,6 @@ internal fun BaseLayout(
+                 .thenIf(isSpaExpressiveEnabled && LocalIsInCategory.current) {
+                     Modifier.highlightBackground(
+                         originalColor = surfaceBright,
+-                        shape = SettingsShape.CornerExtraSmall2,
+                     )
+                 }
+                 .padding(end = paddingEnd),
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/preference/MainSwitchPreference.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/preference/MainSwitchPreference.kt
+index 21b66565c..07bcc2f55 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/preference/MainSwitchPreference.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/preference/MainSwitchPreference.kt
+@@ -22,12 +22,13 @@ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Surface
+ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.res.colorResource
+ import androidx.compose.ui.tooling.preview.Preview
+ import androidx.compose.ui.unit.dp
+-import com.android.settingslib.spa.framework.theme.SettingsShape
+ import com.android.settingslib.spa.framework.theme.SettingsSpace
+ import com.android.settingslib.spa.framework.theme.SettingsTheme
+ import com.android.settingslib.spa.framework.theme.isSpaExpressiveEnabled
++import com.android.settingslib.spa.widget.ui.PlaitGroup
+ 
+ @Composable
+ fun MainSwitchPreference(model: SwitchPreferenceModel) {
+@@ -38,10 +39,10 @@ fun MainSwitchPreference(model: SwitchPreferenceModel) {
+ internal fun MainSwitchPreference(model: SwitchPreferenceModel, modifier: Modifier) {
+     Surface(
+         modifier = Modifier.padding(SettingsSpace.small1),
+-        color = MaterialTheme.colorScheme.primaryContainer,
+-        shape =
+-            if (isSpaExpressiveEnabled) SettingsShape.CornerFull
+-            else SettingsShape.CornerExtraLarge1,
++        // PlaitOS: a card tinted with the accent, as SettingsLib's main switch
++        color = colorResource(app.plait.design.res.R.color.plait_accent_tint),
++        contentColor = MaterialTheme.colorScheme.onSurface,
++        shape = PlaitGroup.shape,
+     ) {
+         InternalSwitchPreference(
+             title = model.title,
+@@ -49,8 +50,8 @@ internal fun MainSwitchPreference(model: SwitchPreferenceModel, modifier: Modifi
+             checked = model.checked(),
+             changeable = model.changeable(),
+             onCheckedChange = model.onCheckedChange,
+-            paddingStart = if (isSpaExpressiveEnabled) SettingsSpace.medium1 else 20.dp,
+-            paddingEnd = SettingsSpace.small3,
++            paddingStart = if (isSpaExpressiveEnabled) SettingsSpace.small1 else 20.dp,
++            paddingEnd = SettingsSpace.small1,
+             paddingVertical = if (isSpaExpressiveEnabled) SettingsSpace.small1 else 24.dp,
+         )
+     }
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/preference/TopIntroPreference.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/preference/TopIntroPreference.kt
+index 2cb66b436..f76a43742 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/preference/TopIntroPreference.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/preference/TopIntroPreference.kt
+@@ -47,6 +47,7 @@ import androidx.compose.ui.draw.clip
+ import androidx.compose.ui.tooling.preview.Preview
+ import com.android.settingslib.spa.framework.theme.SettingsDimension
+ import com.android.settingslib.spa.framework.theme.SettingsSpace
++import com.android.settingslib.spa.framework.theme.settingsBackground
+ import com.android.settingslib.spa.framework.util.annotatedStringResource
+ import com.android.settingslib.spa.widget.ui.SettingsIntro
+ 
+@@ -72,7 +73,7 @@ interface TopIntroPreferenceModel {
+ @Composable
+ fun TopIntroPreference(model: TopIntroPreferenceModel) {
+     var expanded by remember { mutableStateOf(model.alwaysExpand) }
+-    Column(Modifier.background(MaterialTheme.colorScheme.surfaceContainer)) {
++    Column(Modifier.background(MaterialTheme.colorScheme.settingsBackground)) {
+         // TopIntroPreference content.
+         Column(
+             modifier =
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/Actions.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/Actions.kt
+index c51c52f4b..4f9e2874d 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/Actions.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/Actions.kt
+@@ -17,6 +17,7 @@
+ package com.android.settingslib.spa.widget.scaffold
+ 
+ import androidx.appcompat.R
++import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.material.icons.Icons
+ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+ import androidx.compose.material.icons.outlined.Clear
+@@ -28,6 +29,7 @@ import androidx.compose.material3.IconButton
+ import androidx.compose.material3.IconButtonDefaults
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.runtime.Composable
++import androidx.compose.ui.res.dimensionResource
+ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.tooling.preview.Preview
+ import com.android.settingslib.spa.framework.compose.LocalNavController
+@@ -54,9 +56,12 @@ internal fun CollapseAction(onClick: () -> Unit) {
+ private fun BackAction(contentDescription: String, onClick: () -> Unit) {
+     if (isSpaExpressiveEnabled) {
+         FilledTonalIconButton(
+-            onClick = onClick, shape = IconButtonDefaults.smallRoundShape,
++            // PlaitOS: plait-design's tonal tile
++            onClick = onClick,
++            shape = RoundedCornerShape(dimensionResource(app.plait.design.res.R.dimen.plait_radius_tile)),
+             colors = IconButtonDefaults.filledTonalIconButtonColors(
+-                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
++                containerColor = MaterialTheme.colorScheme.primaryContainer,
++                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+             )
+         ) {
+             ArrowBack(contentDescription)
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/CustomizedAppBar.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/CustomizedAppBar.kt
+index de992e670..fdf50d998 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/CustomizedAppBar.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/CustomizedAppBar.kt
+@@ -190,8 +190,8 @@ private fun Title(title: String, maxLines: Int = Int.MAX_VALUE, paddingStart: Dp
+ private fun topAppBarColors() =
+     if (isSpaExpressiveEnabled) {
+         TopAppBarColors(
+-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
+-            scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
++            containerColor = MaterialTheme.colorScheme.settingsBackground,
++            scrolledContainerColor = MaterialTheme.colorScheme.settingsBackground,
+             navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+             titleContentColor = MaterialTheme.colorScheme.onSurface,
+             actionIconContentColor = MaterialTheme.colorScheme.primary,
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/MorphingTitleTopAppBar.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/MorphingTitleTopAppBar.kt
+index 5b2242d2f..6df841eda 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/MorphingTitleTopAppBar.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/MorphingTitleTopAppBar.kt
+@@ -52,6 +52,7 @@ import androidx.compose.ui.input.pointer.pointerInput
+ import androidx.compose.ui.layout.Layout
+ import androidx.compose.ui.layout.layoutId
+ import androidx.compose.ui.platform.LocalDensity
++import androidx.compose.ui.res.dimensionResource
+ import androidx.compose.ui.semantics.heading
+ import androidx.compose.ui.semantics.isTraversalGroup
+ import androidx.compose.ui.semantics.semantics
+@@ -62,8 +63,10 @@ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.unit.Constraints
+ import androidx.compose.ui.unit.Dp
+ import androidx.compose.ui.unit.dp
++import androidx.compose.ui.unit.sp
+ import androidx.compose.ui.util.lerp
+ import com.android.settingslib.spa.framework.theme.SettingsSpace
++import com.android.settingslib.spa.framework.theme.settingsBackground
+ import kotlin.math.roundToInt
+ 
+ private val safeDrawingWindowInsets: WindowInsets
+@@ -84,9 +87,9 @@ internal fun MorphingTitleLargeTopAppBar(
+     TwoRowsTopAppBar(
+         titleText = title,
+         expandedTextStyle =
+-            MaterialTheme.typography.displaySmallEmphasized.copy(textMotion = TextMotion.Animated),
++            plaitTitle(MaterialTheme.typography.displaySmallEmphasized),
+         collapsedTextStyle =
+-            MaterialTheme.typography.titleLargeEmphasized.copy(textMotion = TextMotion.Animated),
++            plaitTitle(MaterialTheme.typography.titleLargeEmphasized),
+         titleBottomPadding = LargeTitleBottomPadding,
+         expandedTitleMaxLines = 2,
+         collapsedTitleMaxLines = 1,
+@@ -100,11 +103,18 @@ internal fun MorphingTitleLargeTopAppBar(
+     )
+ }
+ 
++/** PlaitOS: plait-design's 24 sp title, the same size while the bar collapses (the font scale is off here). */
++@Composable
++private fun plaitTitle(style: TextStyle): TextStyle {
++    val size = dimensionResource(app.plait.design.res.R.dimen.plait_title_size).value.sp
++    return style.copy(fontSize = size, lineHeight = size * 1.25f, textMotion = TextMotion.Animated)
++}
++
+ @Composable
+ private fun topAppBarColors() =
+     TopAppBarColors(
+-        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+-        scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
++        containerColor = MaterialTheme.colorScheme.settingsBackground,
++        scrolledContainerColor = MaterialTheme.colorScheme.settingsBackground,
+         navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
+         titleContentColor = MaterialTheme.colorScheme.onSurface,
+         actionIconContentColor = MaterialTheme.colorScheme.primary,
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/Category.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/Category.kt
+index 60ca43bea..a95bd8fd7 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/Category.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/Category.kt
+@@ -39,7 +39,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
+ import androidx.compose.ui.tooling.preview.Preview
+ import com.android.settingslib.spa.framework.compose.thenIf
+ import com.android.settingslib.spa.framework.theme.SettingsDimension
+-import com.android.settingslib.spa.framework.theme.SettingsShape
+ import com.android.settingslib.spa.framework.theme.SettingsSpace
+ import com.android.settingslib.spa.framework.theme.SettingsTheme
+ import com.android.settingslib.spa.framework.theme.isSpaExpressiveEnabled
+@@ -63,7 +62,7 @@ fun CategoryTitle(title: String) {
+                     else SettingsDimension.itemPaddingEnd,
+                 bottom = SettingsSpace.extraSmall4,
+             ),
+-        color = MaterialTheme.colorScheme.primary,
++        color = MaterialTheme.colorScheme.onSurfaceVariant, // PlaitOS: muted, the accent is for what is on
+         style =
+             if (isSpaExpressiveEnabled) MaterialTheme.typography.labelLargeEmphasized
+             else MaterialTheme.typography.labelMedium,
+@@ -83,6 +82,8 @@ fun Category(
+     content: @Composable ColumnScope.() -> Unit,
+ ) {
+     var displayTitle by remember { mutableStateOf(false) }
++    val rows = rememberPlaitGroupRows()
++    val group = Modifier.fillMaxWidth().clip(PlaitGroup.shape).plaitHairlines { rows.joints }
+     Column(
+         modifier =
+             Modifier.thenIf(isSpaExpressiveEnabled && displayTitle) {
+@@ -100,11 +101,10 @@ fun Category(
+                         displayTitle = coordinates.size.height > 0
+                     }
+                     .thenIf(isSpaExpressiveEnabled) {
+-                        Modifier.fillMaxWidth().clip(SettingsShape.CornerLarge2)
++                        group
+                     },
+             verticalArrangement =
+-                if (isSpaExpressiveEnabled) Arrangement.spacedBy(SettingsSpace.extraSmall1)
+-                else Arrangement.Top,
++                if (isSpaExpressiveEnabled) rows else Arrangement.Top,
+             content = { CompositionLocalProvider(LocalIsInCategory provides true) { content() } },
+         )
+     }
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/LazyCategory.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/LazyCategory.kt
+index 3ce0468af..37a72e9e7 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/LazyCategory.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/LazyCategory.kt
+@@ -16,22 +16,23 @@
+ 
+ package com.android.settingslib.spa.widget.ui
+ 
+-import androidx.compose.foundation.layout.Arrangement
+ import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.PaddingValues
+ import androidx.compose.foundation.layout.fillMaxSize
+ import androidx.compose.foundation.lazy.LazyColumn
+ import androidx.compose.foundation.lazy.LazyListState
+ import androidx.compose.foundation.lazy.rememberLazyListState
+-import androidx.compose.foundation.shape.RoundedCornerShape
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableIntStateOf
+ import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.draw.clip
++import androidx.compose.ui.layout.onSizeChanged
+ import androidx.compose.ui.tooling.preview.Preview
+ import androidx.compose.ui.unit.Dp
+-import com.android.settingslib.spa.framework.theme.SettingsRadius
+ import com.android.settingslib.spa.framework.theme.SettingsSpace
+ import com.android.settingslib.spa.framework.theme.SettingsTheme
+ import com.android.settingslib.spa.widget.preference.Preference
+@@ -72,7 +73,6 @@ fun LazyCategory(
+                 end = SettingsSpace.small1,
+                 bottom = bottomPadding,
+             ),
+-        verticalArrangement = Arrangement.spacedBy(SettingsSpace.extraSmall1),
+         state = state,
+     ) {
+         item(contentType = "header") { header() }
+@@ -99,10 +99,14 @@ fun LazyCategory(
+                 groupTitles.current?.let { CategoryTitle(it) }
+             }
+ 
+-            val topRadius = if (isFirstInGroup) SettingsRadius.large2 else SettingsRadius.none
+-            val bottomRadius = if (isLastInGroup) SettingsRadius.large2 else SettingsRadius.none
+-            val shape = RoundedCornerShape(topRadius, topRadius, bottomRadius, bottomRadius)
+-            Box(modifier = Modifier.clip(shape)) {
++            // PlaitOS: the rows of a group touch, with a hairline between them (plait-design)
++            var height by remember { mutableIntStateOf(0) }
++            Box(
++                modifier =
++                    Modifier.clip(PlaitGroup.rowShape(isFirstInGroup, isLastInGroup))
++                        .onSizeChanged { height = it.height }
++                        .plaitHairlines { if (isLastInGroup) emptyList() else listOf(height) }
++            ) {
+                 CompositionLocalProvider(LocalIsInCategory provides true) { content(index) }
+             }
+         }
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/PlaitGroup.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/PlaitGroup.kt
+new file mode 100644
+index 000000000..f16cc3fe0
+--- /dev/null
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/PlaitGroup.kt
+@@ -0,0 +1,82 @@
++/*
++ * SPDX-FileCopyrightText: PlaitOS
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.settingslib.spa.widget.ui
++
++import androidx.compose.foundation.layout.Arrangement
++import androidx.compose.foundation.shape.RoundedCornerShape
++import androidx.compose.runtime.Composable
++import androidx.compose.runtime.getValue
++import androidx.compose.runtime.mutableStateOf
++import androidx.compose.runtime.remember
++import androidx.compose.runtime.setValue
++import androidx.compose.ui.Modifier
++import androidx.compose.ui.draw.drawWithContent
++import androidx.compose.ui.geometry.Offset
++import androidx.compose.ui.geometry.Size
++import androidx.compose.ui.graphics.Shape
++import androidx.compose.ui.res.colorResource
++import androidx.compose.ui.res.dimensionResource
++import androidx.compose.ui.unit.Density
++import androidx.compose.ui.unit.Dp
++import androidx.compose.ui.unit.LayoutDirection
++import androidx.compose.ui.unit.dp
++import app.plait.design.res.R as PlaitR
++import com.android.settingslib.spa.framework.theme.SettingsSpace
++
++/** plait-design's group for Compose pages: one card of touching rows with a hairline between them. */
++internal object PlaitGroup {
++    val radius: Dp
++        @Composable get() = dimensionResource(PlaitR.dimen.plait_radius_group)
++
++    /** The whole group's card. */
++    val shape: Shape
++        @Composable get() = RoundedCornerShape(radius)
++
++    /** One row's part of the card, in a lazy list: round only at the group's ends. */
++    @Composable
++    fun rowShape(first: Boolean, last: Boolean): Shape {
++        val top = if (first) radius else 0.dp
++        val bottom = if (last) radius else 0.dp
++        return RoundedCornerShape(top, top, bottom, bottom)
++    }
++
++    /** Where the hairline starts: a row's text. */
++    val inset = SettingsSpace.small1
++}
++
++/** Stacks rows with no gap, and remembers where the visible ones meet. */
++internal class PlaitGroupRows : Arrangement.Vertical {
++    var joints by mutableStateOf(emptyList<Int>())
++        private set
++
++    override fun Density.arrange(totalSize: Int, sizes: IntArray, outPositions: IntArray) {
++        var y = 0
++        val ends = ArrayList<Int>(sizes.size)
++        sizes.forEachIndexed { i, size ->
++            outPositions[i] = y
++            y += size
++            if (size > 0) ends.add(y) // a row that is hidden takes no space, and gets no hairline
++        }
++        val found = ends.dropLast(1)
++        if (found != joints) joints = found
++    }
++}
++
++@Composable internal fun rememberPlaitGroupRows() = remember { PlaitGroupRows() }
++
++/** Draws the hairline over the bottom edge of each row but the last. */
++@Composable
++internal fun Modifier.plaitHairlines(joints: () -> List<Int>): Modifier {
++    val color = colorResource(PlaitR.color.plait_divider)
++    val width = dimensionResource(PlaitR.dimen.plait_hairline_width)
++    return drawWithContent {
++        drawContent()
++        val start = PlaitGroup.inset.toPx()
++        val line = width.toPx()
++        val x = if (layoutDirection == LayoutDirection.Ltr) start else 0f
++        joints().forEach { y -> drawRect(color, Offset(x, y - line), Size(size.width - start, line)) }
++    }
++}
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/Switch.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/Switch.kt
+index 8619f31ab..fae33bb73 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/Switch.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/Switch.kt
+@@ -17,18 +17,11 @@
+ package com.android.settingslib.spa.widget.ui
+ 
+ import androidx.compose.foundation.interaction.MutableInteractionSource
+-import androidx.compose.foundation.layout.size
+-import androidx.compose.material.icons.Icons
+-import androidx.compose.material.icons.filled.Check
+-import androidx.compose.material.icons.filled.Close
+-import androidx.compose.material3.Icon
+ import androidx.compose.material3.Switch
+-import androidx.compose.material3.SwitchDefaults
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.remember
+ import androidx.compose.ui.Modifier
+ import com.android.settingslib.spa.framework.compose.contentDescription
+-import com.android.settingslib.spa.framework.theme.isSpaExpressiveEnabled
+ import com.android.settingslib.spa.framework.util.wrapOnSwitchWithLog
+ 
+ @Composable
+@@ -46,42 +39,14 @@ internal fun SettingsSwitch(
+             modifier = Modifier.contentDescription(contentDescription),
+             enabled = changeable(),
+             interactionSource = interactionSource,
+-            thumbContent =
+-                if (isSpaExpressiveEnabled) {
+-                    if (checked) {
+-                        {
+-                            Icon(
+-                                imageVector = Icons.Filled.Check,
+-                                contentDescription = null,
+-                                modifier = Modifier.size(SwitchDefaults.IconSize),
+-                            )
+-                        }
+-                    } else {
+-                        {
+-                            Icon(
+-                                imageVector = Icons.Filled.Close,
+-                                contentDescription = null,
+-                                modifier = Modifier.size(SwitchDefaults.IconSize),
+-                            )
+-                        }
+-                    }
+-                } else null)
++            // PlaitOS: a plain thumb, no check or cross
++        )
+     } else {
+         Switch(
+             checked = false,
+             onCheckedChange = null,
+             enabled = false,
+             interactionSource = interactionSource,
+-            thumbContent =
+-            if (isSpaExpressiveEnabled) {
+-                {
+-                    Icon(
+-                        imageVector = Icons.Filled.Close,
+-                        contentDescription = null,
+-                        modifier = Modifier.size(SwitchDefaults.IconSize),
+-                    )
+-                }
+-            } else null
+         )
+     }
+ }
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/Text.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/Text.kt
+index ab7e12aae..171c27c4b 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/Text.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/Text.kt
+@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.text.TextStyle
++import androidx.compose.ui.text.font.FontWeight
+ import androidx.compose.ui.text.style.TextOverflow
+ import androidx.compose.ui.tooling.preview.Preview
+ import androidx.compose.ui.unit.dp
+@@ -47,7 +48,8 @@ fun SettingsTitle(
+         modifier = Modifier
+             .padding(vertical = SettingsDimension.paddingTiny)
+             .contentDescription(contentDescription),
+-        style = MaterialTheme.typography.titleMedium.withWeight(useMediumWeight),
++        // PlaitOS: regular weight, as the rows of Settings' other pages
++        style = MaterialTheme.typography.titleMedium.copy(fontWeight = if (useMediumWeight) FontWeight.Medium else FontWeight.Normal),
+     )
+ }
+ 
+-- 
+2.56.1
+

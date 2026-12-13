@@ -7,6 +7,7 @@ import java.io.EOFException
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.nio.BufferUnderflowException
 import java.nio.ByteBuffer
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -22,7 +23,6 @@ class XdrWriter {
     }
     fun string(s: String) = opaque(s.toByteArray(Charsets.UTF_8))
     fun bytes(): ByteArray = out.toByteArray()
-    val size get() = out.size()
 }
 
 class XdrReader(private val buf: ByteBuffer) {
@@ -30,15 +30,26 @@ class XdrReader(private val buf: ByteBuffer) {
     fun uint(): Long = buf.int.toLong() and 0xffffffffL
     fun long(): Long = buf.long
     fun bool() = buf.int != 0
-    fun fixed(n: Int): ByteArray = ByteArray(n).also { buf.get(it); skip(n) }
+    fun fixed(n: Int): ByteArray {
+        checkOpaqueLength(n)
+        return ByteArray(n).also { buf.get(it); skip(n) }
+    }
     fun opaque(): ByteArray = fixed(buf.int)
     fun string(): String = String(opaque(), Charsets.UTF_8)
     /** Reads opaque data straight into [dest]; returns its length. */
-    fun opaqueInto(dest: ByteArray, offset: Int): Int {
+    fun opaqueInto(dest: ByteArray, offset: Int, limit: Int): Int {
         val n = buf.int
+        checkOpaqueLength(n)
+        if (n > limit || offset !in 0..dest.size || n > dest.size - offset) throw RpcException("invalid opaque length")
         buf.get(dest, offset, n); skip(n)
         return n
     }
+    private fun checkOpaqueLength(n: Int) {
+        if (n < 0 || n > buf.remaining() || (4 - n % 4) % 4 > buf.remaining() - n) {
+            throw RpcException("invalid opaque length")
+        }
+    }
+
     private fun skip(n: Int) { val pad = (4 - n % 4) % 4; buf.position(buf.position() + pad) }
 }
 
@@ -98,6 +109,9 @@ class RpcConnection(private val input: InputStream, private val output: OutputSt
             }
         } catch (e: RpcException) {
             throw e
+        } catch (e: BufferUnderflowException) {
+            close()
+            throw IOException(e.message, e)
         } catch (e: IOException) {
             close()
             throw e
@@ -109,7 +123,7 @@ class RpcConnection(private val input: InputStream, private val output: OutputSt
         while (true) {
             val header = try { data.readInt() } catch (e: EOFException) { throw IOException("the server closed the connection") }
             val length = header and 0x7fffffff
-            if (length > 64 * 1024 * 1024) throw IOException("reply too large")
+            if (length > 64 * 1024 * 1024 - out.size()) throw IOException("reply too large")
             val chunk = ByteArray(length)
             data.readFully(chunk)
             out.write(chunk)
@@ -131,9 +145,14 @@ fun interface Connector {
 /** A plain connection (from an unprivileged port): what servers accept with the export's "insecure" option. */
 val plainConnector = Connector { host, port, _ ->
     val socket = java.net.Socket()
-    socket.tcpNoDelay = true
-    socket.keepAlive = true
-    socket.connect(java.net.InetSocketAddress(host, port), 10_000)
-    socket.soTimeout = 60_000
-    RpcConnection(socket.getInputStream(), socket.getOutputStream(), socket)
+    try {
+        socket.tcpNoDelay = true
+        socket.keepAlive = true
+        socket.connect(java.net.InetSocketAddress(host, port), 10_000)
+        socket.soTimeout = 60_000
+        RpcConnection(socket.getInputStream(), socket.getOutputStream(), socket)
+    } catch (e: Exception) {
+        runCatching { socket.close() }
+        throw e
+    }
 }

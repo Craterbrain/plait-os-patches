@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The sizes every PlaitOS screen shares: one name per use. SettingsLib and Settings link these too. -->
+<resources>
+  <!-- Corners -->
+  <dimen name="plait_radius_group">14dp</dimen>
+  <dimen name="plait_radius_tile">12dp</dimen>
+  <dimen name="plait_radius_control">10dp</dimen>
+  <dimen name="plait_radius_sheet">28dp</dimen>
+  <dimen name="plait_radius_fab">16dp</dimen>
+  <!-- Heights and widths -->
+  <dimen name="plait_touch_target">48dp</dimen>
+  <dimen name="plait_tile_size">40dp</dimen>
+  <dimen name="plait_hairline_width">1dp</dimen>
+  <!-- A screen's title; in dp for a toolbar of fixed height, whose title does not grow with the font size -->
+  <dimen name="plait_title_size">24dp</dimen>
+</resources>

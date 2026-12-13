@@ -12,6 +12,7 @@ from an album to the albums, then to Home. Read through the provider's documents
 permission.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
 ---
  AndroidManifest.xml                           |   4 +-
  res/values/plait_files.xml                    |   8 +

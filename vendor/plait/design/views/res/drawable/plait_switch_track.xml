@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The switch's track, as PlaitViews.toggle draws it: the accent when on, outlined when off -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:state_checked="true"><shape android:shape="rectangle">
+        <size android:width="52dp" android:height="32dp"/><corners android:radius="16dp"/><solid android:color="@color/plait_primary"/></shape></item>
+    <item><shape android:shape="rectangle">
+        <size android:width="52dp" android:height="32dp"/><corners android:radius="16dp"/><solid android:color="@color/plait_surface_container_highest"/>
+        <stroke android:width="2dp" android:color="@color/plait_outline"/></shape></item>
+</selector>

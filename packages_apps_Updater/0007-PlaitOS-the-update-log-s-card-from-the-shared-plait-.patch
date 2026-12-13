@@ -1,0 +1,43 @@
+From eda31e58ebbbd4896a35bf1e9cd2a0bb3bd2d9fa Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 11:18:51 -0600
+Subject: [PATCH] PlaitOS: the update log's card from the shared plait-design
+ library
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
+---
+ res/drawable/update_log_background.xml    | 5 ++---
+ res/layout/update_progress_preference.xml | 2 +-
+ 2 files changed, 3 insertions(+), 4 deletions(-)
+
+diff --git a/res/drawable/update_log_background.xml b/res/drawable/update_log_background.xml
+index bf472f6..436eab6 100644
+--- a/res/drawable/update_log_background.xml
++++ b/res/drawable/update_log_background.xml
+@@ -1,7 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <!-- PlaitOS: the box behind the update log lines -->
+ <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+-    <corners android:radius="12dp" />
+-    <solid android:color="?android:attr/colorBackgroundFloating" />
+-    <stroke android:width="1dp" android:color="?android:attr/colorControlHighlight" />
++    <corners android:radius="@dimen/plait_radius_group" />
++    <solid android:color="@color/plait_surface_container_highest" />
+ </shape>
+diff --git a/res/layout/update_progress_preference.xml b/res/layout/update_progress_preference.xml
+index 3e2486f..52734c9 100644
+--- a/res/layout/update_progress_preference.xml
++++ b/res/layout/update_progress_preference.xml
+@@ -40,7 +40,7 @@
+         android:padding="10dp"
+         android:background="@drawable/update_log_background"
+         android:fontFamily="monospace"
+-        android:textSize="11sp"
++        android:textSize="12sp"
+         android:lineSpacingMultiplier="1.15"
+         android:textColor="?android:attr/textColorSecondary"
+         android:textIsSelectable="false" />
+-- 
+2.56.1
+

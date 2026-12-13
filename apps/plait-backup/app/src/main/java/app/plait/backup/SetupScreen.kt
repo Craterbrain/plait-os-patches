@@ -1,7 +1,6 @@
 package app.plait.backup
 
-import app.plait.design.PlaitIcon
-import androidx.compose.ui.res.painterResource
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,18 +16,20 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
+import app.plait.design.PlaitFilledButton
+import app.plait.design.PlaitFilterChip
+import app.plait.design.PlaitIcon
+import app.plait.design.PlaitSwitch
+import app.plait.design.PlaitTextButton
+import app.plait.design.PlaitTextField
 
 @Composable
 fun SetupScreen(vm: BackupViewModel, flow: Flow, onBack: () -> Unit, onContinue: () -> Unit) {
@@ -37,14 +38,14 @@ fun SetupScreen(vm: BackupViewModel, flow: Flow, onBack: () -> Unit, onContinue:
         topBar = { BackTopBar("Setup", onBack) },
         bottomBar = {
             Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(16.dp), Alignment.CenterEnd) {
-                Button(onClick = onContinue, enabled = vm.backendProblem == null && selected.isNotEmpty() &&
+                PlaitFilledButton(onClick = onContinue, enabled = !vm.archiveOperationBusy && vm.backendProblem == null && selected.isNotEmpty() &&
                     (flow == Flow.RESTORE || vm.hasPassphrase),
                     modifier = Modifier.height(56.dp)) { Text("Continue", style = MaterialTheme.typography.titleMedium) }
             }
         },
     ) { padding ->
         // Back from Settings > Usage access: measure again
-        val lifecycle = androidx.compose.ui.platform.LocalLifecycleOwner.current.lifecycle
+        val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
         androidx.compose.runtime.DisposableEffect(lifecycle) {
             val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
                 if (event == androidx.lifecycle.Lifecycle.Event.ON_RESUME && vm.needsUsageAccess) vm.measureSelection(flow)
@@ -53,15 +54,9 @@ fun SetupScreen(vm: BackupViewModel, flow: Flow, onBack: () -> Unit, onContinue:
             onDispose { lifecycle.removeObserver(observer) }
         }
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 16.dp)) {
-            // Where archives go: local only for now; cloud is not built yet
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
-                SegmentedButton(selected = true, onClick = {}, shape = SegmentedButtonDefaults.itemShape(0, 2)) { Text("Local") }
-                SegmentedButton(selected = false, onClick = {}, enabled = false, shape = SegmentedButtonDefaults.itemShape(1, 2)) { Text("Cloud") }
-            }
-
             Section("Storage")
             Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.Top) {
-                Icon(painterResource(PlaitIcon.Apps), null, Modifier.padding(top = 4.dp).size(28.dp))
+                PlaitIcon(PlaitIcon.Apps, null, Modifier.padding(top = 4.dp).size(28.dp))
                 Spacer(Modifier.width(24.dp))
                 Column {
                     Text("Apps", style = MaterialTheme.typography.titleMedium)
@@ -69,10 +64,10 @@ fun SetupScreen(vm: BackupViewModel, flow: Flow, onBack: () -> Unit, onContinue:
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                     if (flow == Flow.BACKUP && vm.needsUsageAccess) {
                         val context = androidx.compose.ui.platform.LocalContext.current
-                        androidx.compose.material3.TextButton(contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp), onClick = {
+                        PlaitTextButton("Allow usage access for the full size", flush = true, onClick = {
                             context.startActivity(android.content.Intent(android.provider.Settings.ACTION_USAGE_ACCESS_SETTINGS,
-                                android.net.Uri.parse("package:${context.packageName}")))
-                        }) { Text("Allow usage access for the full size") }
+                                "package:${context.packageName}".toUri()))
+                        })
                     }
                     Spacer(Modifier.height(10.dp))
                     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -86,10 +81,28 @@ fun SetupScreen(vm: BackupViewModel, flow: Flow, onBack: () -> Unit, onContinue:
                 modifier = Modifier.padding(start = 52.dp),
             )
 
+            if (vm.shareSet) {
+                Section("Network share")
+                if (flow == Flow.BACKUP) {
+                    SettingSwitch(
+                        "Copy to ${vm.shareLabel ?: "the share"}",
+                        "After each app is backed up on the phone, a copy goes to the share.",
+                        vm.shareCopyAfterBackup,
+                    ) { vm.chooseCopyAfterBackup(it) }
+                } else {
+                    val fromShare = selected.count { vm.archive(it) == null && vm.shareArchive(it) != null }
+                    Text(
+                        if (fromShare == 0) "Everything picked is on the phone: nothing comes from the share."
+                        else "$fromShare of these ${if (fromShare == 1) "is" else "are"} only on the share. Each is copied to the phone first, then restored.",
+                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
             Section("Parts")
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Part.entries.forEach { p ->
-                    app.plait.design.PlaitFilterChip(p.label, selected = p in vm.parts,
+                    PlaitFilterChip(p.label, selected = p in vm.parts,
                         onClick = { vm.parts = if (p in vm.parts) vm.parts - p else vm.parts + p })
                 }
             }
@@ -107,12 +120,11 @@ fun SetupScreen(vm: BackupViewModel, flow: Flow, onBack: () -> Unit, onContinue:
             } else {
                 Text("Archives made with your current passphrase decrypt automatically. For older ones (another passphrase, or from before a wipe), type that passphrase:",
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                androidx.compose.material3.OutlinedTextField(
-                    value = vm.olderPassphrase, onValueChange = { vm.olderPassphrase = it },
-                    label = { Text("Passphrase for older backups (optional)") }, singleLine = true,
+                PlaitTextField(
+                    vm.olderPassphrase, { vm.olderPassphrase = it }, "Passphrase for older backups (optional)",
                     visualTransformation = androidx.compose.ui.text.input.PasswordVisualTransformation(),
                     keyboardOptions = PassphraseKeyboard,
-                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                    modifier = Modifier.padding(top = 8.dp),
                 )
             }
 
@@ -143,12 +155,13 @@ fun Section(text: String) {
 
 @Composable
 fun SettingSwitch(title: String, summary: String, checked: Boolean, onChange: (Boolean) -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+    // The whole row toggles it, as every Plait switch row
+    Row(Modifier.fillMaxWidth().clickable { onChange(!checked) }.padding(vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(summary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         Spacer(Modifier.width(16.dp))
-        app.plait.design.PlaitSwitch(checked, onChange)
+        PlaitSwitch(checked, onChange)
     }
 }

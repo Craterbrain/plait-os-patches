@@ -29,6 +29,10 @@
                 <action android:name="android.content.action.DOCUMENTS_PROVIDER" />
             </intent-filter>
         </provider>
+        <!-- What Plait Shares will use through Plait Broker; shown when it asks for access -->
+        <meta-data
+            android:name="app.plait.broker.capabilities"
+            android:resource="@xml/plait_broker" />
         <!-- Standard Shizuku client wiring: the Broker pushes its Binder here -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"

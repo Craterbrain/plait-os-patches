@@ -39,4 +39,12 @@ class PassphraseVariantsTest {
         val hit = PassphraseVariants.find("Hunter2 ") { v -> ArchiveCrypto.opensFirstChunk(ByteArrayInputStream(file), key(v)) }
         assertNotNull(hit); assertEquals("hunter2", hit!!.second)
     }
+
+    @Test
+    fun `composed and decomposed accents are tried in both directions`() {
+        val composed = "café"
+        val decomposed = "cafe\u0301"
+        assertEquals("accents composed (NFC)" to composed, PassphraseVariants.find(decomposed) { it == composed })
+        assertEquals("accents decomposed (NFD)" to decomposed, PassphraseVariants.find(composed) { it == decomposed })
+    }
 }

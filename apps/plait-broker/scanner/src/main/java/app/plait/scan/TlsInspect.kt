@@ -36,15 +36,24 @@ object Tls {
 
     /** "example.com", "example.com:8443" or "https://example.com/path" → host and port. */
     fun target(input: String, defaultPort: Int = 443): Pair<String, Int>? {
-        var s = input.trim().removePrefix("https://").removePrefix("http://").substringBefore('/').substringBefore('?')
-        if (s.isEmpty()) return null
-        if (s.startsWith("[")) { // [::1]:443
-            val host = s.substringAfter('[').substringBefore(']')
-            val port = s.substringAfter("]:", "").toIntOrNull() ?: defaultPort
-            return host to port
+        val s = input.trim().removePrefix("https://").removePrefix("http://").substringBefore('/').substringBefore('?')
+        val (host, port) = when {
+            s.startsWith("[") -> {
+                val end = s.indexOf(']')
+                if (end < 0) return null
+                val suffix = s.substring(end + 1)
+                val port = when {
+                    suffix.isEmpty() -> defaultPort
+                    suffix.startsWith(":") -> suffix.drop(1).toIntOrNull() ?: return null
+                    else -> return null
+                }
+                s.substring(1, end) to port
+            }
+            s.count { it == ':' } == 1 ->
+                s.substringBefore(':') to (s.substringAfter(':').toIntOrNull() ?: return null)
+            else -> s to defaultPort
         }
-        if (s.count { it == ':' } == 1) { val port = s.substringAfter(':').toIntOrNull() ?: return null; s = s.substringBefore(':'); return s to port }
-        return s to defaultPort
+        return if (host.isEmpty() || port !in 1..65535) null else host to port
     }
 
     private val TRUST_ALL = arrayOf<TrustManager>(object : X509TrustManager {
@@ -53,27 +62,29 @@ object Tls {
         override fun getAcceptedIssuers() = emptyArray<X509Certificate>()
     })
 
-    private fun handshake(host: String, ip: String, port: Int, timeoutMs: Int, protocols: Array<String>? = null): Triple<SSLSocket, Long, Long> {
+    private fun <T> withHandshake(
+        host: String, ip: String, port: Int, timeoutMs: Int, protocols: Array<String>? = null,
+        inspect: (SSLSocket, Long, Long) -> T,
+    ): T = Socket().use { raw ->
         val t0 = System.nanoTime()
-        val raw = Socket()
         raw.connect(InetSocketAddress(ip, port), timeoutMs)
         val t1 = System.nanoTime()
         raw.soTimeout = timeoutMs
         val ctx = SSLContext.getInstance("TLS").apply { init(null, TRUST_ALL, null) }
-        val ssl = ctx.socketFactory.createSocket(raw, host, port, true) as SSLSocket
-        val params = ssl.sslParameters
-        if (host.any { it.isLetter() }) params.serverNames = listOf(SNIHostName(host))
-        params.applicationProtocols = arrayOf("h2", "http/1.1")
-        if (protocols != null) params.protocols = protocols
-        ssl.sslParameters = params
-        ssl.startHandshake()
-        return Triple(ssl, (t1 - t0) / 1_000_000, (System.nanoTime() - t1) / 1_000_000)
+        (ctx.socketFactory.createSocket(raw, host, port, true) as SSLSocket).use { ssl ->
+            val params = ssl.sslParameters
+            if (host.any { it.isLetter() }) params.serverNames = listOf(SNIHostName(host))
+            params.applicationProtocols = arrayOf("h2", "http/1.1")
+            if (protocols != null) params.protocols = protocols
+            ssl.sslParameters = params
+            ssl.startHandshake()
+            inspect(ssl, (t1 - t0) / 1_000_000, (System.nanoTime() - t1) / 1_000_000)
+        }
     }
 
     fun inspect(host: String, port: Int, timeoutMs: Int = 5000): Result {
         val ip = java.net.InetAddress.getByName(host).hostAddress ?: host
-        val (ssl, connectMs, handshakeMs) = handshake(host, ip, port, timeoutMs)
-        ssl.use {
+        return withHandshake(host, ip, port, timeoutMs) { ssl, connectMs, handshakeMs ->
             val session = ssl.session
             val certs = session.peerCertificates.filterIsInstance<X509Certificate>()
             val alpn = runCatching { ssl.applicationProtocol?.takeIf { it.isNotEmpty() } }.getOrNull()
@@ -88,8 +99,10 @@ object Tls {
             val nameOk = certs.firstOrNull()?.let { nameMatches(it, host) } ?: false
             val infos = certs.map { describe(it) }
             // which protocol versions it accepts, tried together; versions this phone's TLS stack lacks cannot be tested
-            val protocols = probeProtocols(ssl.supportedProtocols.toSet(), timeoutMs) { p -> handshake(host, ip, port, timeoutMs, arrayOf(p)).first.use { true } }
-            return Result(host, port, ip, session.protocol, session.cipherSuite, alpn, infos, trusted, trustError, nameOk, connectMs, handshakeMs, protocols, findings(infos, trusted, trustError, nameOk, session.protocol, protocols, host))
+            val protocols = probeProtocols(ssl.supportedProtocols.toSet(), timeoutMs) { protocol ->
+                withHandshake(host, ip, port, timeoutMs, arrayOf(protocol)) { _, _, _ -> true }
+            }
+            Result(host, port, ip, session.protocol, session.cipherSuite, alpn, infos, trusted, trustError, nameOk, connectMs, handshakeMs, protocols, findings(infos, trusted, trustError, nameOk, session.protocol, protocols, host))
         }
     }
 

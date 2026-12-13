@@ -8,6 +8,7 @@ shows for the core system (Android System on stock Android) in app lists,
 battery usage and similar places.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
 ---
  core/res/AndroidManifest.xml | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)

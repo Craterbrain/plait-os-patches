@@ -217,6 +217,7 @@ car = directions_car
 
 # Dialer
 record = radio_button_checked
+stop = stop, fill
 
 # Gallery (viewer and editor)
 album_add = library_add
@@ -269,8 +270,83 @@ queue_music = queue_music
 album = album
 artist = artist
 bedtime = bedtime
+book = book
+podcasts = podcasts
+forward_30 = forward_30
 
 # Calendar (bottom bar views, Today)
 view_week = view_week
 view_agenda = view_agenda
 today = today
+
+# Dialer settings
+call_settings = call
+hearing_settings = hearing
+# Settings
+view_carousel = view_carousel
+battery_5_bar = battery_5_bar
+swap_horiz = swap_horiz
+label = label
+notifications_active = notifications_active
+animation = animation
+view_column = view_column
+table_rows = table_rows
+top_panel_open = top_panel_open
+swipe_down = swipe_down
+dashboard = dashboard
+touch_app = touch_app
+side_navigation = side_navigation
+width = width
+more_time = more_time
+percent = percent
+swipe = swipe
+encrypted = encrypted
+network_check = network_check
+verified = verified
+license = license
+system_update = system_update
+code = code
+terminal = terminal
+crop_square = crop_square
+blur_on = blur_on
+do_not_touch = do_not_touch
+align_left = align_horizontal_left
+
+# Messages
+send = send, mirror
+pin_message = push_pin, fill
+attach = attach_file
+gif = gif_box
+emoji = mood
+face = face
+flash_on = flash_on
+flash_off = flash_off
+flash_auto = flash_auto
+group_add = group_add
+person_remove = person_remove
+work = work
+location = location_on
+snooze = snooze
+unarchive = unarchive
+subject = subject, mirror
+broken_image = broken_image
+switch_camera = cameraswitch
+add_circle = add_circle
+chat_unread = mark_chat_unread
+chat_read = mark_chat_read
+notifications_off = notifications_off
+notifications_paused = notifications_paused
+arrow_up = arrow_upward
+save = save
+cancel = cancel
+add_photo = add_a_photo
+photo_library = photo_library
+edit_note = edit_note
+forward_message = forward, mirror
+clear_all = clear_all
+
+# App icons (the PlaitOS launcher icon set)
+radar = radar
+sync = sync
+verified_user = verified_user
+folder_shared = folder_shared

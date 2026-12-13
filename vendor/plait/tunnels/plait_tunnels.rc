@@ -1,0 +1,23 @@
+# PlaitOS system tunnels (vendor/plait/tunnels): plait-tunnels runs tailscaled and kernel WireGuard interfaces as part
+# of the system. Shield controls it through Plait Broker (uid shell), which writes the control files here; netd's
+# resolver reads the split DNS routes in dns/.
+on post-fs-data
+    mkdir /data/plait 0775 root shell
+    mkdir /data/plait/tunnels 0771 root shell
+    mkdir /data/plait/tunnels/wireguard 0770 shell shell
+    mkdir /data/plait/tunnels/dns 0755 root root
+    mkdir /data/plait/tunnels/tailscale 0700 root root
+    mkdir /data/plait/tunnels/tmp 0700 root root
+
+service plait_tunnels /system_ext/bin/plait-tunnels
+    class late_start
+    user root
+    # shell: the WireGuard configs Plait Broker writes (0640 shell:shell) and the LocalAPI socket it hands to
+    # Broker (root:shell 0660); vpn: /dev/tun (0660 system:vpn); inet: network sockets
+    group root inet vpn shell
+    # Interfaces, rules and routes, socket marks (NET_ADMIN); tailscaled's ICMP (NET_RAW)
+    capabilities NET_ADMIN NET_RAW
+    disabled
+
+on property:sys.boot_completed=1
+    start plait_tunnels

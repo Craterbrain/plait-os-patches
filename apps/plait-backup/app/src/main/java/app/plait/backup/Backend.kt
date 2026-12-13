@@ -25,9 +25,6 @@ data class ArchiveApp(
 interface Backend {
     val name: String
 
-    /** Where this backend keeps archives, as shown to the user. */
-    val archiveDir: String get() = BackupFolder.userPath
-
     /** True for a backend that runs commands through `su` (the dev backend on the rooted phone). */
     val needsRoot: Boolean get() = false
 
@@ -75,6 +72,11 @@ interface Backend {
 object Layout {
     /** The archive folder as root sees it ([BackupFolder] holds the user's choice). */
     val ROOT: String get() = BackupFolder.rootView
+    fun archiveUserId(directory: String): Int? {
+        val id = directory.removePrefix("user_").toIntOrNull() ?: return null
+        return id.takeIf { it >= 0 && directory == "user_$it" }
+    }
+
     fun appDir(pkg: String, userId: Int) = "$ROOT/apps/$pkg/user_$userId"
     fun personalDir(kind: Personal, userId: Int) = "$ROOT/personal/${kind.dirName}/user_$userId"
 

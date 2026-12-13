@@ -127,7 +127,15 @@ object Scanner {
      */
     suspend fun scan(ctx: Context, lan: Lan, oui: Oui, onUpdate: (String, List<Host>) -> Unit): List<Host> = coroutineScope {
         onUpdate("Looking for devices…", emptyList())
-        val discovery = async { runCatching { Discovery.listen(ctx, lan) }.getOrDefault(emptyMap()) }
+        val discovery = async {
+            try {
+                Discovery.listen(ctx, lan)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                emptyMap()
+            }
+        }
         val ownJob = async(Dispatchers.IO) { ownMac(lan.iface) }
         val subnet = lan.hosts.toSet()
 

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Downloads the blocklists you pick -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Checks that lookups still work after switching DNS provider -->
@@ -36,6 +37,11 @@
             android:name=".UpdateJob"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- Only WireGuard's config classes are used: not its VPN service (tunnels run in the system) -->
+        <service
+            android:name="com.wireguard.android.backend.GoBackend$VpnService"
+            tools:node="remove" />
 
         <!-- Standard Shizuku client wiring: the broker pushes its Binder here -->
         <provider

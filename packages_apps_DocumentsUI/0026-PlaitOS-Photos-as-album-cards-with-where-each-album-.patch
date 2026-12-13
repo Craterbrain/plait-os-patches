@@ -15,6 +15,7 @@ Download and Movies, described by their top folder (App backups · 23 folders). 
 provider's documents as before, without folders.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
 ---
  AndroidManifest.xml                         |   6 +-
  res/values/plait_files.xml                  |   9 ++

@@ -1,0 +1,20 @@
+# PlaitOS packet capture (vendor/plait/capture): a process of its own for the one privileged step, reading packets.
+# In this domain and not Plait Broker's (shell): Android never lets an app domain, which shell is, hold a capability.
+type plait_capture, domain, coredomain;
+type plait_capture_exec, system_file_type, exec_type, file_type;
+type plait_capture_socket, file_type, coredomain_socket;
+init_daemon_domain(plait_capture)
+
+allow plait_capture self:capability net_raw;
+allow plait_capture self:packet_socket create_socket_perms_no_ioctl;
+# if_nametoindex: which interface a name is
+allow plait_capture self:udp_socket create_socket_perms;
+allowxperm plait_capture self:udp_socket ioctl SIOCGIFINDEX;
+
+# Plait Broker (uid shell, shell domain) is its client
+allow shell plait_capture_socket:sock_file { getattr write };
+allow shell plait_capture:unix_stream_socket connectto;
+
+# It opens no file and reaches no network of its own
+neverallow plait_capture { app_data_file_type }:file open;
+neverallow plait_capture *:tcp_socket connect;

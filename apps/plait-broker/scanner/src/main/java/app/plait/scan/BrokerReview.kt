@@ -1,8 +1,6 @@
 package app.plait.scan
 
-import app.plait.design.Tone
-import app.plait.design.PlaitTonalButton
-import app.plait.design.NoticeCard
+import app.plait.design.*
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
@@ -14,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -39,6 +36,12 @@ object BrokerReview {
 
     /** True once the user has gone through the review for this version of the app (any answer but "not now"). */
     fun reviewed(ctx: Context) = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getLong("version", 0L) == version(ctx)
+
+    /**
+     * Built into PlaitOS (a system app, or an update of one): Broker lets PlaitOS's own apps in as Permissive and allows
+     * what they declare as they first use it (asks included), so there is nothing to review after an update.
+     */
+    fun builtIn(ctx: Context) = ctx.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM != 0
 
     fun markReviewed(ctx: Context) {
         ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putLong("version", version(ctx)).apply()
@@ -70,19 +73,19 @@ fun BrokerReviewButton(label: String = "Review what Scan declares", onDone: () -
     }) { Text(label) }
 }
 
-/** Shown on the Tools page after an update, until the review has been done for this version. */
+/** Shown on the Tools page after an update, until the review has been done for this version; never in PlaitOS. */
 @Composable
 fun BrokerReviewBanner() {
     val ctx = LocalContext.current
-    var hide by remember { mutableStateOf(BrokerReview.reviewed(ctx)) }
+    var hide by remember { mutableStateOf(BrokerReview.builtIn(ctx) || BrokerReview.reviewed(ctx)) }
     if (hide || Broker.state() != Broker.State.READY) return
     NoticeCard(Tone.Accent, androidx.compose.ui.Modifier.padding(bottom = 8.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("This update uses more of Broker", style = MaterialTheme.typography.titleSmall)
-            Text("Scan was updated and now declares more things it would use (reading connections, the Wi-Fi scanner). The broker does not enable them on its own: review them to switch on what you want.", style = MaterialTheme.typography.bodySmall)
+            Text("Scan was updated and now declares more things it would use (reading connections, capturing packets). The broker does not enable them on its own: review them to switch on what you want.", style = MaterialTheme.typography.bodySmall)
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 BrokerReviewButton("Review") { hide = BrokerReview.reviewed(ctx) }
-                TextButton(onClick = { BrokerReview.markReviewed(ctx); hide = true }) { Text("Dismiss") }
+                PlaitButton("Dismiss", { BrokerReview.markReviewed(ctx); hide = true }, kind = ButtonKind.Text)
             }
         }
     }

@@ -10,8 +10,13 @@ android {
         applicationId = "app.plait.shield"
         minSdk = 31
         targetSdk = 36
-        versionCode = 9
-        versionName = "0.9"
+        versionCode = 13
+        versionName = "1.3"
+    }
+    packaging {
+        // Only WireGuard's config parser and key generation are used; the tunnels themselves run in the system
+        // (PlaitOS's plait-tunnels daemon), so its native backend stays out of the APK
+        jniLibs { excludes += listOf("**/libwg*.so") }
     }
     buildTypes {
         create("screenshot") {
@@ -48,5 +53,8 @@ dependencies {
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.10.0")
     implementation("dev.rikka.shizuku:api:13.1.5")
     implementation("dev.rikka.shizuku:provider:13.1.5")
+    // WireGuard configs: parsing and checking them, and making key pairs (pure Java; no tunnel runs in the app)
+    implementation("com.wireguard.android:tunnel:1.0.20260102")
     testImplementation("junit:junit:4.13.2")
 }
+

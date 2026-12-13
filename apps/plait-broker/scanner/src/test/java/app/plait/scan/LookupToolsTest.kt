@@ -45,6 +45,13 @@ class LookupToolsTest {
         assertEquals(0, a.additional.size)
     }
 
+    @Test fun rejectsIncompleteDnsRecords() {
+        val reply = response()
+        org.junit.Assert.assertThrows(Dns.DnsException::class.java) {
+            Dns.parse(reply.copyOf(reply.size - 1), "test", 0, false)
+        }
+    }
+
     @Test fun reverseNames() {
         assertEquals("1.1.1.1.in-addr.arpa", Dns.reverseName("1.1.1.1"))
         assertEquals("4.3.2.1.in-addr.arpa", Dns.reverseName("1.2.3.4"))

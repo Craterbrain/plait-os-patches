@@ -1,0 +1,65 @@
+# PlaitOS system tunnels (vendor/plait/tunnels): plait-tunnels and the tailscaled it runs. Root, with only
+# NET_ADMIN and NET_RAW (plait_tunnels.rc), in this domain. It reads Broker's files through its shell group, not
+# DAC overrides (dac_read_search is reserved to a few platform domains).
+type plait_tunnels, domain, coredomain;
+type plait_tunnels_exec, system_file_type, exec_type, file_type;
+init_daemon_domain(plait_tunnels)
+# Ordinary network access: tcp/udp sockets, name_connect, node_bind, ... (as every networking daemon)
+net_domain(plait_tunnels)
+
+# /data/plait/tunnels: control files (Broker writes), WireGuard configs, tailscaled's state and socket, status, DNS
+type plait_tunnels_data_file, file_type, data_file_type, core_data_file_type;
+
+# init creates the directories (plait_tunnels.rc); /data/plait itself belongs to the hosts overlay
+allow init plait_tunnels_data_file:dir create_dir_perms;
+
+# ---- the daemon
+# tailscaled is started from the same (verified) system_ext binary type and stays in this domain
+allow plait_tunnels plait_tunnels_exec:file { rx_file_perms execute_no_trans };
+allow plait_tunnels self:capability { net_admin net_raw };
+allow plait_tunnels self:process { signal sigkill };
+allow plait_tunnels plait_hosts_file:dir search;
+allow plait_tunnels plait_tunnels_data_file:dir create_dir_perms;
+allow plait_tunnels plait_tunnels_data_file:{ file sock_file } create_file_perms;
+
+# Interfaces, addresses, routes and rules (rtnetlink); WireGuard's configuration (generic netlink)
+allow plait_tunnels self:netlink_route_socket { create_socket_perms_no_ioctl nlmsg_write nlmsg_read nlmsg_readpriv };
+allow plait_tunnels self:netlink_generic_socket create_socket_perms_no_ioctl;
+# tailscaled's TUN device
+allow plait_tunnels tun_device:chr_file rw_file_perms;
+# wireguard-go also reads back the virtio header size and byte order (TUNGETVNETBE, 0x800454df, has no define);
+# a refused one is fatal: tailscaled exited at start (status 1) on 2026-12-09
+allowxperm plait_tunnels tun_device:chr_file ioctl { TUNGETIFF TUNSETIFF TUNSETOFFLOAD TUNSETVNETHDRSZ TUNSETPERSIST TUNSETNOCSUM TUNGETFEATURES TUNGETVNETHDRSZ TUNGETVNETLE 0x800454df };
+allow plait_tunnels self:tun_socket create_socket_perms_no_ioctl;
+# Peers, DERP relays, control server, STUN; sockets carry netd's "protected from VPN" mark (SO_MARK, NET_ADMIN)
+allow plait_tunnels self:{ udp_socket tcp_socket } create_socket_perms;
+allow plait_tunnels self:{ rawip_socket } create_socket_perms_no_ioctl;
+allow plait_tunnels port:{ udp_socket tcp_socket } name_bind;
+allow plait_tunnels node:{ udp_socket tcp_socket } node_bind;
+# SIOCSIFMTU: tailscaled sets tailscale0's MTU
+allowxperm plait_tunnels self:{ udp_socket tcp_socket } ioctl { SIOCGIFCONF SIOCGIFFLAGS SIOCGIFINDEX SIOCGIFMTU SIOCSIFMTU SIOCGIFNAME };
+allow plait_tunnels self:unix_stream_socket create_stream_socket_perms;
+allow plait_tunnels self:unix_dgram_socket create_socket_perms_no_ioctl;
+# Name lookups through Android's resolver (feature/androiddns: netd's dnsproxyd, as libc does)
+unix_socket_connect(plait_tunnels, dnsproxyd, netd)
+# Interfaces and routes as tailscaled reads them
+allow plait_tunnels proc_net_type:file r_file_perms;
+allow plait_tunnels sysfs_net:dir r_dir_perms;
+allow plait_tunnels sysfs_net:file r_file_perms;
+# CA certificates for the control server (Go reads Android's store)
+allow plait_tunnels system_security_cacerts_file:dir r_dir_perms;
+allow plait_tunnels system_security_cacerts_file:file r_file_perms;
+
+# ---- Plait Broker (uid shell, shell domain) controls it for Shield
+allow shell plait_hosts_file:dir search;
+allow shell plait_tunnels_data_file:dir rw_dir_perms;
+allow shell plait_tunnels_data_file:file create_file_perms;
+# The tailscale CLI (the same binary under another name) talks to tailscaled's LocalAPI socket
+allow shell plait_tunnels_exec:file rx_file_perms;
+allow shell plait_tunnels_data_file:sock_file write;
+allow shell plait_tunnels:unix_stream_socket connectto;
+
+# ---- Android's resolver (netd) reads the split DNS routes (dns/tailscale, dns/wireguard)
+allow netd plait_hosts_file:dir search;
+allow netd plait_tunnels_data_file:dir search;
+allow netd plait_tunnels_data_file:file r_file_perms;

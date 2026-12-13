@@ -24,12 +24,21 @@ object Broker {
         if (running()) Shizuku.requestPermission(REQUEST_CODE)
     }
 
-    /** Runs [cmd] through the broker. */
-    fun run(vararg cmd: String): Result {
+    /** Starts [cmd] through the broker; its output comes as it is written. */
+    fun start(vararg cmd: String): Process {
         // newProcess is not public in the Shizuku API; most Shizuku apps call it this way
         val m = Shizuku::class.java.getDeclaredMethod("newProcess", Array<String>::class.java, Array<String>::class.java, String::class.java)
         m.isAccessible = true
-        val p = m.invoke(null, arrayOf(*cmd), null, null) as Process
+        return try {
+            m.invoke(null, arrayOf(*cmd), null, null) as Process
+        } catch (e: java.lang.reflect.InvocationTargetException) {
+            throw e.targetException // what the broker said, not that reflection was involved
+        }
+    }
+
+    /** Runs [cmd] through the broker and waits for it. */
+    fun run(vararg cmd: String): Result {
+        val p = start(*cmd)
         p.outputStream.close()
         val out = p.inputStream.bufferedReader().readText()
         val err = p.errorStream.bufferedReader().readText()

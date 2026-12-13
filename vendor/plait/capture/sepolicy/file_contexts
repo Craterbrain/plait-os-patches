@@ -1,0 +1,2 @@
+/system_ext/bin/plait-capture       u:object_r:plait_capture_exec:s0
+/dev/socket/plait_capture           u:object_r:plait_capture_socket:s0

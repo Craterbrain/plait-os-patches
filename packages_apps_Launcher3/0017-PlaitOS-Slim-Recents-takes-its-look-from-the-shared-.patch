@@ -1,0 +1,428 @@
+From 1b9213e6d5a3a7f300c9eadcd33db921477dcdda Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 11:18:51 -0600
+Subject: [PATCH] PlaitOS: Slim Recents takes its look from the shared
+ plait-design library
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
+---
+ Android.bp                                    |  2 ++
+ slimrecent/res/drawable/ic_done.xml           | 15 --------
+ slimrecent/res/drawable/ic_expand.xml         | 15 --------
+ slimrecent/res/drawable/ic_kill_app.xml       | 15 --------
+ slimrecent/res/drawable/ic_multiwindow.xml    | 15 --------
+ slimrecent/res/drawable/ic_options.xml        | 15 --------
+ .../res/drawable/ic_recent_app_info.xml       | 15 --------
+ .../res/drawable/ic_recent_favorite.xml       | 15 --------
+ .../res/drawable/ic_recent_keyguard.xml       | 15 --------
+ .../res/drawable/ic_slim_recent_delete.xml    | 15 --------
+ .../drawable/ic_slim_recents_clear_all.xml    | 15 --------
+ .../drawable/slim_recents_lock_to_app_pin.xml | 15 --------
+ .../drawable/slim_recents_tonal_button_bg.xml |  3 +-
+ slimrecent/res/values-night/colors.xml        | 29 ---------------
+ slimrecent/res/values/colors.xml              | 36 +++++++++----------
+ slimrecent/res/values/dimens.xml              |  4 +--
+ slimrecent/res/values/plait_icons.xml         | 15 ++++++++
+ 17 files changed, 39 insertions(+), 215 deletions(-)
+ delete mode 100644 slimrecent/res/drawable/ic_done.xml
+ delete mode 100644 slimrecent/res/drawable/ic_expand.xml
+ delete mode 100644 slimrecent/res/drawable/ic_kill_app.xml
+ delete mode 100644 slimrecent/res/drawable/ic_multiwindow.xml
+ delete mode 100644 slimrecent/res/drawable/ic_options.xml
+ delete mode 100644 slimrecent/res/drawable/ic_recent_app_info.xml
+ delete mode 100644 slimrecent/res/drawable/ic_recent_favorite.xml
+ delete mode 100644 slimrecent/res/drawable/ic_recent_keyguard.xml
+ delete mode 100644 slimrecent/res/drawable/ic_slim_recent_delete.xml
+ delete mode 100644 slimrecent/res/drawable/ic_slim_recents_clear_all.xml
+ delete mode 100644 slimrecent/res/drawable/slim_recents_lock_to_app_pin.xml
+ delete mode 100644 slimrecent/res/values-night/colors.xml
+ create mode 100644 slimrecent/res/values/plait_icons.xml
+
+diff --git a/Android.bp b/Android.bp
+index 23bce00..4670803 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -422,6 +422,8 @@ android_library {
+         "lottie",
+         "SystemUISharedLib",
+         "SettingsLibSettingsTheme",
++        "plait-design-res",
++        "plait-design-icons",
+         "dagger2",
+         "protolog-group",
+         "displaylib",
+diff --git a/slimrecent/res/drawable/ic_done.xml b/slimrecent/res/drawable/ic_done.xml
+deleted file mode 100644
+index 277f346..0000000
+--- a/slimrecent/res/drawable/ic_done.xml
++++ /dev/null
+@@ -1,15 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!--
+-     SPDX-FileCopyrightText: The Android Open Source Project
+-     SPDX-License-Identifier: Apache-2.0
+-     Material icon "close" (PlaitOS restyle of Slim Recents)
+--->
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:width="24dp"
+-    android:height="24dp"
+-    android:viewportWidth="24"
+-    android:viewportHeight="24">
+-    <path
+-        android:fillColor="#FFFFFFFF"
+-        android:pathData="M19,6.41L17.59,5 12,10.59 6.41,5 5,6.41 10.59,12 5,17.59 6.41,19 12,13.41 17.59,19 19,17.59 13.41,12z" />
+-</vector>
+diff --git a/slimrecent/res/drawable/ic_expand.xml b/slimrecent/res/drawable/ic_expand.xml
+deleted file mode 100644
+index b690aca..0000000
+--- a/slimrecent/res/drawable/ic_expand.xml
++++ /dev/null
+@@ -1,15 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!--
+-     SPDX-FileCopyrightText: The Android Open Source Project
+-     SPDX-License-Identifier: Apache-2.0
+-     Material icon "expand_more" (PlaitOS restyle of Slim Recents)
+--->
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:width="24dp"
+-    android:height="24dp"
+-    android:viewportWidth="24"
+-    android:viewportHeight="24">
+-    <path
+-        android:fillColor="#FFFFFFFF"
+-        android:pathData="M16.59,8.59L12,13.17 7.41,8.59 6,10l6,6 6,-6z" />
+-</vector>
+diff --git a/slimrecent/res/drawable/ic_kill_app.xml b/slimrecent/res/drawable/ic_kill_app.xml
+deleted file mode 100644
+index 1512645..0000000
+--- a/slimrecent/res/drawable/ic_kill_app.xml
++++ /dev/null
+@@ -1,15 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!--
+-     SPDX-FileCopyrightText: The Android Open Source Project
+-     SPDX-License-Identifier: Apache-2.0
+-     Material icon "block" (PlaitOS restyle of Slim Recents)
+--->
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:width="24dp"
+-    android:height="24dp"
+-    android:viewportWidth="24"
+-    android:viewportHeight="24">
+-    <path
+-        android:fillColor="#FFFFFFFF"
+-        android:pathData="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM4,12c0,-4.42 3.58,-8 8,-8 1.85,0 3.55,0.63 4.9,1.69L5.69,16.9C4.63,15.55 4,13.85 4,12zM12,20c-1.85,0 -3.55,-0.63 -4.9,-1.69L18.31,7.1C19.37,8.45 20,10.15 20,12c0,4.42 -3.58,8 -8,8z" />
+-</vector>
+diff --git a/slimrecent/res/drawable/ic_multiwindow.xml b/slimrecent/res/drawable/ic_multiwindow.xml
+deleted file mode 100644
+index d406d45..0000000
+--- a/slimrecent/res/drawable/ic_multiwindow.xml
++++ /dev/null
+@@ -1,15 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!--
+-     SPDX-FileCopyrightText: The Android Open Source Project
+-     SPDX-License-Identifier: Apache-2.0
+-     Material icon "splitscreen" (PlaitOS restyle of Slim Recents)
+--->
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:width="24dp"
+-    android:height="24dp"
+-    android:viewportWidth="24"
+-    android:viewportHeight="24">
+-    <path
+-        android:fillColor="#FFFFFFFF"
+-        android:pathData="M18,4v5H6V4H18M18,2H6C4.9,2 4,2.9 4,4v5c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V4C20,2.9 19.1,2 18,2zM18,15v5H6v-5H18M18,13H6c-1.1,0 -2,0.9 -2,2v5c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2v-5C20,13.9 19.1,13 18,13z" />
+-</vector>
+diff --git a/slimrecent/res/drawable/ic_options.xml b/slimrecent/res/drawable/ic_options.xml
+deleted file mode 100644
+index cf15894..0000000
+--- a/slimrecent/res/drawable/ic_options.xml
++++ /dev/null
+@@ -1,15 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!--
+-     SPDX-FileCopyrightText: The Android Open Source Project
+-     SPDX-License-Identifier: Apache-2.0
+-     Material icon "more_vert" (PlaitOS restyle of Slim Recents)
+--->
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:width="24dp"
+-    android:height="24dp"
+-    android:viewportWidth="24"
+-    android:viewportHeight="24">
+-    <path
+-        android:fillColor="#FFFFFFFF"
+-        android:pathData="M12,8c1.1,0 2,-0.9 2,-2s-0.9,-2 -2,-2 -2,0.9 -2,2 0.9,2 2,2zM12,10c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2zM12,16c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2z" />
+-</vector>
+diff --git a/slimrecent/res/drawable/ic_recent_app_info.xml b/slimrecent/res/drawable/ic_recent_app_info.xml
+deleted file mode 100644
+index 37ae17c..0000000
+--- a/slimrecent/res/drawable/ic_recent_app_info.xml
++++ /dev/null
+@@ -1,15 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!--
+-     SPDX-FileCopyrightText: The Android Open Source Project
+-     SPDX-License-Identifier: Apache-2.0
+-     Material icon "info" (PlaitOS restyle of Slim Recents)
+--->
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:width="24dp"
+-    android:height="24dp"
+-    android:viewportWidth="24"
+-    android:viewportHeight="24">
+-    <path
+-        android:fillColor="#FFFFFFFF"
+-        android:pathData="M11,7h2v2h-2zM11,11h2v6h-2zM12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM12,20c-4.41,0 -8,-3.59 -8,-8s3.59,-8 8,-8 8,3.59 8,8 -3.59,8 -8,8z" />
+-</vector>
+diff --git a/slimrecent/res/drawable/ic_recent_favorite.xml b/slimrecent/res/drawable/ic_recent_favorite.xml
+deleted file mode 100644
+index 1bd4066..0000000
+--- a/slimrecent/res/drawable/ic_recent_favorite.xml
++++ /dev/null
+@@ -1,15 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!--
+-     SPDX-FileCopyrightText: The Android Open Source Project
+-     SPDX-License-Identifier: Apache-2.0
+-     Material icon "star" (PlaitOS restyle of Slim Recents)
+--->
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:width="24dp"
+-    android:height="24dp"
+-    android:viewportWidth="24"
+-    android:viewportHeight="24">
+-    <path
+-        android:fillColor="#FFFFFFFF"
+-        android:pathData="M12,17.27L18.18,21l-1.64,-7.03L22,9.24l-7.19,-0.61L12,2 9.19,8.63 2,9.24l5.46,4.73L5.82,21z" />
+-</vector>
+diff --git a/slimrecent/res/drawable/ic_recent_keyguard.xml b/slimrecent/res/drawable/ic_recent_keyguard.xml
+deleted file mode 100644
+index 92dbafd..0000000
+--- a/slimrecent/res/drawable/ic_recent_keyguard.xml
++++ /dev/null
+@@ -1,15 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!--
+-     SPDX-FileCopyrightText: The Android Open Source Project
+-     SPDX-License-Identifier: Apache-2.0
+-     Material icon "lock" (PlaitOS restyle of Slim Recents)
+--->
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:width="48dp"
+-    android:height="48dp"
+-    android:viewportWidth="24"
+-    android:viewportHeight="24">
+-    <path
+-        android:fillColor="#FFFFFFFF"
+-        android:pathData="M12,17c1.1,0 2,-0.9 2,-2s-0.9,-2 -2,-2 -2,0.9 -2,2 0.9,2 2,2zM18,8h-1V6c0,-2.76 -2.24,-5 -5,-5S7,3.24 7,6v2H6c-1.1,0 -2,0.9 -2,2v10c0,1.1 0.9,2 2,2h12c1.1,0 2,-0.9 2,-2V10c0,-1.1 -0.9,-2 -2,-2zM8.9,6c0,-1.71 1.39,-3.1 3.1,-3.1s3.1,1.39 3.1,3.1v2H8.9V6zM18,20H6V10h12v10z" />
+-</vector>
+diff --git a/slimrecent/res/drawable/ic_slim_recent_delete.xml b/slimrecent/res/drawable/ic_slim_recent_delete.xml
+deleted file mode 100644
+index 6fe4fa6..0000000
+--- a/slimrecent/res/drawable/ic_slim_recent_delete.xml
++++ /dev/null
+@@ -1,15 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!--
+-     SPDX-FileCopyrightText: The Android Open Source Project
+-     SPDX-License-Identifier: Apache-2.0
+-     Material icon "delete" (PlaitOS restyle of Slim Recents)
+--->
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:width="32dp"
+-    android:height="32dp"
+-    android:viewportWidth="24"
+-    android:viewportHeight="24">
+-    <path
+-        android:fillColor="#FFFFFFFF"
+-        android:pathData="M6,19c0,1.1 0.9,2 2,2h8c1.1,0 2,-0.9 2,-2V7H6v12zM19,4h-3.5l-1,-1h-5l-1,1H5v2h14V4z" />
+-</vector>
+diff --git a/slimrecent/res/drawable/ic_slim_recents_clear_all.xml b/slimrecent/res/drawable/ic_slim_recents_clear_all.xml
+deleted file mode 100644
+index e3e9571..0000000
+--- a/slimrecent/res/drawable/ic_slim_recents_clear_all.xml
++++ /dev/null
+@@ -1,15 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!--
+-     SPDX-FileCopyrightText: The Android Open Source Project
+-     SPDX-License-Identifier: Apache-2.0
+-     Material icon "clear_all" (PlaitOS restyle of Slim Recents)
+--->
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:width="24dp"
+-    android:height="24dp"
+-    android:viewportWidth="24"
+-    android:viewportHeight="24">
+-    <path
+-        android:fillColor="#FFFFFFFF"
+-        android:pathData="M5,13h14v-2H5v2zM3,17h14v-2H3v2zM7,7v2h14V7H7z" />
+-</vector>
+diff --git a/slimrecent/res/drawable/slim_recents_lock_to_app_pin.xml b/slimrecent/res/drawable/slim_recents_lock_to_app_pin.xml
+deleted file mode 100644
+index 9a415bf..0000000
+--- a/slimrecent/res/drawable/slim_recents_lock_to_app_pin.xml
++++ /dev/null
+@@ -1,15 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!--
+-     SPDX-FileCopyrightText: The Android Open Source Project
+-     SPDX-License-Identifier: Apache-2.0
+-     Material icon "push_pin" (PlaitOS restyle of Slim Recents)
+--->
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:width="24dp"
+-    android:height="24dp"
+-    android:viewportWidth="24"
+-    android:viewportHeight="24">
+-    <path
+-        android:fillColor="#FFFFFFFF"
+-        android:pathData="M16,9V4l1,0c0.55,0 1,-0.45 1,-1v0c0,-0.55 -0.45,-1 -1,-1H7C6.45,2 6,2.45 6,3v0c0,0.55 0.45,1 1,1l1,0v5c0,1.66 -1.34,3 -3,3h0v2h5.97v7l1,1l1,-1v-7H19v-2h0C17.34,12 16,10.66 16,9z" />
+-</vector>
+diff --git a/slimrecent/res/drawable/slim_recents_tonal_button_bg.xml b/slimrecent/res/drawable/slim_recents_tonal_button_bg.xml
+index a5f7f1b..e7e9f57 100644
+--- a/slimrecent/res/drawable/slim_recents_tonal_button_bg.xml
++++ b/slimrecent/res/drawable/slim_recents_tonal_button_bg.xml
+@@ -6,7 +6,8 @@
+ <ripple xmlns:android="http://schemas.android.com/apk/res/android"
+     android:color="@color/recent_ripple">
+     <item>
+-        <shape android:shape="oval">
++        <shape android:shape="rectangle">
++            <corners android:radius="12dp" />
+             <solid android:color="@color/recent_option_background" />
+         </shape>
+     </item>
+diff --git a/slimrecent/res/values-night/colors.xml b/slimrecent/res/values-night/colors.xml
+deleted file mode 100644
+index cbf7b5d..0000000
+--- a/slimrecent/res/values-night/colors.xml
++++ /dev/null
+@@ -1,29 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!--
+-     SPDX-FileCopyrightText: PlaitOS
+-     SPDX-License-Identifier: Apache-2.0
+--->
+-<!-- Material 3 roles from the system (wallpaper) palette; values-night holds the dark ones -->
+-<resources>
+-    <!-- Panel -->
+-    <color name="recent_background">@android:color/system_surface_container_dark</color>
+-    <color name="recent_foreground">@android:color/system_on_surface_dark</color>
+-    <color name="recent_foreground_variant">@android:color/system_on_surface_variant_dark</color>
+-    <color name="recent_ripple">#1FFFFFFF</color>
+-    <!-- Cards: the current app is highlighted -->
+-    <color name="recent_card_background">@android:color/system_surface_container_highest_dark</color>
+-    <color name="recent_card_current_background">@android:color/system_secondary_container_dark</color>
+-    <color name="recent_card_current_foreground">@android:color/system_on_secondary_container_dark</color>
+-    <color name="recent_option_background">@android:color/system_secondary_container_dark</color>
+-    <color name="recent_option_foreground">@android:color/system_on_secondary_container_dark</color>
+-    <color name="recent_favorite_background">@android:color/system_primary_dark</color>
+-    <color name="recent_favorite_foreground">@android:color/system_on_primary_dark</color>
+-    <!-- Empty, locked and clear-all states -->
+-    <color name="recents_empty_color">@android:color/system_on_surface_variant_dark</color>
+-    <color name="recent_warning_background">@android:color/system_error_container_dark</color>
+-    <color name="recent_warning_foreground">@android:color/system_on_error_container_dark</color>
+-    <!-- Memory bar -->
+-    <color name="recents_membar_text_color">@android:color/system_on_surface_variant_dark</color>
+-    <color name="recents_membar_color">@android:color/system_primary_dark</color>
+-    <color name="recents_membar_track_color">@android:color/system_surface_container_highest_dark</color>
+-</resources>
+diff --git a/slimrecent/res/values/colors.xml b/slimrecent/res/values/colors.xml
+index 45b19e2..5012d16 100644
+--- a/slimrecent/res/values/colors.xml
++++ b/slimrecent/res/values/colors.xml
+@@ -3,27 +3,27 @@
+      SPDX-FileCopyrightText: PlaitOS
+      SPDX-License-Identifier: Apache-2.0
+ -->
+-<!-- Material 3 roles from the system (wallpaper) palette; values-night holds the dark ones -->
++<!-- Which of plait-design's colour roles each part takes; light and dark come with the roles -->
+ <resources>
+     <!-- Panel -->
+-    <color name="recent_background">@android:color/system_surface_container_light</color>
+-    <color name="recent_foreground">@android:color/system_on_surface_light</color>
+-    <color name="recent_foreground_variant">@android:color/system_on_surface_variant_light</color>
+-    <color name="recent_ripple">#1F000000</color>
++    <color name="recent_background">@color/plait_surface_container</color>
++    <color name="recent_foreground">@color/plait_on_surface</color>
++    <color name="recent_foreground_variant">@color/plait_on_surface_variant</color>
++    <color name="recent_ripple">@color/plait_hairline</color>
+     <!-- Cards: the current app is highlighted -->
+-    <color name="recent_card_background">@android:color/system_surface_container_highest_light</color>
+-    <color name="recent_card_current_background">@android:color/system_secondary_container_light</color>
+-    <color name="recent_card_current_foreground">@android:color/system_on_secondary_container_light</color>
+-    <color name="recent_option_background">@android:color/system_secondary_container_light</color>
+-    <color name="recent_option_foreground">@android:color/system_on_secondary_container_light</color>
+-    <color name="recent_favorite_background">@android:color/system_primary_light</color>
+-    <color name="recent_favorite_foreground">@android:color/system_on_primary_light</color>
++    <color name="recent_card_background">@color/plait_surface_container_highest</color>
++    <color name="recent_card_current_background">@color/plait_secondary_container</color>
++    <color name="recent_card_current_foreground">@color/plait_on_secondary_container</color>
++    <color name="recent_option_background">@color/plait_primary_container</color>
++    <color name="recent_option_foreground">@color/plait_on_primary_container</color>
++    <color name="recent_favorite_background">@color/plait_primary</color>
++    <color name="recent_favorite_foreground">@color/plait_on_primary</color>
+     <!-- Empty, locked and clear-all states -->
+-    <color name="recents_empty_color">@android:color/system_on_surface_variant_light</color>
+-    <color name="recent_warning_background">@android:color/system_error_container_light</color>
+-    <color name="recent_warning_foreground">@android:color/system_on_error_container_light</color>
++    <color name="recents_empty_color">@color/plait_on_surface_variant</color>
++    <color name="recent_warning_background">@color/plait_error_card</color>
++    <color name="recent_warning_foreground">@color/plait_on_error_card</color>
+     <!-- Memory bar -->
+-    <color name="recents_membar_text_color">@android:color/system_on_surface_variant_light</color>
+-    <color name="recents_membar_color">@android:color/system_primary_light</color>
+-    <color name="recents_membar_track_color">@android:color/system_surface_container_highest_light</color>
++    <color name="recents_membar_text_color">@color/plait_on_surface_variant</color>
++    <color name="recents_membar_color">@color/plait_primary</color>
++    <color name="recents_membar_track_color">@color/plait_surface_container_highest</color>
+ </resources>
+diff --git a/slimrecent/res/values/dimens.xml b/slimrecent/res/values/dimens.xml
+index d46aa9e..a68e7e0 100644
+--- a/slimrecent/res/values/dimens.xml
++++ b/slimrecent/res/values/dimens.xml
+@@ -20,13 +20,13 @@
+     <dimen name="recent_text_size">16sp</dimen>
+     <dimen name="recent_keyguard_text_margin">12dp</dimen>
+     <dimen name="recent_card_height">64dp</dimen>
+-    <dimen name="recent_card_radius">20dp</dimen>
++    <dimen name="recent_card_radius">14dp</dimen>
+     <dimen name="recent_card_padding">12dp</dimen>
+     <dimen name="recent_card_layout_margin_horizontal">0dp</dimen>
+     <dimen name="recent_card_layout_marginTop">3dp</dimen>
+     <dimen name="recent_card_layout_marginBottom">3dp</dimen>
+     <dimen name="recent_thumbnail_margin">8dp</dimen>
+-    <dimen name="recent_thumbnail_radius">14dp</dimen>
++    <dimen name="recent_thumbnail_radius">10dp</dimen>
+     <dimen name="recent_option_size">44dp</dimen>
+     <dimen name="recent_option_padding">10dp</dimen>
+     <dimen name="recent_option_margin">4dp</dimen>
+diff --git a/slimrecent/res/values/plait_icons.xml b/slimrecent/res/values/plait_icons.xml
+new file mode 100644
+index 0000000..ef30d9f
+--- /dev/null
++++ b/slimrecent/res/values/plait_icons.xml
+@@ -0,0 +1,15 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- The icons of the design guide (plait-design-icons) under the names Slim Recents uses -->
++<resources>
++    <item name="ic_done" type="drawable">@drawable/ps_check</item>
++    <item name="ic_expand" type="drawable">@drawable/ps_expand_more</item>
++    <item name="ic_kill_app" type="drawable">@drawable/ps_block</item>
++    <item name="ic_options" type="drawable">@drawable/ps_more</item>
++    <item name="ic_multiwindow" type="drawable">@drawable/ps_splitscreen</item>
++    <item name="ic_recent_app_info" type="drawable">@drawable/ps_info</item>
++    <item name="ic_recent_favorite" type="drawable">@drawable/ps_star_fill</item>
++    <item name="ic_recent_keyguard" type="drawable">@drawable/ps_lock</item>
++    <item name="ic_slim_recent_delete" type="drawable">@drawable/ps_delete</item>
++    <item name="ic_slim_recents_clear_all" type="drawable">@drawable/ps_clear_all</item>
++    <item name="slim_recents_lock_to_app_pin" type="drawable">@drawable/ps_pin_message_fill</item>
++</resources>
+-- 
+2.56.1
+

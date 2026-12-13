@@ -8,6 +8,7 @@ The report button opened github.com/GrapheneOS/os-issue-tracker, so PlaitOS
 problems would have been filed with GrapheneOS.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
 ---
  src/app/grapheneos/gmscompat/BinderGms2Gca.kt | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)

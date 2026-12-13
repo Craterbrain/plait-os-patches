@@ -11,8 +11,8 @@ android {
         applicationId = "app.plait.shares"
         minSdk = 31
         targetSdk = 36
-        versionCode = 5
-        versionName = "1.3.0"
+        versionCode = 7
+        versionName = "1.3.2"
     }
 
     buildFeatures { compose = true }
@@ -34,7 +34,7 @@ android {
 }
 
 dependencies {
-    implementation("app.plait:design")
+    implementation(libs.plait.design)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.kotlinx.coroutines.android)
@@ -48,5 +48,5 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.shizuku.api)
     implementation(libs.shizuku.provider)
-    testImplementation("junit:junit:4.13.2")
+    testImplementation(libs.junit)
 }

@@ -4,7 +4,6 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.net.InetSocketAddress
 import java.net.Socket
-import java.net.SocketTimeoutException
 import java.security.cert.X509Certificate
 import javax.net.ssl.SSLContext
 import javax.net.ssl.SSLSocket
@@ -35,9 +34,17 @@ object ServiceProbe {
         return Info("Silent", "Accepts connections but answered nothing to a banner wait, TLS, HTTP or RTSP")
     }
 
-    private fun connect(ip: String, port: Int, readMs: Int): Socket? = try {
-        Socket().also { it.connect(InetSocketAddress(ip, port), 800); it.soTimeout = readMs }
-    } catch (e: Exception) { null }
+    private fun connect(ip: String, port: Int, readMs: Int): Socket? {
+        val socket = Socket()
+        return try {
+            socket.connect(InetSocketAddress(ip, port), 800)
+            socket.soTimeout = readMs
+            socket
+        } catch (_: Exception) {
+            runCatching { socket.close() }
+            null
+        }
+    }
 
     private fun readSome(input: InputStream, max: Int = 2048): ByteArray {
         val out = ByteArrayOutputStream()
@@ -49,8 +56,7 @@ object ServiceProbe {
                 out.write(buf, 0, n)
                 if (input.available() == 0) break
             }
-        } catch (e: SocketTimeoutException) {
-        } catch (e: Exception) {
+        } catch (_: Exception) {
         }
         return out.toByteArray()
     }
@@ -71,36 +77,35 @@ object ServiceProbe {
      * A TLS handshake only to read the certificate (who it was issued to) and, if it completes, the web page behind it.
      * The certificate is not trusted for anything: self-signed ones are normal on a home network.
      */
-    private fun tls(ip: String, port: Int): Info? {
-        val raw = connect(ip, port, 1500) ?: return null
-        raw.use {
-            return try {
+    private fun tls(ip: String, port: Int): Info? =
+        connect(ip, port, 1500)?.use { raw ->
+            try {
                 val trustAll = object : X509TrustManager {
                     override fun checkClientTrusted(c: Array<X509Certificate>, a: String) {}
                     override fun checkServerTrusted(c: Array<X509Certificate>, a: String) {}
                     override fun getAcceptedIssuers() = emptyArray<X509Certificate>()
                 }
                 val ctx = SSLContext.getInstance("TLS").apply { init(null, arrayOf(trustAll), null) }
-                val ssl = ctx.socketFactory.createSocket(raw, ip, port, true) as SSLSocket
-                ssl.soTimeout = 1500
-                ssl.startHandshake()
-                val cert = ssl.session.peerCertificates.firstOrNull() as? X509Certificate
-                val subject = cert?.subjectX500Principal?.name?.let { name(it) }
-                val issuer = cert?.issuerX500Principal?.name?.let { name(it) }
-                val page = try {
-                    ssl.outputStream.apply { write("GET / HTTP/1.0\r\nHost: $ip\r\nUser-Agent: PlaitScan\r\n\r\n".toByteArray()); flush() }
-                    readSome(ssl.inputStream, 8192)
-                } catch (e: Exception) { ByteArray(0) }
-                val web = if (page.isNotEmpty()) classifyReply(page) else null
-                val cn = listOfNotNull(subject?.let { "certificate for $it" }, issuer?.takeIf { it != subject }?.let { "issued by $it" }).joinToString(", ")
-                val certApp = subject?.takeIf { meaningful(it) }
-                Info(
-                    "HTTPS", listOfNotNull(web?.detail, cn.ifEmpty { null }).joinToString(" · ").ifEmpty { "TLS service" },
-                    app = web?.app ?: certApp, source = if (web?.app != null) web.source else if (certApp != null) "certificate name" else null,
-                )
+                (ctx.socketFactory.createSocket(raw, ip, port, true) as SSLSocket).use { ssl ->
+                    ssl.soTimeout = 1500
+                    ssl.startHandshake()
+                    val cert = ssl.session.peerCertificates.firstOrNull() as? X509Certificate
+                    val subject = cert?.subjectX500Principal?.name?.let { name(it) }
+                    val issuer = cert?.issuerX500Principal?.name?.let { name(it) }
+                    val page = try {
+                        ssl.outputStream.apply { write("GET / HTTP/1.0\r\nHost: $ip\r\nUser-Agent: PlaitScan\r\n\r\n".toByteArray()); flush() }
+                        readSome(ssl.inputStream, 8192)
+                    } catch (e: Exception) { ByteArray(0) }
+                    val web = if (page.isNotEmpty()) classifyReply(page) else null
+                    val cn = listOfNotNull(subject?.let { "certificate for $it" }, issuer?.takeIf { it != subject }?.let { "issued by $it" }).joinToString(", ")
+                    val certApp = subject?.takeIf { meaningful(it) }
+                    Info(
+                        "HTTPS", listOfNotNull(web?.detail, cn.ifEmpty { null }).joinToString(" · ").ifEmpty { "TLS service" },
+                        app = web?.app ?: certApp, source = if (web?.app != null) web.source else if (certApp != null) "certificate name" else null,
+                    )
+                }
             } catch (e: Exception) { null }
         }
-    }
 
     private fun name(dn: String): String? =
         Regex("CN=([^,]+)").find(dn)?.groupValues?.get(1) ?: Regex("O=([^,]+)").find(dn)?.groupValues?.get(1)

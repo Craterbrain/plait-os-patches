@@ -9,7 +9,7 @@ import java.util.Base64
  */
 internal class ExtraKeys(private val derive: (CharArray, ByteArray, Int) -> ArchiveCrypto.Key) {
     private var passphrase: CharArray? = null
-    private val keys = mutableMapOf<String, ArchiveCrypto.Key>()
+    private val keys = mutableMapOf<Pair<String, Int>, ArchiveCrypto.Key>()
 
     @Synchronized
     fun use(typed: CharArray?) {
@@ -21,7 +21,7 @@ internal class ExtraKeys(private val derive: (CharArray, ByteArray, Int) -> Arch
     @Synchronized
     fun keyFor(salt: ByteArray, iterations: Int): ArchiveCrypto.Key? {
         val p = passphrase ?: return null
-        return keys.getOrPut(Base64.getEncoder().encodeToString(salt)) { derive(p, salt, iterations) }
+        return keys.getOrPut(Base64.getEncoder().encodeToString(salt) to iterations) { derive(p, salt, iterations) }
     }
 
     @Synchronized

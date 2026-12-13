@@ -45,15 +45,19 @@ class PlaitExtras(
     val successContainer: Color,
     val warning: Color,
     val warningContainer: Color,
+    /** How strong a tint sits behind text of its own colour (a chip, an avatar): light surfaces leave less room for it. */
+    val tint: Float,
 )
 
 private val DarkExtras = PlaitExtras(
     success = Color(0xFF7CCAA0), successContainer = Color(0x247CCAA0),
     warning = Color(0xFFDEC06E), warningContainer = Color(0x24DEC06E),
+    tint = 0.16f,
 )
 private val LightExtras = PlaitExtras(
-    success = Color(0xFF25744B), successContainer = Color(0x1A25744B),
-    warning = Color(0xFF855F0C), warningContainer = Color(0x1C855F0C),
+    success = Color(0xFF1C633E), successContainer = Color(0x1A1C633E),
+    warning = Color(0xFF6F4E08), warningContainer = Color(0x1C6F4E08),
+    tint = 0.08f,
 )
 
 internal val LocalPlaitExtras = staticCompositionLocalOf { DarkExtras }

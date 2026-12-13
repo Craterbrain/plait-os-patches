@@ -2,6 +2,7 @@ package app.plait.backup
 
 import android.content.Context
 import android.os.Environment
+import androidx.core.content.edit
 import java.io.File
 
 /**
@@ -40,12 +41,12 @@ object BackupFolder {
         val prefs = context.getSharedPreferences("app", Context.MODE_PRIVATE)
         if (path == null || path == defaultPath) {
             chosen = null
-            prefs.edit().remove(PREF).apply()
+            prefs.edit { remove(PREF) }
             return null
         }
         validate(path)?.let { return it }
         chosen = path
-        prefs.edit().putString(PREF, path).apply()
+        prefs.edit { putString(PREF, path) }
         return null
     }
 
@@ -91,9 +92,12 @@ object BackupFolder {
     fun checkWritable(path: String): String? = runCatching {
         val dir = File(path)
         if (!dir.isDirectory && !dir.mkdirs()) return "Could not create that folder"
-        val probe = File(dir, ".plait-write-test")
-        probe.writeText("ok")
-        probe.delete()
+        val probe = File.createTempFile(".plait-write-test", null, dir)
+        try {
+            probe.writeText("ok")
+        } finally {
+            probe.delete()
+        }
         null
     }.getOrElse { "Could not write there (${it.message})" }
 }

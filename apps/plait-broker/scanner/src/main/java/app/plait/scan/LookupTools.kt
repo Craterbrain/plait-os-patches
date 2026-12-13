@@ -1,16 +1,13 @@
 package app.plait.scan
 
-import app.plait.design.PlaitFilterChip
-import app.plait.design.PlaitTonalButton
-import app.plait.design.PlaitFilledButton
+import androidx.core.net.toUri
+import app.plait.design.*
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
-import android.net.Uri
 import android.widget.Toast
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,12 +17,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -35,7 +30,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -46,7 +40,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.net.InetAddress
 import java.text.SimpleDateFormat
-import java.util.Date
 import java.util.Locale
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -117,7 +110,7 @@ fun DnsTool(pad: PaddingValues) {
 
     LazyColumn(Modifier.padding(pad).fillMaxWidth(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            InfoCard {
+            PlaitTextCard {
                 ToolField("Name or IP address", name, { name = it })
                 Text("Record type", style = MaterialTheme.typography.labelMedium)
                 Chips(Dns.TYPES.keys.toList(), type) { type = it }
@@ -137,9 +130,9 @@ fun DnsTool(pad: PaddingValues) {
         }
         result?.let { a -> item { AnswerCard(a) } }
         if (compare.isNotEmpty()) {
-            item { Text("Same question, every server", style = MaterialTheme.typography.titleSmall) }
+            item { SectionLabel("Same question, every server") }
             items(compare, key = { it.first }) { (label, r) ->
-                InfoCard(label) {
+                PlaitTextCard(label) {
                     r.onSuccess { a ->
                         Text("${a.rcodeName} · ${a.ms} ms", style = MaterialTheme.typography.bodySmall)
                         if (a.answers.isEmpty()) Text("no records", style = MaterialTheme.typography.bodySmall)
@@ -153,7 +146,7 @@ fun DnsTool(pad: PaddingValues) {
 
 @Composable
 private fun AnswerCard(a: Dns.Answer) {
-    InfoCard("${a.rcodeName} · ${a.ms} ms") {
+    PlaitTextCard("${a.rcodeName} · ${a.ms} ms") {
         Text("from ${a.server} over ${if (a.viaTcp) "TCP (the UDP answer was cut off)" else "UDP"} · ${a.size} bytes", style = MaterialTheme.typography.bodySmall)
         if (a.flags.isNotEmpty()) Text(a.flags.joinToString(", "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         if (a.answers.isEmpty() && a.rcode == 0) Text("The name exists but has no record of this type.", style = MaterialTheme.typography.bodySmall)
@@ -200,9 +193,9 @@ fun TlsTool(pad: PaddingValues) {
     }
     LazyColumn(Modifier.padding(pad).fillMaxWidth(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            InfoCard {
+            PlaitTextCard {
                 ToolField("Host, host:port or URL", input, { input = it })
-                Row { listOf("example.com", "github.com", "mail.google.com:993").forEach { s -> TextButton(onClick = { input = s }) { Text(s) } } }
+                Suggestions(listOf("example.com", "github.com", "mail.google.com:993").map { it to { input = it } })
                 if (running) PlaitTonalButton(onClick = { job?.cancel() }) { Text("Stop") } else PlaitFilledButton(onClick = { inspect() }, enabled = input.isNotBlank()) { Text("Inspect") }
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
                 Text("Works with any TLS service (web, mail, VPN gateways). A broken certificate is still shown; the platform's trust store decides whether it would be trusted.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -210,7 +203,7 @@ fun TlsTool(pad: PaddingValues) {
         }
         result?.let { r ->
             item {
-                InfoCard(if (r.trusted && r.nameMatches) "Trusted" else "Problems found") {
+                PlaitTextCard(if (r.trusted && r.nameMatches) "Trusted" else "Problems found") {
                     Text("${r.host}:${r.port} · ${r.ip}", style = MaterialTheme.typography.bodySmall)
                     Text("${r.protocol} · ${r.cipher}", style = MaterialTheme.typography.bodyMedium)
                     Text(listOfNotNull(r.alpn?.let { "ALPN $it" }, "connect ${r.connectMs} ms", "handshake ${r.handshakeMs} ms").joinToString(" · "), style = MaterialTheme.typography.bodySmall)
@@ -219,7 +212,7 @@ fun TlsTool(pad: PaddingValues) {
                 }
             }
             item {
-                InfoCard("Protocol versions") {
+                PlaitTextCard("Protocol versions") {
                     r.protocols.forEach { (p, ok) ->
                         Text("$p: " + when (ok) { true -> "accepted"; false -> "refused"; null -> "this phone cannot offer it, so it was not tested" }, style = MaterialTheme.typography.bodySmall)
                     }
@@ -233,25 +226,17 @@ fun TlsTool(pad: PaddingValues) {
 @Composable
 private fun CertCard(c: Tls.Cert, index: Int, total: Int, onCopy: (String) -> Unit) {
     val days = (c.notAfter.time - System.currentTimeMillis()) / 86_400_000
-    InfoCard(when { index == 0 -> "Certificate (the server's)"; index == total - 1 -> "Certificate ${index + 1} (top of the chain)"; else -> "Certificate ${index + 1} (intermediate)" }) {
-        CertLine("Subject", c.subject); CertLine("Issuer", if (c.selfSigned) "${c.issuer} (self-signed)" else c.issuer)
-        CertLine("Valid", "${DATE.format(c.notBefore)} → ${DATE.format(c.notAfter)} UTC\n" + if (days < 0) "expired ${-days} days ago" else "$days days left")
-        if (c.sans.isNotEmpty()) CertLine("Names", c.sans.take(14).joinToString("\n") + if (c.sans.size > 14) "\n… and ${c.sans.size - 14} more" else "")
-        CertLine("Key", if (c.keyBits > 0) "${c.key} · ${c.keyBits} bits" else c.key); CertLine("Signature", c.sigAlg)
-        CertLine("Serial", c.serial); if (c.isCa) CertLine("Role", "certificate authority")
-        if (c.keyUsage.isNotEmpty()) CertLine("Key usage", c.keyUsage.joinToString(", ")); if (c.extKeyUsage.isNotEmpty()) CertLine("Extended use", c.extKeyUsage.joinToString(", "))
+    PlaitTextCard(when { index == 0 -> "Certificate (the server's)"; index == total - 1 -> "Certificate ${index + 1} (top of the chain)"; else -> "Certificate ${index + 1} (intermediate)" }) {
+        PlaitFact("Subject", c.subject, small = true); PlaitFact("Issuer", if (c.selfSigned) "${c.issuer} (self-signed)" else c.issuer, small = true)
+        PlaitFact("Valid", "${DATE.format(c.notBefore)} → ${DATE.format(c.notAfter)} UTC\n" + if (days < 0) "expired ${-days} days ago" else "$days days left", small = true)
+        if (c.sans.isNotEmpty()) PlaitFact("Names", c.sans.take(14).joinToString("\n") + if (c.sans.size > 14) "\n… and ${c.sans.size - 14} more" else "", small = true)
+        PlaitFact("Key", if (c.keyBits > 0) "${c.key} · ${c.keyBits} bits" else c.key, small = true); PlaitFact("Signature", c.sigAlg, small = true)
+        PlaitFact("Serial", c.serial, small = true); if (c.isCa) PlaitFact("Role", "certificate authority", small = true)
+        if (c.keyUsage.isNotEmpty()) PlaitFact("Key usage", c.keyUsage.joinToString(", "), small = true); if (c.extKeyUsage.isNotEmpty()) PlaitFact("Extended use", c.extKeyUsage.joinToString(", "), small = true)
         Text("SHA-256 (tap to copy)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Mono(c.sha256, Modifier.clickable { onCopy(c.sha256) })
         Text("SHA-1 (tap to copy)", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Mono(c.sha1, Modifier.clickable { onCopy(c.sha1) })
-    }
-}
-
-@Composable
-private fun CertLine(label: String, value: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(84.dp))
-        Text(value, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
     }
 }
 
@@ -270,18 +255,21 @@ fun WhoisTool(pad: PaddingValues) {
     var status by remember { mutableStateOf("") }
     var out by remember { mutableStateOf<WhoisOutcome?>(null) }
     var showRaw by remember { mutableStateOf(false) }
+    var via by remember { mutableStateOf<String?>(null) }
     var job by remember { mutableStateOf<Job?>(null) }
     DisposableEffect(Unit) { onDispose { job?.cancel() } }
 
     fun lookup(mine: Boolean) {
         val q = input.trim().removePrefix("https://").removePrefix("http://").substringBefore('/')
         if (!mine && q.isEmpty()) return
-        running = true; out = null; status = "Working…"
+        running = true; out = null; via = null; status = "Working…"
         job = scope.launch {
             try {
                 if (mine) {
                     status = "Asking ipwho.is for this connection's public address…"
                     val g = withContext(Dispatchers.IO) { runCatching { GeoIp.lookup(null) } }
+                    // a PlaitOS full tunnel: the address the Internet sees is the tunnel's, which Android does not show as a VPN
+                    via = withContext(Dispatchers.IO) { SystemTunnels.read()?.full }?.let { "Seen through WireGuard ${it.name}: this is the tunnel's address, not this network's." }
                     out = WhoisOutcome("your public address", listOfNotNull(g.getOrNull()?.ip), g, null, null)
                     return@launch
                 }
@@ -305,7 +293,7 @@ fun WhoisTool(pad: PaddingValues) {
 
     LazyColumn(Modifier.padding(pad).fillMaxWidth(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            InfoCard {
+            PlaitTextCard {
                 ToolField("Domain or IP address", input, { input = it })
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (running) PlaitTonalButton(onClick = { job?.cancel() }) { Text("Stop") } else {
@@ -314,16 +302,17 @@ fun WhoisTool(pad: PaddingValues) {
                     }
                 }
                 if (status.isNotEmpty()) Text(status, style = MaterialTheme.typography.bodySmall)
+                via?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary) }
                 Text("Location comes from ipwho.is, which sees the address you look up. Registration comes from the registry's RDAP service and WHOIS servers.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         out?.let { o ->
             if (o.addresses.isNotEmpty() && o.query != "your public address" && o.addresses.first() != o.query) {
-                item { InfoCard("Resolves to") { o.addresses.take(8).forEach { Mono(it) } } }
+                item { PlaitTextCard("Resolves to") { o.addresses.take(8).forEach { Mono(it) } } }
             }
             o.geo?.let { r ->
                 item {
-                    InfoCard("Location") {
+                    PlaitTextCard("Location") {
                         r.onSuccess { g ->
                             if (g.error != null) Text(g.error, color = MaterialTheme.colorScheme.error) else {
                                 Text(listOfNotNull(g.flag, g.country).joinToString(" "), style = MaterialTheme.typography.titleMedium)
@@ -333,10 +322,10 @@ fun WhoisTool(pad: PaddingValues) {
                                 g.timezone?.let { Text("Time zone: $it", style = MaterialTheme.typography.bodySmall) }
                                 if (g.lat != null && g.lon != null) {
                                     Text("%.4f, %.4f (city level: this is where the provider is, not the device)".format(g.lat, g.lon), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    TextButton(onClick = {
-                                        try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("geo:${g.lat},${g.lon}?q=${g.lat},${g.lon}"))) }
+                                    PlaitActionChip("Open in a map app", {
+                                        try { ctx.startActivity(Intent(Intent.ACTION_VIEW, "geo:${g.lat},${g.lon}?q=${g.lat},${g.lon}".toUri())) }
                                         catch (e: Exception) { Toast.makeText(ctx, "No map app", Toast.LENGTH_SHORT).show() }
-                                    }) { Text("Open in a map app") }
+                                    })
                                 }
                             }
                         }.onFailure { Text("Location lookup failed: ${it.message}", color = MaterialTheme.colorScheme.error) }
@@ -345,13 +334,10 @@ fun WhoisTool(pad: PaddingValues) {
             }
             o.registration?.let { r ->
                 item {
-                    InfoCard("Registration (RDAP)") {
+                    PlaitTextCard("Registration (RDAP)") {
                         r.onSuccess { list ->
                             if (list.isEmpty()) Text("Nothing returned") else list.forEach { (k, v) ->
-                                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Text(k, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(96.dp))
-                                    Text(v, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
-                                }
+                                PlaitFact(k, v, small = true)
                             }
                         }.onFailure { Text("RDAP did not answer (${it.message}). The raw WHOIS text below may still have it.", style = MaterialTheme.typography.bodySmall) }
                     }
@@ -359,8 +345,8 @@ fun WhoisTool(pad: PaddingValues) {
             }
             o.raw?.let { raw ->
                 item {
-                    InfoCard("WHOIS (raw)") {
-                        TextButton(onClick = { showRaw = !showRaw }) { Text(if (showRaw) "Hide" else "Show ${raw.lines().size} lines") }
+                    PlaitTextCard("WHOIS (raw)") {
+                        PlaitActionChip(if (showRaw) "Hide" else "Show ${raw.lines().size} lines", { showRaw = !showRaw })
                         if (showRaw) Mono(raw)
                     }
                 }

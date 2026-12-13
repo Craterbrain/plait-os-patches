@@ -37,4 +37,13 @@ class ExtraKeysTest {
         extra.use("other".toCharArray())
         assertNotEquals("pass", extra.keyFor(salt, 1)!!.bytes.decodeToString())
     }
+
+    @Test
+    fun theSameSaltWithDifferentIterationCountsUsesDifferentKeys() {
+        extra.use("pass".toCharArray())
+        assertEquals(1, extra.keyFor(salt, 1)!!.iterations)
+        assertEquals(2, extra.keyFor(salt, 2)!!.iterations)
+        assertEquals(1, extra.keyFor(salt, 1)!!.iterations)
+        assertEquals(2, derivations)
+    }
 }

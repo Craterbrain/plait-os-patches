@@ -25,4 +25,21 @@ class DeleteArchiveTest {
     }
 
     @Test fun negativeUserIsRefused() = assertNull(Layout.archiveRelative("org.example.notes", -1))
+
+    @Test
+    fun onlyCanonicalUserFoldersAreListed() {
+        assertEquals(10, Layout.archiveUserId("user_10"))
+        for (bad in listOf("user_010", "user_-1", "user_10.new", "user_10.old", "10")) {
+            assertNull(Layout.archiveUserId(bad))
+        }
+    }
+
+    @Test
+    fun malformedHistoryDoesNotHideValidEntries() {
+        val text = "bad|BACKUP|1|1|org.example.notes\n" +
+            "1|DELETE|oops|1|org.example.notes\n" +
+            "2|RESTORE|1|bad|org.example.notes\n" +
+            "3|DELETE|1|1|org.example.notes"
+        assertEquals(listOf(HistoryEntry(3, Flow.DELETE, 1, 1, listOf("org.example.notes"))), HistoryEntry.decode(text))
+    }
 }

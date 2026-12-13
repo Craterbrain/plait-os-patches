@@ -11,7 +11,7 @@ import java.io.IOException
  * list's content or the never-block names changed since the last write.
  */
 object Updater {
-    const val PREFS = "shield"
+    private const val PREFS = "shield"
     private const val CACHE_PREFS = "list-cache"
 
     // In PREFS: what is applied, for the daily update and the status line
@@ -70,11 +70,12 @@ object Updater {
             val r = Broker.run("dd", "of=/system/etc/hosts") { out -> Merge.write(names, lists, out) }
             if (!r.ok) throw IOException("Not written: ${r.err.removePrefix("plait-broker: ")}")
 
-            cache.keepOnly(lists.map { it.id }.toSet())
+            val ids = lists.map { it.id }.toSet()
+            cache.keepOnly(ids)
             val message = "Blocking ${"%,d".format(names.size)} names$notes"
             prefs.edit()
                 .putBoolean(ACTIVE, true)
-                .putStringSet(APPLIED_LISTS, lists.map { it.id }.toSet())
+                .putStringSet(APPLIED_LISTS, ids)
                 .putString(APPLIED_ALLOW, allowText)
                 .putString(WRITTEN, signature)
                 .putLong(CHECKED_AT, now)
@@ -82,6 +83,17 @@ object Updater {
                 .apply()
             message
         }
+
+    /** Reads the applied choices under the same lock as manual writes. */
+    fun refreshApplied(context: Context) = synchronized(lock) {
+        val prefs = prefs(context)
+        if (!prefs.getBoolean(ACTIVE, false)) return@synchronized
+        val ids = prefs.getStringSet(APPLIED_LISTS, null).orEmpty()
+        val lists = BLOCKLISTS.filter { it.id in ids }
+        if (lists.isNotEmpty()) {
+            apply(context, lists, prefs.getString(APPLIED_ALLOW, "").orEmpty(), force = false)
+        }
+    }
 
     /** Empties the hosts file's blocklist and stops the daily update's writes. The saved lists stay for a quick re-apply. */
     fun turnOff(context: Context): String = synchronized(lock) {

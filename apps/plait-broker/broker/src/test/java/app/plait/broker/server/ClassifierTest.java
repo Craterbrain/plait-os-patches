@@ -209,6 +209,11 @@ public class ClassifierTest {
         tier(Tier.NEVER, "rm", "/data/local/tmp/plait/su.sock");
         tier(Tier.NEVER, "ln", "-s", "/data/plait", "/data/local/tmp/x");
         tier(Tier.NEVER, "cat", "/proc/1/root/data/plait/hosts");
+        // The packet capture helper's socket: only plait-capture reaches it
+        tier(Tier.NEVER, "nc", "-U", "/dev/socket/plait_capture");
+        tier(Tier.NEVER, "nc", "/dev/socket/plait_capture");
+        assertEquals(Tier.NEVER, Classifier.command(Arrays.asList("nc", "-U", "plait_capture"), "/dev/socket", ME, APPS).tier);
+        assertEquals(Tier.NEVER, Classifier.command(Arrays.asList("nc", "-U", "socket/plait_capture"), "/dev", ME, APPS).tier);
         assertEquals(Tier.NEVER, Classifier.command(Arrays.asList("tee", "hosts"), "/data/plait", ME, APPS).tier);
         tier(Tier.NORMAL, "cat", "/data/local/tmp/other");
     }

@@ -8,6 +8,7 @@ fragment_directory_m3: the list and a centred CircularProgressIndicator (48 dp, 
 share a FrameLayout; the id stays progressbar, so DirectoryFragment shows and hides it as before.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
 ---
  .../layout/fragment_directory_m3.xml          | 22 ++++++++++++++-----
  1 file changed, 16 insertions(+), 6 deletions(-)

@@ -7,6 +7,7 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
@@ -32,26 +33,13 @@ class ScreenshotActivity : ComponentActivity() {
                 var complete by rememberSaveable { mutableStateOf(intent.getBooleanExtra("completed", false)) }
                 BackHandler(complete) { complete = false }
                 if (!complete) {
-                    DashboardContent(
-                        supportsPersonal = true,
-                        onBackup = { complete = true },
-                        onPhoneData = { complete = true },
-                        onRestore = {},
-                        onDelete = {},
-                        onHistory = {},
-                        onSettings = {},
-                        overview = {
-                            DashboardOverview(
-                                at = 1795525200000L,
-                                used = 38L shl 30,
-                                total = 128L shl 30,
-                                backups = 2L shl 30,
-                                until = null,
-                                onStart = {},
-                                onEnd = {},
-                            )
-                        },
-                    )
+                    androidx.compose.foundation.layout.Column(androidx.compose.ui.Modifier.padding(12.dp)) {
+                        StatusCard(
+                            lastBackup = 1795525200000L, backups = 38, backupsBytes = 2L shl 30, encrypted = true, onShare = true,
+                            used = 38L shl 30, total = 128L shl 30,
+                        )
+                        app.plait.design.PlaitTextButton("Back up now", { complete = true })
+                    }
                 } else ProcessingContent(
                     flow = Flow.BACKUP,
                     running = false,

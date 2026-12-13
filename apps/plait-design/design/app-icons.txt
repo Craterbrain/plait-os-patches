@@ -1,0 +1,27 @@
+# The PlaitOS app icons: package = glyph (a name from icons.txt). tools/app_icons.py draws each as a braided adaptive
+# icon in the wallpaper's colours; plait-os stages them as overlays, so the apps keep their own code.
+com.android.dialer = call
+com.android.messaging = message
+com.android.contacts = contacts
+app.grapheneos.camera = camera
+com.android.gallery3d = image
+app.vanadium.browser = browser
+com.android.documentsui = folder
+com.android.settings = settings
+com.android.deskclock = clock
+app.plait.calendar = calendar
+com.android.calculator2 = calculate
+app.grapheneos.apps = shopping
+app.attestation.auditor = verified_user
+app.grapheneos.pdfviewer = pdf
+app.plait.backup = backup
+app.plait.broker = key
+app.plait.shield = shield
+app.plait.scan = radar
+app.plait.shares = folder_shared
+app.loudness = equalizer
+at.bitfire.davdroid = sync
+org.localsend.localsend_app = nearby
+com.android.privatespace = lock
+com.android.stk = sim_card
+vibes.launcher.angel = home

@@ -1,6 +1,5 @@
 package app.plait.broker
 
-import app.plait.design.PlaitIcon
 import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import android.os.Handler
@@ -8,12 +7,13 @@ import android.os.Looper
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Column
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.core.content.IntentCompat
+import app.plait.design.PlaitDialog
+import app.plait.design.PlaitIcon
+import app.plait.design.PlaitTextButton
 
 /**
  * A question the daemon asks while an app's call waits for the answer. Four kinds:
@@ -27,6 +27,8 @@ import androidx.compose.runtime.Composable
  */
 class QuestionActivity : ComponentActivity() {
 
+    private val handler = Handler(Looper.getMainLooper())
+    private val timeout = Runnable { if (!replied) finish() }
     private var question = -1
     private var replied = false
 
@@ -35,7 +37,7 @@ class QuestionActivity : ComponentActivity() {
         // No other app's overlay may cover this decision (tapjacking)
         window.setHideOverlayWindows(true)
         question = intent.getIntExtra("question", -1)
-        val ai = intent.getParcelableExtra("applicationInfo", ApplicationInfo::class.java)
+        val ai = IntentCompat.getParcelableExtra(intent, "applicationInfo", ApplicationInfo::class.java)
         val kind = intent.getStringExtra("kind")
         if (question < 0 || ai == null || kind == null) {
             finish()
@@ -46,7 +48,7 @@ class QuestionActivity : ComponentActivity() {
         val what = intent.getStringExtra("what").orEmpty()
         val detail = intent.getStringExtra("detail")
         // The daemon stops waiting after a while (then the call is refused or proceeds as if refused); a later answer would do nothing
-        Handler(Looper.getMainLooper()).postDelayed({ if (!replied) finish() }, intent.getLongExtra("timeoutMillis", 60_000))
+        handler.postDelayed(timeout, intent.getLongExtra("timeoutMillis", 60_000))
 
         setContent {
             BrokerTheme {
@@ -93,19 +95,19 @@ class QuestionActivity : ComponentActivity() {
 
     @Composable
     private fun Question(title: String, body: String, buttons: List<Pair<String, Int>>, deny: Pair<String, Int>) {
-        AlertDialog(
+        PlaitDialog(
+            title = title,
             onDismissRequest = { reply(ANSWER_NONE) },
             icon = { PlaitIcon(PlaitIcon.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-            title = { Text(title) },
-            text = { Text(body) },
             confirmButton = {
-                Column { buttons.forEach { (text, answer) -> TextButton(onClick = { reply(answer) }) { Text(text) } } }
+                Column { buttons.forEach { (text, answer) -> PlaitTextButton(text, { reply(answer) }) } }
             },
-            dismissButton = { TextButton(onClick = { reply(deny.second) }) { Text(deny.first) } }
-        )
+            dismissButton = { PlaitTextButton(deny.first, { reply(deny.second) }) },
+        ) { Text(body) }
     }
 
     override fun onDestroy() {
+        handler.removeCallbacks(timeout)
         // Leaving without choosing counts as no answer, and nothing is remembered
         if (!isChangingConfigurations) reply(ANSWER_NONE)
         super.onDestroy()

@@ -34,6 +34,9 @@ declare -A MAP=(
   [device_common]=device/common
   [packages_apps_GmsCompat]=packages/apps/GmsCompat
   [packages_apps_LogViewer]=packages/apps/LogViewer
+  [packages_apps_SettingsIntelligence]=packages/apps/SettingsIntelligence
+  [packages_modules_DnsResolver]=packages/modules/DnsResolver
+  [packages_services_Telecomm]=packages/services/Telecomm
 )
 
 [ "$CHECK" = 1 ] || git config --global user.email >/dev/null 2>&1 || [ "$CHECK" = 1 ] || git config --global user.email "plaitos-build@localhost"

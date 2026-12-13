@@ -1,16 +1,5 @@
 package app.plait.shield
 
-import app.plait.design.PlaitCard
-import app.plait.design.SettingsGroup
-import app.plait.design.PlaitSwitch
-import app.plait.design.PlaitTopBar
-import app.plait.design.SectionLabel
-import app.plait.design.TonalTile
-import app.plait.design.StateChip
-import app.plait.design.Tone
-import app.plait.design.PlaitTonalButton
-import app.plait.design.PlaitFilledButton
-import app.plait.design.PlaitIcon
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.DnsResolver
@@ -22,8 +11,8 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -32,26 +21,20 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.ui.geometry.CornerRadius
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.MenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import app.plait.design.PlaitTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -62,12 +45,33 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import app.plait.design.PlaitBottomStrip
+import app.plait.design.PlaitCard
+import app.plait.design.PlaitFilledButton
+import app.plait.design.PlaitIcon
+import app.plait.design.PlaitNavItem
+import app.plait.design.PlaitNavigationBar
+import app.plait.design.PlaitSwitch
+import app.plait.design.PlaitTextButton
+import app.plait.design.PlaitTextField
+import app.plait.design.PlaitTheme
+import app.plait.design.PlaitTonalButton
+import app.plait.design.PlaitTopBar
+import app.plait.design.SectionLabel
+import app.plait.design.SettingsGroup
+import app.plait.design.StateChip
+import app.plait.design.SwitchRow
+import app.plait.design.TonalTile
+import app.plait.design.Tone
 import java.util.concurrent.Executors
 import kotlin.coroutines.resume
 import kotlinx.coroutines.Dispatchers
@@ -101,15 +105,14 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun ShieldTheme(content: @Composable () -> Unit) = PlaitTheme(content = content)
 
-private const val PREFS = "shield"
 
-internal data class ShieldFixture(val dns: PrivateDns, val hostsLines: Int)
+internal data class ShieldFixture(val dns: PrivateDns, val hostsLines: Int, val tab: Int = 0, val vpn: VpnFixture? = null)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ShieldApp(tick: Int, fixture: ShieldFixture? = null) {
     val context = LocalContext.current
-    val prefs = remember { if (fixture == null) context.getSharedPreferences(PREFS, Context.MODE_PRIVATE) else null }
+    val prefs = remember { if (fixture == null) Updater.prefs(context) else null }
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
 
@@ -181,90 +184,130 @@ internal fun ShieldApp(tick: Int, fixture: ShieldFixture? = null) {
         }
     }
 
-    Scaffold(topBar = { PlaitTopBar("Shield", Modifier.statusBarsPadding(), showAppVersion = true) }) { padding ->
-        LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 32.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            item {
-                StatusCard(running, allowed, dns, hostsLines, busy, message) { if (fixture == null) Broker.requestAccess() }
-            }
-            if (!allowed) return@LazyColumn
+    val vpn = rememberVpnModel(fixture?.vpn)
+    val vpnActs = rememberVpnActs(vpn, allowed)
+    var tab by remember { mutableStateOf(fixture?.tab ?: (prefs?.getInt("tab", 0) ?: 0)) }
+    fun show(t: Int) { tab = t; prefs?.edit()?.putInt("tab", t)?.apply() }
 
-            item { SectionLabel("DNS provider") }
-            item {
-                Text(
-                    "Private DNS for every app. If the phone cannot reach a provider, Shield restores your previous setting.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 8.dp)
-                )
-            }
-            item {
-                DnsPicker(dns, custom, { custom = it }) { mode, host -> setDns(mode, host) }
-            }
+    val header: @Composable () -> Unit = {
+        StatusCard(running, allowed, dns, hostsLines, vpnSummary(vpn.status), busy, message) {
+            if (fixture == null) Broker.requestAccess()
+        }
+    }
 
-            item { SectionLabel("Blocklists") }
-            item {
-                Text(
-                    "Shield merges selected blocklists into the phone’s hosts file through Broker. " +
-                        "They work with any DNS provider.",
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 8.dp)
-                )
+    Scaffold(
+        topBar = { PlaitTopBar("Shield", Modifier.statusBarsPadding(), showAppVersion = true) },
+        bottomBar = {
+            Column {
+                // Each section's daily action sits just above the bar, in thumb reach
+                when {
+                    tab == TAB_LISTS && allowed -> PlaitBottomStrip {
+                        PlaitTonalButton(onClick = { applyLists(true) }, enabled = busy == null) { Text("Turn off") }
+                        Spacer(Modifier.weight(1f))
+                        PlaitFilledButton(onClick = { applyLists(false) }, enabled = busy == null && selected.isNotEmpty()) {
+                            Text("Apply blocklists")
+                        }
+                    }
+                    tab == TAB_VPN && allowed -> VpnActions(vpn, vpnActs)
+                }
+                PlaitNavigationBar {
+                    PlaitNavItem(tab == TAB_DNS, { show(TAB_DNS) }, PlaitIcon.Language, "DNS")
+                    PlaitNavItem(tab == TAB_LISTS, { show(TAB_LISTS) }, PlaitIcon.Block, "Blocklists")
+                    PlaitNavItem(tab == TAB_VPN, { show(TAB_VPN) }, PlaitIcon.Hub, "Tunnels")
+                }
             }
-            item(key = "blocklists") {
-                // One group, as every Plait list: rows with hairlines instead of a card per list
-                SettingsGroup(inset = 14.dp, sidePadding = 0.dp) {
-                    BLOCKLISTS.forEach { l ->
-                        row {
-                            ListToggleRow(l, l.id in selected) { on ->
-                                selected = if (on) selected + l.id else selected - l.id
-                                prefs?.edit()?.putStringSet("lists", selected)?.apply()
+        },
+    ) { padding ->
+        Box(Modifier.fillMaxSize().padding(padding)) {
+            if (tab == TAB_VPN) {
+                VpnScreen(vpn, vpnActs, allowed, header)
+                return@Box
+            }
+            LazyColumn(
+                Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                // The overview leads the first section; the others only need it to connect to Broker
+                if (tab == TAB_DNS || !allowed) item { header() }
+                if (!allowed) return@LazyColumn
+
+                if (tab == TAB_DNS) {
+                    item { SectionLabel("DNS provider") }
+                    item {
+                        Text(
+                            "Private DNS for every app. If the phone cannot reach a provider, Shield restores your previous setting.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 8.dp)
+                        )
+                    }
+                    item {
+                        DnsPicker(dns, custom, { custom = it }) { mode, host -> setDns(mode, host) }
+                    }
+                    return@LazyColumn
+                }
+
+                item { SectionLabel("Blocklists") }
+                item {
+                    Text(
+                        "Shield merges selected blocklists into the phone’s hosts file through Broker. " +
+                            "They work with any DNS provider." +
+                            (hostsLines?.takeIf { it > 3 }?.let { " Now: %,d lines.".format(it) } ?: " Now: off."),
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp)
+                    )
+                }
+                item(key = "blocklists") {
+                    // One group, as every Plait list: rows with hairlines instead of a card per list
+                    SettingsGroup(inset = 14.dp, sidePadding = 0.dp) {
+                        BLOCKLISTS.forEach { l ->
+                            row {
+                                ListToggleRow(l, l.id in selected) { on ->
+                                    selected = if (on) selected + l.id else selected - l.id
+                                    prefs?.edit()?.putStringSet("lists", selected)?.apply()
+                                }
                             }
                         }
                     }
                 }
-            }
-            item {
-                PlaitCard(Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp)) {
-                        Text("Never block", style = MaterialTheme.typography.titleMedium)
-                        Text(
-                            "Names (and their subdomains) to leave out, separated by spaces or commas",
-                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        OutlinedTextField(
-                            allowText, { allowText = it; prefs?.edit()?.putString("allow", it)?.apply() },
-                            modifier = Modifier.fillMaxWidth(), minLines = 2, placeholder = { Text("example.com") }
-                        )
+                item {
+                    PlaitCard(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text("Never block", style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                "Names (and their subdomains) to leave out, separated by spaces or commas",
+                                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            PlaitTextField(
+                                allowText, { allowText = it; prefs?.edit()?.putString("allow", it)?.apply() },
+                                label = null, singleLine = false, minLines = 2, placeholder = "example.com"
+                            )
+                        }
                     }
                 }
-            }
-            item {
-                Row(Modifier.padding(horizontal = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    PlaitFilledButton(onClick = { applyLists(false) }, enabled = busy == null && selected.isNotEmpty()) { Text("Apply blocklists") }
-                    PlaitTonalButton(onClick = { applyLists(true) }, enabled = busy == null) { Text("Turn off") }
+                item {
+                    Text(
+                        if (!active) "Applied lists are saved on the phone and updated daily on Wi-Fi."
+                        else buildString {
+                            append("Updated daily on Wi-Fi from saved copies; only changed lists are downloaded.")
+                            if (checkedAt > 0) {
+                                append("\nLast check ")
+                                append(DateUtils.getRelativeTimeSpanString(checkedAt, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS))
+                                lastResult?.let { append(": ").append(it) }
+                            }
+                        },
+                        style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 8.dp)
+                    )
                 }
-            }
-            item {
-                Text(
-                    if (!active) "Applied lists are saved on the phone and updated daily on Wi-Fi."
-                    else buildString {
-                        append("Updated daily on Wi-Fi from saved copies; only changed lists are downloaded.")
-                        if (checkedAt > 0) {
-                            append("\nLast check ")
-                            append(DateUtils.getRelativeTimeSpanString(checkedAt, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS))
-                            lastResult?.let { append(": ").append(it) }
-                        }
-                    },
-                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 8.dp)
-                )
             }
         }
     }
 }
+
+private const val TAB_DNS = 0
+private const val TAB_LISTS = 1
+private const val TAB_VPN = 2
 
 /**
  * Sets Private DNS and makes sure lookups still work: strict mode with an unreachable provider leaves the phone without
@@ -318,7 +361,8 @@ private suspend fun freshLookup(context: Context): Boolean {
 
 @Composable
 private fun StatusCard(
-    running: Boolean, allowed: Boolean, dns: PrivateDns?, hostsLines: Int?, busy: String?, message: String?, onConnect: () -> Unit
+    running: Boolean, allowed: Boolean, dns: PrivateDns?, hostsLines: Int?, vpn: String, busy: String?, message: String?,
+    onConnect: () -> Unit
 ) {
     PlaitCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -330,8 +374,8 @@ private fun StatusCard(
                 !allowed -> {
                     Text("Connect to Broker", style = MaterialTheme.typography.titleMedium)
                     Text(
-                        "Broker will list what Shield declares it uses: reading and setting Private DNS, and writing the " +
-                            "blocklist. Nothing else is switched on.",
+                        "Broker will list what Shield declares it uses: reading and setting Private DNS, writing the " +
+                            "blocklist, and running Tailscale and WireGuard. Nothing else is switched on.",
                         style = MaterialTheme.typography.bodySmall
                     )
                     PlaitFilledButton(onClick = onConnect) { Text("Connect") }
@@ -345,6 +389,9 @@ private fun StatusCard(
                         hostsLines?.let { if (it > 3) "%,d lines in the hosts file".format(it) else "Off" } ?: "…",
                         style = MaterialTheme.typography.titleMedium
                     )
+                    Spacer(Modifier.size(4.dp))
+                    Text("Tunnels", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(vpn, style = MaterialTheme.typography.titleMedium)
                 }
             }
             (busy ?: message)?.let {
@@ -387,7 +434,7 @@ private fun DnsPicker(dns: PrivateDns?, custom: String, onCustom: (String) -> Un
     Column {
       // The standard exposed drop-down: opens right under the card, as wide as the card, scrolls when it is long
       ExposedDropdownMenuBox(expanded = open, onExpandedChange = { open = it }) {
-        PlaitCard(Modifier.fillMaxWidth().menuAnchor(MenuAnchorType.PrimaryNotEditable)) {
+        PlaitCard(Modifier.fillMaxWidth().menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)) {
             Row(
                 Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -430,6 +477,8 @@ private fun DnsPicker(dns: PrivateDns?, custom: String, onCustom: (String) -> Un
         ExposedDropdownMenu(
             expanded = open,
             onDismissRequest = { open = false },
+            shape = MaterialTheme.shapes.large,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             scrollState = menuScroll,
             // A scroll bar along the right edge: the menu itself draws none
             modifier = Modifier.heightIn(max = 420.dp).drawWithContent {
@@ -461,9 +510,8 @@ private fun DnsPicker(dns: PrivateDns?, custom: String, onCustom: (String) -> Un
         if (customOpen) {
             PlaitCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp)) {
-                    OutlinedTextField(custom, { onCustom(it.trim()) }, singleLine = true, modifier = Modifier.fillMaxWidth(),
-                        placeholder = { Text("dns.example.com") })
-                    TextButton(onClick = { customOpen = false; onPick("hostname", custom) }, enabled = custom.contains('.')) { Text("Use") }
+                    PlaitTextField(custom, { onCustom(it.trim()) }, label = null, placeholder = "dns.example.com")
+                    PlaitTextButton("Use", { customOpen = false; onPick("hostname", custom) }, enabled = custom.contains('.'))
                 }
             }
         }

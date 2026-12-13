@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The pill behind a bottom bar section's icon: tinted when the section is selected -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+  <item android:state_selected="true">
+    <shape android:shape="rectangle">
+      <solid android:color="@color/plait_accent_tint"/>
+      <corners android:radius="@dimen/plait_radius_fab"/>
+    </shape>
+  </item>
+  <item>
+    <shape android:shape="rectangle">
+      <solid android:color="@android:color/transparent"/>
+      <corners android:radius="@dimen/plait_radius_fab"/>
+    </shape>
+  </item>
+</selector>

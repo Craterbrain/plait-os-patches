@@ -1,9 +1,8 @@
 package app.plait.calendar
 
+import android.Manifest.permission.POST_NOTIFICATIONS
 import android.Manifest.permission.READ_CALENDAR
 import android.Manifest.permission.WRITE_CALENDAR
-import android.Manifest.permission.POST_NOTIFICATIONS
-import android.content.ContentResolver
 import android.content.Intent
 import android.content.pm.PackageManager.PERMISSION_GRANTED
 import android.database.ContentObserver
@@ -41,9 +40,31 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.plait.design.*
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import app.plait.design.ButtonKind
+import app.plait.design.ListRow
+import app.plait.design.PlaitActionChip
+import app.plait.design.PlaitActionTile
+import app.plait.design.PlaitAppBar
+import app.plait.design.PlaitButton
+import app.plait.design.PlaitCard
+import app.plait.design.PlaitDialog
+import app.plait.design.PlaitFab
+import app.plait.design.PlaitFilledButton
+import app.plait.design.PlaitIcon
+import app.plait.design.PlaitIconButton
+import app.plait.design.PlaitMessageDialog
+import app.plait.design.PlaitNavItem
+import app.plait.design.PlaitNavigationBar
+import app.plait.design.PlaitProgressBar
+import app.plait.design.PlaitSwitch
+import app.plait.design.PlaitTextButton
+import app.plait.design.PlaitTheme
+import app.plait.design.PlaitTonalButton
+import app.plait.design.SectionLabel
+import app.plait.design.SettingsGroup
+import app.plait.design.SettingsRow
+import app.plait.design.SwitchRow
+import app.plait.design.TonalTile
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -51,6 +72,9 @@ import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.time.temporal.WeekFields
 import java.util.Locale
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
     private var readable by mutableStateOf(false)
@@ -280,13 +304,13 @@ private fun CalendarScreen(
     BackHandler(settings) { settings = false }
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { if (settings) Text("Settings") else PlaitAppTitle("Calendar") },
-                navigationIcon = { if (settings) CalendarIconButton(PlaitIcon.Back, "Back") { settings = false } },
+            PlaitAppBar(
+                if (settings) "Settings" else "Calendar", root = !settings,
+                onBack = if (settings) ({ settings = false }) else null,
                 actions = {
                     if (!settings) {
-                        if (readable && !loadError) CalendarIconButton(PlaitIcon.Today, "Today") { pick(today) }
-                        CalendarIconButton(PlaitIcon.Settings, "Settings") { settings = true }
+                        if (readable && !loadError) PlaitActionTile(PlaitIcon.Today, "Today", { pick(today) })
+                        PlaitActionTile(PlaitIcon.Settings, "Settings", { settings = true })
                     }
                 },
             )
@@ -413,7 +437,7 @@ private fun CalendarScreen(
                         }
                     }
                 }
-                if (data == null) item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                if (data == null) item { PlaitProgressBar(null) }
                 else days.forEach { day ->
                     val onDay = events.filter { it.occursOn(day) }.sortedWith(
                         compareByDescending<CalendarEvent> { it.allDay }.thenBy { it.start })
@@ -481,8 +505,12 @@ private fun CalendarScreen(
 
     detail?.let { event ->
         val canEdit = writable && !event.series && sources.any { it.id == event.sourceId && it.writable }
-        AlertDialog(onDismissRequest = { detail = null }, title = { Text(event.title) },
-            text = {
+        PlaitDialog(title = event.title, onDismissRequest = { detail = null },
+            confirmButton = {
+                if (canEdit) PlaitTextButton("Edit", { detail = null; editor = EditorRequest(event.firstDay, event) })
+                else PlaitTextButton("Close", { detail = null })
+            },
+            dismissButton = if (canEdit) ({ PlaitTextButton("Delete", { deleting = true }, destructive = true) }) else null) {
                 Column(Modifier.heightIn(max = 320.dp).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     val formatter = if (event.allDay) DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
                         else DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT)
@@ -498,20 +526,14 @@ private fun CalendarScreen(
                     }
                     if (reminders.isNotEmpty()) Text("Notify: " + reminders.joinToString(", ") { reminderLabel(it, event.allDay) })
                 }
-            },
+        }
+        if (deleting) PlaitDialog(title = "Delete event?", onDismissRequest = { if (!busy) deleting = false },
             confirmButton = {
-                if (canEdit) TextButton({ detail = null; editor = EditorRequest(event.firstDay, event) }) { Text("Edit") }
-                else TextButton({ detail = null }) { Text("Close") }
-            },
-            dismissButton = { if (canEdit) TextButton({ deleting = true }) { Text("Delete") } })
-        if (deleting) AlertDialog(onDismissRequest = { if (!busy) deleting = false },
-            title = { Text("Delete event?") }, text = { Text(event.title) },
-            confirmButton = {
-                TextButton(enabled = !busy, onClick = {
+                PlaitTextButton("Delete", {
                     mutate("The event could not be deleted.", { store.delete(event) }) { detail = null; deleting = false }
-                }) { Text("Delete") }
+                }, enabled = !busy, destructive = true)
             },
-            dismissButton = { TextButton({ deleting = false }, enabled = !busy) { Text("Cancel") } })
+            dismissButton = { PlaitTextButton("Cancel", { deleting = false }, enabled = !busy) }) { Text(event.title) }
     }
 
     editor?.let { request ->
@@ -526,8 +548,7 @@ private fun CalendarScreen(
         }
     }
     error?.let { message ->
-        AlertDialog(onDismissRequest = { error = null }, title = { Text(message) },
-            confirmButton = { TextButton({ error = null }) { Text("Close") } })
+        PlaitMessageDialog(message, { error = null }, button = "Close")
     }
     if (addingAccount) AddAccountSheet(
         onDismiss = { addingAccount = false },
@@ -536,8 +557,7 @@ private fun CalendarScreen(
         fail = { addingAccount = false; error = it },
     )
     accountMessage?.let { message ->
-        AlertDialog(onDismissRequest = dismissAccountMessage, title = { Text("Accounts") }, text = { Text(message) },
-            confirmButton = { TextButton(dismissAccountMessage) { Text("OK") } })
+        PlaitMessageDialog(message, dismissAccountMessage, title = "Accounts")
     }
 }
 
@@ -591,7 +611,7 @@ private fun CalendarCard(
 
 @Composable
 private fun CalendarIconButton(icon: Int, label: String, action: () -> Unit) {
-    IconButton(action) { PlaitIcon(icon, label) }
+    PlaitIconButton(icon, label, action)
 }
 
 @Composable

@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Angel reads the wallpaper's pixels for "Text follows the wallpaper" (light text on its dark parts, dark on its light
+     parts); without this it would need all-files access. -->
+<permissions>
+    <privapp-permissions package="vibes.launcher.angel">
+        <permission name="android.permission.READ_WALLPAPER_INTERNAL"/>
+    </privapp-permissions>
+</permissions>

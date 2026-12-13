@@ -8,6 +8,7 @@ the folder loader found none and nothing opened. openPlaitChild reads the root a
 opens the folder view on that two-level stack.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
 ---
  AndroidManifest.xml                           |  4 +--
  src/com/android/documentsui/BaseActivity.java | 33 +++++++++++++++++++

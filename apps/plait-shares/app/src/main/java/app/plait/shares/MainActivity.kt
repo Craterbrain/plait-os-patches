@@ -25,7 +25,32 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
 import app.plait.design.*
+import app.plait.design.ButtonKind
+import app.plait.design.NoticeCard
+import app.plait.design.PlaitButton
+import app.plait.design.PlaitCheckbox
+import app.plait.design.PlaitDialog
+import app.plait.design.PlaitFab
+import app.plait.design.PlaitFilledButton
+import app.plait.design.PlaitFilterChip
+import app.plait.design.PlaitIcon
+import app.plait.design.PlaitIconButton
+import app.plait.design.PlaitMenu
+import app.plait.design.PlaitMenuItem
+import app.plait.design.PlaitMessageDialog
+import app.plait.design.PlaitSheet
+import app.plait.design.PlaitSpinner
+import app.plait.design.PlaitTextField
+import app.plait.design.PlaitTheme
+import app.plait.design.PlaitTopBar
+import app.plait.design.SectionLabel
+import app.plait.design.SettingsGroup
+import app.plait.design.SettingsRow
+import app.plait.design.SwitchRow
+import app.plait.design.Tone
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -40,12 +65,18 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun SharesScreen() {
     val context = LocalContext.current
-    var shares by remember { mutableStateOf(ShareStore.all(context)) }
+    val appContext = context.applicationContext
+    val scope = rememberCoroutineScope()
+    var shares by remember { mutableStateOf<List<Share>?>(null) }
+    LaunchedEffect(appContext) {
+        withContext(Dispatchers.IO) { ShareStore.all(appContext) }
+        shares = ShareStore.all(appContext)
+    }
     var adding by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<Share?>(null) }
     var removing by remember { mutableStateOf<Share?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
-    fun reload() { shares = ShareStore.all(context) }
+
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.surface,
@@ -53,7 +84,8 @@ private fun SharesScreen() {
         floatingActionButton = { PlaitFab(PlaitIcon.Add, { adding = true }, text = "Add share") },
     ) { padding ->
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 96.dp)) {
-            if (shares.isEmpty()) {
+            val saved = shares ?: return@LazyColumn
+            if (saved.isEmpty()) {
                 item {
                     NoticeCard(Tone.Neutral, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp)) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -72,7 +104,7 @@ private fun SharesScreen() {
                 item { SectionLabel("In Files") }
                 item {
                     SettingsGroup {
-                        shares.forEach { share ->
+                        saved.forEach { share ->
                             row {
                                 ShareRow(share, open = { openInFiles(context, share) { message = it } },
                                     edit = { editing = share }, remove = { removing = share })
@@ -93,32 +125,38 @@ private fun SharesScreen() {
     }
 
     if (adding) AddShareSheet(onDismiss = { adding = false }) { added ->
-        added.forEach { ShareStore.save(context, it) }
-        reload()
+        withContext(Dispatchers.IO) { ShareStore.save(appContext, added) }
+        shares = ShareStore.all(appContext)
         adding = false
         message = if (added.size == 1) "${added[0].title} is in Files now." else "${added.size} shares are in Files now."
     }
     editing?.let { share ->
         EditShareSheet(share, onDismiss = { editing = null }) { changed ->
-            ShareStore.save(context, changed)
-            reload()
+            withContext(Dispatchers.IO) { ShareStore.save(appContext, changed) }
+            shares = ShareStore.all(appContext)
             editing = null
         }
     }
     removing?.let { share ->
-        AlertDialog(
-            onDismissRequest = { removing = null },
-            title = { Text("Remove ${share.title}?") },
-            text = { Text("It leaves Files. Nothing on ${share.server.address} is deleted.") },
-            confirmButton = {
-                TextButton({ ShareStore.remove(context, share.id); reload(); removing = null }) { Text("Remove") }
-            },
-            dismissButton = { TextButton({ removing = null }) { Text("Cancel") } },
-        )
+        PlaitDialog("Remove ${share.title}?", "Remove", {
+            removing = null
+            scope.launch {
+                try {
+                    withContext(Dispatchers.IO) { ShareStore.remove(appContext, share.id) }
+                    shares = ShareStore.all(appContext)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    message = describeRemoteError(e, share.server)
+                }
+            }
+        },
+            { removing = null }, destructive = true) {
+            Text("It leaves Files. Nothing on ${share.server.address} is deleted.")
+        }
     }
     message?.let { text ->
-        AlertDialog(onDismissRequest = { message = null }, text = { Text(text) },
-            confirmButton = { TextButton({ message = null }) { Text("OK") } })
+        PlaitMessageDialog(text, { message = null })
     }
 }
 
@@ -127,12 +165,10 @@ private fun ShareRow(share: Share, open: () -> Unit, edit: () -> Unit, remove: (
     var menu by remember { mutableStateOf(false) }
     SettingsRow(share.title, subtitle = share.summary, icon = PlaitIcon.Lan, onClick = open, chevron = false, trailing = {
         Box {
-            IconButton({ menu = true }) { PlaitIcon(PlaitIcon.MoreVert, "More for ${share.title}") }
-            DropdownMenu(menu, { menu = false }) {
-                DropdownMenuItem(text = { Text("Edit") }, leadingIcon = { PlaitIcon(PlaitIcon.Edit, null) },
-                    onClick = { menu = false; edit() })
-                DropdownMenuItem(text = { Text("Remove") }, leadingIcon = { PlaitIcon(PlaitIcon.Delete, null) },
-                    onClick = { menu = false; remove() })
+            PlaitIconButton(PlaitIcon.MoreVert, "More for ${share.title}", { menu = true })
+            PlaitMenu(menu, { menu = false }) {
+                PlaitMenuItem("Edit", { menu = false; edit() }, PlaitIcon.Edit)
+                PlaitMenuItem("Remove", { menu = false; remove() }, PlaitIcon.Delete, destructive = true)
             }
         }
     })
@@ -159,12 +195,12 @@ private data class Offer(val name: String, val note: String)
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun AddShareSheet(onDismiss: () -> Unit, add: (List<Share>) -> Unit) {
+private fun AddShareSheet(onDismiss: () -> Unit, add: suspend (List<Share>) -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var found by remember { mutableStateOf(emptyList<FoundServer>()) }
     DisposableEffect(Unit) {
-        val discovery = Discovery(context) { list -> scope.launch { found = list } }
+        val discovery = Discovery(context) { found = it }
         discovery.start()
         onDispose { discovery.stop() }
     }
@@ -191,63 +227,67 @@ private fun AddShareSheet(onDismiss: () -> Unit, add: (List<Share>) -> Unit) {
     fun server(): Server? {
         val (host, port) = if (protocol == Protocol.WEBDAV) {
             val u = davUrl() ?: return null
-            (u.host ?: return null) to (if (u.port > 0) u.port else 0)
-        } else Server.parseAddress(address) ?: return null
+            if ((!u.scheme.equals("http", true) && !u.scheme.equals("https", true)) ||
+                (u.port != -1 && u.port !in 1..65535)) return null
+            (u.host?.removeSurrounding("[", "]") ?: return null) to u.port.coerceAtLeast(0)
+        } else Server.parseAddress(address.trim().removePrefix("nfs://")) ?: return null
         val l = when {
             nfs -> Login(uid = login.uid, gid = login.gid)
             pathBased -> Login(login.user, login.password)
             useAccount -> login
             else -> Login()
         }
-        val secure = if (protocol == Protocol.WEBDAV) davUrl()?.scheme != "http" else tls
+        val secure = if (protocol == Protocol.WEBDAV) !(davUrl()?.scheme.equals("http", true)) else tls
         return Server(host, if (port > 0) port else foundPort, l, protocol, tls = secure, hostKey = hostKey)
     }
-    // A share typed with the address (\\nas\Media, smb://nas/Media) is taken as the share
-    fun shareInAddress() = address.trim().removePrefix("smb://").removePrefix("nfs://").removePrefix("\\\\").removePrefix("//")
-        .replace('\\', '/').substringAfter('/', "").let { if (nfs && it.isNotEmpty()) "/$it" else it.substringBefore('/') }
-
-    fun describe(e: Throwable, server: Server) = when (protocol) {
-        Protocol.NFS -> Nfs.describe(e, server)
-        Protocol.SMB -> Smb.describe(e, server)
-        Protocol.SFTP -> Sftp.describe(e, server)
-        Protocol.FTP -> Ftp.describe(e, server)
-        Protocol.WEBDAV -> Dav.describe(e, server)
-    }
+    fun shareInAddress() = shareInAddress(address, nfs)
 
     fun find() {
+        if (busy) return
         val server = server() ?: return
+        val requestedAddress = address
+        val inAddress = shareInAddress()
+        val davPath = if (server.protocol == Protocol.WEBDAV) davUrl()?.path.orEmpty().ifEmpty { "/" } else ""
         busy = true; error = null
         scope.launch {
             try {
                 if (pathBased) {
                     // Sign in once: the folder to start from (and SFTP's key, shown before it's kept)
-                    typed = withContext(Dispatchers.IO) {
-                        when (protocol) {
-                            Protocol.SFTP -> Sftp.probe(server).let { (key, home) -> hostKey = key; home }
-                            Protocol.FTP -> Ftp.probe(server)
-                            else -> (davUrl()?.path ?: "/").ifEmpty { "/" }.also { Dav.probe(server, it) }
+                    val (key, folder) = withContext(Dispatchers.IO) {
+                        when (server.protocol) {
+                            Protocol.SFTP -> Sftp.probe(server)
+                            Protocol.FTP -> null to Ftp.probe(server)
+                            else -> null to davPath.also { Dav.probe(server, it) }
                         }
                     }
+                    if (server != server() || requestedAddress != address) return@launch
+                    if (key != null) hostKey = key
+                    typed = folder
                     step = Step.Type
                     return@launch
                 }
                 val list: List<Offer>? = withContext(Dispatchers.IO) {
                     if (nfs) {
                         runCatching { Nfs.exports(server).map { Offer(it.path, it.groups.joinToString(", ").ifEmpty { "Everyone" }) } }
-                            .getOrElse { e -> if (e is java.net.ConnectException || e is java.net.UnknownHostException) throw e else null }
+                            .getOrElse { e ->
+                                if (e !is java.io.IOException || e is java.net.ConnectException ||
+                                    e is java.net.UnknownHostException || e is java.net.SocketTimeoutException) throw e
+                                null
+                            }
                     } else {
-                        Smb.session(server)   // a wrong password is said as such
-                        runCatching { Smb.listShares(server).map { Offer(it.name, it.remark) } }.getOrNull()
+                        Smb.findShares(server)?.map { Offer(it.name, it.remark) }
                     }
                 }
-                val inAddress = shareInAddress()
+                if (server != server() || requestedAddress != address) return@launch
                 when {
                     inAddress.isNotBlank() -> { typed = inAddress; step = Step.Type }
                     list.isNullOrEmpty() -> step = Step.Type
                     else -> { offered = list; picked = if (list.size == 1) setOf(list[0].name) else emptySet(); step = Step.Pick }
                 }
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                error = describe(e, server)
+                if (server == server() && requestedAddress == address) error = describeRemoteError(e, server)
             } finally {
                 busy = false
             }
@@ -256,16 +296,18 @@ private fun AddShareSheet(onDismiss: () -> Unit, add: (List<Share>) -> Unit) {
 
     /** Checks each share opens with this login, then adds them all. */
     fun addChecked(names: List<String>) {
+        if (busy) return
         val server = server() ?: return
         busy = true; error = null
         scope.launch {
             try {
                 withContext(Dispatchers.IO) {
                     names.forEach {
-                        when (protocol) {
+                        kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                        when (server.protocol) {
                             Protocol.NFS -> Nfs.tryExport(server, it)
                             Protocol.SMB -> Smb.tryShare(server, it)
-                            else -> Remotes.of(Share("probe-${ShareStore.newId()}", server, it)).list("")
+                            else -> probeFolder(Share("", server, it))
                         }
                     }
                 }
@@ -274,8 +316,10 @@ private fun AddShareSheet(onDismiss: () -> Unit, add: (List<Share>) -> Unit) {
                     val label = if (nfs || pathBased) it.trimEnd('/').substringAfterLast('/').ifEmpty { "${server.host} (${protocol.title})" } else it
                     Share(ShareStore.newId(), server, it, label)
                 })
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                error = describe(e, server)
+                error = describeRemoteError(e, server)
             } finally {
                 busy = false
             }
@@ -313,18 +357,17 @@ private fun AddShareSheet(onDismiss: () -> Unit, add: (List<Share>) -> Unit) {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             nearby.forEach { s ->
                                 PlaitFilterChip(s.name, address == s.host, {
-                                    address = s.host; foundPort = if (s.port == 445 || s.port == 2049) 0 else s.port
+                                    address = s.host; hostKey = ""; foundPort = if (s.port == s.protocol.defaultPort) 0 else s.port
                                 })
                             }
                         }
                     }
-                    OutlinedTextField(address, { address = it; foundPort = 0 }, Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text("Server") },
-                        placeholder = { Text(when (protocol) {
+                    PlaitTextField(address, { address = it; foundPort = 0; hostKey = "" }, "Server",
+                        placeholder = when (protocol) {
                             Protocol.SMB -> "nas.local, 192.168.1.20 or \\\\pc\\Share"
                             Protocol.WEBDAV -> "https://cloud.example.com/remote.php/dav/files/me"
                             else -> "nas.local or 192.168.1.20"
-                        }) },
+                        },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next))
                     when {
                         nfs -> NfsIdFields(login) { login = it }
@@ -345,7 +388,7 @@ private fun AddShareSheet(onDismiss: () -> Unit, add: (List<Share>) -> Unit) {
                                 SettingsRow(s.name, subtitle = s.note.ifBlank { null }, icon = PlaitIcon.Folder,
                                     onClick = { picked = if (s.name in picked) picked - s.name else picked + s.name },
                                     chevron = false, trailing = {
-                                        Checkbox(s.name in picked, { on -> picked = if (on) picked + s.name else picked - s.name })
+                                        PlaitCheckbox(s.name in picked, { on -> picked = if (on) picked + s.name else picked - s.name })
                                     })
                             }
                         }
@@ -359,9 +402,8 @@ private fun AddShareSheet(onDismiss: () -> Unit, add: (List<Share>) -> Unit) {
                         nfs -> "The server didn't list its exports. Type the export's path, as the server shares it."
                         else -> "The server didn't list its shares. Type the share's name, as it's called on the server."
                     }, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    OutlinedTextField(typed, { typed = it }, Modifier.fillMaxWidth(), singleLine = true,
-                        label = { Text(if (pathBased) "Folder" else if (nfs) "Export" else "Share") },
-                        placeholder = { Text(if (pathBased || nfs) "/srv/media" else "Media") })
+                    PlaitTextField(typed, { typed = it }, if (pathBased) "Folder" else if (nfs) "Export" else "Share",
+                        placeholder = if (pathBased || nfs) "/srv/media" else "Media")
                     if (protocol == Protocol.SFTP && hostKey.isNotEmpty()) {
                         NoticeCard(Tone.Neutral, Modifier.fillMaxWidth()) {
                             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -381,9 +423,9 @@ private fun AddShareSheet(onDismiss: () -> Unit, add: (List<Share>) -> Unit) {
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (step != Step.Server) PlaitButton("Back", { step = Step.Server; error = null }, kind = ButtonKind.Text)
+                if (step != Step.Server) PlaitButton("Back", { if (!busy) { step = Step.Server; error = null } }, kind = ButtonKind.Text)
                 Spacer(Modifier.weight(1f))
-                if (busy) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 3.dp)
+                if (busy) PlaitSpinner(size = 24.dp)
                 when (step) {
                     Step.Server -> PlaitFilledButton(::find, enabled = !busy && server() != null && when (protocol) {
                         Protocol.SFTP -> login.user.isNotBlank()
@@ -414,21 +456,13 @@ private fun LoginFields(useAccount: Boolean, setUseAccount: (Boolean) -> Unit, l
     SwitchRow("Sign in with an account", useAccount, setUseAccount,
         subtitle = if (useAccount) "The account on the server (on Windows, your Windows sign-in)" else "As a guest")
     if (useAccount) {
-        OutlinedTextField(login.user, { change(login.copy(user = it)) }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text("User name") }, keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
-        OutlinedTextField(login.password, { change(login.copy(password = it)) },
-            Modifier.fillMaxWidth().semantics { password() }, singleLine = true,
-            label = { Text("Password") },
+        PlaitTextField(login.user, { change(login.copy(user = it)) }, "User name", keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
+        PlaitTextField(login.password, { change(login.copy(password = it)) }, "Password", Modifier.semantics { password() },
             visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
-            trailingIcon = {
-                IconButton({ showPassword = !showPassword }) {
-                    PlaitIcon(if (showPassword) PlaitIcon.VisibilityOff else PlaitIcon.Visibility,
-                        if (showPassword) "Hide password" else "Show password")
-                }
-            })
-        OutlinedTextField(login.domain, { change(login.copy(domain = it)) }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text("Domain (usually empty)") })
+            trailing = { PlaitIconButton(if (showPassword) PlaitIcon.VisibilityOff else PlaitIcon.Visibility,
+                if (showPassword) "Hide password" else "Show password", { showPassword = !showPassword }) })
+        PlaitTextField(login.domain, { change(login.copy(domain = it)) }, "Domain (usually empty)")
     }
 }
 
@@ -436,20 +470,13 @@ private fun LoginFields(useAccount: Boolean, setUseAccount: (Boolean) -> Unit, l
 @Composable
 private fun AccountFields(login: Login, optional: Boolean, change: (Login) -> Unit) {
     var showPassword by remember { mutableStateOf(false) }
-    OutlinedTextField(login.user, { change(login.copy(user = it)) }, Modifier.fillMaxWidth(), singleLine = true,
-        label = { Text(if (optional) "User name (empty: anonymous)" else "User name") },
+    PlaitTextField(login.user, { change(login.copy(user = it)) }, if (optional) "User name (empty: anonymous)" else "User name",
         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next))
-    OutlinedTextField(login.password, { change(login.copy(password = it)) },
-        Modifier.fillMaxWidth().semantics { password() }, singleLine = true,
-        label = { Text("Password") },
+    PlaitTextField(login.password, { change(login.copy(password = it)) }, "Password", Modifier.semantics { password() },
         visualTransformation = if (showPassword) VisualTransformation.None else PasswordVisualTransformation(),
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-        trailingIcon = {
-            IconButton({ showPassword = !showPassword }) {
-                PlaitIcon(if (showPassword) PlaitIcon.VisibilityOff else PlaitIcon.Visibility,
-                    if (showPassword) "Hide password" else "Show password")
-            }
-        })
+        trailing = { PlaitIconButton(if (showPassword) PlaitIcon.VisibilityOff else PlaitIcon.Visibility,
+                if (showPassword) "Hide password" else "Show password", { showPassword = !showPassword }) })
 }
 
 /** NFS's "login": the user and group ID the server checks files against. */
@@ -458,11 +485,9 @@ private fun NfsIdFields(login: Login, change: (Login) -> Unit) {
     var uid by remember { mutableStateOf(login.uid.toString()) }
     var gid by remember { mutableStateOf(login.gid.toString()) }
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(uid, { v -> uid = v.filter(Char::isDigit).take(9); uid.toIntOrNull()?.let { change(login.copy(uid = it)) } },
-            Modifier.weight(1f), singleLine = true, label = { Text("User ID") },
+        PlaitTextField(uid, { v -> uid = v.filter(Char::isDigit).take(9); uid.toIntOrNull()?.let { change(login.copy(uid = it)) } }, "User ID", Modifier.weight(1f),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Next))
-        OutlinedTextField(gid, { v -> gid = v.filter(Char::isDigit).take(9); gid.toIntOrNull()?.let { change(login.copy(gid = it)) } },
-            Modifier.weight(1f), singleLine = true, label = { Text("Group ID") },
+        PlaitTextField(gid, { v -> gid = v.filter(Char::isDigit).take(9); gid.toIntOrNull()?.let { change(login.copy(gid = it)) } }, "Group ID", Modifier.weight(1f),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number, imeAction = ImeAction.Done))
     }
     Text("On Linux, `id` shows them (the first user is usually 1000). Synology: users start at 1026, group 100 (users).",
@@ -472,7 +497,7 @@ private fun NfsIdFields(login: Login, change: (Login) -> Unit) {
 // ---------------------------------------------------------------------- editing
 
 @Composable
-private fun EditShareSheet(share: Share, onDismiss: () -> Unit, save: (Share) -> Unit) {
+private fun EditShareSheet(share: Share, onDismiss: () -> Unit, save: suspend (Share) -> Unit) {
     val scope = rememberCoroutineScope()
     val nfs = share.server.protocol == Protocol.NFS
     val pathBased = share.server.protocol in setOf(Protocol.SFTP, Protocol.FTP, Protocol.WEBDAV)
@@ -483,8 +508,7 @@ private fun EditShareSheet(share: Share, onDismiss: () -> Unit, save: (Share) ->
     var error by remember { mutableStateOf<String?>(null) }
     PlaitSheet(onDismiss, title = "Edit ${share.title}") {
         Column(Modifier.verticalScroll(rememberScrollState()).imePadding(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            OutlinedTextField(label, { label = it }, Modifier.fillMaxWidth(), singleLine = true,
-                label = { Text("Name in Files") }, placeholder = { Text(share.name) })
+            PlaitTextField(label, { label = it }, "Name in Files", placeholder = share.name)
             Text("${share.name} on ${share.server.address} (${share.server.protocol.title})", style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             when {
@@ -498,7 +522,7 @@ private fun EditShareSheet(share: Share, onDismiss: () -> Unit, save: (Share) ->
                 }
             }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                if (busy) CircularProgressIndicator(Modifier.size(24.dp).padding(end = 8.dp), strokeWidth = 3.dp)
+                if (busy) PlaitSpinner(Modifier.padding(end = 8.dp), size = 24.dp)
                 PlaitFilledButton({
                     val newLogin = when {
                         nfs -> Login(uid = login.uid, gid = login.gid)
@@ -514,13 +538,15 @@ private fun EditShareSheet(share: Share, onDismiss: () -> Unit, save: (Share) ->
                             if (changed.server != share.server) withContext(Dispatchers.IO) {
                                 when {
                                     nfs -> Nfs.tryExport(changed.server, share.name)
-                                    pathBased -> Remotes.of(changed.copy(id = "probe-${ShareStore.newId()}")).list("")
+                                    pathBased -> probeFolder(changed)
                                     else -> Smb.tryShare(changed.server, share.name)
                                 }
                             }
                             save(changed)
+                        } catch (e: CancellationException) {
+                            throw e
                         } catch (e: Exception) {
-                            error = Remotes.of(changed.copy(id = "probe-${ShareStore.newId()}")).describe(e)
+                            error = describeRemoteError(e, changed.server)
                         } finally {
                             busy = false
                         }
@@ -534,3 +560,7 @@ private fun EditShareSheet(share: Share, onDismiss: () -> Unit, save: (Share) ->
         }
     }
 }
+
+// A share typed with the address (\\nas\Media, smb://nas/Media) is taken as the share
+internal fun shareInAddress(address: String, nfs: Boolean) = address.trim().removePrefix("smb://").removePrefix("nfs://").removePrefix("\\\\").removePrefix("//")
+    .replace('\\', '/').substringAfter('/', "").let { if (nfs && it.isNotEmpty()) "/$it" else it.substringBefore('/') }

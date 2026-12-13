@@ -12,4 +12,6 @@
     <command rule="cat /proc/net/udp6" reason="Connections: IPv6 UDP sockets" />
     <command rule="pm list packages -U" reason="Connections: which app owns which user id" />
     <ask key="connections" reason="Connections: see every app's network connections" />
+    <ask key="capture" reason="Packet capture: read the packets this phone sends and receives, every app's included" />
+    <ask key="tunnel status" reason="Show when WireGuard or Tailscale carries this phone's traffic" />
 </plait-broker>

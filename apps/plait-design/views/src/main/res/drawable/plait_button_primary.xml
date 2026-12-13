@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ripple xmlns:android="http://schemas.android.com/apk/res/android" android:color="@color/plait_on_primary">
+  <item>
+    <shape android:shape="rectangle">
+      <corners android:radius="@dimen/plait_radius_control"/>
+      <solid android:color="@color/plait_primary"/>
+    </shape>
+  </item>
+</ripple>

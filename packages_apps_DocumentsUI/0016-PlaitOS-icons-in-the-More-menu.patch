@@ -9,6 +9,7 @@ onSurfaceVariant; the overflow shows them (MenuBuilder.setOptionalIconsVisible).
 files switches to the crossed-out eye with its title.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
 ---
  .../menu/activity_m3.xml                      | 28 ++++++++++++++++---
  src/com/android/documentsui/BaseActivity.java |  4 +++

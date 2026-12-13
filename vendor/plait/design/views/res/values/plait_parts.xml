@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The parts as resources, for layouts written in XML. PlaitViews builds the same ones in code. -->
+<resources>
+  <!-- A person's tone, by PlaitViews.avatarTone; the letter takes the colour at the same index -->
+  <array name="plait_avatar_colors">
+    <item>@color/plait_primary_container</item>
+    <item>@color/plait_secondary_container</item>
+    <item>@color/plait_tertiary_tint</item>
+  </array>
+  <array name="plait_avatar_on_colors">
+    <item>@color/plait_on_primary_container</item>
+    <item>@color/plait_on_secondary_container</item>
+    <item>@color/plait_tertiary</item>
+  </array>
+
+  <!-- A count on an icon -->
+  <style name="PlaitBadge">
+    <item name="android:background">@drawable/plait_badge</item>
+    <item name="android:textColor">@color/plait_on_primary</item>
+    <item name="android:textSize">12sp</item>
+    <item name="android:fontFamily">sans-serif-medium</item>
+    <item name="android:gravity">center</item>
+    <item name="android:includeFontPadding">false</item>
+    <item name="android:minWidth">18dp</item>
+    <item name="android:minHeight">18dp</item>
+    <item name="android:paddingStart">5dp</item>
+    <item name="android:paddingEnd">5dp</item>
+  </style>
+</resources>

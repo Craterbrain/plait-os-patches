@@ -1,9 +1,7 @@
 package app.plait.scan
 
-import app.plait.design.PlaitTonalButton
-import app.plait.design.PlaitFilledButton
+import app.plait.design.*
 import android.content.Context
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -14,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -26,7 +23,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -94,14 +90,10 @@ fun PingTool(pad: PaddingValues) {
 
     LazyColumn(Modifier.padding(pad).fillMaxWidth(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            InfoCard {
+            PlaitTextCard {
                 ToolField("Host or IP", host, { host = it }, keyboard = androidx.compose.ui.text.input.KeyboardType.Uri)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    LastScan.lan?.gateway?.let { g -> TextButton(onClick = { host = g }) { Text("Gateway") } }
-                    TextButton(onClick = { host = "1.1.1.1" }) { Text("1.1.1.1") }
-                    TextButton(onClick = { host = "8.8.8.8" }) { Text("8.8.8.8") }
-                    TextButton(onClick = { host = "google.com" }) { Text("google.com") }
-                }
+                Suggestions(listOfNotNull(LastScan.lan?.gateway?.let { "Gateway" to it }, "1.1.1.1" to "1.1.1.1", "8.8.8.8" to "8.8.8.8", "google.com" to "google.com")
+                    .map { (label, address) -> label to { host = address } })
                 Text("Count", style = MaterialTheme.typography.labelMedium)
                 ChipRow(listOf(4, 10, 50, 0), count, { if (it == 0) "∞" else "$it" }) { count = it }
                 Text("Interval (seconds)", style = MaterialTheme.typography.labelMedium)
@@ -111,7 +103,7 @@ fun PingTool(pad: PaddingValues) {
         }
         item {
             tick // read so the numbers refresh with every reply
-            InfoCard("Result") {
+            PlaitTextCard("Result") {
                 val s = stats
                 Text("${s.sent} sent · ${s.received} received · ${"%.0f".format(s.lossPercent)}% loss")
                 Text("min ${ms(s.min)} · avg ${ms(s.avg)} · max ${ms(s.max)} · jitter ${ms(s.jitter)}")
@@ -207,15 +199,15 @@ fun TraceTool(pad: PaddingValues) {
     }
     LazyColumn(Modifier.padding(pad).fillMaxWidth(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            InfoCard {
+            PlaitTextCard {
                 ToolField("Host or IP", host, { host = it })
-                Row { TextButton(onClick = { host = "1.1.1.1" }) { Text("1.1.1.1") }; TextButton(onClick = { host = "google.com" }) { Text("google.com") } }
+                Suggestions(listOf("1.1.1.1", "google.com").map { it to { host = it } })
                 if (running) PlaitTonalButton(onClick = { job?.cancel() }) { Text("Stop") } else PlaitFilledButton(onClick = { start() }, enabled = host.isNotBlank()) { Text("Trace") }
                 if (status.isNotEmpty()) Text(status, style = MaterialTheme.typography.bodySmall)
             }
         }
         items(hops, key = { it.ttl }) { h ->
-            InfoCard {
+            PlaitTextCard {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text("${h.ttl}", style = MaterialTheme.typography.titleSmall, modifier = Modifier.width(28.dp))
                     androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
@@ -264,7 +256,7 @@ fun MtuTool(pad: PaddingValues) {
     }
     LazyColumn(Modifier.padding(pad).fillMaxWidth(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            InfoCard {
+            PlaitTextCard {
                 ToolField("Host or IP", host, { host = it })
                 ChipRow(listOf(false, true), v6, { if (it) "IPv6" else "IPv4" }) { v6 = it }
                 if (running) PlaitTonalButton(onClick = { job?.cancel() }) { Text("Stop") } else PlaitFilledButton(onClick = { start() }, enabled = host.isNotBlank()) { Text("Find path MTU") }
@@ -273,7 +265,7 @@ fun MtuTool(pad: PaddingValues) {
         }
         result?.let { r ->
             item {
-                InfoCard("Result") {
+                PlaitTextCard("Result") {
                     if (r.mtu == null) Text(r.note) else {
                         val six = v6 || ':' in host
                         Text("Path MTU: ${r.mtu} bytes", style = MaterialTheme.typography.titleMedium)
@@ -333,11 +325,19 @@ fun WolTool(pad: PaddingValues) {
     fun wake(m: String) {
         val bytes = Wol.parseMac(m)
         if (bytes == null) { status = "That is not a MAC address"; return }
-        scope.launch { status = runCatching { sendMagic(ctx, bytes) }.getOrElse { "Could not send: ${it.message}" } }
+        scope.launch {
+            status = try {
+                sendMagic(ctx, bytes)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                "Could not send: ${e.message}"
+            }
+        }
     }
     LazyColumn(Modifier.padding(pad).fillMaxWidth(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            InfoCard("Wake a device") {
+            PlaitTextCard("Wake a device") {
                 ToolField("MAC address", mac, { mac = it }, placeholder = "aa:bb:cc:dd:ee:ff")
                 ToolField("Name (to save it)", name, { name = it }, keyboard = androidx.compose.ui.text.input.KeyboardType.Text)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -355,22 +355,22 @@ fun WolTool(pad: PaddingValues) {
             }
         }
         if (saved.isNotEmpty()) {
-            item { Text("Saved", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp)) }
+            item { SectionLabel("Saved") }
             items(saved, key = { "s" + it.second }) { (n, m) ->
-                InfoCard {
+                PlaitTextCard {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         androidx.compose.foundation.layout.Column(Modifier.weight(1f)) { Text(n, style = MaterialTheme.typography.titleSmall); Mono(m) }
                         PlaitFilledButton(onClick = { wake(m) }) { Text("Wake") }
-                        TextButton(onClick = { saved = saved.filter { it.second != m }; WolStore.save(ctx, saved) }) { Text("Delete") }
+                        PlaitButton("Delete", { saved = saved.filter { it.second != m }; WolStore.save(ctx, saved) }, kind = ButtonKind.Text)
                     }
                 }
             }
         }
         val scan = LastScan.hosts.filter { !it.self && it.mac != null && it.alias == null }
         if (scan.isNotEmpty()) {
-            item { Text("From the last network scan", style = MaterialTheme.typography.titleSmall, modifier = Modifier.padding(top = 4.dp)) }
+            item { SectionLabel("From the last network scan") }
             items(scan, key = { "h" + it.ip }) { h ->
-                InfoCard {
+                PlaitTextCard {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
                             Text(h.identity?.name?.takeIf { it.isNotBlank() } ?: h.name?.substringBefore('.') ?: h.vendor?.takeUnless { h.randomized } ?: h.ip, style = MaterialTheme.typography.titleSmall)
@@ -395,23 +395,23 @@ fun SubnetTool(pad: PaddingValues) {
     val v6 = remember(input) { if (':' in input) Cidr.parseV6(input) else null }
     LazyColumn(Modifier.padding(pad).fillMaxWidth(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            InfoCard {
+            PlaitTextCard {
                 ToolField("Address / prefix, or address and mask", input, { input = it }, placeholder = "192.168.1.0/24 or 2001:db8::/32")
                 if (v4 == null && v6 == null && input.isNotBlank()) Text("Not a valid IPv4 or IPv6 network", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
         }
         if (v4 != null) {
             item {
-                InfoCard("${v4.network}/${v4.prefix}") {
-                    Fact2("Netmask", v4.mask); Fact2("Wildcard", v4.wildcard); Fact2("Network", v4.network); Fact2("Broadcast", v4.broadcast)
-                    Fact2("First host", v4.first); Fact2("Last host", v4.last)
-                    Fact2("Usable hosts", "%,d".format(v4.hosts)); Fact2("Addresses", "%,d".format(v4.total))
-                    Fact2("Class", v4.kind); Fact2("Scope", v4.scope)
-                    Fact2("Address (bin)", v4.binaryAddress); Fact2("Mask (bin)", v4.binaryMask)
+                PlaitTextCard("${v4.network}/${v4.prefix}") {
+                    PlaitFact("Netmask", v4.mask); PlaitFact("Wildcard", v4.wildcard); PlaitFact("Network", v4.network); PlaitFact("Broadcast", v4.broadcast)
+                    PlaitFact("First host", v4.first); PlaitFact("Last host", v4.last)
+                    PlaitFact("Usable hosts", "%,d".format(v4.hosts)); PlaitFact("Addresses", "%,d".format(v4.total))
+                    PlaitFact("Class", v4.kind); PlaitFact("Scope", v4.scope)
+                    PlaitFact("Address (bin)", v4.binaryAddress); PlaitFact("Mask (bin)", v4.binaryMask)
                 }
             }
             item {
-                InfoCard("Is an address inside?") {
+                PlaitTextCard("Is an address inside?") {
                     ToolField("Address", probe, { probe = it })
                     val a = Cidr.toInt(probe)
                     if (probe.isNotBlank()) {
@@ -424,7 +424,7 @@ fun SubnetTool(pad: PaddingValues) {
                 }
             }
             item {
-                InfoCard("Split into smaller subnets") {
+                PlaitTextCard("Split into smaller subnets") {
                     ToolField("New prefix length", splitTo, { splitTo = it.filter(Char::isDigit).take(2) }, keyboard = androidx.compose.ui.text.input.KeyboardType.Number, placeholder = "${minOf(32, v4.prefix + 2)}")
                     val p = splitTo.toIntOrNull()
                     if (p != null) {
@@ -441,19 +441,11 @@ fun SubnetTool(pad: PaddingValues) {
         }
         if (v6 != null) {
             item {
-                InfoCard("${v6.network}/${v6.prefix}") {
-                    Fact2("Address", v6.address); Fact2("Network", v6.network); Fact2("First", v6.first); Fact2("Last", v6.last)
-                    Fact2("Addresses", v6.total); Fact2("Kind", v6.kind)
+                PlaitTextCard("${v6.network}/${v6.prefix}") {
+                    PlaitFact("Address", v6.address); PlaitFact("Network", v6.network); PlaitFact("First", v6.first); PlaitFact("Last", v6.last)
+                    PlaitFact("Addresses", v6.total); PlaitFact("Kind", v6.kind)
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun Fact2(label: String, value: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(104.dp))
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
     }
 }

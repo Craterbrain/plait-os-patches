@@ -1,49 +1,50 @@
 package app.plait.broker
 
-import app.plait.design.PlaitSwitch
-import app.plait.design.PlaitFilledButton
 import android.content.pm.ApplicationInfo
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.Image
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Surface
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.unit.sp
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
+import androidx.core.content.IntentCompat
 import app.plait.broker.server.CapGroups
+import app.plait.design.PlaitCard
+import app.plait.design.PlaitDialog
+import app.plait.design.PlaitFilledButton
+import app.plait.design.PlaitSwitch
+import app.plait.design.PlaitTextButton
 import moe.shizuku.server.IShizukuService
 import rikka.shizuku.Shizuku
 import rikka.shizuku.ShizukuApiConstants
@@ -60,7 +61,7 @@ class ConfirmActivity : ComponentActivity() {
         val uid = intent.getIntExtra("uid", -1)
         val pid = intent.getIntExtra("pid", -1)
         val requestCode = intent.getIntExtra("requestCode", -1)
-        val ai = intent.getParcelableExtra("applicationInfo", ApplicationInfo::class.java)
+        val ai = IntentCompat.getParcelableExtra(intent, "applicationInfo", ApplicationInfo::class.java)
         if (uid < 0 || ai == null) {
             finish()
             return
@@ -80,11 +81,18 @@ class ConfirmActivity : ComponentActivity() {
                 }
                 var confirmPermissive by remember { mutableStateOf(false) }
                 if (!confirmPermissive) {
-                    AlertDialog(
+                    PlaitDialog(
+                        title = "Allow $label?",
                         onDismissRequest = { reply(uid, pid, requestCode, false, "denied") },
                         icon = { icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(48.dp)) } },
-                        title = { Text("Allow $label?") },
-                        text = {
+                        confirmButton = {
+                            Column {
+                                PlaitTextButton("Allow (restricted)", { reply(uid, pid, requestCode, true, "restricted") })
+                                PlaitTextButton("Permissive…", { confirmPermissive = true })
+                            }
+                        },
+                        dismissButton = { PlaitTextButton("Deny", { reply(uid, pid, requestCode, false, "denied") }) },
+                    ) {
                             Column(Modifier.verticalScroll(rememberScrollState())) {
                                 Text(ai.packageName, style = MaterialTheme.typography.bodySmall)
                                 Text(
@@ -92,23 +100,15 @@ class ConfirmActivity : ComponentActivity() {
                                         "Permissive: everything works while the broker records what the app uses. Switch items off later, then set the app to Restricted."
                                 )
                             }
-                        },
-                        confirmButton = {
-                            Column {
-                                TextButton(onClick = { reply(uid, pid, requestCode, true, "restricted") }) { Text("Allow (restricted)") }
-                                TextButton(onClick = { confirmPermissive = true }) { Text("Permissive…") }
-                            }
-                        },
-                        dismissButton = { TextButton(onClick = { reply(uid, pid, requestCode, false, "denied") }) { Text("Deny") } }
-                    )
+                    }
                 } else {
-                    AlertDialog(
-                        onDismissRequest = { confirmPermissive = false },
-                        title = { Text("Let $label do anything, and record it?") },
-                        text = { Text("The app will be able to run any shell command and make system calls as the shell user until you restrict it. Only for apps you trust.") },
-                        confirmButton = { TextButton(onClick = { reply(uid, pid, requestCode, true, "permissive") }) { Text("Allow permissive") } },
-                        dismissButton = { TextButton(onClick = { confirmPermissive = false }) { Text("Back") } }
-                    )
+                    PlaitDialog(
+                        title = "Let $label do anything, and record it?",
+                        confirm = "Allow permissive",
+                        onConfirm = { reply(uid, pid, requestCode, true, "permissive") },
+                        onDismiss = { confirmPermissive = false },
+                        dismiss = "Back",
+                    ) { Text("The app will be able to run any shell command and make system calls as the shell user until you restrict it. Only for apps you trust.") }
                 }
             }
         }
@@ -134,19 +134,18 @@ class ConfirmActivity : ComponentActivity() {
         var reviewing by remember { mutableStateOf(false) }
         var off by remember { mutableStateOf(setOf<Int>()) }
         if (!reviewing) {
-            AlertDialog(
+            PlaitDialog(
+                title = "Allow $label?",
                 onDismissRequest = onDeny,
                 icon = { icon?.let { Image(it, contentDescription = null, modifier = Modifier.size(48.dp)) } },
-                title = { Text("Allow $label?") },
-                text = {
-                    Text(
-                        "$pkg\n\n$label declares ${declared.size} things it will use through Broker. View them, switch off " +
-                            "any you do not want, then authorize. Anything else it tries is refused and listed for you."
-                    )
-                },
-                confirmButton = { TextButton(onClick = { reviewing = true }) { Text("View") } },
-                dismissButton = { TextButton(onClick = onDeny) { Text("Deny") } }
-            )
+                confirmButton = { PlaitTextButton("View", { reviewing = true }) },
+                dismissButton = { PlaitTextButton("Deny", onDeny) },
+            ) {
+                Text(
+                    "$pkg\n\n$label declares ${declared.size} things it will use through Broker. View them, switch off " +
+                        "any you do not want, then authorize. Anything else it tries is refused and listed for you."
+                )
+            }
             return
         }
         BackHandler { reviewing = false }
@@ -172,7 +171,7 @@ class ConfirmActivity : ComponentActivity() {
                 }
                 itemsIndexed(declared) { i, d ->
                     val on = i !in off
-                    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+                    PlaitCard {
                         Row(
                             Modifier.fillMaxWidth().clickable { off = if (on) off + i else off - i }
                                 .padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
@@ -200,7 +199,7 @@ class ConfirmActivity : ComponentActivity() {
                         )
                         Spacer(Modifier.size(12.dp))
                         PlaitFilledButton(onClick = { onAuthorize(chosen) }, modifier = Modifier.fillMaxWidth()) { Text("Authorize") }
-                        TextButton(onClick = onDeny) { Text("Deny") }
+                        PlaitTextButton("Deny", onDeny)
                     }
                 }
             }

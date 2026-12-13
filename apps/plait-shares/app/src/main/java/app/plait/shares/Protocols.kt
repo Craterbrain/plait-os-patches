@@ -1,7 +1,6 @@
 package app.plait.shares
 
 import net.schmizz.sshj.SSHClient
-import net.schmizz.sshj.common.SecurityUtils
 import net.schmizz.sshj.sftp.FileMode
 import net.schmizz.sshj.sftp.OpenMode
 import net.schmizz.sshj.sftp.RemoteResourceInfo
@@ -29,11 +28,11 @@ import java.io.FileNotFoundException
 import java.io.IOException
 import java.io.InputStream
 import java.io.RandomAccessFile
-import java.net.URLDecoder
 import java.net.URLEncoder
 import java.security.PublicKey
 import java.util.EnumSet
 import java.util.concurrent.TimeUnit
+import javax.net.ssl.TrustManagerFactory
 import javax.xml.parsers.DocumentBuilderFactory
 
 /** Where open files that can only be uploaded whole (FTP, WebDAV) are kept until they are closed. */
@@ -46,27 +45,33 @@ object Scratch {
  * A file read at any offset from a protocol that only streams from a starting point (FTP's REST, HTTP's Range):
  * one stream is kept while reads follow on, and opened again from the new offset when a read jumps.
  */
-private class StreamingReader(private val openAt: (Long) -> Closeable2) : Closeable {
+internal class StreamingReader(private val openAt: (Long) -> Transfer) : Closeable {
     /** An input stream that also finishes the transfer it belongs to. */
-    interface Closeable2 : Closeable { val input: InputStream }
+    interface Transfer : Closeable { val input: InputStream }
 
-    private var current: Closeable2? = null
+    private var current: Transfer? = null
     private var position = -1L
 
     @Synchronized
     fun read(offset: Long, dest: ByteArray, destOffset: Int, length: Int): Int {
         if (current == null || offset != position) {
-            current?.let { runCatching { it.close() } }
+            close()
             current = openAt(offset)
             position = offset
         }
+        val input = checkNotNull(current).input
         var done = 0
-        while (done < length) {
-            val n = current!!.input.read(dest, destOffset + done, length - done)
-            if (n < 0) break
-            done += n
+        try {
+            while (done < length) {
+                val n = input.read(dest, destOffset + done, length - done)
+                if (n <= 0) break
+                done += n
+                position += n
+            }
+        } catch (e: IOException) {
+            close()
+            throw e
         }
-        position += done
         return done
     }
 
@@ -94,14 +99,21 @@ private class WholeFileUpload(
     private var dirty = truncate
     private var known = if (truncate) 0L else initialSize
 
-    override val size get() = known
+    override val size @Synchronized get() = known
 
     private fun local(): RandomAccessFile {
         raf?.let { return it }
         val f = Scratch.file()
-        if (!truncate) download(f)
-        scratch = f
-        return RandomAccessFile(f, "rw").also { raf = it }
+        try {
+            if (!truncate) download(f)
+            return RandomAccessFile(f, "rw").also {
+                scratch = f
+                raf = it
+            }
+        } catch (e: Exception) {
+            f.delete()
+            throw e
+        }
     }
 
     @Synchronized
@@ -114,6 +126,7 @@ private class WholeFileUpload(
     @Synchronized
     override fun write(offset: Long, src: ByteArray, srcOffset: Int, length: Int) {
         val r = local()
+        reader.close()
         r.seek(offset)
         r.write(src, srcOffset, length)
         dirty = true
@@ -135,8 +148,11 @@ private class WholeFileUpload(
             flush()
         } finally {
             reader.close()
-            raf?.close()
-            scratch?.delete()
+            try {
+                raf?.close()
+            } finally {
+                scratch?.delete()
+            }
         }
     }
 }
@@ -149,9 +165,9 @@ private fun join(base: String, path: String): String {
 // ====================================================================== SFTP
 
 /** The SHA-256 fingerprint OpenSSH shows ("SHA256:…"). */
-fun fingerprint(key: PublicKey): String = SecurityUtils.getFingerprint(key).let {
+fun fingerprint(key: PublicKey): String {
     val raw = net.schmizz.sshj.common.Buffer.PlainBuffer().putPublicKey(key).compactData
-    "SHA256:" + java.util.Base64.getEncoder().withoutPadding().encodeToString(java.security.MessageDigest.getInstance("SHA-256").digest(raw))
+    return "SHA256:" + java.util.Base64.getEncoder().withoutPadding().encodeToString(java.security.MessageDigest.getInstance("SHA-256").digest(raw))
 }
 
 /** The server's key fingerprint, when it differs from the one kept (the add sheet shows it; later it's refused). */
@@ -179,11 +195,11 @@ object Sftp {
             }
             override fun findExistingAlgorithms(hostname: String, port: Int) = emptyList<String>()
         })
-        ssh.connect(server.host, server.effectivePort)
         try {
+            ssh.connect(server.host, server.effectivePort)
             ssh.authPassword(server.login.user, server.login.password)
         } catch (e: Exception) {
-            ssh.close()
+            runCatching { ssh.close() }
             throw e
         }
         return ssh
@@ -228,16 +244,26 @@ private class SftpFs(private val share: Share) : RemoteFs, Closeable {
         sftp?.let { if (ssh?.isConnected == true && ssh?.isAuthenticated == true) return it }
         close()
         val c = Sftp.connect(server)
-        ssh = c
-        return c.newSFTPClient().also { sftp = it }
+        try {
+            return c.newSFTPClient().also {
+                ssh = c
+                sftp = it
+            }
+        } catch (e: Exception) {
+            runCatching { c.close() }
+            throw e
+        }
     }
 
-    private fun <T> run(block: (SFTPClient) -> T): T = try {
-        block(client())
-    } catch (e: TransportException) {
-        close(); block(client())
-    } catch (e: net.schmizz.sshj.connection.ConnectionException) {
-        close(); block(client())
+    private fun <T> run(block: (SFTPClient) -> T): T {
+        val current = client()
+        return try {
+            block(current)
+        } catch (e: IOException) {
+            if (e !is TransportException && e !is net.schmizz.sshj.connection.ConnectionException) throw e
+            synchronized(this) { if (sftp === current) close() }
+            block(client())
+        }
     }
 
     private fun full(path: String) = join(base, path)
@@ -259,8 +285,14 @@ private class SftpFs(private val share: Share) : RemoteFs, Closeable {
             else -> EnumSet.of(OpenMode.READ)
         }
         val file = run { it.open(full(path), modes) }
+        val initialSize = try {
+            file.length()
+        } catch (e: Exception) {
+            runCatching { file.close() }
+            throw e
+        }
         return object : RemoteFile {
-            private var known = file.length()
+            private var known = initialSize
             override val size get() = known
             override fun read(offset: Long, dest: ByteArray, destOffset: Int, length: Int) =
                 file.read(offset, dest, destOffset, length).coerceAtLeast(0)
@@ -280,8 +312,8 @@ private class SftpFs(private val share: Share) : RemoteFs, Closeable {
     override fun delete(path: String) = run { c -> deleteTree(c, full(path)) }
 
     private fun deleteTree(c: SFTPClient, p: String) {
-        if (c.stat(p).type == FileMode.Type.DIRECTORY) {
-            c.ls(p).forEach { deleteTree(c, "$p/${it.name}") }
+        if (c.lstat(p).type == FileMode.Type.DIRECTORY) {
+            c.ls(p).forEach { if (validDocumentName(it.name)) deleteTree(c, "$p/${it.name}") }
             c.rmdir(p)
         } else c.rm(p)
     }
@@ -305,20 +337,33 @@ private class SftpFs(private val share: Share) : RemoteFs, Closeable {
 
 object Ftp {
     fun connect(server: Server): FTPClient {
-        val c = if (server.tls) FTPSClient(false) else FTPClient()
+        val c = if (server.tls) FTPSClient(false).apply {
+            isEndpointCheckingEnabled = true
+            val trust = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm())
+            trust.init(null as java.security.KeyStore?)
+            setTrustManager(trust.trustManagers.filterIsInstance<javax.net.ssl.X509TrustManager>().first())
+        } else FTPClient()
         c.controlEncoding = "UTF-8"
         c.connectTimeout = 10_000
+        c.defaultTimeout = 60_000
         c.setDataTimeout(java.time.Duration.ofSeconds(60))
-        c.connect(server.host, server.effectivePort)
-        if (!FTPReply.isPositiveCompletion(c.replyCode)) { c.disconnect(); throw IOException("The server refused the connection: ${c.replyString.trim()}") }
-        if (c is FTPSClient) { c.execPBSZ(0); c.execPROT("P") }
-        val user = server.login.user.ifBlank { "anonymous" }
-        val pass = if (server.login.user.isBlank()) "plaitos@" else server.login.password
-        if (!c.login(user, pass)) { val why = c.replyString.trim(); c.disconnect(); throw FtpLoginFailed(why) }
-        c.enterLocalPassiveMode()
-        c.setFileType(FTP.BINARY_FILE_TYPE)
-        c.sendCommand("OPTS", "UTF8 ON")
-        return c
+        try {
+            c.connect(server.host, server.effectivePort)
+            if (!FTPReply.isPositiveCompletion(c.replyCode)) {
+                throw IOException("The server refused the connection: ${c.replyString.trim()}")
+            }
+            if (c is FTPSClient) { c.execPBSZ(0); c.execPROT("P") }
+            val user = server.login.user.ifBlank { "anonymous" }
+            val pass = if (server.login.user.isBlank()) "plaitos@" else server.login.password
+            if (!c.login(user, pass)) throw FtpLoginFailed(c.replyString.trim())
+            c.enterLocalPassiveMode()
+            if (!c.setFileType(FTP.BINARY_FILE_TYPE)) throw FtpFailed(c.replyString)
+            c.sendCommand("OPTS", "UTF8 ON")
+            return c
+        } catch (e: Exception) {
+            runCatching { c.disconnect() }
+            throw e
+        }
     }
 
     /** Signs in to see the starting folder (for the add sheet). */
@@ -358,7 +403,10 @@ private class FtpFs(private val share: Share) : RemoteFs, Closeable {
     @Synchronized
     private fun <T> run(block: (FTPClient) -> T): T {
         repeat(2) { attempt ->
-            val c = control?.takeIf { it.isConnected } ?: Ftp.connect(server).also { control = it }
+            val c = control?.takeIf { it.isConnected } ?: kotlin.run {
+                control?.let { runCatching { it.disconnect() } }
+                Ftp.connect(server).also { control = it }
+            }
             try {
                 return block(c)
             } catch (e: Ftp.FtpFailed) {
@@ -378,9 +426,10 @@ private class FtpFs(private val share: Share) : RemoteFs, Closeable {
     private fun entry(f: FTPFile) = RemoteEntry(f.name, f.isDirectory, f.size.takeIf { it >= 0 }, f.timestamp?.timeInMillis)
 
     private fun listRaw(c: FTPClient, p: String): List<FTPFile> {
-        val mlsd = runCatching { c.mlistDir(p) }.getOrNull()
-        val files = if (mlsd != null && FTPReply.isPositiveCompletion(c.replyCode)) mlsd else c.listFiles(p)
-        return files.filterNotNull().filter { it.name != "." && it.name != ".." && it.name != null }
+        val mlsd = c.mlistDir(p)
+        val files = if (FTPReply.isPositiveCompletion(c.replyCode)) mlsd else c.listFiles(p)
+        ok(c, FTPReply.isPositiveCompletion(c.replyCode))
+        return files.filterNotNull().filter { it.name?.let(::validDocumentName) == true }
     }
 
     override fun stat(path: String): RemoteEntry {
@@ -392,25 +441,44 @@ private class FtpFs(private val share: Share) : RemoteFs, Closeable {
     override fun list(path: String) = run { c -> listRaw(c, full(path)).map(::entry) }
 
     override fun open(path: String, write: Boolean, truncate: Boolean): RemoteFile {
-        val size = if (truncate) 0L else runCatching { stat(path).size ?: 0L }.getOrElse { if (write) 0L else throw it }
+        val existing = if (truncate) null else try {
+            stat(path)
+        } catch (e: FileNotFoundException) {
+            if (!write) throw e
+            null
+        }
+        val size = existing?.size ?: 0L
         // Each read stream needs a connection of its own (the control connection stays free for the listing)
         val reader = StreamingReader { offset ->
             val c = Ftp.connect(server)
             if (offset > 0) c.restartOffset = offset
-            val input = c.retrieveFileStream(full(path)) ?: run { val r = c.replyString; c.disconnect(); throw Ftp.FtpFailed(r) }
-            object : StreamingReader.Closeable2 {
+            val input = try {
+                c.retrieveFileStream(full(path)) ?: throw Ftp.FtpFailed(c.replyString)
+            } catch (e: Exception) {
+                runCatching { c.disconnect() }
+                throw e
+            }
+            object : StreamingReader.Transfer {
                 override val input = input
                 override fun close() { runCatching { input.close() }; runCatching { c.abort() }; runCatching { c.disconnect() } }
             }
         }
         return WholeFileUpload(size, truncate, reader,
-            download = { f -> if (size > 0) run { c -> f.outputStream().use { out -> ok(c, c.retrieveFile(full(path), out)) } } },
+            download = { f -> if (existing != null) run { c -> f.outputStream().use { out -> ok(c, c.retrieveFile(full(path), out)) } } },
             upload = { f -> run { c -> f.inputStream().use { input -> ok(c, c.storeFile(full(path), input)) } } })
     }
 
-    override fun exists(path: String) = path.isEmpty() || runCatching { stat(path) }.isSuccess
+    override fun exists(path: String) = path.isEmpty() || try {
+        stat(path)
+        true
+    } catch (e: FileNotFoundException) {
+        false
+    }
     override fun mkdir(path: String) = run { c -> ok(c, c.makeDirectory(full(path))) }
-    override fun createFile(path: String) = run { c -> ok(c, c.storeFile(full(path), ByteArray(0).inputStream())) }
+    override fun createFile(path: String) = run { c ->
+        if (exists(path)) throw IOException("Something by that name is already there.")
+        ok(c, c.storeFile(full(path), ByteArray(0).inputStream()))
+    }
 
     override fun delete(path: String) = run { c -> deleteTree(c, full(path)) }
 
@@ -450,7 +518,7 @@ object Dav {
 
     fun encodePath(path: String) = path.split('/').joinToString("/") { URLEncoder.encode(it, "UTF-8").replace("+", "%20") }
 
-    fun request(server: Server, path: String) = Request.Builder().url(origin(server) + encodePath(path)).apply {
+    fun request(server: Server, path: String) = Request.Builder().url(origin(server) + encodePath("/" + path.trimStart('/'))).apply {
         if (!server.login.guest) header("Authorization", Credentials.basic(server.login.user, server.login.password, Charsets.UTF_8))
     }
 
@@ -468,15 +536,26 @@ object Dav {
         val body = """<?xml version="1.0" encoding="utf-8"?><d:propfind xmlns:d="DAV:"><d:prop><d:resourcetype/><d:getcontentlength/><d:getlastmodified/><d:displayname/></d:prop></d:propfind>"""
         val r = check(http.newCall(request(server, path).header("Depth", depth.toString())
             .method("PROPFIND", body.toRequestBody("application/xml; charset=utf-8".toMediaType())).build()).execute())
-        val xml = r.use { it.body!!.byteStream().readBytes() }
-        val doc = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }.newDocumentBuilder()
-            .parse(xml.inputStream())
+        val doc = r.use { response ->
+            val builder = DocumentBuilderFactory.newInstance().apply {
+                isNamespaceAware = true
+                try {
+                    setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+                } catch (_: javax.xml.parsers.ParserConfigurationException) {
+                    // Android's parser does not implement this feature or process external DTDs.
+                }
+            }.newDocumentBuilder()
+            builder.setEntityResolver { _, _ -> throw org.xml.sax.SAXException("DOCTYPE") }
+            builder.parse(response.body!!.byteStream()).also {
+                if (it.doctype != null) throw org.xml.sax.SAXException("DOCTYPE")
+            }
+        }
         val out = ArrayList<Pair<String, RemoteEntry>>()
         val responses = doc.getElementsByTagNameNS("DAV:", "response")
         for (i in 0 until responses.length) {
             val resp = responses.item(i) as org.w3c.dom.Element
             val href = resp.getElementsByTagNameNS("DAV:", "href").item(0)?.textContent?.trim() ?: continue
-            val hrefPath = URLDecoder.decode(java.net.URI(href).rawPath ?: href, "UTF-8").let { if (it.startsWith("http")) java.net.URI(it).path else it }
+            val hrefPath = davHrefPath(href) ?: continue
             val dir = resp.getElementsByTagNameNS("DAV:", "collection").length > 0
             val size = resp.getElementsByTagNameNS("DAV:", "getcontentlength").item(0)?.textContent?.trim()?.toLongOrNull()
             val modified = resp.getElementsByTagNameNS("DAV:", "getlastmodified").item(0)?.textContent?.trim()?.let {
@@ -520,8 +599,8 @@ object Dav {
 
 private class DavFs(private val share: Share) : RemoteFs {
     private val server = share.server
-    private val base = share.name.trimEnd('/')
-    private fun full(path: String) = join(base, path).let { if (it.isEmpty()) "/" else it }
+    private val base = "/" + share.name.trim('/')
+    private fun full(path: String) = join(base, path)
 
     override fun stat(path: String): RemoteEntry {
         if (path.isEmpty()) return RemoteEntry(share.title, true, null, null)
@@ -531,23 +610,36 @@ private class DavFs(private val share: Share) : RemoteFs {
 
     override fun list(path: String): List<RemoteEntry> {
         val self = full(path).trimEnd('/')
-        return Dav.propfind(server, full(path) + "/", 1).filter { (href, _) -> href.trimEnd('/') != self }.map { it.second }
+        return Dav.propfind(server, "$self/", 1).filter { (href, _) ->
+            href.trimEnd('/').substringBeforeLast('/', "") == self && href.trimEnd('/') != self
+        }.map { it.second }
     }
 
     override fun open(path: String, write: Boolean, truncate: Boolean): RemoteFile {
-        val size = if (truncate) 0L else runCatching { stat(path).size ?: 0L }.getOrElse { if (write) 0L else throw it }
+        val existing = if (truncate) null else try {
+            stat(path)
+        } catch (e: Dav.DavFailed) {
+            if (!write || e.code != 404) throw e
+            null
+        }
+        val size = existing?.size ?: 0L
         val reader = StreamingReader { offset ->
             val r = Dav.check(Dav.http.newCall(Dav.request(server, full(path)).apply { if (offset > 0) header("Range", "bytes=$offset-") }.get().build()).execute())
-            val input = r.body!!.byteStream()
-            // A server that ignores Range sends the whole file: skip to the offset
-            if (offset > 0 && r.code == 200) input.skipNBytesCompat(offset)
-            object : StreamingReader.Closeable2 {
+            val input = try {
+                val body = r.body ?: throw IOException("HTTP ${r.code}")
+                // A server that ignores Range sends the whole file: skip to the offset
+                body.byteStream().also { if (offset > 0 && r.code == 200) it.skipNBytesCompat(offset) }
+            } catch (e: Exception) {
+                runCatching { r.close() }
+                throw e
+            }
+            object : StreamingReader.Transfer {
                 override val input = input
                 override fun close() = r.close()
             }
         }
         return WholeFileUpload(size, truncate, reader,
-            download = { f -> if (size > 0) Dav.check(Dav.http.newCall(Dav.request(server, full(path)).get().build()).execute())
+            download = { f -> if (existing != null) Dav.check(Dav.http.newCall(Dav.request(server, full(path)).get().build()).execute())
                 .use { r -> f.outputStream().use { r.body!!.byteStream().copyTo(it) } } },
             upload = { f -> Dav.check(Dav.http.newCall(Dav.request(server, full(path))
                 .put(f.asRequestBody("application/octet-stream".toMediaType())).build()).execute()).close() })
@@ -579,6 +671,17 @@ private class DavFs(private val share: Share) : RemoteFs {
     override fun describe(e: Throwable) = Dav.describe(e, server)
 }
 
+internal fun davHrefPath(href: String): String? {
+    val uri = try {
+        java.net.URI(href)
+    } catch (_: java.net.URISyntaxException) {
+        return null
+    }
+    val raw = uri.rawPath ?: return null
+    val decoded = uri.path ?: return null
+    return decoded.takeIf { raw.count { it == '/' } == decoded.count { it == '/' } }
+}
+
 private fun InputStream.skipNBytesCompat(n: Long) {
     var left = n
     while (left > 0) {
@@ -608,4 +711,10 @@ internal fun protocolFs(share: Share): RemoteFs = when (share.server.protocol) {
     Protocol.FTP -> FtpFs(share)
     Protocol.WEBDAV -> DavFs(share)
     else -> error("not handled here")
+}
+
+/** Verifies a folder can be listed without adding a temporary share to the remote cache. */
+internal fun probeFolder(share: Share) {
+    val fs = protocolFs(share)
+    (fs as? Closeable).use { fs.list("") }
 }

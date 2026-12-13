@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Thumb reach: four layouts</title>
+<style>
+  :root {
+    --bg: #0e1416; --surface: #151d20; --low: #182226; --high: #1f2b30; --highest: #263439;
+    --tone: #1f4f57; --on-tone: #b9ecf2; --accent: #9ccfd8; --on-accent: #00363d;
+    --ink: #dde4e6; --mute: #8f9a9d; --line: #2a373b;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #0a0f10; color: var(--ink); font: 14px/1.4 system-ui, sans-serif; }
+  header.page { max-width: 1180px; margin: 0 auto; padding: 18px 16px 6px; }
+  header.page h1 { font-size: 20px; margin: 0 0 6px; }
+  header.page p { margin: 0 0 8px; color: var(--mute); max-width: 860px; }
+  nav.tabs { display: flex; gap: 8px; flex-wrap: wrap; max-width: 1180px; margin: 0 auto; padding: 0 16px 10px; }
+  nav.tabs button { border: 0; border-radius: 16px; padding: 8px 14px; background: var(--high); color: var(--ink); font: 600 13px system-ui; }
+  nav.tabs button.on { background: var(--tone); color: var(--on-tone); }
+  .stage { display: flex; gap: 24px; flex-wrap: wrap; max-width: 1180px; margin: 0 auto; padding: 0 16px 40px; align-items: flex-start; }
+  .notes { flex: 1 1 300px; max-width: 460px; }
+  .notes h2 { font-size: 17px; margin: 4px 0 6px; }
+  .notes p, .notes li { color: #c4cdd0; }
+  .notes ul { padding-left: 18px; margin: 6px 0; }
+  .meter { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: center; background: var(--surface); border-radius: 14px; padding: 12px 14px; margin: 10px 0; font-variant-numeric: tabular-nums; }
+  .meter .bar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+  .meter .bar i { display: block; height: 100%; background: var(--accent); }
+  .meter .ok { grid-column: 1 / -1; color: var(--mute); font-size: 12px; }
+  .hint { color: var(--mute); font-size: 12px; }
+
+  /* Phone */
+  .phone { flex: 0 0 auto; width: 360px; height: 760px; border-radius: 36px; background: #000; padding: 10px; box-shadow: 0 0 0 1px #233; }
+  .screen { position: relative; width: 100%; height: 100%; border-radius: 28px; overflow: hidden; background: var(--bg); }
+  .status { position: absolute; top: 0; left: 0; right: 0; height: 28px; display: flex; justify-content: space-between; padding: 6px 18px; font-size: 12px; color: var(--ink); z-index: 6; background: var(--bg); }
+  .scroller { position: absolute; inset: 28px 0 0 0; overflow-y: auto; scrollbar-width: none; }
+  .scroller::-webkit-scrollbar { display: none; }
+  .top { position: absolute; left: 0; right: 0; top: 28px; z-index: 5; background: var(--bg); overflow: hidden; }
+  .bottom { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; background: var(--low); overflow: hidden; }
+  .gesture { height: 16px; display: flex; justify-content: center; align-items: center; }
+  .gesture::after { content: ""; width: 108px; height: 4px; border-radius: 2px; background: #6d797c; }
+
+  .title { font-weight: 600; transition: none; white-space: nowrap; }
+  .ver { color: var(--mute); font-size: 12px; margin-left: 6px; font-weight: 400; }
+  .tile { width: 40px; height: 40px; border-radius: 12px; background: var(--tone); color: var(--on-tone); display: inline-flex; align-items: center; justify-content: center; font-size: 18px; flex: 0 0 auto; }
+  .tile.main { background: var(--accent); color: var(--on-accent); }
+  .chips { display: flex; gap: 8px; padding: 0 12px; overflow-x: auto; scrollbar-width: none; align-items: center; }
+  .chip { flex: 0 0 auto; padding: 6px 12px; border-radius: 16px; background: transparent; color: var(--ink); font-size: 13px; }
+  .chip.on { background: var(--tone); color: var(--on-tone); }
+  .search { display: flex; align-items: center; gap: 10px; margin: 0 12px; height: 44px; border-radius: 22px; background: var(--high); color: var(--mute); padding: 0 16px; font-size: 14px; }
+  .nav { display: flex; justify-content: space-around; align-items: center; }
+  .nav .it { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 12px; color: var(--mute); width: 72px; }
+  .nav .it .pill { width: 56px; height: 30px; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-size: 17px; }
+  .nav .it.on { color: var(--ink); }
+  .nav .it.on .pill { background: rgba(156, 207, 216, .16); color: var(--accent); }
+  .mini { display: flex; align-items: center; gap: 10px; padding: 0 12px; position: relative; }
+  .mini .art { width: 40px; height: 40px; border-radius: 8px; background: linear-gradient(135deg, #3a6b73, #1d3a40); flex: 0 0 auto; }
+  .mini .t { flex: 1; min-width: 0; }
+  .mini .t b { display: block; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini .t span { font-size: 12px; color: var(--mute); }
+  .progress { position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--line); }
+  .progress i { display: block; width: 38%; height: 100%; background: var(--accent); }
+  .row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; }
+  .row .art { width: 44px; height: 44px; border-radius: 8px; flex: 0 0 auto; }
+  .row b { display: block; font-size: 14px; font-weight: 500; }
+  .row span { color: var(--mute); font-size: 12px; }
+  .group { margin: 0 12px; background: var(--surface); border-radius: 14px; overflow: hidden; }
+  .group .row + .row { border-top: 1px solid var(--line); margin-left: 70px; padding-left: 0; }
+  .label { color: var(--mute); font-size: 12px; padding: 14px 24px 6px; }
+  .fab { position: absolute; right: 16px; width: 56px; height: 56px; border-radius: 16px; background: var(--tone); color: var(--on-tone); display: flex; align-items: center; justify-content: center; font-size: 24px; z-index: 6; box-shadow: none; }
+  .reach { position: absolute; left: 0; right: 0; bottom: 0; height: 46%; pointer-events: none; z-index: 4;
+           background: radial-gradient(ellipse at 85% 100%, rgba(120, 220, 150, .10), transparent 70%); }
+  .reach.off { display: none; }
+  .reachlabel { position: absolute; right: 12px; bottom: 44%; font-size: 10px; color: rgba(150, 230, 170, .6); z-index: 4; pointer-events: none; }
+</style>
+</head>
+<body>
+<header class="page">
+  <h1>Thumb reach without a thick bottom</h1>
+  <p>Four ways to keep daily controls in thumb reach. Scroll inside each phone. The meters show how much the top and the
+    bottom have shrunk. In every option they shrink by the <b>same amount</b> as you scroll, and grow back together when
+    you scroll up. The green glow is the easy thumb zone (right-handed).</p>
+  <label class="hint"><input type="checkbox" id="showReach" checked> Show the thumb zone</label>
+</header>
+<nav class="tabs" id="tabs"></nav>
+<div class="stage">
+  <div class="phone"><div class="screen" id="screen"></div></div>
+  <div class="notes" id="notes"></div>
+</div>
+
+<script>
+const SONGS = [
+  ["Karma Police", "Radiohead · OK Computer", "#5b4a7a"], ["Bravo", "Test Band B · Jazz", "#7a5b3a"],
+  ["238 · History's Most Hilarious Plagues", "No Dumb Questions", "#2f5f8a"], ["Alpha", "Test Band A · Rock", "#8a3a3a"],
+  ["Charlie", "Test Band A · Rock", "#3a8a5b"], ["Delta", "Test Band C · Electronic", "#3a6f8a"],
+  ["Creep (Acoustic)", "Radiohead · Creep EP", "#6f3a8a"], ["Jocko Underground", "Jocko Podcast", "#444"],
+  ["Is Jensen Going To Jail?", "WAN Show", "#8a6f3a"], ["Scientific Advertising", "Claude Hopkins", "#3a8a7f"],
+  ["Plague One: Rats?", "Test chapters", "#5a5a8a"], ["Never Played", "Smart playlist", "#4a7a4a"],
+  ["Long listens", "185 items", "#7a4a6a"], ["Rock from the 90s", "2 items", "#7a7a3a"],
+];
+const listHTML = (pad) => `<div style="height:${pad}px"></div><div class="label">${SONGS.length * 3} songs</div><div class="group">` +
+  [...SONGS, ...SONGS, ...SONGS].map(([t, s, c]) => `<div class="row"><div class="art" style="background:${c}"></div><div><b>${t}</b><span>${s}</span></div></div>`).join("") +
+  `</div><div style="height:260px"></div>`;
+const navHTML = (labels = true) => `<div class="nav">${[["♪", "Music", 1], ["▯", "Books"], ["◉", "Podcasts"], ["☰", "Playlists"]].map(([i, l, on]) =>
+  `<div class="it${on ? " on" : ""}"><div class="pill">${i}</div><div class="lbl" style="${labels ? "" : "display:none"}">${l}</div></div>`).join("")}</div>`;
+const miniHTML = `<div class="mini"><div class="progress"><i></i></div><div class="art"></div><div class="t"><b>Karma Police</b><span>Radiohead</span></div><div class="tile main">❚❚</div></div>`;
+const chipsHTML = `<div class="chips"><span class="chip on">Songs</span><span class="chip">Albums</span><span class="chip">Artists</span><span class="chip">Genres</span><span class="chip">Recently added</span><span class="chip">Never played</span></div>`;
+
+/* Each option: build(screen) returns {apply(p)} where p is 0 (expanded) to 1 (collapsed). */
+const OPTIONS = [
+{
+  id: "A", name: "A · Mirror collapse",
+  notes: `<h2>A · Mirror collapse</h2>
+  <p>Today's layout, but the search moves down. The top is the title. The bottom stack is chips, search, the mini player and the bar.</p>
+  <ul><li><b>Scrolling down:</b> the top shrinks from a large title (104) to a small one (56). The bottom loses exactly the same 48: the chip row slides away. The search, mini player and bar stay put.</li>
+  <li>Scroll up a little and both come back together.</li>
+  <li><b>Good:</b> the smallest change from today. Search is always in reach.</li>
+  <li><b>Watch out:</b> fully expanded, the bottom is about 217 tall, more than a quarter of the screen, and still 169 while scrolling.</li></ul>`,
+  build(s) {
+    s.innerHTML = `<div class="scroller">${listHTML(104)}</div>
+      <div class="top"><div class="t" style="padding:0 18px;display:flex;align-items:flex-end;height:100%"><div class="title"><span class="tt">Listen</span><span class="ver">0.18.0</span></div><div style="flex:1"></div><div class="tile" style="margin-bottom:8px">⚙</div></div></div>
+      <div class="bottom"><div class="chipsWrap" style="overflow:hidden">${chipsHTML}</div><div style="padding:6px 0">${`<div class="search">⌕ Search music</div>`}</div>${miniHTML}<div style="height:6px"></div>${navHTML()}<div class="gesture"></div></div>`;
+    const top = s.querySelector(".top"), tt = s.querySelector(".title"), chips = s.querySelector(".chipsWrap"), bottom = s.querySelector(".bottom");
+    return { apply(p) {
+      top.style.height = (104 - 48 * p) + "px"; tt.style.fontSize = (30 - 10 * p) + "px"; tt.style.paddingBottom = (14 - 4 * p) + "px";
+      chips.style.height = (48 - 48 * p) + "px"; chips.style.opacity = 1 - p;
+      return [top.offsetHeight, bottom.offsetHeight];
+    } };
+  },
+},
+{
+  id: "B", name: "B · Search in the dock",
+  notes: `<h2>B · Search in the dock</h2>
+  <p>Search becomes a fifth item in the bottom bar, not a separate row. Tapping it turns the bar into a search field with the chips just above it. The mini player shares the bar's surface.</p>
+  <ul><li><b>Scrolling down:</b> the top title (64) collapses to nothing. The bottom loses the same 64: the bar labels hide (18), and the mini player thins to a 20-dp strip with its progress line (66 → 20).</li>
+  <li><b>Good:</b> the thinnest bottom: about 140 at rest and 76 while scrolling. Search costs no permanent row.</li>
+  <li><b>Watch out:</b> search takes one extra tap, and there are 5 bar items.</li></ul>`,
+  build(s) {
+    s.innerHTML = `<div class="scroller">${listHTML(64)}</div>
+      <div class="top"><div style="padding:14px 18px;display:flex;align-items:center;height:64px"><div class="title" style="font-size:22px">Music<span class="ver">Listen 0.18.0</span></div><div style="flex:1"></div><div class="tile">⚙</div></div></div>
+      <div class="bottom"><div class="miniWrap" style="overflow:hidden;position:relative">${miniHTML}</div>
+      <div class="nav" style="padding-top:6px">${[["♪", "Music", 1], ["▯", "Books"], ["◉", "Podcasts"], ["☰", "Playlists"], ["⌕", "Search"]].map(([i, l, on]) =>
+        `<div class="it${on ? " on" : ""}" style="width:60px"><div class="pill" style="width:48px">${i}</div><div class="lbl">${l}</div></div>`).join("")}</div><div class="gesture"></div></div>`;
+    const top = s.querySelector(".top"), mini = s.querySelector(".miniWrap"), lbls = s.querySelectorAll(".lbl"), bottom = s.querySelector(".bottom");
+    mini.querySelector(".mini").style.height = "64px";
+    return { apply(p) {
+      top.style.height = (64 - 64 * p) + "px";
+      mini.style.height = (66 - 46 * p) + "px";
+      mini.querySelectorAll(".art,.tile,.t span").forEach(e => e.style.opacity = 1 - p);
+      lbls.forEach(l => { l.style.height = (18 - 18 * p) + "px"; l.style.opacity = 1 - p; l.style.overflow = "hidden"; });
+      return [top.offsetHeight, bottom.offsetHeight];
+    } };
+  },
+},
+{
+  id: "B2", name: "B2 · Your B",
+  notes: `<h2>B2 · Search in the dock (your version)</h2>
+  <ul><li><b>Now playing never hides.</b> While you scroll down it compacts from 66 to 44: the art, title and play button get smaller, but stay tappable.</li>
+  <li><b>Filters are on top, with quick-return.</b> The chips slide away as you scroll down and start coming back the moment you scroll up, anywhere in the list, not only at the top.</li>
+  <li><b>Equal shrink:</b> the top loses the chips (40), and the bottom loses the same 40: the bar labels (18) plus the compacted now playing (22). The title stays.</li>
+  <li><b>Search is the 5th bar item.</b> Try it: results for the tab you came from come first. Other categories follow in sections of up to 4, ordered by how well they match, each with <b>See more</b>, which shows that category alone. Switch tabs in the bar first to see the order change.</li>
+  <li>The search field sits at the bottom, above the keyboard, in reach.</li></ul>`,
+  build(s) {
+    const TABS = [["♪", "Music"], ["▯", "Books"], ["◉", "Podcasts"], ["☰", "Playlists"]];
+    const CHIPS = { Music: ["Songs", "Albums", "Artists", "Genres", "Recently added", "Never played"],
+      Books: ["In progress", "Not started", "Finished", "Authors", "Series"], Podcasts: ["New", "In progress", "Downloaded", "Shows"],
+      Playlists: ["All", "Smart", "On server", "Downloaded"] };
+    const RESULTS = {
+      Music: [["Karma Police", "Radiohead · OK Computer", "#5b4a7a", 96], ["Creep", "Radiohead · Pablo Honey", "#6f3a8a", 94], ["Paranoid Android", "Radiohead · OK Computer", "#4a3a6a", 93],
+              ["No Surprises", "Radiohead · OK Computer", "#3a4a7a", 90], ["Radio Ga Ga", "Queen · The Works", "#7a3a3a", 71], ["Video Killed the Radio Star", "The Buggles", "#3a6a7a", 66], ["Radioactive", "Imagine Dragons", "#6a5a3a", 61]],
+      Books: [["Radio Silence", "Alice Oseman · audiobook", "#3a7a6a", 88], ["The Radium Girls", "Kate Moore · audiobook", "#7a6a3a", 70]],
+      Podcasts: [["Radiolab", "Show · WNYC", "#c0392b", 92], ["Radiohead's OK Computer at 25", "Song Exploder · episode", "#2f5f8a", 85], ["The radio spectrum, explained", "No Dumb Questions · episode", "#2f5f8a", 64],
+                 ["Radio waves and Wi-Fi", "WAN Show · episode", "#8a6f3a", 58], ["Radiation myths", "Science Vs · episode", "#5a8a3a", 55]],
+      Playlists: [["Radiohead essentials", "Smart · 24 songs", "#4a7a4a", 89], ["Road trip radio", "18 songs", "#7a4a6a", 60]],
+    };
+    let tab = "Music";
+    const nav = () => `<div class="nav" style="padding-top:4px">${[...TABS, ["⌕", "Search"]].map(([i, l]) =>
+      `<div class="it${l === tab ? " on" : ""}" data-tab="${l}" style="width:62px;cursor:pointer"><div class="pill" style="width:48px">${i}</div><div class="lbl">${l}</div></div>`).join("")}</div>`;
+    const chipsRow = () => `<div class="chips">${CHIPS[tab].map((c, i) => `<span class="chip${i ? "" : " on"}">${c}</span>`).join("")}</div>`;
+    s.innerHTML = `<div class="scroller">${listHTML(96)}</div>
+      <div class="top"><div style="display:flex;align-items:center;padding:8px 18px;height:56px"><div class="title ttl" style="font-size:22px">${tab}</div><span class="ver">Listen 0.18.0</span><div style="flex:1"></div><div class="tile">⚙</div></div>
+        <div class="chipsWrap" style="overflow:hidden;height:40px">${chipsRow()}</div></div>
+      <div class="bottom"><div class="miniWrap" style="overflow:hidden;position:relative">${miniHTML}</div><div class="navWrap">${nav()}</div><div class="gesture"></div></div>
+      <div class="searchView" style="display:none;position:absolute;inset:28px 0 0 0;background:var(--bg);z-index:7"></div>`;
+    const top = s.querySelector(".top"), chips = s.querySelector(".chipsWrap"), mini = s.querySelector(".miniWrap"), bottom = s.querySelector(".bottom"),
+      sv = s.querySelector(".searchView"), ttl = s.querySelector(".ttl"), miniEl = mini.querySelector(".mini");
+    const row = ([t, sub, c]) => `<div class="row"><div class="art" style="background:${c}"></div><div><b>${t}</b><span>${sub}</span></div></div>`;
+    const searchField = `<div style="position:absolute;left:0;right:0;bottom:0;background:var(--low)">
+        <div style="display:flex;align-items:center;gap:8px;padding:8px 10px"><div class="tile sclose" style="cursor:pointer">✕</div>
+        <div class="search" style="flex:1;margin:0;color:var(--ink)">⌕ rad<span style="border-left:2px solid var(--accent);height:18px;margin-left:1px"></span></div></div>
+        <div style="height:210px;background:#1b2427;display:grid;grid-template-columns:repeat(10,1fr);gap:6px;padding:10px 6px">${"qwertyuiopasdfghjklzxcvbnm".split("").map(k => `<div style="background:#2c383c;border-radius:6px;height:38px;display:flex;align-items:center;justify-content:center;color:#cfd8da">${k}</div>`).join("")}</div>
+        <div class="gesture"></div></div>`;
+    const renderSearch = (only) => {
+      const order = only ? [only] : [tab, ...Object.keys(RESULTS).filter(k => k !== tab).sort((a, b) => RESULTS[b][0][3] - RESULTS[a][0][3])];
+      const sections = order.map((k, i) => {
+        const list = RESULTS[k], shown = only ? list : list.slice(0, i === 0 ? 4 : Math.min(4, list.length));
+        const more = !only && list.length > shown.length ? `<div class="more" data-cat="${k}" style="padding:10px 16px;color:var(--accent);font-weight:600;cursor:pointer">See more ${k.toLowerCase()} (${list.length})</div>` : "";
+        return `<div class="label">${k}${i === 0 && !only ? " · from this tab" : ""}</div><div class="group">${shown.map(row).join("")}${more}</div>`;
+      }).join("");
+      sv.innerHTML = `<div style="position:absolute;inset:0 0 270px 0;overflow-y:auto;scrollbar-width:none">
+          <div style="display:flex;align-items:center;gap:10px;padding:10px 14px">${only ? `<div class="tile sback" style="cursor:pointer">←</div>` : ""}<div class="title" style="font-size:20px">${only ? only + " · “rad”" : "Search"}</div></div>
+          ${sections}<div style="height:16px"></div></div>${searchField}`;
+      sv.querySelectorAll(".more").forEach(m => m.onclick = () => renderSearch(m.dataset.cat));
+      sv.querySelector(".sback")?.addEventListener("click", () => renderSearch(null));
+      sv.querySelector(".sclose").onclick = () => { sv.style.display = "none"; };
+    };
+    const bindNav = () => s.querySelectorAll(".navWrap .it").forEach(it => it.onclick = () => {
+      if (it.dataset.tab === "Search") { renderSearch(null); sv.style.display = "block"; return; }
+      tab = it.dataset.tab; ttl.textContent = tab; chips.innerHTML = chipsRow(); s.querySelector(".navWrap").innerHTML = nav(); bindNav(); apply(lastP);
+    });
+    bindNav();
+    miniEl.style.height = "66px";
+    let lastP = 0;
+    const apply = (p) => {
+      lastP = p;
+      chips.style.height = (40 - 40 * p) + "px"; chips.style.opacity = 1 - p;
+      top.style.height = (96 - 40 * p) + "px";
+      miniEl.style.height = (66 - 22 * p) + "px";
+      miniEl.querySelector(".art").style.cssText += `;width:${40 - 12 * p}px;height:${40 - 12 * p}px`;
+      miniEl.querySelector(".tile").style.cssText += `;width:${40 - 8 * p}px;height:${40 - 8 * p}px`;
+      miniEl.querySelector(".t span").style.display = p > .6 ? "none" : "";
+      mini.style.height = (66 - 22 * p) + "px";
+      s.querySelectorAll(".navWrap .lbl").forEach(l => { l.style.height = (18 - 18 * p) + "px"; l.style.opacity = 1 - p; l.style.overflow = "hidden"; });
+      return [top.offsetHeight, bottom.offsetHeight];
+    };
+    // Quick-return: the collapse follows the scroll direction, not the position.
+    let p = 0, lastY = 0;
+    return { apply, progress(sc) {
+      const y = sc.scrollTop, dy = y - lastY; lastY = y;
+      p = y <= 0 ? 0 : Math.max(0, Math.min(1, p + dy / 60));
+      return p;
+    } };
+  },
+},
+{
+  id: "C", name: "C · Reach header",
+  notes: `<h2>C · Reach header (One UI style)</h2>
+  <p>The top starts tall but holds <b>nothing to tap</b>: just the big title and a summary ("42 songs · 3 h"). It pushes the first rows down into thumb reach. The search field sits at the bottom of that header, so at rest it is mid-screen, which is reachable.</p>
+  <ul><li><b>Scrolling down:</b> the header collapses from 236 to 116 (title plus the search field). The bottom loses the same 120: the chips (40), the mini player (66, which folds into a progress line on the bar) and most of the bar labels.</li>
+  <li><b>Good:</b> reachable when you open the screen, and the thinnest bottom while browsing (about 49).</li>
+  <li><b>Watch out:</b> while browsing, the search field is back at the top, out of reach. Scroll up a little and it drops back down into reach.</li></ul>`,
+  build(s) {
+    s.innerHTML = `<div class="scroller">${listHTML(236)}</div>
+      <div class="top"><div class="hdr" style="height:100%;display:flex;flex-direction:column;justify-content:flex-end;padding:0 18px 10px">
+        <div class="title tt" style="font-size:34px">Music</div><div class="sum" style="color:var(--mute);font-size:13px;margin:2px 0 12px">42 songs · 3 h 12 min</div>
+        <div class="search sbig" style="margin:0">⌕ Search music</div></div>
+        <div class="tile" style="position:absolute;right:14px;top:8px">⚙</div></div>
+      <div class="bottom"><div class="chipsWrap" style="overflow:hidden;padding-top:4px">${chipsHTML}</div><div class="miniWrap" style="overflow:hidden">${miniHTML}</div>${navHTML()}<div class="gesture"></div></div>`;
+    const top = s.querySelector(".top"), tt = s.querySelector(".tt"), sum = s.querySelector(".sum"), sb = s.querySelector(".sbig"),
+      chips = s.querySelector(".chipsWrap"), mini = s.querySelector(".miniWrap"), bottom = s.querySelector(".bottom");
+    mini.querySelector(".mini").style.height = "66px";
+    return { apply(p) {
+      top.style.height = (236 - 120 * p) + "px"; tt.style.fontSize = (34 - 14 * p) + "px";
+      sum.style.opacity = 1 - Math.min(1, p * 2); sum.style.height = (20 - 20 * p) + "px"; sum.style.margin = (2 - 2 * p) + "px 0 " + (12 - 6 * p) + "px";
+      chips.style.height = (40 - 40 * p) + "px"; chips.style.opacity = 1 - p;
+      mini.style.height = (66 - 66 * p) + "px";
+      bottom.querySelectorAll(".lbl").forEach(l => { l.style.height = (18 - 18 * p) + "px"; l.style.opacity = 1 - p; l.style.overflow = "hidden"; });
+      return [top.offsetHeight, bottom.offsetHeight];
+    } };
+  },
+},
+{
+  id: "D", name: "D · Now Playing",
+  notes: `<h2>D · Now Playing: actions move down without thickening</h2>
+  <p>Queue, Chapters, Rate and Sleep leave the top bar for one 48-dp row of tonal tiles under the transport controls, in the space the speed and sleep-timer chips use today. Nothing is added, because things move into rows that already exist.</p>
+  <ul><li><b>Top:</b> only Back and ⋮ (rare items such as Find details, Save to file and Share).</li>
+  <li><b>Bottom:</b> transport, then the action row, then the gesture bar. With no list here, nothing scrolls, so nothing collapses.</li>
+  <li><b>Good:</b> every daily control is in the bottom half, at the same total height as today.</li>
+  <li><b>Same pattern for the Episode and Book pages:</b> the FAB is the main action, Notes and ⋮ go in the action row, and the top is the title.</li></ul>`,
+  build(s) {
+    s.innerHTML = `<div class="top" style="height:56px"><div style="display:flex;align-items:center;gap:10px;padding:8px 14px"><div class="tile">←</div><div class="title" style="font-size:20px;flex:1">Now playing</div><div class="tile">⋮</div></div></div>
+      <div style="position:absolute;top:96px;left:24px;right:24px;aspect-ratio:1;border-radius:22px;background:linear-gradient(135deg,#5b4a7a,#2a2340)"></div>
+      <div class="bottom" style="background:var(--bg)">
+        <div style="padding:0 22px"><div style="font:600 22px system-ui">Karma Police</div><div style="color:var(--mute)">Radiohead · OK Computer</div>
+        <div style="height:4px;border-radius:2px;background:var(--line);margin:16px 0 6px"><div style="width:38%;height:100%;background:var(--accent);border-radius:2px"></div></div>
+        <div style="display:flex;justify-content:space-between;color:var(--mute);font-size:12px"><span>1:41</span><span>−2:43</span></div></div>
+        <div style="display:flex;justify-content:center;align-items:center;gap:26px;margin:14px 0"><div class="tile">⏮</div><div class="tile">↺</div>
+          <div class="tile main" style="width:72px;height:72px;border-radius:24px;font-size:26px">❚❚</div><div class="tile">↻</div><div class="tile">⏭</div></div>
+        <div style="display:flex;justify-content:space-around;margin:6px 18px 10px">${[["☰", "Queue"], ["≡", "Chapters"], ["☆", "Rate"], ["☾", "Sleep"], ["1×", "Speed"]].map(([i, l]) =>
+          `<div style="display:flex;flex-direction:column;align-items:center;gap:4px;font-size:11px;color:var(--mute)"><div class="tile" style="width:44px;height:36px;font-size:15px">${i}</div>${l}</div>`).join("")}</div>
+        <div class="gesture"></div></div>`;
+    const top = s.querySelector(".top"), bottom = s.querySelector(".bottom");
+    return { apply() { return [top.offsetHeight, bottom.offsetHeight]; }, still: true };
+  },
+},
+];
+
+const screen = document.getElementById("screen"), notes = document.getElementById("notes"), tabs = document.getElementById("tabs");
+let current;
+function show(o) {
+  [...tabs.children].forEach(b => b.classList.toggle("on", b.dataset.id === o.id));
+  screen.innerHTML = "";
+  const status = `<div class="status"><span>9:41</span><span>▴ ◔ 86%</span></div>`;
+  const holder = document.createElement("div"); holder.style.cssText = "position:absolute;inset:0"; screen.appendChild(holder);
+  current = o.build(holder);
+  holder.insertAdjacentHTML("afterbegin", status);
+  holder.insertAdjacentHTML("beforeend", `<div class="reach"></div><div class="reachlabel">easy thumb zone</div>`);
+  if (o.id !== "D") holder.insertAdjacentHTML("beforeend", "");
+  notes.innerHTML = o.notes + `<div class="meter" id="meter"></div>
+    <p class="hint">${o.id === "D" ? "Nothing scrolls on this screen." : "Scroll the list, then scroll back up a little. Both edges return together."}</p>`;
+  const sc = holder.querySelector(".scroller"); let base = null;
+  const update = () => {
+    const y = sc ? sc.scrollTop : 0, p = current.progress && sc ? current.progress(sc) : Math.max(0, Math.min(1, y / 160));
+    const [t, b] = current.apply(p);
+    if (!base) base = [t, b];
+    const dt = base[0] - t, db = base[1] - b;
+    document.getElementById("meter").innerHTML =
+      `<span>Top</span><div class="bar"><i style="width:${(t / 760 * 100).toFixed(1)}%"></i></div><span>${t}px</span>` +
+      `<span>Bottom</span><div class="bar"><i style="width:${(b / 760 * 100).toFixed(1)}%"></i></div><span>${b}px</span>` +
+      `<span class="ok">Shrunk by: top ${dt}px, bottom ${db}px ${Math.abs(dt - db) <= 2 ? "✓ equal" : "✗ unequal"}</span>`;
+  };
+  if (sc) sc.addEventListener("scroll", update, { passive: true });
+  update();
+  holder.querySelectorAll(".reach,.reachlabel").forEach(e => e.classList.toggle("off", !document.getElementById("showReach").checked));
+}
+OPTIONS.forEach(o => { const b = document.createElement("button"); b.textContent = o.name; b.dataset.id = o.id; b.onclick = () => show(o); tabs.appendChild(b); });
+document.getElementById("showReach").onchange = () => screen.querySelectorAll(".reach,.reachlabel").forEach(e => e.classList.toggle("off", !document.getElementById("showReach").checked));
+show(OPTIONS.find(o => o.id === "B2"));
+</script>
+</body>
+</html>

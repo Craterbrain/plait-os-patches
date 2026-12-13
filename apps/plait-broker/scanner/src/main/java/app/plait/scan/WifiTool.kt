@@ -1,12 +1,6 @@
 package app.plait.scan
 
-import app.plait.design.PlaitSwitch
-import app.plait.design.PlaitFilterChip
-import app.plait.design.Tone
-import app.plait.design.PlaitTonalButton
-import app.plait.design.PlaitFilledButton
-import app.plait.design.PlaitCard
-import app.plait.design.NoticeCard
+import app.plait.design.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -17,13 +11,12 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -75,8 +68,15 @@ fun WifiTool(pad: PaddingValues) {
         if (broker != Broker.State.READY) return@LaunchedEffect
         do {
             scanning = true
-            val r = try { readWifi() } catch (e: Exception) { WifiRead(null, null, e.message ?: e.javaClass.simpleName) }
-            scanning = false
+            val r = try {
+                readWifi()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                WifiRead(null, null, e.message ?: e.javaClass.simpleName)
+            } finally {
+                scanning = false
+            }
             error = r.error
             r.aps?.let { found -> aps = found.sortedByDescending { it.rssi } }
             if (r.link != null) link = r.link
@@ -90,21 +90,16 @@ fun WifiTool(pad: PaddingValues) {
     LazyColumn(Modifier.padding(pad).fillMaxWidth(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (broker != Broker.State.READY) {
             item {
-                NoticeCard(Tone.Danger, Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("The Wi-Fi scanner needs Broker", style = MaterialTheme.typography.titleSmall)
-                        Text("Android limits how often apps may scan and hides the results without location access. The broker reads the same table without either (cmd wifi list-scan-results).")
-                        if (broker == Broker.State.NO_ACCESS) PlaitFilledButton(onClick = { Broker.requestAccess() }) { Text("Request access") }
-                    }
-                }
+                BrokerNotice("The Wi-Fi scanner needs Broker",
+                    "Android limits how often apps may scan and hides the results without location access. The broker reads the same table without either (cmd wifi list-scan-results).", broker)
             }
             return@LazyColumn
         }
         item {
-            InfoCard {
+            PlaitTextCard {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     PlaitTonalButton(onClick = { reload++ }, enabled = !scanning) { Text("Scan") }
-                    if (scanning) CircularProgressIndicator(Modifier.width(24.dp).height(24.dp))
+                    if (scanning) PlaitSpinner(Modifier.size(24.dp))
                     Text(if (aps.isEmpty()) "" else "${aps.size} access points", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                     Text("Live", style = MaterialTheme.typography.bodySmall)
                     PlaitSwitch(live, { live = it })
@@ -117,7 +112,7 @@ fun WifiTool(pad: PaddingValues) {
         }
         link?.let { l ->
             item {
-                InfoCard("Connected to ${l.ssid ?: "a hidden network"}") {
+                PlaitTextCard("Connected to ${l.ssid ?: "a hidden network"}") {
                     Mono(l.bssid + (oui?.vendor(l.bssid)?.let { "  $it" } ?: ""))
                     Text(
                         listOfNotNull(l.freq?.let { "channel ${WifiAp.channelOf(it)} · $it MHz" }, l.rssi?.let { "$it dBm" }, l.linkMbps?.let { "$it Mbps link" }, l.standard?.let { "Wi-Fi ${standard(it)}" }).joinToString(" · "),
@@ -128,7 +123,7 @@ fun WifiTool(pad: PaddingValues) {
         }
         if (aps.isNotEmpty()) {
             item {
-                InfoCard("Channels") {
+                PlaitTextCard("Channels") {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         bands.forEach { b -> PlaitFilterChip(b, b == shownBand, { band = b }) }
                     }
@@ -168,14 +163,14 @@ private fun ChannelChart(aps: List<WifiAp>, band: String, link: WifiLink?) {
 
 @Composable
 private fun ApRow(ap: WifiAp, connected: Boolean, vendor: String?) {
-    PlaitCard(Modifier.fillMaxWidth(), color = if (connected) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainer) {
+    PlaitCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(if (ap.hidden) "(hidden network)" else ap.ssid, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
-                if (connected) Text("connected", style = MaterialTheme.typography.labelSmall)
+                if (connected) StateChip("Connected", Tone.Accent)
                 Text("${ap.rssi} dBm", style = MaterialTheme.typography.bodySmall)
             }
-            LinearProgressIndicator(progress = { ((ap.rssi + 100) / 60f).coerceIn(0f, 1f) }, modifier = Modifier.fillMaxWidth())
+            PlaitProgressBar(((ap.rssi + 100) / 60f).coerceIn(0f, 1f))
             Text("channel ${ap.channel} · ${ap.freq} MHz · ${ap.security}", style = MaterialTheme.typography.bodySmall)
             Text(ap.bssid + (vendor?.let { "  $it" } ?: if (isLocal(ap.bssid)) "  (locally administered)" else ""), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }

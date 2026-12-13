@@ -1,0 +1,323 @@
+From 81609146b28adcb8e487121d0811d1ea6a5c11be Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 07:21:10 -0600
+Subject: [PATCH] PlaitOS: Settings search in the PlaitOS look
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
+---
+ Android.bp                                    |  1 +
+ .../search_bar_selected_background.xml        |  2 +-
+ res/layout/search_icon_view.xml               |  6 +-
+ res/layout/search_intent_item.xml             |  6 +-
+ res/layout/search_panel.xml                   | 14 +++--
+ res/layout/search_saved_query_item.xml        |  4 +-
+ res/values-night/colors.xml                   |  3 +-
+ res/values/colors.xml                         |  4 +-
+ res/values/dimens.xml                         | 10 ++--
+ res/values/themes.xml                         | 13 +++-
+ .../search/PlaitGroupDecoration.java          | 59 +++++++++++++++++++
+ .../intelligence/search/SearchFragment.java   |  1 +
+ .../intelligence/search/SearchViewHolder.java | 12 ++++
+ 13 files changed, 115 insertions(+), 20 deletions(-)
+ create mode 100644 src/com/android/settings/intelligence/search/PlaitGroupDecoration.java
+
+diff --git a/Android.bp b/Android.bp
+index 3412eb4..590d917 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -35,6 +35,7 @@ android_library {
+         "androidx.legacy_legacy-preference-v14",
+         "SettingsLibActivityEmbedding",
+         "dynamiccolors",
++        "plait-design-res", // PlaitOS: the shared look
+     ],
+     proto: {
+         type: "nano",
+diff --git a/res/drawable/search_bar_selected_background.xml b/res/drawable/search_bar_selected_background.xml
+index 494302a..ee254e1 100644
+--- a/res/drawable/search_bar_selected_background.xml
++++ b/res/drawable/search_bar_selected_background.xml
+@@ -16,5 +16,5 @@
+ 
+ <ripple xmlns:android="http://schemas.android.com/apk/res/android"
+         android:color="?android:attr/colorControlHighlight">
+-    <item android:drawable="@color/search_bar_background"/>
++    <item android:drawable="@drawable/plait_search_field"/>
+ </ripple>
+diff --git a/res/layout/search_icon_view.xml b/res/layout/search_icon_view.xml
+index ef99bee..774d4ec 100644
+--- a/res/layout/search_icon_view.xml
++++ b/res/layout/search_icon_view.xml
+@@ -19,7 +19,7 @@
+     xmlns:android="http://schemas.android.com/apk/res/android"
+     android:id="@android:id/icon"
+     android:layout_width="@dimen/dashboard_tile_image_size"
+-    android:layout_height="match_parent"
++    android:layout_height="@dimen/dashboard_tile_image_size"
++    android:layout_gravity="center_vertical"
+     android:scaleType="centerInside"
+-    android:layout_marginStart="@dimen/dashboard_tile_image_margin"
+-    android:layout_marginEnd="@dimen/dashboard_tile_image_margin" />
++        android:layout_marginEnd="@dimen/dashboard_tile_image_margin" />
+diff --git a/res/layout/search_intent_item.xml b/res/layout/search_intent_item.xml
+index 6bc00ad..ca0bb48 100644
+--- a/res/layout/search_intent_item.xml
++++ b/res/layout/search_intent_item.xml
+@@ -19,8 +19,10 @@
+     android:layout_width="match_parent"
+     android:layout_height="wrap_content"
+     android:minHeight="?android:attr/listPreferredItemHeight"
+-    android:paddingTop="16dp"
+-    android:paddingBottom="16dp"
++    android:gravity="center_vertical"
++    android:paddingTop="8dp"
++    android:paddingBottom="8dp"
++    android:paddingStart="@dimen/dashboard_tile_image_margin"
+     android:paddingEnd="?android:attr/listPreferredItemPaddingEnd"
+     android:background="?android:attr/selectableItemBackground"
+     android:clipToPadding="false">
+diff --git a/res/layout/search_panel.xml b/res/layout/search_panel.xml
+index 990d11a..9e0d043 100644
+--- a/res/layout/search_panel.xml
++++ b/res/layout/search_panel.xml
+@@ -25,19 +25,22 @@
+         android:id="@+id/search_bar_container"
+         android:layout_width="match_parent"
+         android:layout_height="wrap_content"
+-        android:elevation="4dp">
++        android:elevation="0dp">
+         <androidx.cardview.widget.CardView
+             android:id="@+id/search_bar"
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+-            android:layout_margin="@dimen/search_bar_margin"
+-            app:cardCornerRadius="2dp"
+-            app:cardElevation="2dp">
++            android:layout_marginHorizontal="16dp"
++            android:layout_marginVertical="@dimen/search_bar_margin"
++            app:cardBackgroundColor="@color/search_bar_background"
++            app:cardCornerRadius="@dimen/plait_radius_group"
++            android:clipToOutline="true"
++            app:cardElevation="0dp">
+             <Toolbar
+                 android:id="@+id/search_toolbar"
+                 android:layout_width="match_parent"
+                 android:layout_height="@dimen/search_bar_height"
+-                android:background="?android:attr/selectableItemBackground"
++                android:background="@android:color/transparent"
+                 android:contentInsetStart="0dp"
+                 android:contentInsetStartWithNavigation="0dp"
+                 android:theme="?android:attr/actionBarTheme">
+@@ -68,6 +71,7 @@
+             android:paddingEnd="@dimen/dashboard_padding_end"
+             android:paddingTop="@dimen/dashboard_padding_top"
+             android:paddingBottom="@dimen/dashboard_padding_bottom"
++            android:clipToPadding="false"
+             android:scrollbarStyle="outsideOverlay"
+             android:scrollbars="vertical"/>
+ 
+diff --git a/res/layout/search_saved_query_item.xml b/res/layout/search_saved_query_item.xml
+index f8c239a..d465cb9 100644
+--- a/res/layout/search_saved_query_item.xml
++++ b/res/layout/search_saved_query_item.xml
+@@ -29,7 +29,9 @@
+         android:id="@android:id/icon"
+         android:layout_width="@dimen/dashboard_tile_image_size"
+         android:layout_height="@dimen/dashboard_tile_image_size"
+-        android:scaleType="centerInside"
++        android:scaleType="center"
++        android:background="@drawable/plait_tonal_tile"
++        android:tint="@color/plait_on_primary_container"
+         android:layout_marginStart="@dimen/dashboard_tile_image_margin"
+         android:layout_marginEnd="@dimen/dashboard_tile_image_margin"
+         android:src="@drawable/ic_restore" />
+diff --git a/res/values-night/colors.xml b/res/values-night/colors.xml
+index 6a7069f..a0db703 100644
+--- a/res/values-night/colors.xml
++++ b/res/values-night/colors.xml
+@@ -16,5 +16,6 @@
+   -->
+ 
+ <resources>
+-    <color name="search_bar_background">@color/materialColorSurfaceContainerHigh</color>
++    <color name="search_bar_background">@color/plait_surface_container_high</color>
++    <bool name="plait_light_bars">false</bool>
+ </resources>
+diff --git a/res/values/colors.xml b/res/values/colors.xml
+index ff4a6aa..f38833c 100644
+--- a/res/values/colors.xml
++++ b/res/values/colors.xml
+@@ -18,5 +18,7 @@
+ <resources>
+     <color name="launcher_background_color">#ff008577</color>
+ 
+-    <color name="search_bar_background">@color/materialColorSurfaceContainer</color>
++    <color name="search_bar_background">@color/plait_surface_container_high</color>
++    <!-- PlaitOS: dark icons on the system bars -->
++    <bool name="plait_light_bars">true</bool>
+ </resources>
+diff --git a/res/values/dimens.xml b/res/values/dimens.xml
+index 8a40eb6..3219353 100644
+--- a/res/values/dimens.xml
++++ b/res/values/dimens.xml
+@@ -18,9 +18,9 @@
+ <resources>
+ 
+     <!-- Dashboard padding in its container -->
+-    <dimen name="dashboard_padding_start">0dp</dimen>
+-    <dimen name="dashboard_padding_end">0dp</dimen>
+-    <dimen name="dashboard_padding_top">0dp</dimen>
++    <dimen name="dashboard_padding_start">16dp</dimen>
++    <dimen name="dashboard_padding_end">16dp</dimen>
++    <dimen name="dashboard_padding_top">8dp</dimen>
+     <dimen name="dashboard_padding_bottom">0dp</dimen>
+ 
+     <!-- The following two margins need to match, with the caveat that
+@@ -33,8 +33,8 @@
+     <dimen name="search_bar_text_size">16dp</dimen>
+ 
+     <!-- Dashboard image tile size -->
+-    <dimen name="dashboard_tile_image_size">24dp</dimen>
++    <dimen name="dashboard_tile_image_size">@dimen/plait_tile_size</dimen>
+ 
+     <!-- Dashboard tile image margin start / end -->
+-    <dimen name="dashboard_tile_image_margin">24dp</dimen>
++    <dimen name="dashboard_tile_image_margin">14dp</dimen>
+ </resources>
+\ No newline at end of file
+diff --git a/res/values/themes.xml b/res/values/themes.xml
+index 66868de..9c045fb 100644
+--- a/res/values/themes.xml
++++ b/res/values/themes.xml
+@@ -16,7 +16,18 @@
+   -->
+ 
+ <resources>
+-    <style name="Theme.Settings" parent="@android:style/Theme.DeviceDefault.Settings"/>
++    <!-- PlaitOS: the page colour and accent of plait-design -->
++    <style name="Theme.Settings" parent="@android:style/Theme.DeviceDefault.Settings">
++        <item name="android:colorBackground">@color/plait_surface</item>
++        <item name="android:windowBackground">@color/plait_surface</item>
++        <item name="android:colorAccent">@color/plait_primary</item>
++        <item name="android:statusBarColor">@color/plait_surface</item>
++        <item name="android:navigationBarColor">@color/plait_surface</item>
++        <item name="android:windowLightStatusBar">@bool/plait_light_bars</item>
++        <item name="android:windowLightNavigationBar">@bool/plait_light_bars</item>
++        <item name="android:textColorPrimary">@color/plait_on_surface</item>
++        <item name="android:textColorSecondary">@color/plait_on_surface_variant</item>
++    </style>
+ 
+     <style name="Theme.Settings.NoActionBar">
+         <item name="android:windowActionBar">false</item>
+diff --git a/src/com/android/settings/intelligence/search/PlaitGroupDecoration.java b/src/com/android/settings/intelligence/search/PlaitGroupDecoration.java
+new file mode 100644
+index 0000000..8683e53
+--- /dev/null
++++ b/src/com/android/settings/intelligence/search/PlaitGroupDecoration.java
+@@ -0,0 +1,59 @@
++/*
++ * SPDX-FileCopyrightText: PlaitOS
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.settings.intelligence.search;
++
++import android.content.Context;
++import android.graphics.Canvas;
++import android.graphics.Paint;
++import android.graphics.Path;
++import android.graphics.RectF;
++import android.view.View;
++
++import androidx.recyclerview.widget.RecyclerView;
++
++
++/** plait-design's group behind a list: one card, round at its ends, with a hairline between rows from where the text starts. */
++class PlaitGroupDecoration extends RecyclerView.ItemDecoration {
++    private final Paint mCard = new Paint(Paint.ANTI_ALIAS_FLAG);
++    private final Paint mLine = new Paint();
++    private final float mRadius;
++    private final float mHairline;
++    private final Path mPath = new Path();
++    private final RectF mRow = new RectF();
++
++    PlaitGroupDecoration(Context context) {
++        mCard.setColor(context.getColor(app.plait.design.res.R.color.plait_surface_container));
++        mLine.setColor(context.getColor(app.plait.design.res.R.color.plait_divider));
++        mRadius = context.getResources().getDimension(app.plait.design.res.R.dimen.plait_radius_group);
++        mHairline = context.getResources().getDimension(app.plait.design.res.R.dimen.plait_hairline_width);
++    }
++
++    @Override
++    public void onDraw(Canvas canvas, RecyclerView parent, RecyclerView.State state) {
++        for (int i = 0; i < parent.getChildCount(); i++) {
++            View child = parent.getChildAt(i);
++            int position = parent.getChildAdapterPosition(child);
++            if (position == RecyclerView.NO_POSITION) continue;
++            float top = position == 0 ? mRadius : 0;
++            float bottom = position == state.getItemCount() - 1 ? mRadius : 0;
++            float y = child.getTranslationY();
++            mRow.set(child.getLeft(), child.getTop() + y, child.getRight(), child.getBottom() + y);
++            mPath.rewind();
++            mPath.addRoundRect(mRow, new float[] {top, top, top, top, bottom, bottom, bottom, bottom}, Path.Direction.CW);
++            canvas.drawPath(mPath, mCard);
++            if (bottom > 0) continue;
++            View title = child.findViewById(android.R.id.title);
++            if (title == null) continue;
++            boolean rtl = child.getLayoutDirection() == View.LAYOUT_DIRECTION_RTL;
++            android.graphics.Rect text = new android.graphics.Rect();
++            title.getDrawingRect(text);
++            ((android.view.ViewGroup) child).offsetDescendantRectToMyCoords(title, text);
++            float left = rtl ? mRow.left : mRow.left + text.left;
++            float right = rtl ? mRow.left + text.right : mRow.right;
++            canvas.drawRect(left, mRow.bottom - mHairline, right, mRow.bottom, mLine);
++        }
++    }
++}
+diff --git a/src/com/android/settings/intelligence/search/SearchFragment.java b/src/com/android/settings/intelligence/search/SearchFragment.java
+index fff9141..f0e8d83 100644
+--- a/src/com/android/settings/intelligence/search/SearchFragment.java
++++ b/src/com/android/settings/intelligence/search/SearchFragment.java
+@@ -146,6 +146,7 @@ public class SearchFragment extends Fragment implements SearchView.OnQueryTextLi
+         mResultsRecyclerView = view.findViewById(R.id.list_results);
+         mResultsRecyclerView.setAdapter(mSearchAdapter);
+         mResultsRecyclerView.setLayoutManager(new LinearLayoutManager(activity));
++        mResultsRecyclerView.addItemDecoration(new PlaitGroupDecoration(activity)); // PlaitOS
+         mResultsRecyclerView.addOnScrollListener(mScrollListener);
+ 
+         mNoResultsView = view.findViewById(R.id.no_results_layout);
+diff --git a/src/com/android/settings/intelligence/search/SearchViewHolder.java b/src/com/android/settings/intelligence/search/SearchViewHolder.java
+index 5d9d0e6..c2291f1 100644
+--- a/src/com/android/settings/intelligence/search/SearchViewHolder.java
++++ b/src/com/android/settings/intelligence/search/SearchViewHolder.java
+@@ -68,14 +68,26 @@ public abstract class SearchViewHolder extends RecyclerView.ViewHolder {
+             AppSearchResult appResult = (AppSearchResult) result;
+             PackageManager pm = fragment.getActivity().getPackageManager();
+             iconView.setImageDrawable(appResult.info.loadIcon(pm));
++            setTile(false);
+         } else {
+             // Valid even when result.icon is null.
+             iconView.setImageDrawable(result.icon);
++            setTile(result.icon instanceof android.graphics.drawable.VectorDrawable);
+         }
+ 
+         bindBreadcrumbView(result);
+     }
+ 
++    /** PlaitOS: a symbol sits on plait-design's tonal tile; an app's own icon does not. */
++    private void setTile(boolean tile) {
++        final Context context = iconView.getContext();
++        iconView.setVisibility(iconView.getDrawable() == null ? View.GONE : View.VISIBLE);
++        iconView.setBackgroundResource(tile ? app.plait.design.res.R.drawable.plait_tonal_tile : 0);
++        iconView.setScaleType(tile ? ImageView.ScaleType.CENTER : ImageView.ScaleType.CENTER_INSIDE);
++        iconView.setImageTintList(tile ? android.content.res.ColorStateList.valueOf(
++                context.getColor(app.plait.design.res.R.color.plait_on_primary_container)) : null);
++    }
++
+     private void bindBreadcrumbView(SearchResult result) {
+         if (result.breadcrumbs == null || result.breadcrumbs.isEmpty()) {
+             breadcrumbView.setVisibility(View.GONE);
+-- 
+2.56.1
+

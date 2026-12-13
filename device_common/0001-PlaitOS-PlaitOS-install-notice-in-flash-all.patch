@@ -9,6 +9,7 @@ installer. Name PlaitOS and its install.sh instead, and say PlaitOS is not
 affiliated with GrapheneOS.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
 ---
  generate-factory-images-common.sh | 18 ++++++++----------
  1 file changed, 8 insertions(+), 10 deletions(-)

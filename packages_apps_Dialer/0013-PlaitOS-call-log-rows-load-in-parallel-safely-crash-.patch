@@ -1,0 +1,79 @@
+From 48110797db5054f7f65bff54e0845d224a6de34c Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 23:17:57 -0600
+Subject: [PATCH] PlaitOS: call log rows load in parallel safely (crash fix)
+
+Since call log rows load on a thread pool (0011, no pop-in), PhoneCallDetailsHelper's
+shared description list and Calendar were used by several threads at once:
+ConcurrentModificationException in DialerUtils.join crashed the Dialer. Both are now
+per call. versionCode 2900003.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ AndroidManifest.xml                                       | 2 +-
+ .../dialer/app/calllog/PhoneCallDetailsHelper.java        | 8 ++++----
+ 2 files changed, 5 insertions(+), 5 deletions(-)
+
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index 86d59b1..f432e92 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -16,7 +16,7 @@
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+   coreApp="true"
+   package="com.android.dialer"
+-  android:versionCode="2900002"
++  android:versionCode="2900003"
+   android:versionName="23.0">
+ 
+   <uses-sdk
+diff --git a/java/com/android/dialer/app/calllog/PhoneCallDetailsHelper.java b/java/com/android/dialer/app/calllog/PhoneCallDetailsHelper.java
+index 38235c0..ee758b6 100644
+--- a/java/com/android/dialer/app/calllog/PhoneCallDetailsHelper.java
++++ b/java/com/android/dialer/app/calllog/PhoneCallDetailsHelper.java
+@@ -77,7 +77,6 @@ public class PhoneCallDetailsHelper
+   private final Resources resources;
+   private final CallLogCache callLogCache;
+   /** Calendar used to construct dates */
+-  private final Calendar calendar;
+ 
+   private final CachedNumberLookupService cachedNumberLookupService;
+   /** The injected current time in milliseconds since the epoch. Used only by tests. */
+@@ -85,7 +84,6 @@ public class PhoneCallDetailsHelper
+ 
+   private CharSequence phoneTypeLabelForTest;
+   /** List of items to be concatenated together for accessibility descriptions */
+-  private ArrayList<CharSequence> descriptionItems = new ArrayList<>();
+ 
+   /**
+    * Creates a new instance of the helper.
+@@ -98,7 +96,6 @@ public class PhoneCallDetailsHelper
+     this.context = context;
+     this.resources = resources;
+     this.callLogCache = callLogCache;
+-    calendar = Calendar.getInstance();
+     cachedNumberLookupService = PhoneNumberCache.get(context).getCachedNumberLookupService();
+   }
+ 
+@@ -437,7 +434,8 @@ public class PhoneCallDetailsHelper
+    * @return The call location and date string.
+    */
+   public CharSequence getCallLocationAndDate(PhoneCallDetails details) {
+-    descriptionItems.clear();
++    // A list per call: call log rows load on several threads at once (CallLogAdapter)
++    ArrayList<CharSequence> descriptionItems = new ArrayList<>();
+ 
+     if (details.callTypes[0] != Calls.VOICEMAIL_TYPE) {
+       // Get type of call (ie mobile, home, etc) if known, or the caller's location.
+@@ -558,6 +556,8 @@ public class PhoneCallDetailsHelper
+    * @return {@code true} if date is within the current year, {@code false} otherwise
+    */
+   private boolean shouldShowYear(long date) {
++    // A Calendar per call: rows load on several threads at once (CallLogAdapter)
++    Calendar calendar = Calendar.getInstance();
+     calendar.setTimeInMillis(getCurrentTimeMillis());
+     int currentYear = calendar.get(Calendar.YEAR);
+     calendar.setTimeInMillis(date);
+-- 
+2.56.1
+

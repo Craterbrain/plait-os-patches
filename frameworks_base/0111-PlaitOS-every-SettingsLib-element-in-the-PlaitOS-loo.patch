@@ -1,0 +1,1290 @@
+From b0fd007fbec3de4a81dee476e72638a6619db8a9 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 07:21:10 -0600
+Subject: [PATCH] PlaitOS: every SettingsLib element in the PlaitOS look
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
+---
+ .../res/values-v36/styles_expressive.xml      |  1 +
+ .../settingslib_card_background.xml           |  2 +-
+ ...settingslib_expressive_card_background.xml |  2 +-
+ .../settingslib_number_button_background.xml  |  2 +-
+ ...settingslib_card_preference_background.xml |  2 +-
+ ..._suggestion_card_preference_background.xml |  2 +-
+ .../res/drawable/settingslib_ic_expand.xml    |  2 +-
+ .../res/drawable/protection_background.xml    |  2 +-
+ .../drawable/protection_background_tablet.xml |  2 +-
+ .../settingslib_tabs_indicator_color.xml      |  2 +-
+ .../settingslib_tabs_text_color.xml           |  2 +-
+ .../settingslib_tabs_indicator_color.xml      |  2 +-
+ .../color-v35/settingslib_tabs_text_color.xml |  2 +-
+ ...ressive_spinner_dropdown_item_selected.xml |  2 +-
+ ...xpressive_color_button_tonal_container.xml |  2 +-
+ ...xpressive_color_button_tonal_text_icon.xml |  2 +-
+ ...expressive_color_slider_track_inactive.xml |  2 +-
+ ...tingslib_expressive_spinner_background.xml |  2 +-
+ ...expressive_spinner_background_outlined.xml |  2 +-
+ ...expressive_spinner_dropdown_background.xml |  4 ++--
+ .../settingslib_progress_horizontal.xml       |  4 ++--
+ ...gslib_round_background_bottom_selected.xml |  4 ++--
+ ...gslib_round_background_center_selected.xml |  4 ++--
+ .../settingslib_round_background_selected.xml |  4 ++--
+ ...tingslib_round_background_top_selected.xml |  4 ++--
+ .../settingslib_spinner_background.xml        |  2 +-
+ ...ib_expressive_button_background_filled.xml |  2 +-
+ ...b_expressive_button_background_outline.xml |  2 +-
+ ...gslib_search_box_preference_background.xml |  4 ++--
+ .../res/values-night-v36/colors.xml           |  7 ++++++
+ .../res/values-v31/styles_expressive.xml      | 18 ++++++++++++++-
+ .../SettingsTheme/res/values-v36/colors.xml   |  7 ++++++
+ .../res/values-v36/styles_expressive.xml      |  4 ++--
+ .../res/values-v36/themes_expressive.xml      |  7 ++++++
+ .../res/values/styles_expressive.xml          | 10 ++++----
+ .../spa/widget/button/ActionButtons.kt        |  3 ++-
+ .../spa/widget/button/CategoryButton.kt       |  3 ++-
+ .../spa/widget/card/SuggestionCard.kt         |  4 ++--
+ .../spa/widget/dialog/SettingsAlertDialog.kt  |  4 ++--
+ .../dialog/SettingsAlertDialogWithIcon.kt     |  7 +++---
+ .../dialog/SettingsAlterDialogContent.kt      |  5 ++--
+ .../spa/widget/editor/DropdownTextBox.kt      |  2 ++
+ .../editor/SettingsOutlinedTextField.kt       |  4 ++--
+ .../editor/SettingsTextFieldPassword.kt       |  2 ++
+ .../spa/widget/scaffold/GlifScaffold.kt       |  5 +++-
+ .../spa/widget/scaffold/HomeScaffold.kt       |  3 ++-
+ .../spa/widget/scaffold/MoreOptions.kt        |  9 +++++++-
+ .../spa/widget/scaffold/SettingsTab.kt        | 14 ++++++-----
+ .../android/settingslib/spa/widget/ui/Icon.kt | 23 ++++++++++++++-----
+ .../settingslib/spa/widget/ui/PlaitGroup.kt   |  8 +++++++
+ .../settingslib/spa/widget/ui/ProgressBar.kt  |  4 ++--
+ .../spa/widget/ui/SettingsSlider.kt           |  3 +--
+ .../settingslib/spa/widget/ui/Spinner.kt      | 12 +++++-----
+ ...gslib_expressive_background_level_high.xml |  2 +-
+ ...ngslib_expressive_background_level_low.xml |  2 +-
+ ...lib_expressive_background_level_medium.xml |  2 +-
+ ...gslib_expressive_background_level_high.xml |  2 +-
+ ...ngslib_expressive_background_level_low.xml |  2 +-
+ ...lib_expressive_background_level_medium.xml |  2 +-
+ ...slib_expressive_icon_status_level_high.xml |  2 +-
+ ...gslib_expressive_icon_status_level_low.xml |  2 +-
+ ...ib_expressive_icon_status_level_medium.xml |  2 +-
+ .../res/values/colors.xml                     |  6 ++---
+ ...ettingslib_value_preference_background.xml |  2 +-
+ 64 files changed, 170 insertions(+), 95 deletions(-)
+
+diff --git a/packages/SettingsLib/ActionButtonsPreference/res/values-v36/styles_expressive.xml b/packages/SettingsLib/ActionButtonsPreference/res/values-v36/styles_expressive.xml
+index dc73e4f03..0f86cb195 100644
+--- a/packages/SettingsLib/ActionButtonsPreference/res/values-v36/styles_expressive.xml
++++ b/packages/SettingsLib/ActionButtonsPreference/res/values-v36/styles_expressive.xml
+@@ -17,6 +17,7 @@
+ 
+ <resources>
+     <style name="SettingsLibActionButton.Expressive" parent="SettingsLibButtonStyle.Expressive.Tonal">
++        <item name="shapeAppearance">@style/PlaitShape.Tile</item>
+         <item name="android:backgroundTint">@color/settingslib_expressive_actionbutton_background</item>
+         <item name="android:textColor">@color/settingslib_expressive_actionbutton_content_color</item>
+         <item name="android:insetTop">@dimen/settingslib_expressive_space_none</item>
+diff --git a/packages/SettingsLib/BannerMessagePreference/res/drawable-v31/settingslib_card_background.xml b/packages/SettingsLib/BannerMessagePreference/res/drawable-v31/settingslib_card_background.xml
+index 3f806e157..dfd8766fa 100644
+--- a/packages/SettingsLib/BannerMessagePreference/res/drawable-v31/settingslib_card_background.xml
++++ b/packages/SettingsLib/BannerMessagePreference/res/drawable-v31/settingslib_card_background.xml
+@@ -17,5 +17,5 @@
+ 
+ <shape xmlns:android="http://schemas.android.com/apk/res/android">
+     <solid android:color="@android:color/white" />
+-    <corners android:radius="28dp"/>
++    <corners android:radius="@dimen/plait_radius_group"/>
+ </shape>
+\ No newline at end of file
+diff --git a/packages/SettingsLib/BannerMessagePreference/res/drawable-v36/settingslib_expressive_card_background.xml b/packages/SettingsLib/BannerMessagePreference/res/drawable-v36/settingslib_expressive_card_background.xml
+index a677a66f8..43d49b028 100644
+--- a/packages/SettingsLib/BannerMessagePreference/res/drawable-v36/settingslib_expressive_card_background.xml
++++ b/packages/SettingsLib/BannerMessagePreference/res/drawable-v36/settingslib_expressive_card_background.xml
+@@ -17,5 +17,5 @@
+ 
+ <shape xmlns:android="http://schemas.android.com/apk/res/android">
+     <solid android:color="@color/settingslib_materialColorSurfaceBright" />
+-    <corners android:radius="28dp"/>
++    <corners android:radius="@dimen/plait_radius_group"/>
+ </shape>
+\ No newline at end of file
+diff --git a/packages/SettingsLib/ButtonPreference/res/drawable/settingslib_number_button_background.xml b/packages/SettingsLib/ButtonPreference/res/drawable/settingslib_number_button_background.xml
+index 9bf5c430e..e01c5998c 100644
+--- a/packages/SettingsLib/ButtonPreference/res/drawable/settingslib_number_button_background.xml
++++ b/packages/SettingsLib/ButtonPreference/res/drawable/settingslib_number_button_background.xml
+@@ -17,5 +17,5 @@
+ 
+ <shape xmlns:android="http://schemas.android.com/apk/res/android">
+     <solid android:color="@color/settingslib_materialColorSurfaceBright" />
+-    <corners android:radius="@dimen/settingslib_expressive_radius_extralarge2"/>
++    <corners android:radius="@dimen/plait_radius_group"/>
+ </shape>
+\ No newline at end of file
+diff --git a/packages/SettingsLib/CardPreference/res/drawable/settingslib_card_preference_background.xml b/packages/SettingsLib/CardPreference/res/drawable/settingslib_card_preference_background.xml
+index 1d57c1617..89592bbe9 100644
+--- a/packages/SettingsLib/CardPreference/res/drawable/settingslib_card_preference_background.xml
++++ b/packages/SettingsLib/CardPreference/res/drawable/settingslib_card_preference_background.xml
+@@ -22,7 +22,7 @@
+             <solid
+                 android:color="@color/settingslib_materialColorSecondaryContainer" />
+             <corners
+-                android:radius="@dimen/settingslib_expressive_radius_extralarge3" />
++                android:radius="@dimen/plait_radius_group" />
+         </shape>
+     </item>
+ </ripple>
+\ No newline at end of file
+diff --git a/packages/SettingsLib/CardPreference/res/drawable/settingslib_suggestion_card_preference_background.xml b/packages/SettingsLib/CardPreference/res/drawable/settingslib_suggestion_card_preference_background.xml
+index e38aa8678..15ccaae37 100644
+--- a/packages/SettingsLib/CardPreference/res/drawable/settingslib_suggestion_card_preference_background.xml
++++ b/packages/SettingsLib/CardPreference/res/drawable/settingslib_suggestion_card_preference_background.xml
+@@ -22,7 +22,7 @@
+             <solid
+                 android:color="@color/settingslib_materialColorSecondary" />
+             <corners
+-                android:radius="@dimen/settingslib_expressive_radius_extralarge3" />
++                android:radius="@dimen/plait_radius_group" />
+         </shape>
+     </item>
+ </ripple>
+\ No newline at end of file
+diff --git a/packages/SettingsLib/ExpandablePreference/res/drawable/settingslib_ic_expand.xml b/packages/SettingsLib/ExpandablePreference/res/drawable/settingslib_ic_expand.xml
+index 31185ad94..40bbeec17 100644
+--- a/packages/SettingsLib/ExpandablePreference/res/drawable/settingslib_ic_expand.xml
++++ b/packages/SettingsLib/ExpandablePreference/res/drawable/settingslib_ic_expand.xml
+@@ -21,7 +21,7 @@
+             android:shape="rectangle">
+             <size android:width="32dp" android:height="40dp"/>
+             <corners android:radius="@dimen/settingslib_expressive_space_large1"/>
+-            <solid android:color="@color/settingslib_materialColorSurfaceContainer"/>
++            <solid android:color="@color/plait_surface_container_highest"/>
+         </shape>
+     </item>
+     <item>
+diff --git a/packages/SettingsLib/IllustrationPreference/res/drawable/protection_background.xml b/packages/SettingsLib/IllustrationPreference/res/drawable/protection_background.xml
+index a027f287a..f801c2226 100644
+--- a/packages/SettingsLib/IllustrationPreference/res/drawable/protection_background.xml
++++ b/packages/SettingsLib/IllustrationPreference/res/drawable/protection_background.xml
+@@ -19,7 +19,7 @@
+     <item>
+         <shape android:shape="rectangle">
+             <solid android:color="@color/settingslib_protection_color"/>
+-            <corners android:radius="28dp"/>
++            <corners android:radius="@dimen/plait_radius_group"/>
+             <size android:width="@dimen/settingslib_illustration_width"
+                   android:height="@dimen/settingslib_illustration_height"/>
+         </shape>
+diff --git a/packages/SettingsLib/IllustrationPreference/res/drawable/protection_background_tablet.xml b/packages/SettingsLib/IllustrationPreference/res/drawable/protection_background_tablet.xml
+index 31714b7ff..d379c70fb 100644
+--- a/packages/SettingsLib/IllustrationPreference/res/drawable/protection_background_tablet.xml
++++ b/packages/SettingsLib/IllustrationPreference/res/drawable/protection_background_tablet.xml
+@@ -19,7 +19,7 @@
+     <item>
+         <shape android:shape="rectangle">
+             <solid android:color="@color/settingslib_protection_color"/>
+-            <corners android:radius="28dp"/>
++            <corners android:radius="@dimen/plait_radius_group"/>
+             <size android:width="@dimen/settingslib_illustration_width_tablet"
+                   android:height="@dimen/settingslib_illustration_height_tablet"/>
+         </shape>
+diff --git a/packages/SettingsLib/ProfileSelector/res/color-night-v35/settingslib_tabs_indicator_color.xml b/packages/SettingsLib/ProfileSelector/res/color-night-v35/settingslib_tabs_indicator_color.xml
+index c441d8f06..89fb6d436 100644
+--- a/packages/SettingsLib/ProfileSelector/res/color-night-v35/settingslib_tabs_indicator_color.xml
++++ b/packages/SettingsLib/ProfileSelector/res/color-night-v35/settingslib_tabs_indicator_color.xml
+@@ -15,5 +15,5 @@
+      limitations under the License.
+ -->
+ <selector xmlns:android="http://schemas.android.com/apk/res/android">
+-    <item android:color="@color/settingslib_materialColorPrimary" />
++    <item android:color="@color/plait_accent_tint" />
+ </selector>
+\ No newline at end of file
+diff --git a/packages/SettingsLib/ProfileSelector/res/color-night-v35/settingslib_tabs_text_color.xml b/packages/SettingsLib/ProfileSelector/res/color-night-v35/settingslib_tabs_text_color.xml
+index 57cabe29c..1fe5e4c3e 100644
+--- a/packages/SettingsLib/ProfileSelector/res/color-night-v35/settingslib_tabs_text_color.xml
++++ b/packages/SettingsLib/ProfileSelector/res/color-night-v35/settingslib_tabs_text_color.xml
+@@ -15,7 +15,7 @@
+      limitations under the License.
+ -->
+ <selector xmlns:android="http://schemas.android.com/apk/res/android">
+-    <item android:state_selected="true" android:color="@color/settingslib_materialColorOnPrimary"/>
++    <item android:state_selected="true" android:color="@color/plait_primary"/>
+     <item android:state_enabled="false" android:color="?android:attr/textColorTertiary"/>
+     <item android:color="@color/settingslib_materialColorOnSurfaceVariant"/>
+ </selector>
+\ No newline at end of file
+diff --git a/packages/SettingsLib/ProfileSelector/res/color-v35/settingslib_tabs_indicator_color.xml b/packages/SettingsLib/ProfileSelector/res/color-v35/settingslib_tabs_indicator_color.xml
+index 4bed929af..1e6c89815 100644
+--- a/packages/SettingsLib/ProfileSelector/res/color-v35/settingslib_tabs_indicator_color.xml
++++ b/packages/SettingsLib/ProfileSelector/res/color-v35/settingslib_tabs_indicator_color.xml
+@@ -15,5 +15,5 @@
+      limitations under the License.
+ -->
+ <selector xmlns:android="http://schemas.android.com/apk/res/android">
+-    <item android:color="@color/settingslib_materialColorPrimary" />
++    <item android:color="@color/plait_accent_tint" />
+ </selector>
+\ No newline at end of file
+diff --git a/packages/SettingsLib/ProfileSelector/res/color-v35/settingslib_tabs_text_color.xml b/packages/SettingsLib/ProfileSelector/res/color-v35/settingslib_tabs_text_color.xml
+index 57cabe29c..1fe5e4c3e 100644
+--- a/packages/SettingsLib/ProfileSelector/res/color-v35/settingslib_tabs_text_color.xml
++++ b/packages/SettingsLib/ProfileSelector/res/color-v35/settingslib_tabs_text_color.xml
+@@ -15,7 +15,7 @@
+      limitations under the License.
+ -->
+ <selector xmlns:android="http://schemas.android.com/apk/res/android">
+-    <item android:state_selected="true" android:color="@color/settingslib_materialColorOnPrimary"/>
++    <item android:state_selected="true" android:color="@color/plait_primary"/>
+     <item android:state_enabled="false" android:color="?android:attr/textColorTertiary"/>
+     <item android:color="@color/settingslib_materialColorOnSurfaceVariant"/>
+ </selector>
+\ No newline at end of file
+diff --git a/packages/SettingsLib/SettingsSpinner/res/drawable-v36/settings_expressive_spinner_dropdown_item_selected.xml b/packages/SettingsLib/SettingsSpinner/res/drawable-v36/settings_expressive_spinner_dropdown_item_selected.xml
+index 5da3f7172..c04cedc19 100644
+--- a/packages/SettingsLib/SettingsSpinner/res/drawable-v36/settings_expressive_spinner_dropdown_item_selected.xml
++++ b/packages/SettingsLib/SettingsSpinner/res/drawable-v36/settings_expressive_spinner_dropdown_item_selected.xml
+@@ -22,7 +22,7 @@
+       <solid
+           android:color="@color/settingslib_materialColorPrimaryContainer" />
+       <corners
+-          android:radius="@dimen/settingslib_expressive_radius_large2" />
++          android:radius="@dimen/plait_radius_control" />
+     </shape>
+   </item>
+ </ripple>
+diff --git a/packages/SettingsLib/SettingsTheme/res/color-v31/settingslib_expressive_color_button_tonal_container.xml b/packages/SettingsLib/SettingsTheme/res/color-v31/settingslib_expressive_color_button_tonal_container.xml
+index 229f29ffa..e94f1874e 100644
+--- a/packages/SettingsLib/SettingsTheme/res/color-v31/settingslib_expressive_color_button_tonal_container.xml
++++ b/packages/SettingsLib/SettingsTheme/res/color-v31/settingslib_expressive_color_button_tonal_container.xml
+@@ -23,5 +23,5 @@
+         android:state_enabled="false"/>
+     <item android:state_checked="true" android:color="?attr/colorContainerChecked"/>
+     <item android:state_checkable="true" android:color="?attr/colorContainerUnchecked"/>
+-    <item android:color="@color/settingslib_materialColorSecondaryContainer" />
++    <item android:color="@color/plait_surface_container_highest" />
+ </selector>
+\ No newline at end of file
+diff --git a/packages/SettingsLib/SettingsTheme/res/color-v31/settingslib_expressive_color_button_tonal_text_icon.xml b/packages/SettingsLib/SettingsTheme/res/color-v31/settingslib_expressive_color_button_tonal_text_icon.xml
+index 5bcb35ffb..9373d3bd3 100644
+--- a/packages/SettingsLib/SettingsTheme/res/color-v31/settingslib_expressive_color_button_tonal_text_icon.xml
++++ b/packages/SettingsLib/SettingsTheme/res/color-v31/settingslib_expressive_color_button_tonal_text_icon.xml
+@@ -24,5 +24,5 @@
+     <item android:state_checkable="true" android:state_checked="true"
+         android:color="?attr/colorOnContainerChecked"/>
+     <item android:state_checkable="true" android:color="?attr/colorOnContainerUnchecked"/>
+-    <item android:color="@color/settingslib_materialColorOnSecondaryContainer" />
++    <item android:color="@color/plait_on_surface" />
+ </selector>
+\ No newline at end of file
+diff --git a/packages/SettingsLib/SettingsTheme/res/color-v36/settingslib_expressive_color_slider_track_inactive.xml b/packages/SettingsLib/SettingsTheme/res/color-v36/settingslib_expressive_color_slider_track_inactive.xml
+index 9f2eb8eaf..24367d602 100644
+--- a/packages/SettingsLib/SettingsTheme/res/color-v36/settingslib_expressive_color_slider_track_inactive.xml
++++ b/packages/SettingsLib/SettingsTheme/res/color-v36/settingslib_expressive_color_slider_track_inactive.xml
+@@ -22,5 +22,5 @@
+         android:color="@color/settingslib_materialColorOnSurface"
+         android:state_enabled="false"/>
+ 
+-    <item android:color="@color/settingslib_materialColorSecondaryContainer" />
++    <item android:color="@color/plait_outline_variant" />
+ </selector>
+\ No newline at end of file
+diff --git a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_expressive_spinner_background.xml b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_expressive_spinner_background.xml
+index 5c87d93e6..f29948760 100644
+--- a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_expressive_spinner_background.xml
++++ b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_expressive_spinner_background.xml
+@@ -26,7 +26,7 @@
+         android:paddingEnd="@dimen/settingslib_expressive_space_small4">
+       <item>
+         <shape>
+-          <corners android:radius="@dimen/settingslib_expressive_radius_full"/>
++          <corners android:radius="@dimen/plait_radius_control"/>
+           <solid android:color="@color/settingslib_expressive_color_button_tonal_container"/>
+           <size android:height="@dimen/settingslib_expressive_space_medium3"/>
+         </shape>
+diff --git a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_expressive_spinner_background_outlined.xml b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_expressive_spinner_background_outlined.xml
+index 1d87001a8..50dda05dd 100644
+--- a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_expressive_spinner_background_outlined.xml
++++ b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_expressive_spinner_background_outlined.xml
+@@ -26,7 +26,7 @@
+         android:paddingEnd="@dimen/settingslib_expressive_space_small4">
+       <item>
+         <shape>
+-          <corners android:radius="@dimen/settingslib_expressive_radius_full"/>
++          <corners android:radius="@dimen/plait_radius_control"/>
+           <solid android:color="@color/settingslib_expressive_color_button_outlined_container"/>
+           <stroke
+               android:color="@color/settingslib_materialColorOutlineVariant"
+diff --git a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_expressive_spinner_dropdown_background.xml b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_expressive_spinner_dropdown_background.xml
+index ac38c3e92..3bbd4772d 100644
+--- a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_expressive_spinner_dropdown_background.xml
++++ b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_expressive_spinner_dropdown_background.xml
+@@ -29,8 +29,8 @@
+ 
+       <item>
+         <shape>
+-          <corners android:radius="@dimen/settingslib_expressive_radius_large3"/>
+-          <solid android:color="@color/settingslib_materialColorSurfaceContainerLow"/>
++          <corners android:radius="@dimen/plait_radius_group"/>
++          <solid android:color="@color/plait_surface_container_high"/>
+         </shape>
+       </item>
+     </layer-list>
+diff --git a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_progress_horizontal.xml b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_progress_horizontal.xml
+index 3cb34354d..17c9de5cb 100644
+--- a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_progress_horizontal.xml
++++ b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_progress_horizontal.xml
+@@ -21,7 +21,7 @@
+         android:id="@android:id/background">
+         <shape>
+             <corners android:radius="8dp" />
+-            <solid android:color="@color/settingslib_materialColorSurfaceVariant" />
++            <solid android:color="@color/plait_surface_container_highest" />
+         </shape>
+     </item>
+ 
+@@ -30,7 +30,7 @@
+         <scale android:scaleWidth="100%" android:useIntrinsicSizeAsMinimum="true">
+             <shape>
+                 <corners android:radius="8dp" />
+-                <solid android:color="?android:attr/textColorPrimary" />
++                <solid android:color="@color/plait_primary" />
+                 <size android:width="8dp"/>
+             </shape>
+         </scale>
+diff --git a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_bottom_selected.xml b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_bottom_selected.xml
+index 944075040..008772b69 100644
+--- a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_bottom_selected.xml
++++ b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_bottom_selected.xml
+@@ -24,9 +24,9 @@
+         android:end="?android:attr/listPreferredItemPaddingEnd">
+         <shape android:shape="rectangle">
+             <solid
+-                android:color="@color/settingslib_materialColorSurfaceContainer" />
++                android:color="@color/plait_surface_container_highest" />
+             <corners
+-                android:radius="@dimen/settingslib_expressive_radius_extralarge1" />
++                android:radius="@dimen/plait_radius_group" />
+         </shape>
+     </item>
+ </ripple>
+diff --git a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_center_selected.xml b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_center_selected.xml
+index 944075040..008772b69 100644
+--- a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_center_selected.xml
++++ b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_center_selected.xml
+@@ -24,9 +24,9 @@
+         android:end="?android:attr/listPreferredItemPaddingEnd">
+         <shape android:shape="rectangle">
+             <solid
+-                android:color="@color/settingslib_materialColorSurfaceContainer" />
++                android:color="@color/plait_surface_container_highest" />
+             <corners
+-                android:radius="@dimen/settingslib_expressive_radius_extralarge1" />
++                android:radius="@dimen/plait_radius_group" />
+         </shape>
+     </item>
+ </ripple>
+diff --git a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_selected.xml b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_selected.xml
+index 944075040..008772b69 100644
+--- a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_selected.xml
++++ b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_selected.xml
+@@ -24,9 +24,9 @@
+         android:end="?android:attr/listPreferredItemPaddingEnd">
+         <shape android:shape="rectangle">
+             <solid
+-                android:color="@color/settingslib_materialColorSurfaceContainer" />
++                android:color="@color/plait_surface_container_highest" />
+             <corners
+-                android:radius="@dimen/settingslib_expressive_radius_extralarge1" />
++                android:radius="@dimen/plait_radius_group" />
+         </shape>
+     </item>
+ </ripple>
+diff --git a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_top_selected.xml b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_top_selected.xml
+index 944075040..008772b69 100644
+--- a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_top_selected.xml
++++ b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_top_selected.xml
+@@ -24,9 +24,9 @@
+         android:end="?android:attr/listPreferredItemPaddingEnd">
+         <shape android:shape="rectangle">
+             <solid
+-                android:color="@color/settingslib_materialColorSurfaceContainer" />
++                android:color="@color/plait_surface_container_highest" />
+             <corners
+-                android:radius="@dimen/settingslib_expressive_radius_extralarge1" />
++                android:radius="@dimen/plait_radius_group" />
+         </shape>
+     </item>
+ </ripple>
+diff --git a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_spinner_background.xml b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_spinner_background.xml
+index 20ee38190..30ca06eb3 100644
+--- a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_spinner_background.xml
++++ b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_spinner_background.xml
+@@ -29,7 +29,7 @@
+                 android:bottom="8dp">
+ 
+                 <shape>
+-                    <corners android:radius="28dp"/>
++                    <corners android:radius="@dimen/plait_radius_control"/>
+                     <solid android:color="@color/settingslib_materialColorPrimaryContainer"/>
+                     <size android:height="@dimen/settingslib_spinner_height"/>
+                 </shape>
+diff --git a/packages/SettingsLib/SettingsTheme/res/drawable/settingslib_expressive_button_background_filled.xml b/packages/SettingsLib/SettingsTheme/res/drawable/settingslib_expressive_button_background_filled.xml
+index 229f6676d..a75693b62 100644
+--- a/packages/SettingsLib/SettingsTheme/res/drawable/settingslib_expressive_button_background_filled.xml
++++ b/packages/SettingsLib/SettingsTheme/res/drawable/settingslib_expressive_button_background_filled.xml
+@@ -20,6 +20,6 @@
+     android:insetBottom="4dp">
+     <shape android:shape="rectangle">
+         <solid android:color="@color/settingslib_materialColorPrimary"/>
+-        <corners android:radius="@dimen/settingslib_expressive_radius_full"/>
++        <corners android:radius="@dimen/plait_radius_control"/>
+     </shape>
+ </inset>
+diff --git a/packages/SettingsLib/SettingsTheme/res/drawable/settingslib_expressive_button_background_outline.xml b/packages/SettingsLib/SettingsTheme/res/drawable/settingslib_expressive_button_background_outline.xml
+index 5084b5580..a278eff5a 100644
+--- a/packages/SettingsLib/SettingsTheme/res/drawable/settingslib_expressive_button_background_outline.xml
++++ b/packages/SettingsLib/SettingsTheme/res/drawable/settingslib_expressive_button_background_outline.xml
+@@ -21,6 +21,6 @@
+         <solid android:color="@android:color/transparent" />
+         <stroke android:width="1dp"
+             android:color="@color/settingslib_materialColorOutlineVariant"/>
+-        <corners android:radius="@dimen/settingslib_expressive_radius_full"/>
++        <corners android:radius="@dimen/plait_radius_control"/>
+     </shape>
+ </inset>
+diff --git a/packages/SettingsLib/SettingsTheme/res/drawable/settingslib_search_box_preference_background.xml b/packages/SettingsLib/SettingsTheme/res/drawable/settingslib_search_box_preference_background.xml
+index 0ab18e71d..cc1654584 100644
+--- a/packages/SettingsLib/SettingsTheme/res/drawable/settingslib_search_box_preference_background.xml
++++ b/packages/SettingsLib/SettingsTheme/res/drawable/settingslib_search_box_preference_background.xml
+@@ -20,9 +20,9 @@
+     <item>
+         <shape android:shape="rectangle">
+             <solid
+-                android:color="@color/settingslib_materialColorSecondaryContainer" />
++                android:color="@color/plait_surface_container_high" />
+             <corners
+-                android:radius="@dimen/settingslib_expressive_radius_extralarge3" />
++                android:radius="@dimen/plait_radius_group" />
+         </shape>
+     </item>
+ </ripple>
+\ No newline at end of file
+diff --git a/packages/SettingsLib/SettingsTheme/res/values-night-v36/colors.xml b/packages/SettingsLib/SettingsTheme/res/values-night-v36/colors.xml
+index e6c8cf93c..13a9e5979 100644
+--- a/packages/SettingsLib/SettingsTheme/res/values-night-v36/colors.xml
++++ b/packages/SettingsLib/SettingsTheme/res/values-night-v36/colors.xml
+@@ -49,4 +49,11 @@
+     <!-- PlaitOS: here too, or the dark value for Android 14 would win -->
+     <color name="legacy_settingslib_materialColorSurfaceContainer">@color/plait_surface</color>
+     <color name="settingslib_materialColorSurfaceBright">@color/plait_surface_container</color>
++    <!-- PlaitOS: plait-design's state colours -->
++    <color name="settingslib_colorBackgroundLevel_high">@color/plait_error</color>
++    <color name="settingslib_colorContentLevel_high">@color/plait_on_error</color>
++    <color name="settingslib_colorBackgroundLevel_medium">@color/plait_warning</color>
++    <color name="settingslib_colorContentLevel_medium">@color/plait_on_warning</color>
++    <color name="settingslib_colorBackgroundLevel_low">@color/plait_success</color>
++    <color name="settingslib_colorContentLevel_low">@color/plait_on_success</color>
+ </resources>
+diff --git a/packages/SettingsLib/SettingsTheme/res/values-v31/styles_expressive.xml b/packages/SettingsLib/SettingsTheme/res/values-v31/styles_expressive.xml
+index 88b61d10a..08c3c2dba 100644
+--- a/packages/SettingsLib/SettingsTheme/res/values-v31/styles_expressive.xml
++++ b/packages/SettingsLib/SettingsTheme/res/values-v31/styles_expressive.xml
+@@ -18,6 +18,7 @@
+ <resources>
+     <style name="SettingsLibButtonStyle.Expressive.Filled"
+         parent="@style/Widget.Material3Expressive.Button">
++        <item name="shapeAppearance">@style/PlaitShape.Control</item>
+         <item name="android:theme">@style/Theme.Material3.DynamicColors.DayNight</item>
+         <item name="android:layout_width">wrap_content</item>
+         <item name="android:layout_height">wrap_content</item>
+@@ -40,6 +41,7 @@
+ 
+     <style name="SettingsLibButtonStyle.Expressive.Icon.Filled"
+         parent="@style/Widget.Material3Expressive.Button.IconButton.Filled">
++        <item name="shapeAppearance">@style/PlaitShape.Control</item>
+         <item name="android:theme">@style/Theme.Material3.DynamicColors.DayNight</item>
+         <item name="android:layout_width">wrap_content</item>
+         <item name="android:layout_height">wrap_content</item>
+@@ -58,6 +60,7 @@
+ 
+     <style name="SettingsLibButtonStyle.Expressive.Tonal"
+         parent="@style/Widget.Material3Expressive.Button.TonalButton">
++        <item name="shapeAppearance">@style/PlaitShape.Control</item>
+         <item name="android:theme">@style/Theme.Material3.DynamicColors.DayNight</item>
+         <item name="android:layout_width">wrap_content</item>
+         <item name="android:layout_height">wrap_content</item>
+@@ -80,6 +83,7 @@
+ 
+     <style name="SettingsLibButtonStyle.Expressive.Icon.Tonal"
+         parent="@style/Widget.Material3Expressive.Button.IconButton.Tonal">
++        <item name="shapeAppearance">@style/PlaitShape.Control</item>
+         <item name="android:theme">@style/Theme.Material3.DynamicColors.DayNight</item>
+         <item name="android:layout_width">wrap_content</item>
+         <item name="android:layout_height">wrap_content</item>
+@@ -98,6 +102,7 @@
+ 
+     <style name="SettingsLibButtonStyle.Expressive.Outline"
+         parent="@style/Widget.Material3Expressive.Button.OutlinedButton">
++        <item name="shapeAppearance">@style/PlaitShape.Control</item>
+         <item name="android:theme">@style/Theme.Material3.DynamicColors.DayNight</item>
+         <item name="android:layout_width">wrap_content</item>
+         <item name="android:layout_height">wrap_content</item>
+@@ -125,8 +130,19 @@
+         <item name="android:layout_marginHorizontal">?android:attr/listPreferredItemPaddingStart</item>
+         <item name="android:layout_marginVertical">@dimen/settingslib_expressive_space_extrasmall4</item>
+         <item name="cardBackgroundColor">@color/settingslib_materialColorPrimary</item>
+-        <item name="cardCornerRadius">@dimen/settingslib_expressive_radius_extralarge3</item>
++        <item name="cardCornerRadius">@dimen/plait_radius_group</item>
+         <item name="cardElevation">0dp</item>
+         <item name="rippleColor">?android:attr/colorControlHighlight</item>
+     </style>
++
++    <!-- PlaitOS: plait-design's corners, for Material buttons -->
++    <style name="PlaitShape" parent="" />
++    <style name="PlaitShape.Control" parent="">
++        <item name="cornerFamily">rounded</item>
++        <item name="cornerSize">@dimen/plait_radius_control</item>
++    </style>
++    <style name="PlaitShape.Tile" parent="">
++        <item name="cornerFamily">rounded</item>
++        <item name="cornerSize">@dimen/plait_radius_tile</item>
++    </style>
+ </resources>
+diff --git a/packages/SettingsLib/SettingsTheme/res/values-v36/colors.xml b/packages/SettingsLib/SettingsTheme/res/values-v36/colors.xml
+index e0e37c877..6ba0ea52b 100644
+--- a/packages/SettingsLib/SettingsTheme/res/values-v36/colors.xml
++++ b/packages/SettingsLib/SettingsTheme/res/values-v36/colors.xml
+@@ -57,4 +57,11 @@
+     <!-- PlaitOS: the page and the cards on it, as in every PlaitOS app (plait-design). These follow dark mode themselves. -->
+     <color name="legacy_settingslib_materialColorSurfaceContainer">@color/plait_surface</color>
+     <color name="settingslib_materialColorSurfaceBright">@color/plait_surface_container</color>
++    <!-- PlaitOS: plait-design's state colours -->
++    <color name="settingslib_colorBackgroundLevel_high">@color/plait_error</color>
++    <color name="settingslib_colorContentLevel_high">@color/plait_on_error</color>
++    <color name="settingslib_colorBackgroundLevel_medium">@color/plait_warning</color>
++    <color name="settingslib_colorContentLevel_medium">@color/plait_on_warning</color>
++    <color name="settingslib_colorBackgroundLevel_low">@color/plait_success</color>
++    <color name="settingslib_colorContentLevel_low">@color/plait_on_success</color>
+ </resources>
+diff --git a/packages/SettingsLib/SettingsTheme/res/values-v36/styles_expressive.xml b/packages/SettingsLib/SettingsTheme/res/values-v36/styles_expressive.xml
+index 357d34df2..c4b795606 100644
+--- a/packages/SettingsLib/SettingsTheme/res/values-v36/styles_expressive.xml
++++ b/packages/SettingsLib/SettingsTheme/res/values-v36/styles_expressive.xml
+@@ -132,7 +132,7 @@
+     <style name="TextAppearance.SettingsLib.LabelSmall"
+         parent="@android:style/TextAppearance.DeviceDefault.Medium">
+         <item name="android:fontFamily">variable-label-small</item>
+-        <item name="android:textSize">11sp</item>
++        <item name="android:textSize">12sp</item>
+         <item name="android:letterSpacing">0.00909091</item>
+         <item name="android:lineHeight">16sp</item>
+         <item name="android:hyphenationFrequency">normalFast</item>
+@@ -287,7 +287,7 @@
+     <style name="TextAppearance.SettingsLib.LabelSmall.Emphasized"
+         parent="@android:style/TextAppearance.DeviceDefault">
+         <item name="android:fontFamily">variable-label-small-emphasized</item>
+-        <item name="android:textSize">11sp</item>
++        <item name="android:textSize">12sp</item>
+         <item name="android:letterSpacing">0.00909091</item>
+         <item name="android:lineHeight">16sp</item>
+         <item name="android:hyphenationFrequency">normalFast</item>
+diff --git a/packages/SettingsLib/SettingsTheme/res/values-v36/themes_expressive.xml b/packages/SettingsLib/SettingsTheme/res/values-v36/themes_expressive.xml
+index 86e3d17b6..7258db0d4 100644
+--- a/packages/SettingsLib/SettingsTheme/res/values-v36/themes_expressive.xml
++++ b/packages/SettingsLib/SettingsTheme/res/values-v36/themes_expressive.xml
+@@ -43,6 +43,10 @@
+         <item name="android:clipToPadding">false</item>
+         <item name="android:clipChildren">false</item>
+ 
++        <!-- PlaitOS: fields and plain buttons as in plait-design -->
++        <item name="android:editTextBackground">@drawable/plait_text_field</item>
++        <item name="android:buttonCornerRadius">@dimen/plait_radius_control</item>
++
+         <!-- For Expressive Switch -->
+         <item name="expressiveSwitchStyle">@style/SettingslibSwitchStyle.Expressive</item>
+     </style>
+@@ -70,6 +74,8 @@
+         <item name="android:colorBackground">@color/settingslib_materialColorSurfaceContainerHigh</item>
+         <item name="android:windowTitleStyle">@style/Widget.SettingsLib.DialogWindowTitle</item>
+         <item name="dialogPreferredPadding">@dimen/settingslib_expressive_space_small4</item>
++        <item name="editTextBackground">@drawable/plait_text_field</item>
++        <item name="android:editTextBackground">@drawable/plait_text_field</item>
+         <item name="buttonBarStyle">@style/Widget.SettingsLib.ButtonBar</item>
+         <item name="buttonBarPositiveButtonStyle">@style/Widget.SettingsLib.DialogButton</item>
+         <item name="buttonBarNegativeButtonStyle">@style/Widget.SettingsLib.DialogButton</item>
+@@ -80,6 +86,7 @@
+         <item name="android:colorAccent">@color/settingslib_materialColorPrimary</item>
+         <item name="android:colorBackground">@color/settingslib_materialColorSurfaceContainerHigh</item>
+         <item name="android:dialogPreferredPadding">@dimen/settingslib_expressive_space_small4</item>
++        <item name="android:editTextBackground">@drawable/plait_text_field</item>
+         <item name="android:windowTitleStyle">@style/Widget.SettingsLib.DialogWindowTitle</item>
+         <item name="android:buttonBarStyle">@style/Widget.SettingsLib.ButtonBar</item>
+         <item name="android:buttonBarPositiveButtonStyle">@style/Widget.SettingsLib.DialogButton</item>
+diff --git a/packages/SettingsLib/SettingsTheme/res/values/styles_expressive.xml b/packages/SettingsLib/SettingsTheme/res/values/styles_expressive.xml
+index 2f2a0bb95..7e1746020 100644
+--- a/packages/SettingsLib/SettingsTheme/res/values/styles_expressive.xml
++++ b/packages/SettingsLib/SettingsTheme/res/values/styles_expressive.xml
+@@ -105,7 +105,7 @@
+     </style>
+     <style name="TextAppearance.SettingsLib.LabelSmall"
+         parent="@android:style/TextAppearance.DeviceDefault.Medium">
+-        <item name="android:textSize">11sp</item>
++        <item name="android:textSize">12sp</item>
+         <item name="android:letterSpacing">0.00909091</item>
+         <item name="android:lineHeight" tools:targetApi="28">16sp</item>
+         <item name="android:textAllCaps">false</item>
+@@ -220,7 +220,7 @@
+     <style name="TextAppearance.SettingsLib.LabelSmall.Emphasized"
+         parent="@android:style/TextAppearance.DeviceDefault">
+         <item name="android:textStyle">bold</item>
+-        <item name="android:textSize">11sp</item>
++        <item name="android:textSize">12sp</item>
+         <item name="android:letterSpacing">0.00909091</item>
+         <item name="android:lineHeight" tools:targetApi="28">16sp</item>
+         <item name="android:textAllCaps">false</item>
+@@ -294,8 +294,8 @@
+         <item name="android:layout_width">match_parent</item>
+         <item name="android:layout_height">@dimen/settingslib_expressive_space_medium3</item>
+         <item name="trackThickness">@dimen/settingslib_expressive_space_medium3</item>
+-        <item name="trackColor">@color/settingslib_materialColorSecondaryContainer</item>
+-        <item name="trackCornerRadius">@dimen/settingslib_expressive_radius_large1</item>
++        <item name="trackColor">@color/plait_surface_container_highest</item>
++        <item name="trackCornerRadius">@dimen/plait_radius_group</item>
+         <item name="trackInnerCornerRadius">@dimen/settingslib_expressive_radius_extrasmall1</item>
+         <item name="trackStopIndicatorPadding">@dimen/settingslib_expressive_radius_extrasmall2</item>
+         <item name="indicatorTrackGapSize">@dimen/settingslib_expressive_radius_extrasmall1</item>
+@@ -307,7 +307,7 @@
+         <item name="android:layout_marginTop">@dimen/settingslib_expressive_space_extrasmall4</item>
+         <item name="android:layout_marginBottom">@dimen/settingslib_expressive_space_extrasmall4</item>
+         <item name="cardBackgroundColor">@color/settingslib_materialColorSurfaceBright</item>
+-        <item name="cardCornerRadius">@dimen/settingslib_expressive_radius_extralarge1</item>
++        <item name="cardCornerRadius">@dimen/plait_radius_group</item>
+         <item name="cardElevation">0dp</item>
+         <item name="rippleColor">?android:attr/colorControlHighlight</item>
+         <item name="strokeWidth">0dp</item>
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/button/ActionButtons.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/button/ActionButtons.kt
+index efad8aaf2..0ecdd82ed 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/button/ActionButtons.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/button/ActionButtons.kt
+@@ -77,6 +77,7 @@ import com.android.settingslib.spa.framework.theme.SettingsTheme
+ import com.android.settingslib.spa.framework.theme.divider
+ import com.android.settingslib.spa.framework.theme.isSpaExpressiveEnabled
+ import com.android.settingslib.spa.widget.card.SettingsCardContent
++import com.android.settingslib.spa.widget.ui.PlaitGroup
+ 
+ data class ActionButton(
+     val text: String,
+@@ -234,7 +235,7 @@ private fun RowScope.ActionButton(actionButton: ActionButton) {
+ private fun IconButton(actionButton: ActionButton) {
+     FilledIconButton(
+         onClick = actionButton.onClick,
+-        shapes = IconButtonDefaults.shapes(),
++        shape = PlaitGroup.tile, // PlaitOS
+         modifier =
+             Modifier
+                 .size(
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/button/CategoryButton.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/button/CategoryButton.kt
+index 855169398..892a98dd7 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/button/CategoryButton.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/button/CategoryButton.kt
+@@ -35,6 +35,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
+ import androidx.compose.ui.tooling.preview.Preview
+ import com.android.settingslib.spa.framework.theme.SettingsSpace
+ import com.android.settingslib.spa.framework.theme.SettingsTheme
++import com.android.settingslib.spa.widget.ui.PlaitGroup
+ 
+ @Composable
+ @OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@@ -47,7 +48,7 @@ fun CategoryButton(
+     val size = ButtonDefaults.MediumContainerHeight
+     TextButton(
+         onClick = onClick,
+-        shapes = ButtonDefaults.shapes(),
++        shape = PlaitGroup.control, // PlaitOS
+         modifier = Modifier.heightIn(size).padding(horizontal = SettingsSpace.small1),
+         colors =
+             ButtonDefaults.textButtonColors()
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/card/SuggestionCard.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/card/SuggestionCard.kt
+index 24b77bdd7..d2dd11437 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/card/SuggestionCard.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/card/SuggestionCard.kt
+@@ -45,9 +45,9 @@ import androidx.compose.ui.res.stringResource
+ import androidx.compose.ui.semantics.semantics
+ import androidx.compose.ui.tooling.preview.Preview
+ import com.android.settingslib.spa.framework.theme.SettingsDimension
+-import com.android.settingslib.spa.framework.theme.SettingsShape
+ import com.android.settingslib.spa.framework.theme.SettingsSpace
+ import com.android.settingslib.spa.framework.theme.SettingsTheme
++import com.android.settingslib.spa.widget.ui.PlaitGroup
+ 
+ data class SuggestionCardModel(
+     val title: String,
+@@ -76,7 +76,7 @@ fun SuggestionCard(model: SuggestionCardModel) {
+                     )
+                     .fillMaxWidth()
+                     .heightIn(min = SettingsDimension.preferenceMinHeight)
+-                    .clip(SettingsShape.CornerFull)
++                    .clip(PlaitGroup.shape)
+                     .background(MaterialTheme.colorScheme.secondaryContainer)
+                     .then(model.onClick?.let { Modifier.clickable(onClick = it) } ?: Modifier)
+                     .padding(SettingsSpace.extraSmall6),
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/dialog/SettingsAlertDialog.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/dialog/SettingsAlertDialog.kt
+index ddd28dd30..d4bbcc183 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/dialog/SettingsAlertDialog.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/dialog/SettingsAlertDialog.kt
+@@ -94,11 +94,11 @@ private fun AlertDialogPresenter.SettingsAlertDialog(
+         onDismissRequest = ::close,
+         modifier = Modifier.width(getDialogWidth()),
+         confirmButton = {
+-            confirmButton?.let { if (isSpaExpressiveEnabled) ConfirmButton(it) else Button(it) }
++            confirmButton?.let { Button(it) /* PlaitOS: plain text buttons */ }
+         },
+         dismissButton =
+             dismissButton?.let {
+-                { if (isSpaExpressiveEnabled) DismissButton(it) else Button(it) }
++                { Button(it) }
+             },
+         title = title?.let { { SettingsAlertDialogTitle(it) } },
+         text = text?.let { { SettingsAlertDialogText(it) } },
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/dialog/SettingsAlertDialogWithIcon.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/dialog/SettingsAlertDialogWithIcon.kt
+index e14354506..334963b3f 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/dialog/SettingsAlertDialogWithIcon.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/dialog/SettingsAlertDialogWithIcon.kt
+@@ -21,10 +21,9 @@ import androidx.compose.foundation.layout.width
+ import androidx.compose.material.icons.Icons
+ import androidx.compose.material.icons.filled.WarningAmber
+ import androidx.compose.material3.AlertDialog
+-import androidx.compose.material3.Button
+ import androidx.compose.material3.Icon
+-import androidx.compose.material3.OutlinedButton
+ import androidx.compose.material3.Text
++import androidx.compose.material3.TextButton
+ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.vector.ImageVector
+@@ -60,10 +59,10 @@ fun SettingsAlertDialogWithIcon(
+ 
+ @Composable
+ private fun Button(button: AlertDialogButton) {
+-    Button(onClick = { button.onClick() }) { Text(button.text) }
++    TextButton(onClick = { button.onClick() }) { Text(button.text) }
+ }
+ 
+ @Composable
+ private fun OutlinedButton(button: AlertDialogButton) {
+-    OutlinedButton(onClick = { button.onClick() }) { Text(button.text) }
++    TextButton(onClick = { button.onClick() }) { Text(button.text) }
+ }
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/dialog/SettingsAlterDialogContent.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/dialog/SettingsAlterDialogContent.kt
+index 8a6096935..60936f4c9 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/dialog/SettingsAlterDialogContent.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/dialog/SettingsAlterDialogContent.kt
+@@ -36,6 +36,7 @@ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.OutlinedButton
+ import androidx.compose.material3.Surface
+ import androidx.compose.material3.Text
++import androidx.compose.material3.TextButton
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.CompositionLocalProvider
+ import androidx.compose.ui.Alignment
+@@ -69,8 +70,8 @@ fun SettingsAlertDialogContent(
+                 mainAxisSpacing = ButtonsMainAxisSpacing,
+                 crossAxisSpacing = ButtonsCrossAxisSpacing,
+             ) {
+-                dismissButton?.let { OutlinedButton(onClick = it.onClick) { Text(it.text) } }
+-                confirmButton?.let { Button(onClick = { it.onClick() }) { Text(it.text) } }
++                dismissButton?.let { TextButton(onClick = it.onClick) { Text(it.text) } }
++                confirmButton?.let { TextButton(onClick = { it.onClick() }) { Text(it.text) } }
+             }
+         },
+         icon = icon,
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/editor/DropdownTextBox.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/editor/DropdownTextBox.kt
+index 8e59fd74c..be6274b1b 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/editor/DropdownTextBox.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/editor/DropdownTextBox.kt
+@@ -33,6 +33,7 @@ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.unit.dp
+ import com.android.settingslib.spa.framework.theme.SettingsDimension
++import com.android.settingslib.spa.widget.ui.PlaitGroup
+ 
+ internal interface DropdownTextBoxScope {
+     fun dismiss()
+@@ -64,6 +65,7 @@ internal fun DropdownTextBox(
+             .width(Width),
+     ) {
+         OutlinedTextField(
++            shape = PlaitGroup.control, // PlaitOS
+             // The `menuAnchor` modifier must be passed to the text field for correctness.
+             modifier = Modifier
+                 .menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable)
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/editor/SettingsOutlinedTextField.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/editor/SettingsOutlinedTextField.kt
+index bc5904cc8..93eceee4a 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/editor/SettingsOutlinedTextField.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/editor/SettingsOutlinedTextField.kt
+@@ -19,7 +19,6 @@ package com.android.settingslib.spa.widget.editor
+ import androidx.compose.foundation.layout.fillMaxWidth
+ import androidx.compose.foundation.layout.padding
+ import androidx.compose.material3.OutlinedTextField
+-import androidx.compose.material3.OutlinedTextFieldDefaults
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+@@ -31,6 +30,7 @@ import androidx.compose.ui.graphics.Shape
+ import androidx.compose.ui.tooling.preview.Preview
+ import com.android.settingslib.spa.framework.theme.SettingsDimension
+ import com.android.settingslib.spa.framework.theme.SettingsTheme
++import com.android.settingslib.spa.widget.ui.PlaitGroup
+ 
+ @Composable
+ fun SettingsOutlinedTextField(
+@@ -39,7 +39,7 @@ fun SettingsOutlinedTextField(
+     errorMessage: String? = null,
+     singleLine: Boolean = true,
+     enabled: Boolean = true,
+-    shape: Shape = OutlinedTextFieldDefaults.shape,
++    shape: Shape = PlaitGroup.control, // PlaitOS
+     placeholder: @Composable (() -> Unit)? = null,
+     modifier: Modifier = Modifier
+         .fillMaxWidth()
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/editor/SettingsTextFieldPassword.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/editor/SettingsTextFieldPassword.kt
+index 3102a00a2..087121dd2 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/editor/SettingsTextFieldPassword.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/editor/SettingsTextFieldPassword.kt
+@@ -41,6 +41,7 @@ import androidx.compose.ui.text.input.VisualTransformation
+ import androidx.compose.ui.tooling.preview.Preview
+ import com.android.settingslib.spa.framework.theme.SettingsDimension
+ import com.android.settingslib.spa.framework.theme.SettingsTheme
++import com.android.settingslib.spa.widget.ui.PlaitGroup
+ 
+ @Composable
+ fun SettingsTextFieldPassword(
+@@ -51,6 +52,7 @@ fun SettingsTextFieldPassword(
+ ) {
+     var visibility by remember { mutableStateOf(false) }
+     OutlinedTextField(
++        shape = PlaitGroup.control, // PlaitOS
+         modifier = Modifier
+             .padding(SettingsDimension.menuFieldPadding)
+             .fillMaxWidth(),
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/GlifScaffold.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/GlifScaffold.kt
+index 3d84441ee..f4edbec7c 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/GlifScaffold.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/GlifScaffold.kt
+@@ -53,6 +53,7 @@ import com.android.settingslib.spa.framework.theme.SettingsSpace
+ import com.android.settingslib.spa.framework.theme.isSpaExpressiveEnabled
+ import com.android.settingslib.spa.framework.theme.settingsBackground
+ import com.android.settingslib.spa.framework.theme.toMediumWeight
++import com.android.settingslib.spa.widget.ui.PlaitGroup
+ import com.android.settingslib.spa.widget.ui.SettingsIntro
+ 
+ data class BottomAppBarButton(
+@@ -200,6 +201,7 @@ private fun BottomBarExpressive(
+         val size = ButtonDefaults.MediumContainerHeight
+         dismissButton?.apply {
+             OutlinedButton(
++                shape = PlaitGroup.control, // PlaitOS
+                 onClick = onClick,
+                 modifier = Modifier.weight(1f).heightIn(size),
+                 enabled = enabled,
+@@ -210,6 +212,7 @@ private fun BottomBarExpressive(
+         }
+         actionButton?.apply {
+             Button(
++                shape = PlaitGroup.control, // PlaitOS
+                 onClick = onClick,
+                 modifier = Modifier.weight(1f).heightIn(size),
+                 enabled = enabled,
+@@ -235,7 +238,7 @@ private fun BottomBarLegacy(actionButton: BottomAppBarButton?, dismissButton: Bo
+             TextButton(onClick = onClick, enabled = enabled) { ActionText(text) }
+         }
+         Spacer(modifier = Modifier.weight(1f))
+-        actionButton?.apply { Button(onClick = onClick, enabled = enabled) { ActionText(text) } }
++        actionButton?.apply { Button(onClick = onClick, enabled = enabled, shape = PlaitGroup.control) { ActionText(text) } }
+     }
+ }
+ 
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/HomeScaffold.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/HomeScaffold.kt
+index feb9737bb..da1c5907c 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/HomeScaffold.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/HomeScaffold.kt
+@@ -27,6 +27,7 @@ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.ui.Modifier
++import androidx.compose.ui.text.font.FontWeight
+ import com.android.settingslib.spa.framework.theme.SettingsDimension
+ import com.android.settingslib.spa.framework.theme.settingsBackground
+ 
+@@ -43,7 +44,7 @@ fun HomeScaffold(title: String, content: @Composable () -> Unit) {
+             text = title,
+             modifier = Modifier.padding(SettingsDimension.itemPadding),
+             color = MaterialTheme.colorScheme.onSurface,
+-            style = MaterialTheme.typography.headlineMedium,
++            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.SemiBold), // PlaitOS
+         )
+ 
+         content()
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/MoreOptions.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/MoreOptions.kt
+index d92a863e5..d8c07755d 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/MoreOptions.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/MoreOptions.kt
+@@ -23,6 +23,7 @@ import androidx.compose.material3.DropdownMenu
+ import androidx.compose.material3.DropdownMenuItem
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.IconButton
++import androidx.compose.material3.MaterialTheme
+ import androidx.compose.material3.Text
+ import androidx.compose.runtime.Composable
+ import androidx.compose.runtime.getValue
+@@ -31,6 +32,7 @@ import androidx.compose.runtime.remember
+ import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.res.stringResource
++import com.android.settingslib.spa.widget.ui.PlaitGroup
+ 
+ /**
+  * Scope for the children of [MoreOptionsAction].
+@@ -58,7 +60,12 @@ fun MoreOptionsAction(
+     var expanded by rememberSaveable { mutableStateOf(false) }
+     MoreOptionsActionButton { expanded = true }
+     val onDismiss = { expanded = false }
+-    DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
++    DropdownMenu(
++        expanded = expanded,
++        onDismissRequest = onDismiss,
++        shape = PlaitGroup.shape, // PlaitOS
++        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
++    ) {
+         val moreOptionsScope = remember(this) {
+             object : MoreOptionsScope() {
+                 override fun dismiss() {
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/SettingsTab.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/SettingsTab.kt
+index 60814bf8c..3d7777c6b 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/SettingsTab.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/scaffold/SettingsTab.kt
+@@ -29,7 +29,9 @@ import androidx.compose.ui.draw.clip
+ import androidx.compose.ui.graphics.lerp
+ import androidx.compose.ui.tooling.preview.Preview
+ import androidx.compose.ui.unit.dp
+-import com.android.settingslib.spa.framework.theme.SettingsShape
++import androidx.compose.ui.graphics.Color
++import androidx.compose.ui.res.colorResource
++import com.android.settingslib.spa.widget.ui.PlaitGroup
+ import com.android.settingslib.spa.framework.theme.SettingsTheme
+ 
+ @Composable
+@@ -48,11 +50,11 @@ internal fun SettingsTab(
+         modifier = Modifier
+             .minimumInteractiveComponentSize()
+             .padding(horizontal = 4.dp, vertical = 6.dp)
+-            .clip(SettingsShape.CornerMedium)
++            .clip(PlaitGroup.control)
+             .background(
+                 color = lerp(
+-                    start = MaterialTheme.colorScheme.primaryContainer,
+-                    stop = MaterialTheme.colorScheme.surface,
++                    start = colorResource(app.plait.design.res.R.color.plait_accent_tint),
++                    stop = Color.Transparent,
+                     fraction = colorFraction,
+                 ),
+             ),
+@@ -61,8 +63,8 @@ internal fun SettingsTab(
+             text = title,
+             style = MaterialTheme.typography.labelLarge,
+             color = lerp(
+-                start = MaterialTheme.colorScheme.onPrimaryContainer,
+-                stop = MaterialTheme.colorScheme.onSurface,
++                start = MaterialTheme.colorScheme.primary,
++                stop = MaterialTheme.colorScheme.onSurfaceVariant,
+                 fraction = colorFraction,
+             ),
+         )
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/Icon.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/Icon.kt
+index 1a7b6af1f..62c2c9456 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/Icon.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/Icon.kt
+@@ -16,22 +16,33 @@
+ 
+ package com.android.settingslib.spa.widget.ui
+ 
++import androidx.compose.foundation.background
++import androidx.compose.foundation.layout.Box
+ import androidx.compose.foundation.layout.size
+ import androidx.compose.material3.Icon
+ import androidx.compose.material3.MaterialTheme
+ import androidx.compose.runtime.Composable
++import androidx.compose.ui.Alignment
+ import androidx.compose.ui.Modifier
+ import androidx.compose.ui.graphics.vector.ImageVector
++import androidx.compose.ui.res.dimensionResource
+ import com.android.settingslib.spa.framework.theme.SettingsDimension
+ 
+ @Composable
+ fun SettingsIcon(imageVector: ImageVector) {
+-    Icon(
+-        imageVector = imageVector,
+-        contentDescription = null,
+-        modifier = Modifier.size(SettingsDimension.itemIconSize),
+-        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+-    )
++    // PlaitOS: plait-design's tonal tile, as Settings' other pages have (PlaitIconStyler)
++    Box(
++        Modifier.size(dimensionResource(app.plait.design.res.R.dimen.plait_tile_size))
++            .background(MaterialTheme.colorScheme.primaryContainer, PlaitGroup.tile),
++        contentAlignment = Alignment.Center,
++    ) {
++        Icon(
++            imageVector = imageVector,
++            contentDescription = null,
++            modifier = Modifier.size(SettingsDimension.itemIconSize),
++            tint = MaterialTheme.colorScheme.onPrimaryContainer,
++        )
++    }
+ }
+ 
+ fun createSettingsIcon(imageVector: ImageVector?): (@Composable () -> Unit)? {
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/PlaitGroup.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/PlaitGroup.kt
+index f16cc3fe0..323a58576 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/PlaitGroup.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/PlaitGroup.kt
+@@ -35,6 +35,14 @@ internal object PlaitGroup {
+     val shape: Shape
+         @Composable get() = RoundedCornerShape(radius)
+ 
++    /** Buttons and fields. */
++    val control: Shape
++        @Composable get() = RoundedCornerShape(dimensionResource(PlaitR.dimen.plait_radius_control))
++
++    /** The tile behind an icon. */
++    val tile: Shape
++        @Composable get() = RoundedCornerShape(dimensionResource(PlaitR.dimen.plait_radius_tile))
++
+     /** One row's part of the card, in a lazy list: round only at the group's ends. */
+     @Composable
+     fun rowShape(first: Boolean, last: Boolean): Shape {
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/ProgressBar.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/ProgressBar.kt
+index 2988be84b..02c047c9d 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/ProgressBar.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/ProgressBar.kt
+@@ -49,8 +49,8 @@ fun LinearProgressBar(
+     roundedCorner: Boolean = true
+ ) {
+     Box(modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)) {
+-        val color = MaterialTheme.colorScheme.onSurface
+-        val trackColor = MaterialTheme.colorScheme.surfaceVariant
++        val color = MaterialTheme.colorScheme.primary // PlaitOS
++        val trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
+         Canvas(
+             Modifier
+                 .progressSemantics(progress)
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/SettingsSlider.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/SettingsSlider.kt
+index 48fec3bd8..e3a689c55 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/SettingsSlider.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/SettingsSlider.kt
+@@ -25,7 +25,6 @@ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.saveable.rememberSaveable
+ import androidx.compose.runtime.setValue
+ import androidx.compose.ui.Modifier
+-import com.android.settingslib.spa.framework.theme.surfaceTone
+ import kotlin.math.roundToInt
+ 
+ @Composable
+@@ -49,7 +48,7 @@ fun SettingsSlider(
+         steps = if (showSteps) (valueRange.count() - 2) else 0,
+         onValueChangeFinished = onValueChangeFinished,
+         colors = SliderDefaults.colors(
+-            inactiveTrackColor = MaterialTheme.colorScheme.surfaceTone
++            inactiveTrackColor = MaterialTheme.colorScheme.outlineVariant // PlaitOS
+         )
+     )
+ }
+diff --git a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/Spinner.kt b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/Spinner.kt
+index f6a3aef52..8025f95a2 100644
+--- a/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/Spinner.kt
++++ b/packages/SettingsLib/Spa/spa/src/com/android/settingslib/spa/widget/ui/Spinner.kt
+@@ -60,7 +60,6 @@ import com.android.settingslib.spa.R
+ import com.android.settingslib.spa.framework.compose.contentDescription
+ import com.android.settingslib.spa.framework.compose.thenIf
+ import com.android.settingslib.spa.framework.theme.SettingsDimension
+-import com.android.settingslib.spa.framework.theme.SettingsShape
+ import com.android.settingslib.spa.framework.theme.SettingsSize
+ import com.android.settingslib.spa.framework.theme.SettingsSpace
+ import com.android.settingslib.spa.framework.theme.SettingsTheme
+@@ -91,10 +90,11 @@ fun Spinner(options: List<SpinnerOption>, selectedId: Int?, setId: (id: Int) ->
+             Button(
+                 modifier = Modifier.semantics { role = Role.DropdownList },
+                 onClick = { expanded = true },
++                shape = PlaitGroup.control, // PlaitOS: a tonal button
+                 colors =
+                     ButtonDefaults.buttonColors(
+-                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
++                        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
++                        contentColor = MaterialTheme.colorScheme.onSurface,
+                     ),
+                 contentPadding =
+                     PaddingValues(
+@@ -114,10 +114,10 @@ fun Spinner(options: List<SpinnerOption>, selectedId: Int?, setId: (id: Int) ->
+                 onDismissRequest = { expanded = false },
+                 modifier =
+                     Modifier
+-                        .background(MaterialTheme.colorScheme.surfaceContainerLow)
++                        .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+                         .padding(horizontal = SettingsSpace.extraSmall4),
+                 offset = DpOffset(0.dp, SettingsSpace.extraSmall2),
+-                shape = SettingsShape.CornerLarge1,
++                shape = PlaitGroup.shape,
+             ) {
+                 val contentDesOfSelected = stringResource(R.string.spa_spinner_selected_item)
+                 for (option in options) {
+@@ -136,7 +136,7 @@ fun Spinner(options: List<SpinnerOption>, selectedId: Int?, setId: (id: Int) ->
+                             ),
+                         modifier =
+                             Modifier
+-                                .clip(SettingsShape.CornerLarge2)
++                                .clip(PlaitGroup.control)
+                                 .thenIf(selected) {
+                                     Modifier
+                                         .background(selectedColor)
+diff --git a/packages/SettingsLib/StatusBannerPreference/res/drawable-night/settingslib_expressive_background_level_high.xml b/packages/SettingsLib/StatusBannerPreference/res/drawable-night/settingslib_expressive_background_level_high.xml
+index 114d46af0..84ee90719 100644
+--- a/packages/SettingsLib/StatusBannerPreference/res/drawable-night/settingslib_expressive_background_level_high.xml
++++ b/packages/SettingsLib/StatusBannerPreference/res/drawable-night/settingslib_expressive_background_level_high.xml
+@@ -17,5 +17,5 @@
+ <shape xmlns:android="http://schemas.android.com/apk/res/android"
+     android:shape="oval">
+     <size android:height="72dp" android:width="72dp" />
+-    <solid android:color="@color/m3_ref_palette_red20" />
++    <solid android:color="@color/plait_error_container" />
+ </shape>
+diff --git a/packages/SettingsLib/StatusBannerPreference/res/drawable-night/settingslib_expressive_background_level_low.xml b/packages/SettingsLib/StatusBannerPreference/res/drawable-night/settingslib_expressive_background_level_low.xml
+index 217706862..5e9d31b56 100644
+--- a/packages/SettingsLib/StatusBannerPreference/res/drawable-night/settingslib_expressive_background_level_low.xml
++++ b/packages/SettingsLib/StatusBannerPreference/res/drawable-night/settingslib_expressive_background_level_low.xml
+@@ -17,5 +17,5 @@
+ <shape xmlns:android="http://schemas.android.com/apk/res/android"
+     android:shape="oval">
+     <size android:height="72dp" android:width="72dp" />
+-    <solid android:color="@color/m3_ref_palette_green20" />
++    <solid android:color="@color/plait_success_container" />
+ </shape>
+diff --git a/packages/SettingsLib/StatusBannerPreference/res/drawable-night/settingslib_expressive_background_level_medium.xml b/packages/SettingsLib/StatusBannerPreference/res/drawable-night/settingslib_expressive_background_level_medium.xml
+index 9d15211a9..fedeaf7d3 100644
+--- a/packages/SettingsLib/StatusBannerPreference/res/drawable-night/settingslib_expressive_background_level_medium.xml
++++ b/packages/SettingsLib/StatusBannerPreference/res/drawable-night/settingslib_expressive_background_level_medium.xml
+@@ -17,5 +17,5 @@
+ <shape xmlns:android="http://schemas.android.com/apk/res/android"
+     android:shape="oval">
+     <size android:height="72dp" android:width="72dp" />
+-    <solid android:color="@color/m3_ref_palette_yellow20" />
++    <solid android:color="@color/plait_warning_container" />
+ </shape>
+diff --git a/packages/SettingsLib/StatusBannerPreference/res/drawable/settingslib_expressive_background_level_high.xml b/packages/SettingsLib/StatusBannerPreference/res/drawable/settingslib_expressive_background_level_high.xml
+index cb9f124f6..84ee90719 100644
+--- a/packages/SettingsLib/StatusBannerPreference/res/drawable/settingslib_expressive_background_level_high.xml
++++ b/packages/SettingsLib/StatusBannerPreference/res/drawable/settingslib_expressive_background_level_high.xml
+@@ -17,5 +17,5 @@
+ <shape xmlns:android="http://schemas.android.com/apk/res/android"
+     android:shape="oval">
+     <size android:height="72dp" android:width="72dp" />
+-    <solid android:color="@color/m3_ref_palette_red95" />
++    <solid android:color="@color/plait_error_container" />
+ </shape>
+diff --git a/packages/SettingsLib/StatusBannerPreference/res/drawable/settingslib_expressive_background_level_low.xml b/packages/SettingsLib/StatusBannerPreference/res/drawable/settingslib_expressive_background_level_low.xml
+index efb620bcb..5e9d31b56 100644
+--- a/packages/SettingsLib/StatusBannerPreference/res/drawable/settingslib_expressive_background_level_low.xml
++++ b/packages/SettingsLib/StatusBannerPreference/res/drawable/settingslib_expressive_background_level_low.xml
+@@ -17,5 +17,5 @@
+ <shape xmlns:android="http://schemas.android.com/apk/res/android"
+     android:shape="oval">
+     <size android:height="72dp" android:width="72dp" />
+-    <solid android:color="@color/m3_ref_palette_green95" />
++    <solid android:color="@color/plait_success_container" />
+ </shape>
+diff --git a/packages/SettingsLib/StatusBannerPreference/res/drawable/settingslib_expressive_background_level_medium.xml b/packages/SettingsLib/StatusBannerPreference/res/drawable/settingslib_expressive_background_level_medium.xml
+index 1ed258930..fedeaf7d3 100644
+--- a/packages/SettingsLib/StatusBannerPreference/res/drawable/settingslib_expressive_background_level_medium.xml
++++ b/packages/SettingsLib/StatusBannerPreference/res/drawable/settingslib_expressive_background_level_medium.xml
+@@ -17,5 +17,5 @@
+ <shape xmlns:android="http://schemas.android.com/apk/res/android"
+     android:shape="oval">
+     <size android:height="72dp" android:width="72dp" />
+-    <solid android:color="@color/m3_ref_palette_yellow95" />
++    <solid android:color="@color/plait_warning_container" />
+ </shape>
+diff --git a/packages/SettingsLib/StatusBannerPreference/res/drawable/settingslib_expressive_icon_status_level_high.xml b/packages/SettingsLib/StatusBannerPreference/res/drawable/settingslib_expressive_icon_status_level_high.xml
+index da736a9a3..ed09c5e50 100644
+--- a/packages/SettingsLib/StatusBannerPreference/res/drawable/settingslib_expressive_icon_status_level_high.xml
++++ b/packages/SettingsLib/StatusBannerPreference/res/drawable/settingslib_expressive_icon_status_level_high.xml
+@@ -21,7 +21,7 @@
+     android:viewportHeight="42">
+     <path
+         android:pathData="M0.856,17.569C0.887,19.083 1.004,20.593 1.206,22.094C2.166,28.584 5.804,35.937 15.774,41.089C16.171,41.293 16.61,41.4 17.056,41.4C17.503,41.4 17.942,41.293 18.339,41.089C28.309,35.936 31.947,28.583 32.907,22.093C33.109,20.593 33.226,19.083 33.256,17.569V8.605C33.257,7.919 33.046,7.25 32.652,6.688C32.259,6.127 31.703,5.7 31.059,5.467L18.191,0.8C17.458,0.534 16.655,0.534 15.922,0.8L3.054,5.467C2.41,5.7 1.854,6.127 1.461,6.688C1.067,7.25 0.856,7.919 0.856,8.605V17.569Z"
+-        android:fillColor="@color/m3_ref_palette_red50"/>
++        android:fillColor="@color/plait_error"/>
+     <path
+         android:pathData="M15.067,24.333V10.733H18.933V24.333H15.067ZM15.067,31.267V27.433H18.933V31.267H15.067Z"
+         android:fillColor="@color/settingslib_materialColorSurfaceContainerLowest"/>
+diff --git a/packages/SettingsLib/StatusBannerPreference/res/drawable/settingslib_expressive_icon_status_level_low.xml b/packages/SettingsLib/StatusBannerPreference/res/drawable/settingslib_expressive_icon_status_level_low.xml
+index 0c9d6fb93..c4a79b5a0 100644
+--- a/packages/SettingsLib/StatusBannerPreference/res/drawable/settingslib_expressive_icon_status_level_low.xml
++++ b/packages/SettingsLib/StatusBannerPreference/res/drawable/settingslib_expressive_icon_status_level_low.xml
+@@ -21,7 +21,7 @@
+     android:viewportHeight="42">
+     <path
+         android:pathData="M0.856,17.569C0.887,19.083 1.004,20.593 1.206,22.094C2.166,28.584 5.804,35.937 15.774,41.089C16.171,41.293 16.61,41.4 17.056,41.4C17.503,41.4 17.942,41.293 18.339,41.089C28.309,35.936 31.947,28.583 32.907,22.093C33.109,20.593 33.226,19.083 33.256,17.569V8.605C33.257,7.919 33.046,7.25 32.652,6.688C32.259,6.127 31.703,5.7 31.059,5.467L18.191,0.8C17.458,0.534 16.655,0.534 15.922,0.8L3.054,5.467C2.41,5.7 1.854,6.127 1.461,6.688C1.067,7.25 0.856,7.919 0.856,8.605V17.569Z"
+-        android:fillColor="@color/m3_ref_palette_green60"/>
++        android:fillColor="@color/plait_success"/>
+     <path
+         android:pathData="M14.389,27.733L8.423,21.767L11.156,19.033L14.389,22.267L22.956,13.7L25.69,16.433L14.389,27.733Z"
+         android:fillColor="@color/settingslib_materialColorSurfaceContainerLowest"/>
+diff --git a/packages/SettingsLib/StatusBannerPreference/res/drawable/settingslib_expressive_icon_status_level_medium.xml b/packages/SettingsLib/StatusBannerPreference/res/drawable/settingslib_expressive_icon_status_level_medium.xml
+index 2d369c169..2afb20404 100644
+--- a/packages/SettingsLib/StatusBannerPreference/res/drawable/settingslib_expressive_icon_status_level_medium.xml
++++ b/packages/SettingsLib/StatusBannerPreference/res/drawable/settingslib_expressive_icon_status_level_medium.xml
+@@ -21,7 +21,7 @@
+     android:viewportHeight="42">
+     <path
+         android:pathData="M0.856,17.569C0.887,19.083 1.004,20.593 1.206,22.094C2.166,28.584 5.804,35.937 15.774,41.089C16.171,41.293 16.61,41.4 17.056,41.4C17.503,41.4 17.942,41.293 18.339,41.089C28.309,35.936 31.947,28.583 32.907,22.093C33.109,20.593 33.226,19.083 33.256,17.569V8.605C33.257,7.919 33.046,7.25 32.652,6.688C32.259,6.127 31.703,5.7 31.059,5.467L18.191,0.8C17.458,0.534 16.655,0.534 15.922,0.8L3.054,5.467C2.41,5.7 1.854,6.127 1.461,6.688C1.067,7.25 0.856,7.919 0.856,8.605V17.569Z"
+-        android:fillColor="@color/m3_ref_palette_yellow80"/>
++        android:fillColor="@color/plait_warning"/>
+     <path
+         android:pathData="M15.067,24.333V10.733H18.933V24.333H15.067ZM15.067,31.267V27.433H18.933V31.267H15.067Z"
+         android:fillColor="@color/settingslib_materialColorSurfaceContainerLowest"/>
+diff --git a/packages/SettingsLib/StatusBannerPreference/res/values/colors.xml b/packages/SettingsLib/StatusBannerPreference/res/values/colors.xml
+index 5a1971b07..b5258a037 100644
+--- a/packages/SettingsLib/StatusBannerPreference/res/values/colors.xml
++++ b/packages/SettingsLib/StatusBannerPreference/res/values/colors.xml
+@@ -17,10 +17,10 @@
+ 
+ <resources>
+     <!-- static palette green60 -->
+-    <color name="settingslib_expressive_color_status_level_low">@color/m3_ref_palette_green60</color>
++    <color name="settingslib_expressive_color_status_level_low">@color/plait_success</color>
+     <!-- static palette yellow80 -->
+-    <color name="settingslib_expressive_color_status_level_medium">@color/m3_ref_palette_yellow80</color>
++    <color name="settingslib_expressive_color_status_level_medium">@color/plait_warning</color>
+     <!-- static palette red50 -->
+-    <color name="settingslib_expressive_color_status_level_high">@color/m3_ref_palette_red50</color>
++    <color name="settingslib_expressive_color_status_level_high">@color/plait_error</color>
+     <color name="settingslib_expressive_color_status_level_off">#D1C2CB</color>
+ </resources>
+\ No newline at end of file
+diff --git a/packages/SettingsLib/ValuePreference/res/drawable/settingslib_value_preference_background.xml b/packages/SettingsLib/ValuePreference/res/drawable/settingslib_value_preference_background.xml
+index 185015bc3..16d8b5e48 100644
+--- a/packages/SettingsLib/ValuePreference/res/drawable/settingslib_value_preference_background.xml
++++ b/packages/SettingsLib/ValuePreference/res/drawable/settingslib_value_preference_background.xml
+@@ -22,7 +22,7 @@
+             <solid
+                 android:color="@color/settingslib_materialColorSurfaceBright" />
+             <corners
+-                android:radius="@dimen/settingslib_expressive_radius_large2" />
++                android:radius="@dimen/plait_radius_group" />
+         </shape>
+     </item>
+ </ripple>
+\ No newline at end of file
+-- 
+2.56.1
+

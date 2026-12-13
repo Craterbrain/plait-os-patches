@@ -32,6 +32,15 @@ object PortCache {
         }.getOrNull()
     }
 
+    internal fun keysToEvict(entries: Map<String, *>, updated: String): List<String> {
+        val others = entries.filterKeys { it != updated }
+        val excess = others.size + 1 - MAX_DEVICES
+        if (excess <= 0) return emptyList()
+        return others.entries.sortedBy { (_, value) ->
+            runCatching { JSONObject(value as String).getLong("t") }.getOrDefault(Long.MIN_VALUE)
+        }.take(excess).map { it.key }
+    }
+
     fun put(mac: String?, ports: List<Int>, services: Map<Int, ServiceProbe.Info>) {
         val p = prefs ?: return
         if (mac == null) return
@@ -45,10 +54,7 @@ object PortCache {
         val editor = p.edit().putString(mac, e.toString())
         // keep it bounded: forget the devices not seen for longest
         val all = p.all
-        if (all.size >= MAX_DEVICES) {
-            all.entries.mapNotNull { (k, v) -> runCatching { k to JSONObject(v as String).getLong("t") }.getOrNull() }
-                .sortedBy { it.second }.take(all.size - MAX_DEVICES + 1).forEach { editor.remove(it.first) }
-        }
+        keysToEvict(all, mac).forEach { editor.remove(it) }
         editor.apply()
     }
 }

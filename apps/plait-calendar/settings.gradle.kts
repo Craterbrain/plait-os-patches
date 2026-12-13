@@ -32,6 +32,6 @@ plugins {
 rootProject.name = "PlaitCalendar"
 include(":app")
 
-includeBuild("../plait-design") {
+includeBuild("../../../plait-design") {
     dependencySubstitution { substitute(module("app.plait:design")).using(project(":design")) }
 }

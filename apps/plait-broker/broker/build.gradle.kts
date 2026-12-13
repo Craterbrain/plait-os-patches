@@ -13,8 +13,8 @@ android {
         applicationId = "app.plait.broker"
         minSdk = 31
         targetSdk = 36
-        versionCode = 43
-        versionName = "0.43"
+        versionCode = 50
+        versionName = "0.50"
     }
     buildTypes {
         create("screenshot") {

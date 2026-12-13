@@ -24,6 +24,7 @@ The apps built into the ROM; `build-apps.sh` builds them into `vendor/plait` (th
 | Network shares | `apps/plait-shares` |
 | Plait Messages | `apps/plait-messaging` (a patch series on [GrapheneOS Messaging](https://github.com/GrapheneOS/Messaging), tag `18`) |
 | Plait Broker, Plait Shield, Plait Scan | `apps/plait-broker` (modules `broker`, `shield`, `scanner`) |
+| System tunnels (Tailscale and WireGuard for the whole phone, driven by Shield) | `apps/plait-tailscale` (a patch series on [Tailscale](https://github.com/tailscale/tailscale), commit `6dce0b211`; builds `tailscaled` and `plait-tunnels`) |
 
 Clone with `git clone --recurse-submodules`.
 

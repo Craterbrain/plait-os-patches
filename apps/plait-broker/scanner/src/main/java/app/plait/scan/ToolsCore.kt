@@ -1,5 +1,8 @@
 package app.plait.scan
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.coroutineScope
@@ -11,6 +14,12 @@ import java.math.BigInteger
 object LastScan {
     @Volatile var lan: Lan? = null
     @Volatile var hosts: List<Host> = emptyList()
+}
+
+/** Where one page sends the user on another tab: a device's page, or a packet capture showing only some packets. */
+object ScanNav {
+    var device by mutableStateOf<String?>(null)
+    var capture by mutableStateOf<String?>(null)
 }
 
 object Proc {

@@ -11,6 +11,7 @@ Lab) shows as on and is kept until switched off. Only the main user can
 change it, and Reset PlaitOS settings puts it back to stock.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
 ---
  res/values/plait_strings.xml                  |  3 +++
  res/xml/plait_misc.xml                        | 10 +++++++

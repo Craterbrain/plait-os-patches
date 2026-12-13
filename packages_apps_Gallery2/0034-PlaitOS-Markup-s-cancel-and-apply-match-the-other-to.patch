@@ -1,0 +1,340 @@
+From b3b53c3724a43383f1355b543bef8da9156702fb Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Sun, 6 Dec 2026 23:19:59 -0600
+Subject: [PATCH] PlaitOS: Markup's cancel and apply match the other tools,
+ inks between them, custom color
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Round ✕ / ✓ tiles (PlaitBars) with the ink swatches between; ✓ applies and returns to the editor (Save copy is
+in its header). A custom ink swatch opens a hue / saturation / brightness picker; the color is remembered.
+versionCode 40074.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
+---
+ AndroidManifest.xml                           |   2 +-
+ res/values/plait_markup.xml                   |   4 +
+ .../filtershow/editors/EditorDraw.java        | 177 +++++++++++++-----
+ .../filtershow/editors/EditorPanel.java       |   2 +-
+ 4 files changed, 139 insertions(+), 46 deletions(-)
+
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index 3c673af..57602ec 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ 
+-<manifest android:versionCode="40071"
++<manifest android:versionCode="40074"
+         android:versionName="1.1.40068"
+         xmlns:android="http://schemas.android.com/apk/res/android"
+         package="com.android.gallery3d">
+diff --git a/res/values/plait_markup.xml b/res/values/plait_markup.xml
+index 914de55..d8c76cd 100644
+--- a/res/values/plait_markup.xml
++++ b/res/values/plait_markup.xml
+@@ -10,6 +10,10 @@
+     <string name="plait_markup_add">Add</string>
+     <string name="plait_markup_undo">Undo markup</string>
+     <string name="plait_markup_redo">Redo markup</string>
++    <string name="plait_markup_custom_color">Custom color</string>
++    <string name="plait_markup_hue">Hue</string>
++    <string name="plait_markup_saturation">Saturation</string>
++    <string name="plait_markup_brightness">Brightness</string>
+     <string-array name="plait_markup_colors">
+         <item>White</item><item>Black</item><item>Red</item><item>Green</item>
+         <item>Blue</item><item>Yellow</item><item>Orange</item><item>Pink</item>
+diff --git a/src/com/android/gallery3d/filtershow/editors/EditorDraw.java b/src/com/android/gallery3d/filtershow/editors/EditorDraw.java
+index d8d6e19..ce2edeb 100644
+--- a/src/com/android/gallery3d/filtershow/editors/EditorDraw.java
++++ b/src/com/android/gallery3d/filtershow/editors/EditorDraw.java
+@@ -19,12 +19,12 @@ package com.android.gallery3d.filtershow.editors;
+ import android.app.AlertDialog;
+ import android.content.Context;
+ import android.content.res.ColorStateList;
++import android.graphics.Color;
+ import android.graphics.Typeface;
+ import android.graphics.drawable.GradientDrawable;
+ import android.text.InputFilter;
+ import android.view.Gravity;
+ import android.view.View;
+-import android.widget.Button;
+ import android.widget.EditText;
+ import android.widget.FrameLayout;
+ import android.widget.HorizontalScrollView;
+@@ -60,7 +60,12 @@ public class EditorDraw extends Editor {
+     private final ArrayDeque<FilterDrawRepresentation> mRedo = new ArrayDeque<>();
+     private final int[] mSizes = {5, 14, 18, 16};
+     private final LinearLayout[] mTools = new LinearLayout[TOOLS.length];
+-    private final View[] mSwatches = new View[INKS.length];
++    /** The eight preset inks, then the custom color (index INKS.length). */
++    private final View[] mSwatches = new View[INKS.length + 1];
++    private static final int CUSTOM = INKS.length;
++    private static final String CUSTOM_PREF = "plait_markup_custom_color";
++    private int mCustomInk;
++    private boolean mHasCustomInk;
+     private ImageDraw mImageDraw;
+     private FilterDrawRepresentation mMarkup;
+     private ImageButton mUndoButton;
+@@ -89,6 +94,10 @@ public class EditorDraw extends Editor {
+         mSelectedText = -1;
+         mBeforeSize = null;
+         mSizing = false;
++        android.content.SharedPreferences prefs =
++                android.preference.PreferenceManager.getDefaultSharedPreferences(context);
++        mHasCustomInk = prefs.contains(CUSTOM_PREF);
++        mCustomInk = prefs.getInt(CUSTOM_PREF, 0xffff746f);
+     }
+ 
+     @Override
+@@ -213,47 +222,45 @@ public class EditorDraw extends Editor {
+             }
+         });
+ 
++        // PlaitOS: cancel and apply as the other tools have them (round tiles, ✕ tonal, ✓ solid), with the inks
++        // between them. The inks scroll on narrow displays so every swatch keeps its 48 dp touch target.
++        LinearLayout actions = row();
++        actions.setMinimumHeight(dp(80));
++        actions.addView(PlaitBars.actionTile(mContext, R.drawable.ps_close,
++                mContext.getText(android.R.string.cancel), false, v -> cancel.run()),
++                PlaitBars.tileParams(mContext));
+         LinearLayout colors = row();
+-        // Scroll on narrow displays so every swatch retains its 48 dp touch target.
+         mPalette = new HorizontalScrollView(mContext);
+         mPalette.setHorizontalScrollBarEnabled(false);
+         mPalette.setFillViewport(true);
+         mPalette.addView(colors);
+-        controls.addView(mPalette);
++        LinearLayout.LayoutParams paletteParams = new LinearLayout.LayoutParams(0, dp(48), 1);
++        paletteParams.setMarginStart(dp(4));
++        paletteParams.setMarginEnd(dp(4));
++        actions.addView(mPalette, paletteParams);
+         String[] names = mContext.getResources().getStringArray(R.array.plait_markup_colors);
+-        for (int i = 0; i < INKS.length; i++) {
++        for (int i = 0; i <= CUSTOM; i++) {
+             final int index = i;
+             FrameLayout target = new FrameLayout(mContext);
+             target.setMinimumWidth(dp(48));
+-            target.setContentDescription(names[i]);
++            target.setContentDescription(i == CUSTOM
++                    ? mContext.getText(R.string.plait_markup_custom_color) : names[i]);
+             target.setFocusable(true);
+             target.setOnClickListener(v -> {
+-                mInk = index;
+-                if (mSelectedText >= 0) {
+-                    StrokeData mark = mMarkup.getDrawing().get(mSelectedText);
+-                    if (mark.mColor != INKS[index]) {
+-                        FilterDrawRepresentation before = snapshot();
+-                        mark.mColor = INKS[index];
+-                        record(before);
+-                        publish();
+-                    }
+-                }
+-                updateControls();
++                if (index == CUSTOM) pickCustomInk();
++                else useInk(index);
+             });
+             View swatch = new View(mContext);
+             target.addView(swatch, new FrameLayout.LayoutParams(dp(30), dp(30), Gravity.CENTER));
+             colors.addView(target, new LinearLayout.LayoutParams(dp(48), dp(48), 1));
+             mSwatches[i] = swatch;
+         }
+-
+-        LinearLayout actions = row();
+-        actions.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+-        actions.setPadding(0, dp(8), 0, 0);
+-        actions.addView(action(android.R.string.cancel, false, cancel));
+-        LinearLayout.LayoutParams saveParams = new LinearLayout.LayoutParams(-2, dp(48));
+-        saveParams.setMarginStart(dp(8));
+-        actions.addView(action(R.string.plait_gallery_save_copy, true, save), saveParams);
+-        sheet.addView(actions);
++        actions.addView(PlaitBars.actionTile(mContext, R.drawable.ps_check,
++                mContext.getText(R.string.plait_editor_apply), true, v -> save.run()),
++                PlaitBars.tileParams(mContext));
++        LinearLayout.LayoutParams actionParams = new LinearLayout.LayoutParams(-1, -2);
++        actionParams.topMargin = dp(4);
++        sheet.addView(actions, actionParams);
+         updateControls();
+         return scroll;
+     }
+@@ -272,12 +279,19 @@ public class EditorDraw extends Editor {
+             ((TextView) tool.getChildAt(1)).setTextColor(mContext.getColor(
+                     selected ? R.color.plait_editor_accent : R.color.plait_bar_icon));
+         }
+-        mPalette.setVisibility(tool() == FilterDrawRepresentation.REDACT ? View.GONE : View.VISIBLE);
++        // Redact has no ink; the palette's room stays so ✕ and ✓ do not move
++        mPalette.setVisibility(tool() == FilterDrawRepresentation.REDACT ? View.INVISIBLE : View.VISIBLE);
+         mSize.setMax(maxSize());
+         mSize.setProgress(mSizes[mTool]);
+         updateSizeLabel();
+-        for (int i = 0; i < INKS.length; i++) {
+-            GradientDrawable fill = rounded(INKS[i], 8);
++        for (int i = 0; i <= CUSTOM; i++) {
++            GradientDrawable fill = rounded(i == CUSTOM ? mCustomInk : INKS[i], 8);
++            if (i == CUSTOM && !mHasCustomInk) {
++                // No custom color yet: a hue wheel says "pick any color"
++                fill.setGradientType(GradientDrawable.SWEEP_GRADIENT);
++                fill.setColors(new int[] {0xffff0000, 0xffffff00, 0xff00ff00, 0xff00ffff, 0xff0000ff,
++                        0xffff00ff, 0xffff0000});
++            }
+             fill.setStroke(dp(i == mInk ? 2 : 1), mContext.getColor(i == mInk
+                     ? R.color.plait_editor_accent : R.color.plait_bar_icon));
+             mSwatches[i].setBackground(fill);
+@@ -285,6 +299,89 @@ public class EditorDraw extends Editor {
+         }
+     }
+ 
++    /** Makes ink {@code index} (a preset, or CUSTOM) current, and recolors the selected text with it. */
++    private void useInk(int index) {
++        mInk = index;
++        if (mSelectedText >= 0) {
++            StrokeData mark = mMarkup.getDrawing().get(mSelectedText);
++            if (mark.mColor != ink()) {
++                FilterDrawRepresentation before = snapshot();
++                mark.mColor = ink();
++                record(before);
++                publish();
++            }
++        }
++        updateControls();
++    }
++
++    /** A color picker for the custom ink: hue, saturation, and brightness sliders over a preview. */
++    private void pickCustomInk() {
++        float[] hsv = new float[3];
++        Color.colorToHSV(mHasCustomInk ? mCustomInk : ink(), hsv);
++        LinearLayout body = new LinearLayout(mContext);
++        body.setOrientation(LinearLayout.VERTICAL);
++        body.setPadding(dp(24), dp(8), dp(24), 0);
++        View preview = new View(mContext);
++        body.addView(preview, new LinearLayout.LayoutParams(-1, dp(56)));
++        int[] labels = {R.string.plait_markup_hue, R.string.plait_markup_saturation,
++                R.string.plait_markup_brightness};
++        int[] max = {360, 100, 100};
++        SeekBar[] bars = new SeekBar[3];
++        Runnable refresh = () -> {
++            int color = Color.HSVToColor(hsv);
++            GradientDrawable fill = rounded(color, 12);
++            fill.setStroke(dp(1), mContext.getColor(R.color.plait_bar_icon));
++            preview.setBackground(fill);
++            float[] pure = {hsv[0], 1f, 1f};
++            float[] gray = {hsv[0], 0f, hsv[2]};
++            float[] dark = {hsv[0], hsv[1], 0f};
++            float[] bright = {hsv[0], hsv[1], 1f};
++            int[][] tracks = {
++                    {0xffff0000, 0xffffff00, 0xff00ff00, 0xff00ffff, 0xff0000ff, 0xffff00ff, 0xffff0000},
++                    {Color.HSVToColor(gray), Color.HSVToColor(new float[] {hsv[0], 1f, hsv[2]})},
++                    {Color.HSVToColor(dark), Color.HSVToColor(bright)}};
++            for (int i = 0; i < 3; i++) {
++                GradientDrawable track = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
++                        tracks[i]);
++                track.setCornerRadius(dp(6));
++                track.setSize(0, dp(12));
++                bars[i].setProgressDrawable(track);
++            }
++        };
++        for (int i = 0; i < 3; i++) {
++            final int channel = i;
++            TextView label = text(labels[i], 14);
++            label.setPadding(0, dp(12), 0, 0);
++            body.addView(label);
++            SeekBar bar = new SeekBar(mContext);
++            bar.setMax(max[i]);
++            bar.setProgress(Math.round(channel == 0 ? hsv[0] : hsv[channel] * 100));
++            bar.setThumbTintList(ColorStateList.valueOf(mContext.getColor(R.color.plait_editor_accent)));
++            bar.setContentDescription(mContext.getText(labels[i]));
++            bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
++                @Override public void onProgressChanged(SeekBar b, int value, boolean fromUser) {
++                    if (!fromUser) return;
++                    hsv[channel] = channel == 0 ? value : value / 100f;
++                    refresh.run();
++                }
++                @Override public void onStartTrackingTouch(SeekBar b) {}
++                @Override public void onStopTrackingTouch(SeekBar b) {}
++            });
++            body.addView(bar, new LinearLayout.LayoutParams(-1, dp(48)));
++            bars[i] = bar;
++        }
++        refresh.run();
++        new AlertDialog.Builder(mContext).setTitle(R.string.plait_markup_custom_color).setView(body)
++                .setNegativeButton(android.R.string.cancel, null)
++                .setPositiveButton(android.R.string.ok, (ignored, which) -> {
++                    mCustomInk = Color.HSVToColor(hsv);
++                    mHasCustomInk = true;
++                    android.preference.PreferenceManager.getDefaultSharedPreferences(mContext).edit()
++                            .putInt(CUSTOM_PREF, mCustomInk).apply();
++                    useInk(CUSTOM);
++                }).show();
++    }
++
+     private int maxSize() {
+         return tool() == FilterDrawRepresentation.TEXT ? 48 : 24;
+     }
+@@ -306,7 +403,7 @@ public class EditorDraw extends Editor {
+     }
+ 
+     public int ink() {
+-        return INKS[mInk];
++        return mInk == CUSTOM ? mCustomInk : INKS[mInk];
+     }
+ 
+     public FilterDrawRepresentation markup() {
+@@ -322,9 +419,15 @@ public class EditorDraw extends Editor {
+         if (index >= 0) {
+             StrokeData mark = mMarkup.getDrawing().get(index);
+             mSizes[mTool] = Math.max(2, Math.min(maxSize(), mImageDraw.textSliderValue(mark.mRadius)));
++            mInk = -1;
+             for (int i = 0; i < INKS.length; i++) {
+                 if (INKS[i] == mark.mColor) mInk = i;
+             }
++            if (mInk < 0) { // text in a color of its own: that is the custom ink now
++                mCustomInk = mark.mColor;
++                mHasCustomInk = true;
++                mInk = CUSTOM;
++            }
+         }
+         updateControls();
+         mImageDraw.invalidate();
+@@ -411,20 +514,6 @@ public class EditorDraw extends Editor {
+         return text;
+     }
+ 
+-    private Button action(int label, boolean primary, Runnable click) {
+-        Button button = new Button(mContext, null, android.R.attr.borderlessButtonStyle);
+-        button.setAllCaps(false);
+-        button.setText(label);
+-        button.setMinHeight(dp(48));
+-        button.setPadding(dp(16), 0, dp(16), 0);
+-        button.setTextColor(mContext.getColor(primary ? R.color.plait_on_accent
+-                : R.color.plait_editor_on_tone));
+-        button.setBackground(rounded(mContext.getColor(primary ? R.color.plait_editor_accent
+-                : R.color.plait_editor_tone), 10));
+-        button.setOnClickListener(v -> click.run());
+-        return button;
+-    }
+-
+     private GradientDrawable rounded(int color, int radius) {
+         GradientDrawable shape = new GradientDrawable();
+         shape.setColor(color);
+diff --git a/src/com/android/gallery3d/filtershow/editors/EditorPanel.java b/src/com/android/gallery3d/filtershow/editors/EditorPanel.java
+index 13d00de..90dd65a 100644
+--- a/src/com/android/gallery3d/filtershow/editors/EditorPanel.java
++++ b/src/com/android/gallery3d/filtershow/editors/EditorPanel.java
+@@ -76,10 +76,10 @@ public class EditorPanel extends Fragment {
+         if (mEditor instanceof EditorDraw) {
+             EditorDraw markup = (EditorDraw) mEditor;
+             markup.reflectCurrentFilter();
++            // ✓ applies the markup and returns to the editor, like every other tool (Save copy is in its header)
+             return markup.createSheet(this::cancelMarkup, () -> {
+                 activity.finishMarkup(true);
+                 activity.backToMain();
+-                activity.saveImage();
+             });
+         }
+         mMainView = (LinearLayout) inflater.inflate(R.layout.filtershow_editor_panel, null);
+-- 
+2.56.1
+

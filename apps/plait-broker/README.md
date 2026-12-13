@@ -10,7 +10,8 @@ A Shizuku-protocol server that runs as the **shell user** (no root) and gives ea
 
 ## Locked bootloader, tampering and hijacking
 PlaitOS keeps the bootloader locked with its own AVB key, and the broker needs nothing that would change that: no root,
-no adb, no SELinux changes. It runs as the shell user in the shell domain, started by init.
+no adb, and one SELinux rule (binding reserved ports, see below). It runs as the shell user in the shell domain, started
+by init.
 - **Daemon code:** the launcher only runs the AVB-verified system copy, or an update in /data that Android accepted as
   an update of that system app (same signing key required). The daemon also refuses to run if the manager app is not
   the system app, and restarts itself when the app is updated so the launcher checks the new APK.
@@ -27,6 +28,19 @@ no adb, no SELinux changes. It runs as the shell user in the shell domain, start
 - **Tapjacking:** the consent and installer dialogs hide other apps' overlay windows while shown.
 - **Holding the daemon hostage:** a waiting question holds a Binder thread, so each app gets one at a time (three
   overall); extra requests proceed as if unanswered.
+
+## PlaitOS's own apps
+Apps built into the ROM (a system app, or an update Android accepted for one) and signed with one of the ROM's keys
+(the Broker's or the platform's) are PlaitOS apps (`server/PlaitApps.java`):
+- They are let in without the consent dialog the first time (Permissive), and **Ask** functions are allowed for them
+  without the dialog, listed under "Asked once" as allowed so you can switch them off. What you set for such an app
+  later stays.
+- **Gated**, **Other apps** and **Never** work as for every app.
+- Only they may ask for a **reserved-port connection** (`TX_RESERVED_SOCKET`, 10018: host and port in, a connected TCP
+  socket out). NFS servers trust a client's reserved source port (< 1024) instead of a password, so no other app gets
+  one. The Broker can bind those ports because init gives the daemon `CAP_NET_BIND_SERVICE` (`plait_broker.rc`, plus a
+  one-line SELinux rule in the ROM, `vendor/plait/sepolicy/private/plait_broker.te`); the daemon clears its ambient
+  capabilities at start, so the commands it runs for apps never inherit it. Network shares uses this for NFS.
 
 ## Commands and rules
 Commands are judged as argument lists, and what is judged is exactly what runs (`server/Exec.java`):

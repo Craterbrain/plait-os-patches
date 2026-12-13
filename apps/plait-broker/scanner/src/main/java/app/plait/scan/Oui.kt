@@ -19,6 +19,6 @@ class Oui private constructor(private val vendors: Map<String, String>) {
         }
 
         /** Phones and laptops pick a made-up address per network; the vendor of those is meaningless. */
-        fun randomized(mac: String): Boolean = (mac.substring(0, 2).toIntOrNull(16) ?: 0) and 0x02 != 0
+        fun randomized(mac: String): Boolean = mac.length >= 2 && (mac.take(2).toIntOrNull(16) ?: 0) and 0x02 != 0
     }
 }

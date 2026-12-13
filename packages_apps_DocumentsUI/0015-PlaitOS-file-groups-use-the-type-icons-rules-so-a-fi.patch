@@ -10,6 +10,7 @@ under Other files, and .json/.xml/.epub/.rtf/.doc/.xls/.ppt had a document icon 
 Documents. EPUB (application/epub+zip) is a document, not an archive.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
 ---
  .../android/documentsui/PlaitTypeIcons.java   | 57 +++++++++++++++----
  .../dirlist/ModelBackedDocumentsAdapter.java  | 11 ++--

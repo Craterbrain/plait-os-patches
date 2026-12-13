@@ -25,6 +25,7 @@ object GrantStore {
 
     // ---- the backup-app slot ----
 
+    @Synchronized
     fun holder(context: Context): Holder? {
         val p = prefs(context)
         val pkg = p.getString("holder_pkg", null) ?: return null
@@ -32,6 +33,7 @@ object GrantStore {
         return Holder(pkg, cert)
     }
 
+    @Synchronized
     fun setHolder(context: Context, pkg: String, cert: String) {
         val old = holder(context)
         prefs(context).edit().putString("holder_pkg", pkg).putString("holder_cert", cert).apply()
@@ -39,6 +41,7 @@ object GrantStore {
         else if (old.packageName != pkg || old.certSha256 != cert) log(context, "$pkg replaced ${old.packageName} as the backup app; its grants no longer count")
     }
 
+    @Synchronized
     fun clearHolder(context: Context) {
         val old = holder(context) ?: return
         prefs(context).edit().remove("holder_pkg").remove("holder_cert").apply()
@@ -96,18 +99,28 @@ object GrantStore {
         }.sortedByDescending { it.grant.issuedAt }
     }
 
+    @Synchronized
     fun log(context: Context, line: String) {
         val p = prefs(context)
-        val lines = (listOf("${System.currentTimeMillis()}|$line") + p.getString("log", "").orEmpty().split('\n'))
+        val lines = (listOf(logLine(System.currentTimeMillis(), line)) + p.getString("log", "").orEmpty().split('\n'))
             .filter { it.isNotEmpty() }.take(LOG_MAX)
         p.edit().putString("log", lines.joinToString("\n")).apply()
     }
 
     /** Audit log, newest first, as (epoch ms, text). */
     fun logEntries(context: Context): List<Pair<Long, String>> =
-        prefs(context).getString("log", "").orEmpty().split('\n').filter { it.isNotEmpty() }.map {
-            it.substringBefore('|').toLong() to it.substringAfter('|')
-        }
+        parseLog(prefs(context).getString("log", "").orEmpty())
+
+    internal fun logLine(time: Long, text: String): String =
+        "$time|${text.replace('\r', ' ').replace('\n', ' ')}"
+
+    internal fun parseLog(text: String): List<Pair<Long, String>> =
+        text.lineSequence().mapNotNull { line ->
+            val separator = line.indexOf('|')
+            if (separator < 0) return@mapNotNull null
+            val time = line.substring(0, separator).toLongOrNull() ?: return@mapNotNull null
+            time to line.substring(separator + 1)
+        }.toList()
 
     fun describe(g: GrantToken): String {
         val what = g.scopes.sorted().joinToString(" + ") { if (it == GrantToken.SCOPE_BACKUP) "backup" else "restore" }

@@ -44,21 +44,42 @@ object Smb {
     @Synchronized
     fun session(server: Server): Session {
         sessions[server]?.let { if (it.connection.isConnected) return it }
-        sessions.remove(server)?.let { runCatching { it.close() } }
-        val connection = client.connect(server.host, server.smbPort)
+        sessions.remove(server)?.let(::closeSession)
+        return authenticate(server).also { sessions[server] = it }
+    }
+
+    private fun authenticate(server: Server): Session {
+        val connection = client.connect(server.host, server.effectivePort)
         val login = server.login
-        val session = if (login.guest) {
-            // Some servers turn the guest account away but take an anonymous sign-in (and the other way round)
-            try {
-                connection.authenticate(AuthenticationContext.guest())
-            } catch (e: SMBApiException) {
-                connection.authenticate(AuthenticationContext.anonymous())
+        try {
+            return if (login.guest) {
+                // Some servers turn the guest account away but take an anonymous sign-in (and the other way round)
+                try {
+                    connection.authenticate(AuthenticationContext.guest())
+                } catch (e: SMBApiException) {
+                    connection.authenticate(AuthenticationContext.anonymous())
+                }
+            } else {
+                connection.authenticate(AuthenticationContext(login.user, login.password.toCharArray(), login.domain.ifBlank { null }))
             }
-        } else {
-            connection.authenticate(AuthenticationContext(login.user, login.password.toCharArray(), login.domain.ifBlank { null }))
+        } catch (e: Exception) {
+            runCatching { connection.close() }
+            throw e
         }
-        sessions[server] = session
-        return session
+    }
+
+    private fun closeSession(session: Session) {
+        runCatching { session.close() }
+        runCatching { session.connection.close() }
+    }
+
+    private inline fun <T> withProbeSession(server: Server, block: (Session) -> T): T {
+        val session = authenticate(server)
+        try {
+            return block(session)
+        } finally {
+            closeSession(session)
+        }
     }
 
     /** The share, open on its server (reused while connected). */
@@ -67,8 +88,12 @@ object Smb {
         val key = share.server to share.name
         shares[key]?.let { if (it.isConnected && it.treeConnect.session.connection.isConnected) return it }
         shares.remove(key)
-        val disk = session(share.server).connectShare(share.name) as? DiskShare
-            ?: throw IOException("${share.name} isn't a folder share")
+        val connected = session(share.server).connectShare(share.name)
+        if (connected !is DiskShare) {
+            connected.close()
+            throw IOException("${share.name} isn't a folder share")
+        }
+        val disk = connected
         shares[key] = disk
         return disk
     }
@@ -77,17 +102,38 @@ object Smb {
      * Runs [block] on the share; when the connection had gone (the server restarted, the phone changed networks),
      * signs in again once and retries.
      */
-    fun <T> onShare(share: Share, block: (DiskShare) -> T): T = try {
-        block(disk(share))
-    } catch (e: Exception) {
-        if (!isConnectionLost(e)) throw e
-        drop(share.server)
-        block(disk(share))
+    fun <T> onShare(share: Share, block: (DiskShare) -> T): T {
+        var current: DiskShare? = null
+        return try {
+            val disk = disk(share)
+            current = disk
+            block(disk)
+        } catch (e: Exception) {
+            if (!isConnectionLost(e)) throw e
+            synchronized(this) {
+                if (current == null || sessions[share.server] === current.treeConnect.session) drop(share.server)
+            }
+            block(disk(share))
+        }
     }
 
     /** The folder shares [server] offers (not printers or the hidden admin ones ending in $). */
-    fun listShares(server: Server): List<OfferedShare> {
-        val session = session(server)
+    fun listShares(server: Server): List<OfferedShare> = withProbeSession(server, ::listShares)
+
+    internal fun findShares(server: Server): List<OfferedShare>? = withProbeSession(server) {
+        try {
+            listShares(it)
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            null
+        } catch (_: NoClassDefFoundError) {
+            // Android lacks the java.rmi exceptions used by the RPC decoder.
+            null
+        }
+    }
+
+    private fun listShares(session: Session): List<OfferedShare> {
         val transport = SMBTransportFactories.SRVSVC.getTransport(session)
         return ServerService(transport).shares1
             .filter { (it.type and 0xFFFF) == 0 && !it.netName.endsWith("$") }
@@ -96,23 +142,23 @@ object Smb {
     }
 
     /** Checks that [name] can be opened on [server] (for a share typed in by hand). */
-    fun tryShare(server: Server, name: String) {
-        val disk = session(server).connectShare(name)
-        if (disk !is DiskShare) { disk.close(); throw IOException("$name isn't a folder share") }
-        disk.close()
+    fun tryShare(server: Server, name: String) = withProbeSession(server) { session ->
+        session.connectShare(name).use { share ->
+            if (share !is DiskShare) throw IOException("$name isn't a folder share")
+        }
     }
 
     @Synchronized
     fun drop(server: Server) {
         shares.keys.filter { it.first == server }.forEach { shares.remove(it) }
-        sessions.remove(server)?.let { s -> runCatching { s.close() }; runCatching { s.connection.close(true) } }
+        sessions.remove(server)?.let(::closeSession)
     }
 
     /** Closes everything (the saved shares changed). */
     @Synchronized
     fun forget() {
         shares.clear()
-        sessions.values.forEach { s -> runCatching { s.close() }; runCatching { s.connection.close(true) } }
+        sessions.values.forEach(::closeSession)
         sessions.clear()
     }
 

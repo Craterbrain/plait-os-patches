@@ -5,6 +5,7 @@ import org.json.JSONObject
 import java.io.InputStream
 import java.io.OutputStream
 import java.util.Base64
+import java.util.concurrent.CancellationException
 
 /**
  * Phone data that is not an app. Each kind is a grant target ("@sms", ...: a grant for every app covers them) and its
@@ -89,8 +90,11 @@ object PersonalFormat {
                 v is ByteArray -> if (k in blobs) out[k] = v
                 k in strings -> out[k] = v.toString()
                 k in numbers -> {
-                    val d = (v as? Number)?.toDouble() ?: v.toString().toDoubleOrNull() ?: continue
-                    if (d.isFinite() && d == Math.floor(d)) out[k] = d.toLong()
+                    val value = v.toString().toLongOrNull()
+                        ?: v.toString().toBigDecimalOrNull()?.let { decimal ->
+                            try { decimal.longValueExact() } catch (_: ArithmeticException) { null }
+                        }
+                    if (value != null) out[k] = value
                 }
             }
         }
@@ -208,14 +212,23 @@ class PersonalImport(private val store: PersonalStore, private val log: (String)
     /** The columns the provider has here (an archive from another Android version may have others). */
     private fun columnsOf(uri: String): Set<String> = store.query(uri, selection = "0").columns.toSet()
 
-    private fun key(fields: Map<String, Any?>, keys: List<String>) = keys.joinToString("\u0001") { fields[it]?.toString().orEmpty() }
+    private fun key(fields: Map<String, Any?>, keys: List<String>) = keys.map { fields[it]?.toString().orEmpty() }
 
-    private fun existing(uri: String, keys: List<String>, selection: String? = null): MutableSet<String> =
+    private fun existing(uri: String, keys: List<String>, selection: String? = null): MutableSet<List<String>> =
         store.query(uri, keys.toTypedArray(), selection).maps().mapTo(HashSet()) { key(normalize(it), keys) }
 
     /** Numbers the same way on both sides of a duplicate check (archives hand back Int or Double). */
     private fun normalize(fields: Map<String, Any?>) = fields.mapValues { (_, v) ->
         if (v is Number && v.toDouble() == Math.floor(v.toDouble())) v.toLong() else v
+    }
+
+    private fun insertRecord(uri: String, row: Map<String, Any?>): Boolean = try {
+        store.insert(uri, row) != null
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (e: Exception) {
+        log(e.message.orEmpty())
+        false
     }
 
     private fun calls(list: List<JSONObject>): PersonalResult {
@@ -228,7 +241,7 @@ class PersonalImport(private val store: PersonalStore, private val log: (String)
                 .filterKeys { it in have }
             if (PersonalFormat.long(row, "type") !in PersonalFormat.CALL_TYPES || row["date"] == null) { skipped++; continue }
             if (!seen.add(key(row, keys))) { skipped++; continue }
-            if (runCatching { store.insert(PersonalFormat.CALLS, row) }.getOrNull() != null) added++ else failed++
+            if (insertRecord(PersonalFormat.CALLS, row)) added++ else failed++
         }
         return PersonalResult(added, skipped, failed)
     }
@@ -246,7 +259,7 @@ class PersonalImport(private val store: PersonalStore, private val log: (String)
             row.putIfAbsent("body", "")
             if (!seen.add(key(row, keys))) { skipped++; continue }
             // No thread_id: the provider finds (or makes) the conversation for the address
-            if (runCatching { store.insert(PersonalFormat.SMS, row) }.getOrNull() != null) added++ else failed++
+            if (insertRecord(PersonalFormat.SMS, row)) added++ else failed++
         }
         return PersonalResult(added, skipped, failed)
     }
@@ -296,9 +309,12 @@ class PersonalImport(private val store: PersonalStore, private val log: (String)
                 }
                 added++
             } catch (e: Exception) {
+                msgUri?.let { uri ->
+                    try { store.delete(uri) } catch (cleanup: Exception) { e.addSuppressed(cleanup) }
+                }
+                if (e is CancellationException) throw e
                 failed++
                 log("A picture message could not be restored: ${e.message}")
-                msgUri?.let { u -> runCatching { store.delete(u) } }
             }
         }
         return PersonalResult(added, skipped, failed)
@@ -333,16 +349,22 @@ class PersonalImport(private val store: PersonalStore, private val log: (String)
             if (data.isEmpty()) { skipped++; continue }
             val name = raw["display_name"]?.toString()?.takeIf(String::isNotBlank)
                 ?: data.firstOrNull { it["mimetype"] == PersonalFormat.NAME }?.get("data1")?.toString()?.takeIf(String::isNotBlank)
-            if (name != null && !names.add(name)) { skipped++; continue }
+            if (name != null && name in names) { skipped++; continue }
+            var rawUri: String? = null
             try {
                 // A phone contact, not tied to the old phone's accounts
                 val values = PersonalFormat.sanitize(raw, PersonalFormat.RAW_STRINGS, PersonalFormat.RAW_NUMBERS) +
                     mapOf("account_name" to null, "account_type" to null)
-                val rawUri = store.insert(PersonalFormat.RAW_CONTACTS, values) ?: error("no row")
+                rawUri = store.insert(PersonalFormat.RAW_CONTACTS, values) ?: error("no row")
                 val id = PersonalFormat.idOf(rawUri) ?: error("no id")
-                for (row in data) store.insert(PersonalFormat.CONTACT_DATA, row + ("raw_contact_id" to id))
+                for (row in data) store.insert(PersonalFormat.CONTACT_DATA, row + ("raw_contact_id" to id)) ?: error("no row")
+                if (name != null) names.add(name)
                 added++
             } catch (e: Exception) {
+                rawUri?.let { uri ->
+                    try { store.delete(uri) } catch (cleanup: Exception) { e.addSuppressed(cleanup) }
+                }
+                if (e is CancellationException) throw e
                 failed++
                 log("A contact could not be restored: ${e.message}")
             }

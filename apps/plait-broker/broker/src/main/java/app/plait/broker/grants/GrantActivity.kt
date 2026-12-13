@@ -9,13 +9,12 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.plait.broker.BrokerTheme
+import app.plait.design.PlaitDialog
 import java.util.UUID
 
 /**
@@ -62,10 +61,13 @@ class GrantActivity : ComponentActivity() {
 
         setContent {
             BrokerTheme {
-                AlertDialog(
-                    onDismissRequest = { deny(request) },
-                    title = { Text(if (request.sessionMinutes > 0) "Start a backup session for $label?" else "Allow $label to ${verb(request)}?") },
-                    text = {
+                PlaitDialog(
+                    title = if (request.sessionMinutes > 0) "Start a backup session for $label?" else "Allow $label to ${verb(request)}?",
+                    confirm = if (replaces) "Replace and allow" else "Allow",
+                    onConfirm = { allow(request) },
+                    onDismiss = { deny(request) },
+                    dismiss = "Deny",
+                ) {
                         Column {
                             if (current == null) {
                                 Text("$label becomes the backup app. Only one app at a time can hold backup access.",
@@ -80,10 +82,7 @@ class GrantActivity : ComponentActivity() {
                             Spacer(Modifier.height(12.dp))
                             Text(lifetime(request), style = MaterialTheme.typography.bodySmall)
                         }
-                    },
-                    confirmButton = { TextButton(onClick = { allow(request) }) { Text(if (replaces) "Replace and allow" else "Allow") } },
-                    dismissButton = { TextButton(onClick = { deny(request) }) { Text("Deny") } },
-                )
+                }
             }
         }
     }

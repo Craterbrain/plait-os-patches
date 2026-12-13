@@ -1,12 +1,10 @@
 package app.plait.scan
 
-import app.plait.design.PlaitCard
-import app.plait.design.PlaitIcon
+import androidx.core.net.toUri
+import app.plait.design.*
 import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -14,18 +12,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,6 +41,7 @@ enum class Tool(val title: String, val blurb: String, val icon: Int) {
     TLS("Certificate inspector", "TLS chain and findings", PlaitIcon.Lock),
     WHOIS("WHOIS and location", "Who owns it, where it is", PlaitIcon.Browser),
     IPERF("iPerf", "Throughput to an iperf3 server", PlaitIcon.Bolt),
+    CAPTURE("Packet capture", "Every packet, read and filtered", PlaitIcon.Lan),
     CONNECTIONS("Connections", "Which app talks to what", PlaitIcon.Hub),
 }
 
@@ -61,12 +57,15 @@ fun ToolsPage() {
     val ctx = LocalContext.current
     var tool by remember { mutableStateOf<Tool?>(null) }
     BackHandler(enabled = tool != null) { tool = null }
+    // another page asked to see some packets
+    LaunchedEffect(ScanNav.capture) { ScanNav.capture?.let { CaptureUi.show(it); tool = Tool.CAPTURE; ScanNav.capture = null } }
+    if (tool == Tool.CAPTURE) {
+        CaptureTool({ tool = null }) { t, h -> ToolArgs.host = h; tool = t }
+        return
+    }
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(tool?.title ?: "Network tools") },
-                navigationIcon = { if (tool != null) IconButton(onClick = { tool = null }) { PlaitIcon(PlaitIcon.Back, "Back") } },
-            )
+            PlaitAppBar(tool?.title ?: "Network tools", onBack = if (tool != null) ({ tool = null }) else null)
         },
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
     ) { pad ->
@@ -78,14 +77,14 @@ fun ToolsPage() {
                 horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 items(Tool.entries.toList()) { t ->
-                    PlaitCard(Modifier.fillMaxWidth().height(136.dp).clickable {
+                    PlaitCard(Modifier.fillMaxWidth().height(144.dp), onClick = {
                         if (t == Tool.SPEED) {
-                            try { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://fast.com"))) }
+                            try { ctx.startActivity(Intent(Intent.ACTION_VIEW, "https://fast.com".toUri())) }
                             catch (e: Exception) { Toast.makeText(ctx, "No browser to open fast.com", Toast.LENGTH_SHORT).show() }
                         } else tool = t
                     }) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            PlaitIcon(t.icon, t.title, Modifier.size(28.dp), tint = MaterialTheme.colorScheme.primary)
+                            TonalTile(t.icon)
                             Text(t.title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(t.blurb, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }

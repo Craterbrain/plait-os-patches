@@ -13,6 +13,7 @@ progress bar shows; the 'No items' message waits for a real result. Any result, 
 ends it.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
 ---
  src/com/android/documentsui/BaseActivity.java |  3 +++
  src/com/android/documentsui/Model.java        | 20 ++++++++++++++++++-

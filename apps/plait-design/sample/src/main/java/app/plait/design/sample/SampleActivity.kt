@@ -1,104 +1,66 @@
 package app.plait.design.sample
 
 import android.os.Bundle
+import android.util.Log
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
-import app.plait.design.ButtonKind
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import app.plait.design.ListRow
-import app.plait.design.PlaitAvatar
-import app.plait.design.PlaitFab
-import app.plait.design.PlaitNavItem
-import app.plait.design.PlaitNavigationBar
-import app.plait.design.PlaitSearchField
-import app.plait.design.PlaitSheet
-import app.plait.design.TonalTile
-import app.plait.design.PlaitButton
-import app.plait.design.PlaitFilterChip
-import app.plait.design.PlaitIcon
 import app.plait.design.PlaitTheme
 import app.plait.design.PlaitTopBar
-import app.plait.design.SectionLabel
 import app.plait.design.SettingsGroup
-import app.plait.design.SettingsRow
-import app.plait.design.StateChip
-import app.plait.design.SwitchRow
-import app.plait.design.Tone
 
-/** Every component once, on the system's colours: install it, change the wallpaper, switch dark and light. */
+/**
+ * The gallery: every part of plait-design, a page at a time, on the system's colours. tools/contrast.py opens each page
+ * (`am start --es page <name>`) and measures it; by hand, pick a page from the list.
+ */
 class SampleActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        val start = intent.getStringExtra("page")
         setContent {
-            PlaitTheme {
-                var a by remember { mutableStateOf(true) }
-                var b by remember { mutableStateOf(false) }
-                var filter by remember { mutableStateOf(0) }
-                var query by remember { mutableStateOf("") }
-                var tab by remember { mutableStateOf(0) }
-                var sheet by remember { mutableStateOf(false) }
-                Column(Modifier.background(MaterialTheme.colorScheme.surface).statusBarsPadding().verticalScroll(rememberScrollState())) {
-                    PlaitTopBar("Plait Design", subtitle = "Graphite, refined")
-                    SectionLabel("Settings")
-                    SettingsGroup {
-                        row { SettingsRow("Clock position", icon = PlaitIcon.Clock, subtitle = "Left", onClick = {}) }
-                        row { SwitchRow("Show seconds", a, { a = it }, icon = PlaitIcon.Timer) }
-                        row { SwitchRow("Also on the lock screen", b, { b = it }, icon = PlaitIcon.LockOpen, subtitle = "Off") }
-                        row { SettingsRow("Reset", icon = PlaitIcon.Restart, value = "Stock", onClick = {}) }
+            PlaitTheme(dynamicColor = intent.getStringExtra("colors") != "graphite") {
+                var page by remember { mutableStateOf(start) }
+                val scheme = MaterialTheme.colorScheme
+                val x = PlaitTheme.extras
+                SideEffect {
+                    val extras = mapOf("success" to x.success, "successContainer" to x.successContainer, "warning" to x.warning, "warningContainer" to x.warningContainer)
+                    (roles(scheme) + extras).forEach { (k, v) -> Log.i("PlaitScheme", "$k=%08X".format(v.toArgb())) }
+                }
+                androidx.activity.compose.BackHandler(page != null && start == null) { page = null }
+                Column(Modifier.fillMaxSize().background(scheme.surface).systemBarsPadding().verticalScroll(rememberScrollState())) {
+                    val show = PAGES[page]
+                    if (show != null) show() else {
+                        PlaitTopBar("Plait Design", showAppVersion = true)
+                        SettingsGroup { PAGES.keys.forEach { name -> row { ListRow(name, onClick = { page = name }) } } }
                     }
-                    SectionLabel("Filters")
-                    Row(Modifier.padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf("Permissive", "Restricted", "Denied").forEachIndexed { i, t -> PlaitFilterChip(t, filter == i, { filter = i }) }
-                    }
-                    SectionLabel("States")
-                    Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        StateChip("Permissive", Tone.Accent); StateChip("Protected", Tone.Success)
-                        StateChip("Restricted", Tone.Warning); StateChip("Denied", Tone.Danger); StateChip("Off", Tone.Neutral)
-                    }
-                    SectionLabel("Buttons")
-                    Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        PlaitButton("Apply", {}, kind = ButtonKind.Primary); PlaitButton("Turn off", {}); PlaitButton("Cancel", {}, kind = ButtonKind.Text)
-                    }
-                    SectionLabel("Search and lists")
-                    PlaitSearchField(query, { query = it }, "Search people", Modifier.padding(horizontal = 12.dp))
-                    Spacer(Modifier.height(8.dp))
-                    SettingsGroup {
-                        listOf("Alex Rivera" to "Mobile", "Jordan Lee" to "Work", "Sam" to "Mobile").forEach { (n, s) ->
-                            row { ListRow(n, subtitle = s, lead = { PlaitAvatar(n) }, meta = "9:02", onClick = {}) }
-                        }
-                        row { ListRow("Router", subtitle = "192.168.1.1", lead = { TonalTile(PlaitIcon.Wifi) }, meta = "gateway") }
-                    }
-                    SectionLabel("Floating button and sheet")
-                    Row(Modifier.padding(horizontal = 20.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        PlaitFab(PlaitIcon.Add, { sheet = true }, text = "Open sheet"); PlaitFab(PlaitIcon.Add, { sheet = true }, contentDescription = "Add")
-                    }
-                    if (sheet) PlaitSheet({ sheet = false }, title = "A sheet") {
-                        SettingsGroup { row { SettingsRow("Later today", icon = PlaitIcon.Clock, subtitle = "6:00 PM", onClick = { sheet = false }) } }
-                    }
-                    SectionLabel("Bottom bar")
-                    PlaitNavigationBar {
-                        PlaitNavItem(tab == 0, { tab = 0 }, PlaitIcon.Wifi, "Network")
-                        PlaitNavItem(tab == 1, { tab = 1 }, PlaitIcon.Clock, "History")
-                    }
-                    Spacer(Modifier.height(32.dp))
                 }
             }
         }
     }
 }
+
+private fun roles(c: ColorScheme): Map<String, Color> = mapOf(
+    "primary" to c.primary, "onPrimary" to c.onPrimary, "primaryContainer" to c.primaryContainer, "onPrimaryContainer" to c.onPrimaryContainer,
+    "secondaryContainer" to c.secondaryContainer, "onSecondaryContainer" to c.onSecondaryContainer, "tertiary" to c.tertiary,
+    "surface" to c.surface, "onSurface" to c.onSurface, "onSurfaceVariant" to c.onSurfaceVariant,
+    "surfaceContainerLow" to c.surfaceContainerLow, "surfaceContainer" to c.surfaceContainer, "surfaceContainerHigh" to c.surfaceContainerHigh,
+    "surfaceContainerHighest" to c.surfaceContainerHighest, "outline" to c.outline, "outlineVariant" to c.outlineVariant, "error" to c.error, "onError" to c.onError,
+)

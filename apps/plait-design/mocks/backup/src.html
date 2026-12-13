@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plait Backup: thumb-reach mock-ups</title>
+<style>
+  /* Colour roles: the Graphite fallback scheme (plait-design GraphiteScheme.kt). On a phone these come from the wallpaper. */
+  :root, .dark {
+    --primary: #B0C8EC; --on-primary: #2A415F; --pc: #3D5472; --on-pc: #D4E4FF;
+    --surface: #0C0E12; --on-surface: #E2E5EF; --muted: #A7ABB4;
+    --c-low: #111418; --c: #161A1F; --c-high: #1C2026; --c-highest: #21262D;
+    --line: #444850; --error: #FA746F;
+    --success: #7DD8A4; --success-c: rgba(125, 216, 164, .14); --warning: #F2C46B; --warning-c: rgba(242, 196, 107, .14);
+    --page: #050608;
+  }
+  .light {
+    --primary: #416189; --on-primary: #F8F8FF; --pc: #A9C9F7; --on-pc: #204168;
+    --surface: #F9F9FE; --on-surface: #2E333A; --muted: #5B5F67;
+    --c-low: #F2F3F9; --c: #ECEEF4; --c-high: #E6E8EF; --c-highest: #DFE2EC;
+    --line: #C5C8D0; --error: #A83836;
+    --success: #1E7A4A; --success-c: rgba(30, 122, 74, .12); --warning: #8A5A00; --warning-c: rgba(138, 90, 0, .12);
+    --page: #D9DCE3;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--on-surface); font: 14px/1.4 Roboto, "Google Sans", system-ui, sans-serif; }
+  header.page { max-width: 1500px; margin: 0 auto; padding: 18px 16px 4px; }
+  header.page h1 { font-size: 22px; margin: 0 0 6px; }
+  header.page p { margin: 0 0 8px; color: var(--muted); max-width: 900px; }
+  .toggle { display: inline-flex; gap: 6px; margin: 4px 0 8px; }
+  .toggle button { border: 0; border-radius: 16px; padding: 7px 14px; background: var(--c-highest); color: var(--on-surface); font: 500 13px inherit; cursor: pointer; }
+  .toggle button.on { background: color-mix(in srgb, var(--primary) 22%, transparent); color: var(--on-surface); }
+  .stage { display: flex; flex-wrap: wrap; gap: 28px 24px; max-width: 1500px; margin: 0 auto; padding: 8px 16px 48px; justify-content: center; }
+  figure { margin: 0; width: var(--fw); }
+  figcaption { margin-top: 10px; }
+  figcaption h2 { font-size: 16px; margin: 0 0 4px; }
+  figcaption p, figcaption li { color: var(--muted); font-size: 13px; margin: 0 0 4px; }
+  figcaption ul { padding-left: 18px; margin: 4px 0; }
+  .holder { width: var(--fw); height: calc(var(--fw) * 997 / 448); }
+
+  /* The phone: 448 x 997 dp, the reference display. 1 CSS px = 1 dp before scaling. */
+  .phone { width: 448px; height: 997px; transform-origin: 0 0; transform: scale(var(--s)); border-radius: 40px; overflow: hidden;
+           position: relative; background: var(--surface); box-shadow: 0 0 0 10px #000, 0 0 0 11px #2a2e35; }
+  .status { height: 32px; display: flex; justify-content: space-between; align-items: center; padding: 0 22px; font-size: 13px; font-weight: 500; }
+  .screen { position: absolute; inset: 32px 0 0 0; display: flex; flex-direction: column; }
+  .scroll { flex: 1; overflow-y: auto; scrollbar-width: none; padding: 0 12px; }
+  .scroll::-webkit-scrollbar { display: none; }
+  .gesture { height: 20px; display: flex; justify-content: center; align-items: center; background: var(--c-low); }
+  .gesture::after { content: ""; width: 108px; height: 4px; border-radius: 2px; background: var(--muted); opacity: .7; }
+
+  /* Icons: Material Symbols Rounded from plait-design's icon set, coloured by currentColor. */
+  i.ic { display: inline-block; width: 24px; height: 24px; flex: 0 0 auto; background: currentColor;
+         -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; }
+  i.ic.s20 { width: 20px; height: 20px; } i.ic.s18 { width: 18px; height: 18px; }
+
+  /* Top: title row 56 dp, then a 40 dp chip row */
+  .titlerow { height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 12px 0 16px; flex: 0 0 auto; }
+  .titlerow h1 { font-size: 24px; font-weight: 600; margin: 0; white-space: nowrap; }
+  .titlerow .ver { color: var(--muted); font-size: 12px; font-weight: 500; margin-left: 8px; }
+  .titlerow .sp { flex: 1; }
+  .tile { width: 40px; height: 40px; border-radius: 12px; background: var(--pc); color: var(--on-pc); display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .tile.main { background: var(--primary); color: var(--on-primary); }
+  .tile.quiet { background: transparent; color: var(--muted); }
+  .touch { width: 48px; height: 48px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .chips { height: 40px; display: flex; gap: 8px; padding: 0 12px; align-items: center; overflow-x: auto; scrollbar-width: none; flex: 0 0 auto; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: 0 0 auto; height: 32px; padding: 0 14px; border-radius: 16px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500;
+          background: var(--c-high); color: var(--on-surface); }
+  .chip.on { background: color-mix(in srgb, var(--primary) 24%, var(--surface)); }
+  .chip.icon { padding: 0 10px; }
+
+  /* Content */
+  .label { color: var(--muted); font-size: 14px; font-weight: 500; padding: 16px 8px 8px; }
+  .label .act { float: right; color: var(--primary); }
+  .card { background: var(--c); border-radius: 14px; padding: 16px; }
+  .card.status-card { padding: 20px; }
+  .group { background: var(--c); border-radius: 14px; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 10px 16px; position: relative; }
+  .group .row + .row::before { content: ""; position: absolute; top: 0; left: 72px; right: 0; height: 1px; background: var(--line); opacity: .6; }
+  .row .t { flex: 1; min-width: 0; }
+  .row .t b { display: block; font-size: 16px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .t span { display: block; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .meta { color: var(--muted); font-size: 14px; white-space: nowrap; }
+  .appicon { width: 40px; height: 40px; border-radius: 50%; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 600; font-size: 16px; }
+  .check { width: 24px; height: 24px; border-radius: 6px; border: 2px solid var(--muted); flex: 0 0 auto; display: flex; align-items: center; justify-content: center; }
+  .check.on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+  .row.sel { background: color-mix(in srgb, var(--primary) 10%, var(--c)); }
+  .state { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+  .state.ok { background: var(--success-c); color: var(--success); }
+  .state.warn { background: var(--warning-c); color: var(--warning); }
+  .state.neutral { background: var(--c-highest); color: var(--muted); }
+  .state.accent { background: color-mix(in srgb, var(--primary) 18%, transparent); color: var(--primary); }
+  .h-title { font-size: 16px; font-weight: 600; }
+  .big { font-size: 22px; font-weight: 600; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .bar { height: 6px; border-radius: 3px; background: var(--c-highest); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--primary); border-radius: 3px; }
+  .notice { border-radius: 14px; padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start; }
+  .notice.warn { background: var(--warning-c); }
+  .notice.warn i.ic { color: var(--warning); }
+  .notice.accent { background: color-mix(in srgb, var(--primary) 14%, var(--c)); }
+  .notice.accent i.ic { color: var(--primary); }
+  .btn { height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 500; }
+  .btn.filled { background: var(--primary); color: var(--on-primary); }
+  .btn.tonal { background: var(--pc); color: var(--on-pc); }
+  .gap8 > * + * { margin-top: 8px; }
+  .spacer { height: 16px; }
+  .kv { display: flex; justify-content: space-between; align-items: center; font-size: 14px; padding: 3px 0; }
+  .kv span:first-child { color: var(--muted); }
+
+  /* Bottom: the strip above the bar (daily action), then the 80 dp bar */
+  .strip { background: var(--c-low); padding: 12px 12px 4px; display: flex; gap: 12px; align-items: center; flex: 0 0 auto; }
+  .strip .sum { flex: 1; min-width: 0; }
+  .strip .sum b { display: block; font-size: 16px; font-weight: 600; }
+  .strip .sum span { font-size: 14px; color: var(--muted); }
+  .strip .btn { padding: 0 20px; }
+  .nav { height: 80px; background: var(--c-low); display: flex; justify-content: space-around; align-items: center; flex: 0 0 auto; }
+  .nav .it { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 80px; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .nav .it .pill { width: 64px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center; }
+  .nav .it.on { color: var(--on-surface); }
+  .nav .it.on .pill { background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary); }
+  .actbar { height: 80px; background: var(--c-low); display: flex; align-items: center; padding: 0 12px; flex: 0 0 auto; }
+  .actbar .mid { flex: 1; display: flex; justify-content: center; gap: 8px; }
+  .dock { background: var(--c-low); display: flex; align-items: center; gap: 8px; padding: 8px 12px; flex: 0 0 auto; }
+  .field { flex: 1; height: 48px; border-radius: 24px; background: var(--c-highest); display: flex; align-items: center; gap: 10px; padding: 0 16px; font-size: 16px; }
+  .caret { width: 2px; height: 22px; background: var(--primary); margin-left: -8px; }
+  .kbd { background: var(--c-high); display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; padding: 10px 6px 12px; flex: 0 0 auto; }
+  .kbd div { height: 46px; border-radius: 8px; background: var(--c-highest); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .ring { width: 120px; height: 120px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 8px auto 12px;
+          background: conic-gradient(var(--primary) calc(var(--p) * 1%), var(--c-highest) 0); }
+  .ring > div { width: 104px; height: 104px; border-radius: 50%; background: var(--c); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ring b { font-size: 26px; font-weight: 600; }
+  .ring span { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body class="dark">
+<header class="page">
+  <h1>Plait Backup, with a bottom bar</h1>
+  <p>Five screens following the design guide: daily actions in thumb reach, the top keeps the title and Settings, one bar per screen.
+     The display is the Pixel 8 Pro at 448 × 997 dp; the colours are the Graphite fallback (on the phone they follow the wallpaper).</p>
+  <div class="toggle"><button data-t="dark" class="on">Dark</button><button data-t="light">Light</button></div>
+</header>
+<div class="stage" id="stage"></div>
+
+<script>
+const ICONS = /*ICONS*/{};
+const ic = (n, cls = "") => `<i class="ic ${cls}" style="--m:url('data:image/svg+xml;utf8,${encodeURIComponent(ICONS[n])}')"></i>`;
+const status = `<div class="status"><span>9:41</span><span>▴ ◔ 86%</span></div>`;
+const NAV = [["home", "Home"], ["apps", "Apps"], ["contacts", "Phone data"], ["inventory_2", "Backups"], ["search", "Search"]];
+const nav = (on) => `<div class="nav">${NAV.map(([i, l]) => `<div class="it${l === on ? " on" : ""}"><div class="pill">${ic(i)}</div>${l}</div>`).join("")}</div>`;
+const title = (name, version) => `<div class="titlerow"><h1>${name}${version ? `<span class="ver">${version}</span>` : ""}</h1><div class="sp"></div><span class="touch"><span class="tile">${ic("settings")}</span></span></div>`;
+const chips = (list) => `<div class="chips">${list.map(([t, on, icon]) => `<span class="chip${on ? " on" : ""}${icon && !t ? " icon" : ""}">${icon ? ic(icon, "s18") : ""}${t}</span>`).join("")}</div>`;
+const APPS = [
+  ["Signal", "org.thoughtcrime.securesms", "#3a76f0", "APK + data", "312 MB", true, "Backed up yesterday"],
+  ["Firefox", "org.mozilla.firefox", "#e66000", "APK + data", "486 MB", true, "Backed up yesterday"],
+  ["Aegis", "com.beemdevelopment.aegis", "#4a5a8a", "Data only", "2.1 MB", true, "Never backed up"],
+  ["Plait Listen", "app.plait.listen", "#2f7a6a", "APK + data", "1.4 GB", false, "Backed up Dec 9"],
+  ["Organic Maps", "app.organicmaps", "#3a8a4a", "APK only", "128 MB", false, "Backed up Dec 9"],
+  ["K-9 Mail", "com.fsck.k9", "#8a3a5a", "APK + data", "96 MB", false, "Never backed up"],
+  ["Home Assistant", "io.homeassistant.companion", "#2f6fa8", "APK + data", "74 MB", false, "Backed up Dec 2"],
+  ["DAVx⁵", "at.bitfire.davdroid", "#5a8a3a", "APK + data", "41 MB", false, "Backed up Dec 2"],
+];
+const appRow = ([n, pkg, c, parts, size, sel, when]) => `<div class="row${sel ? " sel" : ""}"><div class="appicon" style="background:${c}">${n[0]}</div>
+  <div class="t"><b>${n}</b><span>${when} · ${size}</span></div><span class="state neutral">${parts}</span><div class="check${sel ? " on" : ""}">${sel ? ic("check", "s18") : ""}</div></div>`;
+
+const SCREENS = [
+{
+  id: "home", name: "1 · Home",
+  notes: `<ul><li>The status card leads: when the last backup ran, what it held, and that it is encrypted.</li>
+    <li><b>Back up now</b> is the one filled button, in the strip just above the bar, where the thumb rests.</li>
+    <li>The Broker session and the next scheduled run are short rows, not cards. Recent runs open History.</li>
+    <li>Settings stays the gear at the top right, never in the bar.</li></ul>`,
+  html: () => `${status}<div class="screen">${title("Backup", "0.47")}
+    <div class="scroll">
+      <div class="card status-card">
+        <div style="display:flex;align-items:center;gap:12px"><span class="tile">${ic("inventory_2")}</span>
+          <div style="flex:1"><div class="big">Backed up yesterday</div><div class="muted">2:14 AM · 38 apps and phone data · 4.2 GB</div></div></div>
+        <div style="display:flex;gap:8px;margin-top:14px"><span class="state ok">${ic("encrypted", "s18")}Encrypted</span><span class="state neutral">On this phone</span><span class="state neutral">Signed</span></div>
+        <div style="margin-top:16px" class="kv"><span>Storage</span><span>42.8 GB of 128 GB</span></div>
+        <div class="bar" style="margin:6px 0 4px"><i style="width:33%"></i></div>
+        <div class="muted small">Backups here: 18.4 GB</div>
+      </div>
+      <div class="label">Next</div>
+      <div class="group">
+        <div class="row"><span class="tile">${ic("schedule")}</span><div class="t"><b>Tonight at 2:00 AM</b><span>While charging, 38 apps and phone data</span></div>${ic("chevron_right")}</div>
+        <div class="row"><span class="tile">${ic("lock_open")}</span><div class="t"><b>Broker session</b><span>Back up and restore without asking</span></div>
+          <div style="display:flex;gap:6px"><span class="chip">15 min</span><span class="chip">1 h</span></div></div>
+      </div>
+      <div class="label">Recent <span class="act">History</span></div>
+      <div class="group">
+        <div class="row"><span class="tile">${ic("check_circle")}</span><div class="t"><b>Backup: 38 of 38</b><span>Yesterday, 2:14 AM · 4.2 GB</span></div></div>
+        <div class="row"><span class="tile">${ic("settings_backup_restore")}</span><div class="t"><b>Restore: 2 of 2</b><span>Dec 10 · Signal, Aegis</span></div></div>
+        <div class="row"><span class="tile">${ic("warning")}</span><div class="t"><b>Backup: 36 of 38</b><span>Dec 9 · 2 apps failed</span></div>${ic("chevron_right")}</div>
+      </div>
+      <div class="spacer"></div>
+    </div>
+    <div class="strip"><div class="sum"><b>38 apps · phone data</b><span>About 4.3 GB</span></div><div class="btn filled">${ic("backup", "s20")}Back up now</div></div>
+    ${nav("Home")}<div class="gesture"></div></div>`,
+},
+{
+  id: "apps", name: "2 · Apps",
+  notes: `<ul><li>The list of what gets backed up. Filters are the chip row under the title; the last chip is Sort.</li>
+    <li>Each row shows the parts it keeps (APK + data, APK only, data only) and when it was last backed up. Tapping the badge changes the parts.</li>
+    <li>Once something is picked, the strip above the bar shows the size and the <b>Back up</b> button. Nothing to tap at the top.</li>
+    <li>On scroll the chip row and the bar labels give up the same 40 dp, as in Listen.</li></ul>`,
+  html: () => `${status}<div class="screen">${title("Apps", "")}
+    ${chips([["All 64", true], ["Not backed up", false], ["Changed since", false], ["System", false], ["", false, "sort"]])}
+    <div class="scroll">
+      <div class="label">3 picked · 38 in the schedule <span class="act">Pick all</span></div>
+      <div class="group">${APPS.map(appRow).join("")}</div>
+      <div class="spacer"></div>
+    </div>
+    <div class="strip"><div class="sum"><b>3 apps</b><span>800 MB · encrypted</span></div><div class="btn filled">${ic("backup", "s20")}Back up</div></div>
+    ${nav("Apps")}<div class="gesture"></div></div>`,
+},
+{
+  id: "backups", name: "3 · Backups, selecting",
+  notes: `<ul><li>Every backup in the folder, newest first, filtered by the chip row (installed or not, apps or phone data).</li>
+    <li>While items are selected the bar becomes an action bar: Close at the start, Verify and Delete centred, and <b>Restore</b> as the one solid tile at the end.</li>
+    <li>One bar per screen: the sections come back when the selection is cleared.</li></ul>`,
+  html: () => `${status}<div class="screen">
+    <div class="titlerow"><h1 style="font-size:22px">2 selected<span class="ver">1.0 GB</span></h1><div class="sp"></div><span class="touch"><span class="tile">${ic("more_vert")}</span></span></div>
+    ${chips([["All 41", true], ["Not installed", false], ["Phone data", false], ["Older than 30 days", false], ["", false, "sort"]])}
+    <div class="scroll">
+      <div class="label">Phone data</div>
+      <div class="group">
+        <div class="row"><span class="tile">${ic("call")}</span><div class="t"><b>Call log</b><span>Yesterday · 1,204 calls · 220 KB</span></div><div class="check"></div></div>
+        <div class="row sel"><span class="tile">${ic("sms")}</span><div class="t"><b>Messages</b><span>Yesterday · 18,330 messages · 640 MB</span></div><div class="check on">${ic("check", "s18")}</div></div>
+        <div class="row"><span class="tile">${ic("contacts")}</span><div class="t"><b>Contacts</b><span>Yesterday · 412 people · 3 MB</span></div><div class="check"></div></div>
+      </div>
+      <div class="label">Apps</div>
+      <div class="group">
+        <div class="row sel"><div class="appicon" style="background:#3a76f0">S</div><div class="t"><b>Signal</b><span>Yesterday · 312 MB · installed</span></div><span class="state ok">Verified</span><div class="check on">${ic("check", "s18")}</div></div>
+        <div class="row"><div class="appicon" style="background:#e66000">F</div><div class="t"><b>Firefox</b><span>Yesterday · 486 MB · installed</span></div><div class="check"></div></div>
+        <div class="row"><div class="appicon" style="background:#7a4a8a">T</div><div class="t"><b>Tusky</b><span>Nov 30 · 58 MB · not installed</span></div><span class="state warn">Other install</span><div class="check"></div></div>
+        <div class="row"><div class="appicon" style="background:#4a5a8a">A</div><div class="t"><b>Aegis</b><span>Dec 10 · 2.1 MB · installed</span></div><div class="check"></div></div>
+        <div class="row"><div class="appicon" style="background:#2f7a6a">P</div><div class="t"><b>Plait Listen</b><span>Dec 9 · 1.4 GB · installed</span></div><div class="check"></div></div>
+      </div>
+      <div class="spacer"></div>
+    </div>
+    <div class="actbar"><span class="touch"><span class="tile">${ic("close")}</span></span>
+      <div class="mid"><span class="touch"><span class="tile">${ic("check_circle")}</span></span><span class="touch"><span class="tile">${ic("delete")}</span></span></div>
+      <span class="touch"><span class="tile main">${ic("settings_backup_restore")}</span></span></div>
+    <div class="gesture"></div></div>`,
+},
+{
+  id: "running", name: "4 · Backing up",
+  notes: `<ul><li>A job takes the screen: a progress ring, what is being saved now, and each item's state.</li>
+    <li>It keeps running if you leave; the notification brings you back.</li>
+    <li>The bar is an action bar: Stop at the start, the log in the middle. When the job ends, <b>Done</b> appears at the end as the solid tile.</li></ul>`,
+  html: () => `${status}<div class="screen">
+    <div class="titlerow"><h1 style="font-size:22px">Backing up</h1><div class="sp"></div></div>
+    <div class="scroll">
+      <div class="card" style="text-align:center">
+        <div class="ring" style="--p:58"><div><b>58%</b><span>22 of 38</span></div></div>
+        <div class="h-title">Firefox</div><div class="muted">Saving data · 212 of 486 MB</div>
+        <div class="muted small" style="margin-top:6px">About 4 minutes left</div>
+      </div>
+      <div class="label">Apps</div>
+      <div class="group">
+        <div class="row"><div class="appicon" style="background:#3a76f0">S</div><div class="t"><b>Signal</b><span>312 MB · verified</span></div><span style="color:var(--primary)">${ic("check_circle")}</span></div>
+        <div class="row"><div class="appicon" style="background:#4a5a8a">A</div><div class="t"><b>Aegis</b><span>2.1 MB · verified</span></div><span style="color:var(--primary)">${ic("check_circle")}</span></div>
+        <div class="row"><div class="appicon" style="background:#e66000">F</div><div class="t"><b>Firefox</b><span>Saving data</span></div><span style="color:var(--primary)">${ic("sync")}</span></div>
+        <div class="row"><div class="appicon" style="background:#2f7a6a">P</div><div class="t"><b>Plait Listen</b><span>Waiting</span></div><span class="muted">${ic("schedule")}</span></div>
+        <div class="row"><div class="appicon" style="background:#3a8a4a">O</div><div class="t"><b>Organic Maps</b><span>Waiting</span></div><span class="muted">${ic("schedule")}</span></div>
+      </div>
+      <div class="spacer"></div>
+    </div>
+    <div class="actbar"><span class="touch"><span class="tile">${ic("close")}</span></span>
+      <div class="mid"><span class="touch"><span class="tile">${ic("history")}</span></span></div><span style="width:48px"></span></div>
+    <div class="gesture"></div></div>`,
+},
+{
+  id: "search", name: "5 · Search",
+  notes: `<ul><li>Search is the last bar item, as in Listen. It opens full screen with the field docked at the bottom, above the keyboard.</li>
+    <li>Results come in groups: the section you came from first, then apps, backups and phone data, at most 4 each with <b>See more</b>.</li>
+    <li>Close is the tile at the start of the dock. Scrolling the results hides the keyboard.</li></ul>`,
+  html: () => `${status}<div class="screen">
+    <div class="titlerow"><h1 style="font-size:22px">Search</h1></div>
+    <div class="scroll">
+      <div class="label">Apps · from this tab</div>
+      <div class="group">
+        <div class="row"><div class="appicon" style="background:#3a76f0">S</div><div class="t"><b>Signal</b><span>Backed up yesterday · 312 MB</span></div><div class="check on">${ic("check", "s18")}</div></div>
+        <div class="row"><div class="appicon" style="background:#7a4a8a">S</div><div class="t"><b>Simple Gallery</b><span>Never backed up · 24 MB</span></div><div class="check"></div></div>
+        <div class="row"><div class="appicon" style="background:#5a6a3a">S</div><div class="t"><b>Syncthing</b><span>Backed up Dec 9 · 38 MB</span></div><div class="check"></div></div>
+      </div>
+      <div class="label">Backups</div>
+      <div class="group">
+        <div class="row"><div class="appicon" style="background:#3a76f0">S</div><div class="t"><b>Signal</b><span>Yesterday · 312 MB</span></div></div>
+        <div class="row"><div class="appicon" style="background:#3a76f0">S</div><div class="t"><b>Signal</b><span>Dec 9 · 298 MB</span></div></div>
+        <div class="row" style="min-height:48px;color:var(--primary);font-weight:500">See more backups (6)</div>
+      </div>
+      <div class="spacer"></div>
+    </div>
+    <div class="dock"><span class="touch" style="width:40px"><span class="tile">${ic("close")}</span></span><div class="field">${ic("search", "s20")}si<span class="caret"></span></div></div>
+    <div class="kbd">${"qwertyuiopasdfghjklzxcvbnm".split("").map(k => `<div>${k}</div>`).join("")}</div>
+    <div class="gesture"></div></div>`,
+},
+];
+
+const stage = document.getElementById("stage");
+function render() {
+  const fw = Math.min(358, window.innerWidth - 32), s = fw / 448;
+  stage.innerHTML = SCREENS.map(x => `<figure style="--fw:${fw}px"><div class="holder"><div class="phone" style="--s:${s}">${x.html()}</div></div>
+    <figcaption><h2>${x.name}</h2>${x.notes}</figcaption></figure>`).join("");
+}
+render();
+window.addEventListener("resize", render);
+document.querySelectorAll(".toggle button").forEach(b => b.onclick = () => {
+  document.body.className = b.dataset.t;
+  document.querySelectorAll(".toggle button").forEach(x => x.classList.toggle("on", x === b));
+});
+</script>
+</body>
+</html>

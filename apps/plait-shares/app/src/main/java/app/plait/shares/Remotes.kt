@@ -54,13 +54,14 @@ object Remotes {
     /** How long an unused share keeps its connection. */
     const val IDLE_MS = 60_000L
 
-    private val open = HashMap<String, IdleFs>()
+    private val open = HashMap<Share, IdleFs>()
+    private val retired = mutableSetOf<Share>()
     private val sweeper = java.util.concurrent.Executors.newSingleThreadScheduledExecutor { r ->
         Thread(r, "shares-idle").apply { isDaemon = true }
     }.also { it.scheduleWithFixedDelay({ runCatching { sweep() } }, 15, 15, java.util.concurrent.TimeUnit.SECONDS) }
 
     @Synchronized
-    fun of(share: Share): RemoteFs = open.getOrPut(share.id) {
+    fun of(share: Share): RemoteFs = open.getOrPut(share) {
         IdleFs(share) {
             when (share.server.protocol) {
                 Protocol.SMB -> SmbFs(share)
@@ -71,9 +72,15 @@ object Remotes {
     }
 
     @Synchronized
+    fun retire(shares: Collection<Share>) {
+        retired += shares.filter { it in open }
+    }
+
+    @Synchronized
     fun forget() {
         open.values.forEach { it.closeNow() }
         open.clear()
+        retired.clear()
     }
 
     /** Closes the connections of shares unused for [IDLE_MS]. */
@@ -89,6 +96,12 @@ object Remotes {
                 fs.closeIfIdle(now)
             }
         }
+        retired.removeAll { share ->
+            if (open[share]?.idleSince(now)?.let { it >= IDLE_MS } == true) {
+                open.remove(share)
+                true
+            } else false
+        }
     }
 }
 
@@ -96,10 +109,14 @@ object Remotes {
  * Counts what is in use on a share (calls running, files open) and when it was last used; [closeIfIdle] closes the
  * connection only when nothing is, and the next call opens a new one ([make]).
  */
-private class IdleFs(val share: Share, private val make: () -> RemoteFs) : RemoteFs {
+internal class IdleFs(
+    val share: Share,
+    private val clock: () -> Long = ::monotonicMs,
+    private val make: () -> RemoteFs,
+) : RemoteFs {
     private var inner: RemoteFs? = null
     private var busy = 0
-    private var lastUse = monotonicMs()
+    private var lastUse = clock()
 
     @Synchronized
     private fun enter(): RemoteFs {
@@ -107,7 +124,7 @@ private class IdleFs(val share: Share, private val make: () -> RemoteFs) : Remot
         busy++
         return fs
     }
-    @Synchronized private fun exit() { busy--; lastUse = monotonicMs() }
+    @Synchronized private fun exit() { busy--; lastUse = clock() }
 
     private inline fun <T> use(block: (RemoteFs) -> T): T {
         val fs = enter()
@@ -138,7 +155,7 @@ private class IdleFs(val share: Share, private val make: () -> RemoteFs) : Remot
     override fun createFile(path: String) = use { it.createFile(path) }
     override fun delete(path: String) = use { it.delete(path) }
     override fun rename(from: String, to: String) = use { it.rename(from, to) }
-    override fun describe(e: Throwable) = (inner ?: make().also { synchronized(this) { if (inner == null) inner = it } }).describe(e)
+    override fun describe(e: Throwable) = describeRemoteError(e, share.server)
 
     /** An open file counts as in use until it is closed. */
     override fun open(path: String, write: Boolean, truncate: Boolean): RemoteFile {
@@ -237,28 +254,33 @@ private class NfsFs(share: Share) : RemoteFs, Closeable {
     }
 
     override fun open(path: String, write: Boolean, truncate: Boolean): RemoteFile {
-        if (write && !session.exists(path)) session.create(path)
-        if (truncate) session.truncate(path, 0)
-        var known = session.getattr(path).size
-        var dirty = false
+        if (write && !session.exists(path)) {
+            try {
+                session.create(path)
+            } catch (e: app.plait.shares.nfs.NfsException) {
+                if (e.status != app.plait.shares.nfs.NfsException.EXIST) throw e
+            }
+        }
+        val (handle, attr) = session.openHandle(path)
+        if (truncate) session.truncate(handle, 0)
+        var known = if (truncate) 0L else attr.size
         return object : RemoteFile {
             override val size get() = known
             override fun read(offset: Long, dest: ByteArray, destOffset: Int, length: Int): Int {
                 var done = 0
                 while (done < length) {
-                    val n = session.read(path, offset + done, dest, destOffset + done, length - done)
+                    val n = session.read(handle, offset + done, dest, destOffset + done, length - done)
                     if (n <= 0) break
                     done += n
                 }
                 return done
             }
             override fun write(offset: Long, src: ByteArray, srcOffset: Int, length: Int) {
-                session.write(path, offset, src, srcOffset, length)
-                dirty = true
+                session.write(handle, offset, src, srcOffset, length)
                 if (offset + length > known) known = offset + length
             }
-            override fun flush() { if (dirty) { session.commit(path); dirty = false } }
-            override fun close() = flush()
+            override fun flush() {}
+            override fun close() {}
         }
     }
 
@@ -352,6 +374,14 @@ object Nfs {
         }
         return e.message ?: "Something went wrong talking to ${server.address}."
     }
+}
+
+internal fun describeRemoteError(e: Throwable, server: Server): String = when (server.protocol) {
+    Protocol.SMB -> Smb.describe(e, server)
+    Protocol.NFS -> Nfs.describe(e, server)
+    Protocol.SFTP -> Sftp.describe(e, server)
+    Protocol.FTP -> Ftp.describe(e, server)
+    Protocol.WEBDAV -> Dav.describe(e, server)
 }
 
 /** Milliseconds on a clock that never jumps (also on a computer, for the tests). */

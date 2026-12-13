@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The same roles as PlaitTheme, for apps built on Android views. One name per role; an app never defines its own. -->
+<resources>
+  <color name="plait_primary">@android:color/system_primary_dark</color>
+  <color name="plait_on_primary">@android:color/system_on_primary_dark</color>
+  <color name="plait_primary_container">@android:color/system_primary_container_dark</color>
+  <color name="plait_on_primary_container">@android:color/system_on_primary_container_dark</color>
+  <color name="plait_secondary_container">@android:color/system_secondary_container_dark</color>
+  <color name="plait_on_secondary_container">@android:color/system_on_secondary_container_dark</color>
+  <color name="plait_tertiary">@android:color/system_tertiary_dark</color>
+  <color name="plait_surface">@android:color/system_surface_dark</color>
+  <color name="plait_on_surface">@android:color/system_on_surface_dark</color>
+  <color name="plait_on_surface_variant">@android:color/system_on_surface_variant_dark</color>
+  <color name="plait_surface_container_low">@android:color/system_surface_container_low_dark</color>
+  <color name="plait_surface_container">@android:color/system_surface_container_dark</color>
+  <color name="plait_surface_container_high">@android:color/system_surface_container_high_dark</color>
+  <color name="plait_surface_container_highest">@android:color/system_surface_container_highest_dark</color>
+  <color name="plait_outline">@android:color/system_outline_dark</color>
+  <color name="plait_outline_variant">@android:color/system_outline_variant_dark</color>
+  <color name="plait_error">@android:color/system_error_dark</color>
+  <color name="plait_on_error">@android:color/system_on_error_dark</color>
+  <color name="plait_error_card">@android:color/system_error_container_dark</color>
+  <color name="plait_on_error_card">@android:color/system_on_error_container_dark</color>
+  <color name="plait_success">#7CCAA0</color>
+  <color name="plait_success_container">#247CCAA0</color>
+  <color name="plait_on_success">#003920</color>
+  <color name="plait_warning">#DEC06E</color>
+  <color name="plait_on_warning">#2B2100</color>
+  <color name="plait_warning_container">#24DEC06E</color>
+  <color name="plait_hairline">#26FFFFFF</color>
+</resources>

@@ -1,0 +1,134 @@
+From 7cc0b2fb4f843ef56d5b4a5c5b1c5d6fa752e053 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 06:55:32 -0600
+Subject: [PATCH] PlaitOS: a full WireGuard tunnel answers every name through
+ its own DNS
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
+---
+ SystemTunnelDns.cpp     | 10 +++++++---
+ SystemTunnelDns.h       | 14 ++++++++++----
+ SystemTunnelDnsTest.cpp | 21 +++++++++++++++++++--
+ res_send.cpp            |  6 ++++--
+ 4 files changed, 40 insertions(+), 11 deletions(-)
+
+diff --git a/SystemTunnelDns.cpp b/SystemTunnelDns.cpp
+index 89de8ac..9287c33 100644
+--- a/SystemTunnelDns.cpp
++++ b/SystemTunnelDns.cpp
+@@ -59,7 +59,8 @@ std::string normalize(std::string_view domain) {
+ }
+ 
+ bool within(std::string_view name, std::string_view domain) {
+-    if (domain.empty() || name.size() < domain.size()) return false;
++    if (domain.empty()) return true;  // the root route
++    if (name.size() < domain.size()) return false;
+     if (name == domain) return true;
+     return name.ends_with(domain) && name[name.size() - domain.size() - 1] == '.';
+ }
+@@ -94,8 +95,11 @@ std::vector<SystemTunnelRoute> parseSystemTunnelRoutes(std::string_view content)
+         if (fields.size() < 2) continue;
+         SystemTunnelRoute route;
+         route.domain = normalize(fields[0]);
+-        if (route.domain.empty()) continue;
+-        if (route.domain.find('.') == std::string::npos && route.domain != "internal") continue;
++        if (route.domain.empty()) {
++            if (fields[0] != ".") continue;  // the root route; nothing else may normalize to empty
++        } else if (route.domain.find('.') == std::string::npos && route.domain != "internal") {
++            continue;
++        }
+         if (fields[1].size() < 2 || fields[1][0] != '%' || fields[1].size() > IFNAMSIZ) continue;
+         route.interface = fields[1].substr(1);
+         for (size_t i = 2; i < fields.size(); i++) {
+diff --git a/SystemTunnelDns.h b/SystemTunnelDns.h
+index 9eb89c7..2a95e5a 100644
+--- a/SystemTunnelDns.h
++++ b/SystemTunnelDns.h
+@@ -38,19 +38,25 @@ namespace android::net {
+ // If the tunnel does not answer (or is gone), the lookup fails rather than leaking a private name
+ // to the public resolver or sending it in the clear. Answers are not cached, so turning a tunnel
+ // on or off takes effect at once.
++//
++// A full tunnel (one that carries all traffic) adds a root route, "." : every name not in a more
++// specific route goes to its servers, so lookups do not leave outside the tunnel. The network
++// stack's own lookups (validation, captive portal checks) skip the root route and use the
++// network's DNS, as they do with an Android VPN, so they keep testing the real network.
+ 
+ struct SystemTunnelRoute {
+-    std::string domain;     // lowercase, no trailing dot
++    std::string domain;     // lowercase, no trailing dot; empty for the root route (every name)
+     std::string interface;  // the tunnel's interface; routes without one are ignored
+     std::vector<netdutils::IPSockAddr> servers;
+ };
+ 
+ // Parses the routes files' format. Lines that are not "<domain> <address>..." are skipped, as
+-// are routes for a bare top-level label other than "internal" (they would take most of the
+-// Internet) and for the root.
++// are routes for a bare top-level label other than "internal" (one would take part of the
++// Internet; a full tunnel takes all of it with "." instead).
+ std::vector<SystemTunnelRoute> parseSystemTunnelRoutes(std::string_view content);
+ 
+-// The most specific route that |name| (lowercase, no trailing dot) falls in.
++// The most specific route that |name| (lowercase, no trailing dot) falls in; the root route
++// matches every name, least specifically.
+ std::optional<SystemTunnelRoute> matchSystemTunnelRoute(const std::vector<SystemTunnelRoute>& routes,
+                                                         std::string_view name);
+ 
+diff --git a/SystemTunnelDnsTest.cpp b/SystemTunnelDnsTest.cpp
+index e107f53..d59d35a 100644
+--- a/SystemTunnelDnsTest.cpp
++++ b/SystemTunnelDnsTest.cpp
+@@ -29,8 +29,12 @@ TEST(SystemTunnelDnsTest, ParsesRoutes) {
+             "com %wg0 1.1.1.1\n"           // a bare top-level label: refused
+             "internal %wgp1 10.66.0.1\n"   // the one allowed single label
+             "noiface.home.arpa 10.66.0.1\n" // no interface: refused (it could leave in the clear)
+-            "lab.home.arpa %wgp1 notanip\n");  // no usable server: skipped
+-    ASSERT_EQ(3u, routes.size());
++            "lab.home.arpa %wgp1 notanip\n"  // no usable server: skipped
++            "... %wgp1 10.66.0.1\n"          // normalizes to empty but is not the root: refused
++            ". %wgp3 192.168.3.1\n");        // a full tunnel's root route
++    ASSERT_EQ(4u, routes.size());
++    EXPECT_EQ("", routes[3].domain);
++    EXPECT_EQ("wgp3", routes[3].interface);
+     EXPECT_EQ("example-tailnet.ts.net", routes[0].domain);
+     EXPECT_EQ("tailscale0", routes[0].interface);
+     EXPECT_EQ("corp.example.com", routes[1].domain);
+@@ -57,4 +61,17 @@ TEST(SystemTunnelDnsTest, MatchesMostSpecificDomain) {
+     EXPECT_FALSE(matchSystemTunnelRoute(routes, "myhome.arpa").has_value());
+ }
+ 
++TEST(SystemTunnelDnsTest, RootRouteTakesEveryOtherName) {
++    const auto routes = parseSystemTunnelRoutes(
++            ". %wgp3 192.168.3.1\n"
++            "ts.net %tailscale0 100.100.100.100\n");
++    auto m = matchSystemTunnelRoute(routes, "www.google.com");
++    ASSERT_TRUE(m.has_value());
++    EXPECT_EQ("wgp3", m->interface);
++    m = matchSystemTunnelRoute(routes, "nas.tail1234.ts.net");  // a more specific route still wins
++    ASSERT_TRUE(m.has_value());
++    EXPECT_EQ("tailscale0", m->interface);
++    EXPECT_TRUE(matchSystemTunnelRoute(routes, "localhost").has_value());
++}
++
+ }  // namespace android::net
+diff --git a/res_send.cpp b/res_send.cpp
+index 9dfaf5c..a543922 100644
+--- a/res_send.cpp
++++ b/res_send.cpp
+@@ -507,8 +507,10 @@ int res_nsend(ResState* statp, span<const uint8_t> msg, span<uint8_t> ans, int*
+ 
+     // PlaitOS: names of the system tunnels (Tailscale, WireGuard; see SystemTunnelDns.h) go to the
+     // tunnel's own nameservers on its interface, in every Private DNS mode, and nowhere else. Asked
+-    // before the cache and never cached, so turning a tunnel on or off takes effect at once.
+-    if (const auto tunnelRoute = android::net::systemTunnelRouteFor(msg)) {
++    // before the cache and never cached, so turning a tunnel on or off takes effect at once. A full
++    // tunnel's root route is not for the network stack: its checks must see the real network.
++    if (auto tunnelRoute = android::net::systemTunnelRouteFor(msg);
++        tunnelRoute && !(tunnelRoute->domain.empty() && statp->uid == AID_NETWORK_STACK)) {
+         const int resplen = android::net::systemTunnelSend(statp->mark, *tunnelRoute, msg, ans, rcode);
+         if (resplen > 0) {
+             LOG(INFO) << __func__ << ": answered by a system tunnel's nameserver";
+-- 
+2.56.1
+

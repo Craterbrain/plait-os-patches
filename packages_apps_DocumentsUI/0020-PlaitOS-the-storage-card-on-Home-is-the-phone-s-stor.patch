@@ -9,6 +9,7 @@ it is titled with the storage's own name (Pixel 8 Pro), says Internal storage an
 below, has the phone icon in the ring and a chevron.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
 ---
  src/com/android/documentsui/PlaitPlaces.kt | 36 ++++++++++++++--------
  1 file changed, 23 insertions(+), 13 deletions(-)

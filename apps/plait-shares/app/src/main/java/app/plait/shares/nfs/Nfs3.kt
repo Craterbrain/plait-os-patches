@@ -84,9 +84,9 @@ class Nfs3Session(
     private var nfs: RpcConnection? = null
     private var root: ByteArray? = null
     private val handles = HashMap<String, ByteArray>()
-    var readMax = 128 * 1024
+    @Volatile var readMax = 128 * 1024
         private set
-    var writeMax = 128 * 1024
+    @Volatile var writeMax = 128 * 1024
         private set
 
     // ------------------------------------------------------------------ connection
@@ -96,22 +96,28 @@ class Nfs3Session(
         nfs?.let { if (!it.closed) return it }
         val port = if (nfsPort > 0) nfsPort else Portmap.port(host, connector, NFS, 3).takeIf { it > 0 } ?: 2049
         val c = connector.open(host, port, reserved = true)
-        nfs = c
-        if (root == null) {
-            root = Mount.mount(host, exportPath, auth, connector, mountPort)
-            fsinfo(c)
+        try {
+            if (root == null) {
+                val handle = Mount.mount(host, exportPath, auth, connector, mountPort)
+                fsinfo(c, handle)
+                root = handle
+            }
+            nfs = c
+            return c
+        } catch (e: Exception) {
+            c.close()
+            throw e
         }
-        return c
     }
 
-    private fun fsinfo(c: RpcConnection) {
-        val r = c.call(NFS, 3, 19, auth) { opaque(root!!) }
+    private fun fsinfo(c: RpcConnection, handle: ByteArray) {
+        val r = c.call(NFS, 3, 19, auth) { opaque(handle) }
         if (r.int() != 0) return
         r.postOpAttr()
         val rtmax = r.int(); r.int(); r.int()
         val wtmax = r.int()
-        readMax = rtmax.coerceIn(8 * 1024, 1024 * 1024)
-        writeMax = wtmax.coerceIn(8 * 1024, 1024 * 1024)
+        readMax = rtmax.coerceIn(1, 1024 * 1024)
+        writeMax = wtmax.coerceIn(1, 1024 * 1024)
     }
 
     /** Runs a call; if the connection broke, opens it again and retries once (NFS calls here are safe to repeat). */
@@ -124,7 +130,9 @@ class Nfs3Session(
                 throw e
             } catch (e: IOException) {
                 if (e is NfsException || attempt == 1) throw e
-                synchronized(this) { nfs = null }
+                synchronized(this) {
+                    if (nfs === c && c.closed) nfs = null
+                }
             }
         }
         error("unreachable")
@@ -167,9 +175,13 @@ class Nfs3Session(
 
     // ------------------------------------------------------------------ calls
 
-    fun getattr(path: String): Attr = withHandle(path) { fh ->
-        call(1, { opaque(fh) }) { r -> r.int().let { if (it != 0) throw NfsException(it) }; r.fattr() }
-    }
+    fun getattr(path: String): Attr = withHandle(path, ::getattr)
+
+    internal fun openHandle(path: String): Pair<ByteArray, Attr> =
+        withHandle(path) { it to getattr(it) }
+
+    private fun getattr(handle: ByteArray): Attr =
+        call(1, { opaque(handle) }) { r -> r.int().let { if (it != 0) throw NfsException(it) }; r.fattr() }
 
     /** Whether the server has READDIRPLUS (most do; some small ones only READDIR). */
     @Volatile private var plus = true
@@ -252,26 +264,36 @@ class Nfs3Session(
         out
     }
 
-    fun read(path: String, offset: Long, dest: ByteArray, destOffset: Int, length: Int): Int = withHandle(path) { fh ->
-        call(6, { opaque(fh).long(offset).int(minOf(length, readMax)) }) { r ->
+    fun read(path: String, offset: Long, dest: ByteArray, destOffset: Int, length: Int): Int =
+        withHandle(path) { read(it, offset, dest, destOffset, length) }
+
+    internal fun read(fh: ByteArray, offset: Long, dest: ByteArray, destOffset: Int, length: Int): Int {
+        val count = minOf(length, readMax)
+        return call(6, { opaque(fh).long(offset).int(count) }) { r ->
             val status = r.int()
             if (status != 0) throw NfsException(status)
             r.postOpAttr(); r.int() /* count */; r.bool() /* eof */
-            r.opaqueInto(dest, destOffset)
+            r.opaqueInto(dest, destOffset, count)
         }
     }
 
-    /** Writes [length] bytes (in pieces of the server's size); UNSTABLE, so [commit] before the file is done. */
-    fun write(path: String, offset: Long, src: ByteArray, srcOffset: Int, length: Int) = withHandle(path) { fh ->
+    /** Writes [length] bytes in pieces of the server's size. */
+    fun write(path: String, offset: Long, src: ByteArray, srcOffset: Int, length: Int) =
+        withHandle(path) { write(it, offset, src, srcOffset, length) }
+
+    internal fun write(fh: ByteArray, offset: Long, src: ByteArray, srcOffset: Int, length: Int) {
         var done = 0
         while (done < length) {
             val n = minOf(length - done, writeMax)
-            val written = call(7, { opaque(fh).long(offset + done).int(n).int(0 /* UNSTABLE */).opaque(src, srcOffset + done, n) }) { r ->
+            val written = call(7, { opaque(fh).long(offset + done).int(n).int(2 /* FILE_SYNC */).opaque(src, srcOffset + done, n) }) { r ->
                 val status = r.int()
                 if (status != 0) throw NfsException(status)
-                r.wcc(); r.int()
+                r.wcc()
+                val count = r.int()
+                if (r.int() != 2) throw RpcException("NFS server did not commit the write")
+                count
             }
-            if (written <= 0) throw IOException("the server wrote nothing")
+            if (written !in 1..n) throw IOException("invalid NFS write count: $written")
             done += written
         }
     }
@@ -280,9 +302,10 @@ class Nfs3Session(
         call(21, { opaque(fh).long(0).int(0) }) { r -> r.int().let { if (it != 0) throw NfsException(it) } }
     }
 
-    fun truncate(path: String, size: Long) = withHandle(path) { fh ->
+    fun truncate(path: String, size: Long) = withHandle(path) { truncate(it, size) }
+
+    internal fun truncate(fh: ByteArray, size: Long) =
         call(2, { opaque(fh); sattr(size = size); bool(false) }) { r -> r.int().let { if (it != 0) throw NfsException(it) } }
-    }
 
     /** Creates an empty file (GUARDED: fails if it exists), readable and writable by its owner and group. */
     fun create(path: String) {

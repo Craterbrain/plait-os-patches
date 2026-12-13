@@ -77,5 +77,22 @@ class ArchiveCheckTest {
         assertNotNull(ArchiveCheck.unsafeApkEntry(listOf("../x.apk"), listOf("-rw")))
         assertNotNull(ArchiveCheck.unsafeApkEntry(listOf("base.apk"), listOf("lrw")))
         assertNotNull(ArchiveCheck.unsafeApkEntry(listOf("run.sh"), listOf("-rw")))
+        assertNotNull(ArchiveCheck.unsafeApkEntry(listOf("split name.apk"), listOf("-rw")))
+        assertNotNull(ArchiveCheck.unsafeApkEntry(listOf("split;name.apk"), listOf("-rw")))
+    }
+
+    @Test
+    fun rejectsCollidingOrInvalidStagedNames() {
+        assertNull(ArchiveCheck.indexFiles(listOf("user.tar.zst", "user.tar.zst.enc")))
+        for (name in listOf(".enc", "..enc", "...enc")) {
+            assertNull(ArchiveCheck.indexFiles(listOf(name)))
+        }
+        assertEquals(mapOf("user.tar.zst" to "user.tar.zst.enc", "label.txt" to "label.txt"),
+            ArchiveCheck.indexFiles(listOf("user.tar.zst.enc", "label.txt")))
+    }
+
+    @Test
+    fun thePackageRootCannotBeReplacedByASymlink() {
+        assertNotNull(check(pkg to "lrwxrwxrwx a/a 0 x y $pkg -> sibling"))
     }
 }

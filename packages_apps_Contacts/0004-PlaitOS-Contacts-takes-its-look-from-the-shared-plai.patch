@@ -1,0 +1,2513 @@
+From f3949b93e3a3bcacebbe28a99e597e8dddab61d7 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 11:18:51 -0600
+Subject: [PATCH] PlaitOS: Contacts takes its look from the shared plait-design
+ library
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
+---
+ Android.bp                                    |   2 +
+ AndroidManifest.xml                           |   4 +-
+ res/drawable/floating_action_button.xml       |   4 +-
+ res/drawable/plait_fab_background.xml         |   6 -
+ .../quantum_ic_account_circle_vd_theme_24.xml |  26 ---
+ res/drawable/quantum_ic_add_vd_theme_24.xml   |  26 ---
+ .../quantum_ic_arrow_back_vd_theme_24.xml     |  26 ---
+ ...quantum_ic_arrow_drop_down_vd_theme_24.xml |  26 ---
+ .../quantum_ic_assistant_vd_theme_24.xml      |  26 ---
+ .../quantum_ic_call_received_vd_theme_24.xml  |  26 ---
+ .../quantum_ic_camera_alt_vd_theme_24.xml     |  29 ---
+ .../quantum_ic_cancel_vd_theme_24.xml         |  26 ---
+ res/drawable/quantum_ic_close_vd_theme_24.xml |  26 ---
+ .../quantum_ic_content_copy_vd_theme_24.xml   |  26 ---
+ .../quantum_ic_create_vd_theme_24.xml         |  26 ---
+ .../quantum_ic_delete_vd_theme_24.xml         |  26 ---
+ .../quantum_ic_directions_vd_theme_24.xml     |  26 ---
+ res/drawable/quantum_ic_done_vd_theme_24.xml  |  26 ---
+ res/drawable/quantum_ic_email_vd_theme_24.xml |  26 ---
+ res/drawable/quantum_ic_error_vd_theme_24.xml |  26 ---
+ res/drawable/quantum_ic_event_vd_theme_24.xml |  26 ---
+ .../quantum_ic_expand_less_vd_theme_24.xml    |  26 ---
+ .../quantum_ic_expand_more_vd_theme_24.xml    |  26 ---
+ res/drawable/quantum_ic_help_vd_theme_24.xml  |  26 ---
+ .../quantum_ic_history_vd_theme_24.xml        |  26 ---
+ .../quantum_ic_insert_comment_vd_theme_24.xml |  26 ---
+ res/drawable/quantum_ic_label_vd_theme_24.xml |  26 ---
+ res/drawable/quantum_ic_menu_vd_theme_24.xml  |  26 ---
+ .../quantum_ic_message_vd_theme_24.xml        |  26 ---
+ res/drawable/quantum_ic_mic_vd_theme_24.xml   |  26 ---
+ .../quantum_ic_more_vert_vd_theme_24.xml      |  26 ---
+ .../quantum_ic_person_add_vd_theme_24.xml     |  26 ---
+ .../quantum_ic_person_vd_theme_24.xml         |  26 ---
+ res/drawable/quantum_ic_phone_vd_theme_24.xml |  26 ---
+ res/drawable/quantum_ic_place_vd_theme_24.xml |  26 ---
+ .../quantum_ic_public_vd_theme_24.xml         |  26 ---
+ .../quantum_ic_search_vd_theme_24.xml         |  26 ---
+ .../quantum_ic_settings_vd_theme_24.xml       |  26 ---
+ res/drawable/quantum_ic_share_vd_theme_24.xml |  26 ---
+ .../quantum_ic_sim_card_vd_theme_24.xml       |  26 ---
+ .../quantum_ic_smartphone_vd_theme_24.xml     |  26 ---
+ .../quantum_ic_star_border_vd_theme_24.xml    |  26 ---
+ res/drawable/quantum_ic_star_vd_theme_24.xml  |  26 ---
+ .../quantum_ic_videocam_vd_theme_24.xml       |  26 ---
+ res/layout/dialog_call_subject.xml            |   2 +-
+ res/layout/drawer_primary_item.xml            |   2 +-
+ res/layout/editor_save_button.xml             |   3 +-
+ res/layout/floating_action_button.xml         |   4 +-
+ res/layout/multi_select_send_button.xml       |   3 +-
+ .../quickcontact_title_and_phoneticname.xml   |   4 +-
+ res/layout/search_bar_expanded.xml            |   2 +-
+ res/menu/quickcontact.xml                     |   4 +-
+ res/values-night/colors.xml                   | 219 ------------------
+ res/values/colors.xml                         | 162 ++++++-------
+ res/values/plait_icons.xml                    |  44 ++++
+ res/values/styles.xml                         |  92 ++++++--
+ .../contacts/activities/PeopleActivity.java   |   2 +-
+ .../lettertiles/LetterTileDrawable.java       |  47 ++--
+ .../contacts/util/MaterialColorMapUtils.java  |   2 +-
+ 59 files changed, 239 insertions(+), 1412 deletions(-)
+ delete mode 100644 res/drawable/plait_fab_background.xml
+ delete mode 100644 res/drawable/quantum_ic_account_circle_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_add_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_arrow_back_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_arrow_drop_down_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_assistant_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_call_received_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_camera_alt_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_cancel_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_close_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_content_copy_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_create_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_delete_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_directions_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_done_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_email_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_error_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_event_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_expand_less_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_expand_more_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_help_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_history_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_insert_comment_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_label_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_menu_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_message_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_mic_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_more_vert_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_person_add_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_person_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_phone_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_place_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_public_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_search_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_settings_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_share_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_sim_card_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_smartphone_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_star_border_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_star_vd_theme_24.xml
+ delete mode 100644 res/drawable/quantum_ic_videocam_vd_theme_24.xml
+ delete mode 100644 res/values-night/colors.xml
+ create mode 100644 res/values/plait_icons.xml
+
+diff --git a/Android.bp b/Android.bp
+index a1baa30..cca0f84 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -44,6 +44,8 @@ android_app {
+         "com.android.vcard",
+         "guava",
+         "libphonenumber",
++        "plait-design-views",
++        "plait-design-icons",
+     ],
+ 
+     certificate: "shared",
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index ea5e55f..b6b7997 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -16,7 +16,7 @@
+ 
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+           package="com.android.contacts"
+-          android:versionCode="10739"
++          android:versionCode="10740"
+           android:versionName="1.7.34">
+ 
+     <uses-sdk
+@@ -296,7 +296,7 @@
+         <activity
+             android:name=".activities.ShowOrCreateActivity"
+             android:exported="true"
+-            android:theme="@android:style/Theme.Material.Light.Dialog.NoActionBar">
++            android:theme="@style/ContactsAlertDialogTheme">
+ 
+             <intent-filter>
+                 <action android:name="com.android.contacts.action.SHOW_OR_CREATE_CONTACT"/>
+diff --git a/res/drawable/floating_action_button.xml b/res/drawable/floating_action_button.xml
+index cf35e0e..8c27b32 100644
+--- a/res/drawable/floating_action_button.xml
++++ b/res/drawable/floating_action_button.xml
+@@ -15,11 +15,11 @@
+ -->
+ 
+ <ripple xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:color="@color/contacts_accent_color">
++        android:color="@color/plait_accent_tint">
+      <item android:id="@android:id/mask">
+           <!-- PlaitOS: the ripple keeps to the button's rounded shape -->
+           <shape android:shape="rectangle">
+-               <solid android:color="?android:attr/colorPrimary" />
++               <solid android:color="@color/plait_primary_container" />
+                <corners android:radius="16dp" />
+           </shape>
+      </item>
+diff --git a/res/drawable/plait_fab_background.xml b/res/drawable/plait_fab_background.xml
+deleted file mode 100644
+index 27d31d7..0000000
+--- a/res/drawable/plait_fab_background.xml
++++ /dev/null
+@@ -1,6 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- PlaitOS: the floating button of every Plait app (plait-design PlaitFab): 16 dp corners on the primary container. -->
+-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+-    <solid android:color="@color/plait_fab"/>
+-    <corners android:radius="16dp"/>
+-</shape>
+diff --git a/res/drawable/quantum_ic_account_circle_vd_theme_24.xml b/res/drawable/quantum_ic_account_circle_vd_theme_24.xml
+deleted file mode 100644
+index afadabb..0000000
+--- a/res/drawable/quantum_ic_account_circle_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM12,5c1.66,0 3,1.34 3,3s-1.34,3 -3,3 -3,-1.34 -3,-3 1.34,-3 3,-3zM12,19.2c-2.5,0 -4.71,-1.28 -6,-3.22 0.03,-1.99 4,-3.08 6,-3.08 1.99,0 5.97,1.09 6,3.08 -1.29,1.94 -3.5,3.22 -6,3.22z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_add_vd_theme_24.xml b/res/drawable/quantum_ic_add_vd_theme_24.xml
+deleted file mode 100644
+index d2d9d37..0000000
+--- a/res/drawable/quantum_ic_add_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M19,13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_arrow_back_vd_theme_24.xml b/res/drawable/quantum_ic_arrow_back_vd_theme_24.xml
+deleted file mode 100644
+index 158febd..0000000
+--- a/res/drawable/quantum_ic_arrow_back_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M20,11H7.83l5.59,-5.59L12,4l-8,8 8,8 1.41,-1.41L7.83,13H20v-2z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_arrow_drop_down_vd_theme_24.xml b/res/drawable/quantum_ic_arrow_drop_down_vd_theme_24.xml
+deleted file mode 100644
+index f3b75b1..0000000
+--- a/res/drawable/quantum_ic_arrow_drop_down_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M7,10l5,5 5,-5z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_assistant_vd_theme_24.xml b/res/drawable/quantum_ic_assistant_vd_theme_24.xml
+deleted file mode 100644
+index 3f45f68..0000000
+--- a/res/drawable/quantum_ic_assistant_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M19,2L5,2c-1.1,0 -2,0.9 -2,2v14c0,1.1 0.9,2 2,2h4l3,3 3,-3h4c1.1,0 2,-0.9 2,-2L21,4c0,-1.1 -0.9,-2 -2,-2zM13.88,12.88L12,17l-1.88,-4.12L6,11l4.12,-1.88L12,5l1.88,4.12L18,11l-4.12,1.88z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_call_received_vd_theme_24.xml b/res/drawable/quantum_ic_call_received_vd_theme_24.xml
+deleted file mode 100644
+index b74b63c..0000000
+--- a/res/drawable/quantum_ic_call_received_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M20,5.41L18.59,4 7,15.59V9H5v10h10v-2H8.41z"/>
+-</vector>
+\ No newline at end of file
+diff --git a/res/drawable/quantum_ic_camera_alt_vd_theme_24.xml b/res/drawable/quantum_ic_camera_alt_vd_theme_24.xml
+deleted file mode 100644
+index 49a16e7..0000000
+--- a/res/drawable/quantum_ic_camera_alt_vd_theme_24.xml
++++ /dev/null
+@@ -1,29 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M12,12m-3.2,0a3.2,3.2 0,1 1,6.4 0a3.2,3.2 0,1 1,-6.4 0"/>
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M9,2L7.17,4L4,4c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2L22,6c0,-1.1 -0.9,-2 -2,-2h-3.17L15,2L9,2zM12,17c-2.76,0 -5,-2.24 -5,-5s2.24,-5 5,-5 5,2.24 5,5 -2.24,5 -5,5z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_cancel_vd_theme_24.xml b/res/drawable/quantum_ic_cancel_vd_theme_24.xml
+deleted file mode 100644
+index 59acf99..0000000
+--- a/res/drawable/quantum_ic_cancel_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M12,2C6.47,2 2,6.47 2,12s4.47,10 10,10 10,-4.47 10,-10S17.53,2 12,2zM17,15.59L15.59,17 12,13.41 8.41,17 7,15.59 10.59,12 7,8.41 8.41,7 12,10.59 15.59,7 17,8.41 13.41,12 17,15.59z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_close_vd_theme_24.xml b/res/drawable/quantum_ic_close_vd_theme_24.xml
+deleted file mode 100644
+index f677bdf..0000000
+--- a/res/drawable/quantum_ic_close_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M19,6.41L17.59,5 12,10.59 6.41,5 5,6.41 10.59,12 5,17.59 6.41,19 12,13.41 17.59,19 19,17.59 13.41,12z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_content_copy_vd_theme_24.xml b/res/drawable/quantum_ic_content_copy_vd_theme_24.xml
+deleted file mode 100644
+index 754d230..0000000
+--- a/res/drawable/quantum_ic_content_copy_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M16,1L4,1c-1.1,0 -2,0.9 -2,2v14h2L4,3h12L16,1zM19,5L8,5c-1.1,0 -2,0.9 -2,2v14c0,1.1 0.9,2 2,2h11c1.1,0 2,-0.9 2,-2L21,7c0,-1.1 -0.9,-2 -2,-2zM19,21L8,21L8,7h11v14z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_create_vd_theme_24.xml b/res/drawable/quantum_ic_create_vd_theme_24.xml
+deleted file mode 100644
+index e351946..0000000
+--- a/res/drawable/quantum_ic_create_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M3,17.25V21h3.75L17.81,9.94l-3.75,-3.75L3,17.25zM20.71,7.04c0.39,-0.39 0.39,-1.02 0,-1.41l-2.34,-2.34c-0.39,-0.39 -1.02,-0.39 -1.41,0l-1.83,1.83 3.75,3.75 1.83,-1.83z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_delete_vd_theme_24.xml b/res/drawable/quantum_ic_delete_vd_theme_24.xml
+deleted file mode 100644
+index 0a57427..0000000
+--- a/res/drawable/quantum_ic_delete_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M6,19c0,1.1 0.9,2 2,2h8c1.1,0 2,-0.9 2,-2V7H6v12zM19,4h-3.5l-1,-1h-5l-1,1H5v2h14V4z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_directions_vd_theme_24.xml b/res/drawable/quantum_ic_directions_vd_theme_24.xml
+deleted file mode 100644
+index 9a02be6..0000000
+--- a/res/drawable/quantum_ic_directions_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M21.71,11.29l-9,-9c-0.39,-0.39 -1.02,-0.39 -1.41,0l-9,9c-0.39,0.39 -0.39,1.02 0,1.41l9,9c0.39,0.39 1.02,0.39 1.41,0l9,-9c0.39,-0.38 0.39,-1.01 0,-1.41zM14,14.5V12h-4v3H8v-4c0,-0.55 0.45,-1 1,-1h5V7.5l3.5,3.5 -3.5,3.5z"/>
+-</vector>
+\ No newline at end of file
+diff --git a/res/drawable/quantum_ic_done_vd_theme_24.xml b/res/drawable/quantum_ic_done_vd_theme_24.xml
+deleted file mode 100644
+index 51918f9..0000000
+--- a/res/drawable/quantum_ic_done_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M9,16.2L4.8,12l-1.4,1.4L9,19 21,7l-1.4,-1.4L9,16.2z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_email_vd_theme_24.xml b/res/drawable/quantum_ic_email_vd_theme_24.xml
+deleted file mode 100644
+index 7b3f6a3..0000000
+--- a/res/drawable/quantum_ic_email_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M20,4L4,4c-1.1,0 -1.99,0.9 -1.99,2L2,18c0,1.1 0.9,2 2,2h16c1.1,0 2,-0.9 2,-2L22,6c0,-1.1 -0.9,-2 -2,-2zM20,8l-8,5 -8,-5L4,6l8,5 8,-5v2z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_error_vd_theme_24.xml b/res/drawable/quantum_ic_error_vd_theme_24.xml
+deleted file mode 100644
+index 8715a1f..0000000
+--- a/res/drawable/quantum_ic_error_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM13,17h-2v-2h2v2zM13,13h-2L11,7h2v6z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_event_vd_theme_24.xml b/res/drawable/quantum_ic_event_vd_theme_24.xml
+deleted file mode 100644
+index 880b6c1..0000000
+--- a/res/drawable/quantum_ic_event_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M17,12h-5v5h5v-5zM16,1v2L8,3L8,1L6,1v2L5,3c-1.11,0 -1.99,0.9 -1.99,2L3,19c0,1.1 0.89,2 2,2h14c1.1,0 2,-0.9 2,-2L21,5c0,-1.1 -0.9,-2 -2,-2h-1L18,1h-2zM19,19L5,19L5,8h14v11z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_expand_less_vd_theme_24.xml b/res/drawable/quantum_ic_expand_less_vd_theme_24.xml
+deleted file mode 100644
+index df768ca..0000000
+--- a/res/drawable/quantum_ic_expand_less_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M12,8l-6,6 1.41,1.41L12,10.83l4.59,4.58L18,14z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_expand_more_vd_theme_24.xml b/res/drawable/quantum_ic_expand_more_vd_theme_24.xml
+deleted file mode 100644
+index 9ef3c33..0000000
+--- a/res/drawable/quantum_ic_expand_more_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M16.59,8.59L12,13.17 7.41,8.59 6,10l6,6 6,-6z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_help_vd_theme_24.xml b/res/drawable/quantum_ic_help_vd_theme_24.xml
+deleted file mode 100644
+index a3113c6..0000000
+--- a/res/drawable/quantum_ic_help_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM13,19h-2v-2h2v2zM15.07,11.25l-0.9,0.92C13.45,12.9 13,13.5 13,15h-2v-0.5c0,-1.1 0.45,-2.1 1.17,-2.83l1.24,-1.26c0.37,-0.36 0.59,-0.86 0.59,-1.41 0,-1.1 -0.9,-2 -2,-2s-2,0.9 -2,2L8,9c0,-2.21 1.79,-4 4,-4s4,1.79 4,4c0,0.88 -0.36,1.68 -0.93,2.25z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_history_vd_theme_24.xml b/res/drawable/quantum_ic_history_vd_theme_24.xml
+deleted file mode 100644
+index 6ab16a3..0000000
+--- a/res/drawable/quantum_ic_history_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M13,3c-4.97,0 -9,4.03 -9,9L1,12l3.89,3.89 0.07,0.14L9,12L6,12c0,-3.87 3.13,-7 7,-7s7,3.13 7,7 -3.13,7 -7,7c-1.93,0 -3.68,-0.79 -4.94,-2.06l-1.42,1.42C8.27,19.99 10.51,21 13,21c4.97,0 9,-4.03 9,-9s-4.03,-9 -9,-9zM12,8v5l4.28,2.54 0.72,-1.21 -3.5,-2.08L13.5,8L12,8z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_insert_comment_vd_theme_24.xml b/res/drawable/quantum_ic_insert_comment_vd_theme_24.xml
+deleted file mode 100644
+index acce870..0000000
+--- a/res/drawable/quantum_ic_insert_comment_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M20,2L4,2c-1.1,0 -2,0.9 -2,2v12c0,1.1 0.9,2 2,2h14l4,4L22,4c0,-1.1 -0.9,-2 -2,-2zM18,14L6,14v-2h12v2zM18,11L6,11L6,9h12v2zM18,8L6,8L6,6h12v2z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_label_vd_theme_24.xml b/res/drawable/quantum_ic_label_vd_theme_24.xml
+deleted file mode 100644
+index bdad914..0000000
+--- a/res/drawable/quantum_ic_label_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M17.63,5.84C17.27,5.33 16.67,5 16,5L5,5.01C3.9,5.01 3,5.9 3,7v10c0,1.1 0.9,1.99 2,1.99L16,19c0.67,0 1.27,-0.33 1.63,-0.84L22,12l-4.37,-6.16z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_menu_vd_theme_24.xml b/res/drawable/quantum_ic_menu_vd_theme_24.xml
+deleted file mode 100644
+index 5d9f864..0000000
+--- a/res/drawable/quantum_ic_menu_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M3,18h18v-2L3,16v2zM3,13h18v-2L3,11v2zM3,6v2h18L21,6L3,6z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_message_vd_theme_24.xml b/res/drawable/quantum_ic_message_vd_theme_24.xml
+deleted file mode 100644
+index 5ed19af..0000000
+--- a/res/drawable/quantum_ic_message_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M20,2L4,2c-1.1,0 -1.99,0.9 -1.99,2L2,22l4,-4h14c1.1,0 2,-0.9 2,-2L22,4c0,-1.1 -0.9,-2 -2,-2zM18,14L6,14v-2h12v2zM18,11L6,11L6,9h12v2zM18,8L6,8L6,6h12v2z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_mic_vd_theme_24.xml b/res/drawable/quantum_ic_mic_vd_theme_24.xml
+deleted file mode 100644
+index 0cc9ad8..0000000
+--- a/res/drawable/quantum_ic_mic_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M12,14c1.66,0 2.99,-1.34 2.99,-3L15,5c0,-1.66 -1.34,-3 -3,-3S9,3.34 9,5v6c0,1.66 1.34,3 3,3zM17.3,11c0,3 -2.54,5.1 -5.3,5.1S6.7,14 6.7,11L5,11c0,3.41 2.72,6.23 6,6.72L11,21h2v-3.28c3.28,-0.48 6,-3.3 6,-6.72h-1.7z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_more_vert_vd_theme_24.xml b/res/drawable/quantum_ic_more_vert_vd_theme_24.xml
+deleted file mode 100644
+index 638f50a..0000000
+--- a/res/drawable/quantum_ic_more_vert_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M12,8c1.1,0 2,-0.9 2,-2s-0.9,-2 -2,-2 -2,0.9 -2,2 0.9,2 2,2zM12,10c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2zM12,16c-1.1,0 -2,0.9 -2,2s0.9,2 2,2 2,-0.9 2,-2 -0.9,-2 -2,-2z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_person_add_vd_theme_24.xml b/res/drawable/quantum_ic_person_add_vd_theme_24.xml
+deleted file mode 100644
+index 1ae6abb..0000000
+--- a/res/drawable/quantum_ic_person_add_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M15,12c2.21,0 4,-1.79 4,-4s-1.79,-4 -4,-4 -4,1.79 -4,4 1.79,4 4,4zM6,10L6,7L4,7v3L1,10v2h3v3h2v-3h3v-2L6,10zM15,14c-2.67,0 -8,1.34 -8,4v2h16v-2c0,-2.66 -5.33,-4 -8,-4z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_person_vd_theme_24.xml b/res/drawable/quantum_ic_person_vd_theme_24.xml
+deleted file mode 100644
+index 2674d25..0000000
+--- a/res/drawable/quantum_ic_person_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M12,12c2.21,0 4,-1.79 4,-4s-1.79,-4 -4,-4 -4,1.79 -4,4 1.79,4 4,4zM12,14c-2.67,0 -8,1.34 -8,4v2h16v-2c0,-2.66 -5.33,-4 -8,-4z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_phone_vd_theme_24.xml b/res/drawable/quantum_ic_phone_vd_theme_24.xml
+deleted file mode 100644
+index e60f4ab..0000000
+--- a/res/drawable/quantum_ic_phone_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M6.62,10.79c1.44,2.83 3.76,5.14 6.59,6.59l2.2,-2.2c0.27,-0.27 0.67,-0.36 1.02,-0.24 1.12,0.37 2.33,0.57 3.57,0.57 0.55,0 1,0.45 1,1V20c0,0.55 -0.45,1 -1,1 -9.39,0 -17,-7.61 -17,-17 0,-0.55 0.45,-1 1,-1h3.5c0.55,0 1,0.45 1,1 0,1.25 0.2,2.45 0.57,3.57 0.11,0.35 0.03,0.74 -0.25,1.02l-2.2,2.2z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_place_vd_theme_24.xml b/res/drawable/quantum_ic_place_vd_theme_24.xml
+deleted file mode 100644
+index ad5f075..0000000
+--- a/res/drawable/quantum_ic_place_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M12,2C8.13,2 5,5.13 5,9c0,5.25 7,13 7,13s7,-7.75 7,-13c0,-3.87 -3.13,-7 -7,-7zM12,11.5c-1.38,0 -2.5,-1.12 -2.5,-2.5s1.12,-2.5 2.5,-2.5 2.5,1.12 2.5,2.5 -1.12,2.5 -2.5,2.5z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_public_vd_theme_24.xml b/res/drawable/quantum_ic_public_vd_theme_24.xml
+deleted file mode 100644
+index 972f994..0000000
+--- a/res/drawable/quantum_ic_public_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M12,2C6.48,2 2,6.48 2,12s4.48,10 10,10 10,-4.48 10,-10S17.52,2 12,2zM11,19.93c-3.95,-0.49 -7,-3.85 -7,-7.93 0,-0.62 0.08,-1.21 0.21,-1.79L9,15v1c0,1.1 0.9,2 2,2v1.93zM17.9,17.39c-0.26,-0.81 -1,-1.39 -1.9,-1.39h-1v-3c0,-0.55 -0.45,-1 -1,-1L8,12v-2h2c0.55,0 1,-0.45 1,-1L11,7h2c1.1,0 2,-0.9 2,-2v-0.41c2.93,1.19 5,4.06 5,7.41 0,2.08 -0.8,3.97 -2.1,5.39z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_search_vd_theme_24.xml b/res/drawable/quantum_ic_search_vd_theme_24.xml
+deleted file mode 100644
+index 97a63c2..0000000
+--- a/res/drawable/quantum_ic_search_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M15.5,14h-0.79l-0.28,-0.27C15.41,12.59 16,11.11 16,9.5 16,5.91 13.09,3 9.5,3S3,5.91 3,9.5 5.91,16 9.5,16c1.61,0 3.09,-0.59 4.23,-1.57l0.27,0.28v0.79l5,4.99L20.49,19l-4.99,-5zM9.5,14C7.01,14 5,11.99 5,9.5S7.01,5 9.5,5 14,7.01 14,9.5 11.99,14 9.5,14z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_settings_vd_theme_24.xml b/res/drawable/quantum_ic_settings_vd_theme_24.xml
+deleted file mode 100644
+index 032d2e3..0000000
+--- a/res/drawable/quantum_ic_settings_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M19.43,12.98c0.04,-0.32 0.07,-0.64 0.07,-0.98s-0.03,-0.66 -0.07,-0.98l2.11,-1.65c0.19,-0.15 0.24,-0.42 0.12,-0.64l-2,-3.46c-0.12,-0.22 -0.39,-0.3 -0.61,-0.22l-2.49,1c-0.52,-0.4 -1.08,-0.73 -1.69,-0.98l-0.38,-2.65C14.46,2.18 14.25,2 14,2h-4c-0.25,0 -0.46,0.18 -0.49,0.42l-0.38,2.65c-0.61,0.25 -1.17,0.59 -1.69,0.98l-2.49,-1c-0.23,-0.09 -0.49,0 -0.61,0.22l-2,3.46c-0.13,0.22 -0.07,0.49 0.12,0.64l2.11,1.65c-0.04,0.32 -0.07,0.65 -0.07,0.98s0.03,0.66 0.07,0.98l-2.11,1.65c-0.19,0.15 -0.24,0.42 -0.12,0.64l2,3.46c0.12,0.22 0.39,0.3 0.61,0.22l2.49,-1c0.52,0.4 1.08,0.73 1.69,0.98l0.38,2.65c0.03,0.24 0.24,0.42 0.49,0.42h4c0.25,0 0.46,-0.18 0.49,-0.42l0.38,-2.65c0.61,-0.25 1.17,-0.59 1.69,-0.98l2.49,1c0.23,0.09 0.49,0 0.61,-0.22l2,-3.46c0.12,-0.22 0.07,-0.49 -0.12,-0.64l-2.11,-1.65zM12,15.5c-1.93,0 -3.5,-1.57 -3.5,-3.5s1.57,-3.5 3.5,-3.5 3.5,1.57 3.5,3.5 -1.57,3.5 -3.5,3.5z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_share_vd_theme_24.xml b/res/drawable/quantum_ic_share_vd_theme_24.xml
+deleted file mode 100644
+index f07bcf3..0000000
+--- a/res/drawable/quantum_ic_share_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M18,16.08c-0.76,0 -1.44,0.3 -1.96,0.77L8.91,12.7c0.05,-0.23 0.09,-0.46 0.09,-0.7s-0.04,-0.47 -0.09,-0.7l7.05,-4.11c0.54,0.5 1.25,0.81 2.04,0.81 1.66,0 3,-1.34 3,-3s-1.34,-3 -3,-3 -3,1.34 -3,3c0,0.24 0.04,0.47 0.09,0.7L8.04,9.81C7.5,9.31 6.79,9 6,9c-1.66,0 -3,1.34 -3,3s1.34,3 3,3c0.79,0 1.5,-0.31 2.04,-0.81l7.12,4.16c-0.05,0.21 -0.08,0.43 -0.08,0.65 0,1.61 1.31,2.92 2.92,2.92 1.61,0 2.92,-1.31 2.92,-2.92s-1.31,-2.92 -2.92,-2.92z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_sim_card_vd_theme_24.xml b/res/drawable/quantum_ic_sim_card_vd_theme_24.xml
+deleted file mode 100644
+index b4d0dff..0000000
+--- a/res/drawable/quantum_ic_sim_card_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M19.99,4c0,-1.1 -0.89,-2 -1.99,-2h-8L4,8v12c0,1.1 0.9,2 2,2h12.01c1.1,0 1.99,-0.9 1.99,-2l-0.01,-16zM9,19L7,19v-2h2v2zM17,19h-2v-2h2v2zM9,15L7,15v-4h2v4zM13,19h-2v-4h2v4zM13,13h-2v-2h2v2zM17,15h-2v-4h2v4z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_smartphone_vd_theme_24.xml b/res/drawable/quantum_ic_smartphone_vd_theme_24.xml
+deleted file mode 100644
+index dd89af9..0000000
+--- a/res/drawable/quantum_ic_smartphone_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M17,1.01L7,1c-1.1,0 -2,0.9 -2,2v18c0,1.1 0.9,2 2,2h10c1.1,0 2,-0.9 2,-2V3c0,-1.1 -0.9,-1.99 -2,-1.99zM17,19H7V5h10v14z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_star_border_vd_theme_24.xml b/res/drawable/quantum_ic_star_border_vd_theme_24.xml
+deleted file mode 100644
+index cb8dd01..0000000
+--- a/res/drawable/quantum_ic_star_border_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M22,9.24l-7.19,-0.62L12,2 9.19,8.63 2,9.24l5.46,4.73L5.82,21 12,17.27 18.18,21l-1.63,-7.03L22,9.24zM12,15.4l-3.76,2.27 1,-4.28 -3.32,-2.88 4.38,-0.38L12,6.1l1.71,4.04 4.38,0.38 -3.32,2.88 1,4.28L12,15.4z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_star_vd_theme_24.xml b/res/drawable/quantum_ic_star_vd_theme_24.xml
+deleted file mode 100644
+index be5f058..0000000
+--- a/res/drawable/quantum_ic_star_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M12,17.27L18.18,21l-1.64,-7.03L22,9.24l-7.19,-0.61L12,2 9.19,8.63 2,9.24l5.46,4.73L5.82,21z"/>
+-</vector>
+diff --git a/res/drawable/quantum_ic_videocam_vd_theme_24.xml b/res/drawable/quantum_ic_videocam_vd_theme_24.xml
+deleted file mode 100644
+index 0996948..0000000
+--- a/res/drawable/quantum_ic_videocam_vd_theme_24.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2016 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-
+-<vector xmlns:android="http://schemas.android.com/apk/res/android"
+-        android:width="24dp"
+-        android:height="24dp"
+-        android:viewportWidth="24.0"
+-        android:viewportHeight="24.0"
+-        android:tint="?attr/colorControlNormal">
+-    <path
+-        android:fillColor="@color/icon_fill_color"
+-        android:pathData="M17,10.5V7c0,-0.55 -0.45,-1 -1,-1H4c-0.55,0 -1,0.45 -1,1v10c0,0.55 0.45,1 1,1h12c0.55,0 1,-0.45 1,-1v-3.5l4,4v-11l-4,4z"/>
+-</vector>
+diff --git a/res/layout/dialog_call_subject.xml b/res/layout/dialog_call_subject.xml
+index 61513eb..c8693e7 100644
+--- a/res/layout/dialog_call_subject.xml
++++ b/res/layout/dialog_call_subject.xml
+@@ -35,7 +35,7 @@
+             android:layout_width="match_parent"
+             android:layout_height="wrap_content"
+             android:clickable="true"
+-            android:theme="@android:style/Theme.Material.Light.Dialog"
++            android:theme="@style/PlaitDialog"
+             android:elevation="16dp"
+             android:layout_centerInParent="true"
+             android:background="@drawable/dialog_background_material">
+diff --git a/res/layout/drawer_primary_item.xml b/res/layout/drawer_primary_item.xml
+index dbe6c79..22399fb 100644
+--- a/res/layout/drawer_primary_item.xml
++++ b/res/layout/drawer_primary_item.xml
+@@ -40,6 +40,6 @@
+         android:textSize="@dimen/nav_new_badge_font_size"
+         android:textStyle="bold"
+         android:textAllCaps="true"
+-        android:textColor="?attr/colorPrimary"
++        android:textColor="@color/plait_primary"
+         android:text="@string/menu_assistant_new_badge"/>
+ </LinearLayout>
+\ No newline at end of file
+diff --git a/res/layout/editor_save_button.xml b/res/layout/editor_save_button.xml
+index 024ddcb..d323583 100644
+--- a/res/layout/editor_save_button.xml
++++ b/res/layout/editor_save_button.xml
+@@ -19,6 +19,7 @@
+     android:layout_width="wrap_content"
+     android:layout_height="wrap_content"
+     android:text="@string/menu_save"
+-    android:textColor="@color/action_bar_button_text_color"
++    android:textColor="@color/plait_primary"
++    android:textAllCaps="false"
+     android:textSize="14sp">
+ </Button>
+diff --git a/res/layout/floating_action_button.xml b/res/layout/floating_action_button.xml
+index 0f4cc87..c8450a6 100644
+--- a/res/layout/floating_action_button.xml
++++ b/res/layout/floating_action_button.xml
+@@ -26,7 +26,7 @@
+     android:layout_gravity="bottom|end"
+     android:layout_marginBottom="@dimen/floating_action_button_margin_bottom"
+     android:layout_marginEnd="@dimen/floating_action_button_margin_right"
+-    android:background="@drawable/plait_fab_background"
++    android:background="@drawable/plait_fab"
+     android:elevation="@dimen/design_fab_elevation"
+     app:layout_dodgeInsetEdges="bottom" >
+ 
+@@ -37,5 +37,5 @@
+         android:background="@drawable/floating_action_button"
+         android:contentDescription="@string/action_menu_add_new_contact_button"
+         android:src="@drawable/quantum_ic_add_vd_theme_24"
+-        android:tint="@color/plait_on_fab"/>
++        android:tint="@color/plait_on_primary_container"/>
+ </FrameLayout>
+\ No newline at end of file
+diff --git a/res/layout/multi_select_send_button.xml b/res/layout/multi_select_send_button.xml
+index 50a4d45..a41c7f1 100644
+--- a/res/layout/multi_select_send_button.xml
++++ b/res/layout/multi_select_send_button.xml
+@@ -19,6 +19,7 @@
+     android:layout_width="wrap_content"
+     android:layout_height="wrap_content"
+     android:text="@string/send_to_selection"
+-    android:textColor="@color/action_bar_button_text_color"
++    android:textAllCaps="false"
++    android:textColor="@color/plait_primary"
+     android:textSize="14sp">
+ </Button>
+diff --git a/res/layout/quickcontact_title_and_phoneticname.xml b/res/layout/quickcontact_title_and_phoneticname.xml
+index 350c5e9..cd0f86e 100644
+--- a/res/layout/quickcontact_title_and_phoneticname.xml
++++ b/res/layout/quickcontact_title_and_phoneticname.xml
+@@ -26,7 +26,7 @@
+         android:layout_width="wrap_content"
+         android:layout_height="wrap_content"
+         android:layout_gravity="top|start"
+-        android:textColor="@color/actionbar_text_color"
++        android:textColor="@color/quickcontact_on_photo"
+         android:maxLines="@integer/quickcontact_title_lines"
+         android:textSize="@dimen/quickcontact_maximum_title_size"
+         android:textAlignment="viewStart"
+@@ -38,7 +38,7 @@
+         android:layout_width="wrap_content"
+         android:layout_height="wrap_content"
+         android:layout_below="@+id/large_title"
+-        android:textColor="@color/actionbar_text_color"
++        android:textColor="@color/quickcontact_on_photo"
+         android:maxLines="@integer/quickcontact_title_lines"
+         android:textSize="@dimen/quickcontact_maximum_phonetic_name_size"
+         android:textAlignment="viewStart"
+diff --git a/res/layout/search_bar_expanded.xml b/res/layout/search_bar_expanded.xml
+index 52fb56e..5ffee13 100644
+--- a/res/layout/search_bar_expanded.xml
++++ b/res/layout/search_bar_expanded.xml
+@@ -30,7 +30,7 @@
+         android:src="@drawable/quantum_ic_arrow_back_vd_theme_24"
+         android:background="?attr/selectableItemBackgroundBorderless"
+         android:contentDescription="@string/action_menu_back_from_search"
+-        android:tint="@color/actionbar_background_color" />
++        android:tint="@color/plait_on_surface_variant" />
+ 
+     <android.widget.AutoCompleteTextView
+         android:id="@+id/search_view"
+diff --git a/res/menu/quickcontact.xml b/res/menu/quickcontact.xml
+index 39e1574..4da9f24 100644
+--- a/res/menu/quickcontact.xml
++++ b/res/menu/quickcontact.xml
+@@ -19,12 +19,12 @@
+ 
+     <item
+         android:id="@+id/menu_star"
+-        android:iconTint="@color/actionbar_icon_color"
++        android:iconTint="@color/quickcontact_on_photo"
+         android:showAsAction="always" />
+ 
+     <item
+         android:id="@+id/menu_edit"
+-        android:iconTint="@color/actionbar_icon_color"
++        android:iconTint="@color/quickcontact_on_photo"
+         android:showAsAction="always" />
+ 
+     <item
+diff --git a/res/values-night/colors.xml b/res/values-night/colors.xml
+deleted file mode 100644
+index 3cec028..0000000
+--- a/res/values-night/colors.xml
++++ /dev/null
+@@ -1,219 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- Copyright (C) 2009 The Android Open Source Project
+-
+-     Licensed under the Apache License, Version 2.0 (the "License");
+-     you may not use this file except in compliance with the License.
+-     You may obtain a copy of the License at
+-
+-          http://www.apache.org/licenses/LICENSE-2.0
+-
+-     Unless required by applicable law or agreed to in writing, software
+-     distributed under the License is distributed on an "AS IS" BASIS,
+-     WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-     See the License for the specific language governing permissions and
+-     limitations under the License.
+--->
+-<resources>
+-    <color name="fab_icon_color">#191919</color>
+-    <color name="text_color">#DDFFFFFF</color>
+-    <color name="text_color_secondary">#D9FFFFFF</color>
+-    <color name="hint_text_color">#61FFFFFF</color>
+-
+-    <color name="quickcontact_entry_sub_header_text_color">@android:color/system_neutral2_300</color>
+-    <color name="quickcontact_entry_header_text_color">@android:color/system_neutral1_100</color>
+-
+-    <color name="action_bar_background">@android:color/system_accent1_700</color>
+-
+-    <color name="nav_item_selected_background">#99FFFFFF</color>
+-
+-    <color name="actionbar_background_color">@color/primary_color</color>
+-
+-    <color name="contextual_selection_bar_color">@android:color/system_accent1_800</color>
+-    <!-- Color of the status bar above the contextual selection bar. -->
+-    <color name="contextual_selection_bar_status_bar_color">#5B5B5B</color>
+-
+-    <color name="primary_color_dark">@android:color/system_accent1_800</color>
+-    <color name="primary_color">@android:color/system_accent1_200</color>
+-
+-    <color name="group_primary_color_dark">#546E7A</color>
+-    <color name="group_primary_color">#607D8B</color>
+-
+-    <!-- Horizontal separator line should be 12% dark in the light theme. -->
+-    <color name="divider_line_color_light">#525252</color>
+-
+-    <!-- Color of the text on an ExpandingEntryCard button -->
+-    <color name="expanding_entry_card_button_text_color">@android:color/white</color>
+-
+-    <!-- Background color for an ExpandingEntryCard -->
+-    <color name="expanding_entry_card_background_color">@android:color/system_neutral1_800</color>
+-
+-    <!-- Color of the margin for cards -->
+-    <color name="card_margin_color">@android:color/system_neutral1_900</color>
+-
+-    <color name="call_arrow_green">#2aad6f</color>
+-    <color name="call_arrow_red">#ff2e58</color>
+-
+-    <!-- Background color of pinned header items. -->
+-    <color name="list_item_pinned_header_color">@color/background_primary</color>
+-
+-    <!-- Color of the mime-type icons inside the editor. 50% black. -->
+-    <color name="editor_icon_color">#BEBDBD</color>
+-
+-    <!-- Color of disabled text and unfocused hint text inside the contact editor. 25% black. -->
+-    <color name="editor_disabled_text_color">#E0B0AEAE</color>
+-
+-    <!-- Color of text on disabled link contacts button, 25% black. -->
+-    <color name="disabled_button_text">#40CBCBCB</color>
+-
+-    <!-- Color of background of disabled link contacts button, 15% black. -->
+-    <color name="disabled_button_background">#26C1C1C1</color>
+-
+-    <!-- Color of text of people names in contact list when item is disabled. 30% black -->
+-    <color name="disabled_contact_list_name_text">#4DC6C6C6</color>
+-
+-    <!-- Colors of swipeRefreshLayout's spinning circle. -->
+-    <color name="swipe_refresh_color1">#0f9d58</color>
+-    <color name="swipe_refresh_color2">#dd4b37</color>
+-    <color name="swipe_refresh_color3">#4285f4</color>
+-    <color name="swipe_refresh_color4">#f4b400</color>
+-
+-    <!-- Divider color for header separator -->
+-    <color name="primary_text_color">@android:color/system_neutral1_100</color>
+-
+-    <color name="secondary_text_color">@color/dialtacts_secondary_text_color</color>
+-
+-    <!-- Color of the theme of the People app -->
+-    <color name="people_app_theme_color">@android:color/system_neutral1_100</color>
+-
+-    <!-- Color of image view placeholder. -->
+-    <color name="image_placeholder">#393838</color>
+-
+-    <!-- Primary text color in the Phone app -->
+-    <color name="dialtacts_primary_text_color">@android:color/system_neutral1_100</color>
+-
+-    <!-- Secondary text color in the Phone app -->
+-    <color name="dialtacts_secondary_text_color">@android:color/system_neutral2_300</color>
+-
+-    <color name="shortcut_overlay_text_background">#7FFFFFFF</color>
+-
+-    <color name="textColorIconOverlay">#060606</color>
+-    <color name="textColorIconOverlayShadow">#FFF</color>
+-
+-    <!-- Background colors for LetterTileDrawables. This set of colors is a subset of
+-        https://spec.googleplex.com/quantumpalette#extended which passes Google Accessibility
+-        Requirements for the color in question on white with >= 3.0 contrast. We used
+-        http://leaverou.github.io/contrast-ratio/#white-on-%23db4437 to double-check the contrast.
+-
+-        These colors are also used by MaterialColorMapUtils to generate primary activity colors.
+-    -->
+-    <!-- PlaitOS: the three avatar tones of plait-design's PlaitAvatar (primary container, secondary container, a
+-         quiet tertiary), soft rather than saturated; the same person keeps the same tone. -->
+-    <array name="letter_tile_colors">
+-        <item>@android:color/system_accent1_700</item>
+-        <item>@android:color/system_accent2_700</item>
+-        <item>@android:color/system_accent3_800</item>
+-    </array>
+-
+-    <!-- Darker versions of letter_tile_colors, two shades darker. These colors are used
+-        for settings secondary activity colors. -->
+-    <array name="letter_tile_colors_dark">
+-        <item>@android:color/system_accent1_800</item>
+-        <item>@android:color/system_accent2_800</item>
+-        <item>@android:color/system_accent3_800</item>
+-        <item>@android:color/system_accent1_700</item>
+-        <item>@android:color/system_accent2_700</item>
+-        <item>@android:color/system_accent3_700</item>
+-    </array>
+-    <!-- PlaitOS: the contact page's header keeps the strong colours (white title on it), while the avatars use
+-         the soft tones above; MaterialColorMapUtils picks the closest of these for a contact without a photo. -->
+-    <array name="plait_header_colors">
+-        <item>@android:color/system_accent1_700</item>
+-        <item>@android:color/system_accent2_700</item>
+-        <item>@android:color/system_accent3_700</item>
+-        <item>@android:color/system_accent1_600</item>
+-        <item>@android:color/system_accent2_600</item>
+-        <item>@android:color/system_accent3_600</item>
+-    </array>
+-
+-    <!-- The default color used for tinting photos when no color can be extracted via Palette,
+-            this is Blue Grey 500 -->
+-    <color name="quickcontact_default_photo_tint_color">@android:color/system_accent2_700</color>
+-    <!-- The default secondary color when no color can be extracted via Palette,
+-            this is Blue Grey 700 -->
+-    <color name="quickcontact_default_photo_tint_color_dark">@android:color/system_accent2_800</color>
+-
+-
+-    <color name="letter_tile_default_color">@android:color/system_neutral2_700</color>
+-
+-    <color name="letter_tile_font_color">@android:color/system_neutral1_100</color>
+-
+-    <!-- Color of the title to the Frequently Contacted section -->
+-    <color name="frequently_contacted_title_color">@color/actionbar_background_color</color>
+-
+-    <!-- 54% black for icons -->
+-    <color name="actionbar_icon_color_grey">#8CFFFFFF</color>
+-    <!-- 87% black for actionbar text -->
+-    <color name="actionbar_text_color_black">#DFFFFFFF</color>
+-    <!-- Solid grey for status bar overlay-->
+-    <color name="actionbar_color_grey_solid">#C8C7C7</color>
+-
+-    <!-- Text color of the search box text as entered by user  -->
+-    <color name="searchbox_text_color">#FFFFFF</color>
+-    <!-- Background color of the search box -->
+-    <color name="searchbox_background_color">@android:color/system_neutral1_800</color>
+-
+-    <color name="searchbox_hint_text_color">#66FFFFFF</color>
+-
+-    <!-- Color of the background of the contact detail and editor pages -->
+-    <color name="background_primary">@android:color/system_neutral1_900</color>
+-    <color name="contact_all_list_background_color">@android:color/system_neutral1_900</color>
+-
+-    <!-- Text color used for character counter when the max limit has been exceeded -->
+-    <color name="call_subject_limit_exceeded">#d1041c</color>
+-
+-    <!-- Tint color for the call subject history icon. -->
+-    <color name="call_subject_history_icon">#FFFFFF</color>
+-
+-    <!-- Divider line on the call subject dialog. -->
+-    <color name="call_subject_divider">#414141</color>
+-
+-    <!-- Text color for the SEND & CALL button on the call subject dialog. -->
+-    <color name="call_subject_button">#8000C853</color>
+-
+-    <!-- Background color for the call subject history view. -->
+-    <color name="call_subject_history_background">#000000</color>
+-    <color name="search_video_call_icon_tint">@color/searchbox_hint_text_color</color>
+-
+-    <!-- Text color for an action in a snackbar. -->
+-    <color name="snackbar_action_text">#000000</color>
+-    <!-- Background color for a snackbar. -->
+-    <color name="snackbar_background">#9C9C9C</color>
+-
+-    <!-- Color of account/custom filters -->
+-    <color name="account_filter_text_color">@color/actionbar_text_color_black</color>
+-    <color name="custom_filter_divider">#444444</color>
+-
+-    <!-- Primary text color in Contacts app -->
+-    <color name="contacts_text_color">@android:color/system_neutral1_100</color>
+-
+-    <!-- tint color for device account icons -->
+-    <color name="device_account_tint_color">#7f7f7f</color>
+-
+-    <!-- Background color for sync-off alert. -->
+-    <color name="alert_background">@android:color/system_neutral1_800</color>
+-
+-    <!-- Divider color in navigation drawer -->
+-    <color name="drawer_divider_color">#252424</color>
+-
+-    <!-- Background color for the navigation drawer -->
+-    <color name="navigation_drawer_background_color">@android:color/system_neutral1_900</color>
+-
+-    <!-- Background color for the current selected item in the navigation drawer -->
+-    <color name="drawer_selected_color">@android:color/system_neutral1_800</color>
+-
+-    <color name="sold_background_color">@android:color/black</color>
+-    <color name="navigation_bar_color">@color/background_primary</color>
+-    <!-- PlaitOS: the floating button, as plait-design's PlaitFab -->
+-    <color name="plait_fab">@android:color/system_accent1_700</color>
+-    <color name="plait_on_fab">@android:color/system_accent1_100</color>
+-</resources>
+diff --git a/res/values/colors.xml b/res/values/colors.xml
+index 7cc535f..4de74bd 100644
+--- a/res/values/colors.xml
++++ b/res/values/colors.xml
+@@ -14,95 +14,98 @@
+      limitations under the License.
+ -->
+ <resources>
+-    <color name="fab_icon_color">#F5F5F5</color>
+-    <color name="text_color">#dd000000</color>
+-    <color name="text_color_secondary">#89000000</color>
+-    <color name="hint_text_color">#61000000</color>
++    <!-- PlaitOS: which of plait-design's colour roles each part takes; light and dark come with the roles. What sits on a
++         contact's photo stays white (quickcontact_on_photo). -->
++    <color name="quickcontact_on_photo">#ffffff</color>
++    <color name="fab_icon_color">@color/plait_on_primary_container</color>
++    <color name="text_color">@color/plait_on_surface</color>
++    <color name="text_color_secondary">@color/plait_on_surface_variant</color>
++    <color name="hint_text_color">@color/plait_on_surface_variant</color>
+ 
+-    <color name="quickcontact_entry_sub_header_text_color">#737373</color>
+-    <color name="quickcontact_entry_header_text_color">#202020</color>
++    <color name="quickcontact_entry_sub_header_text_color">@color/plait_on_surface_variant</color>
++    <color name="quickcontact_entry_header_text_color">@color/plait_on_surface</color>
+ 
+-    <color name="action_bar_background">@android:color/system_accent1_600</color>
++    <color name="action_bar_background">@color/plait_surface</color>
+ 
+-    <color name="nav_item_selected_background">#0f000000</color>
++    <color name="nav_item_selected_background">@color/plait_accent_tint</color>
+ 
+-    <color name="action_bar_button_text_color">#FFFFFF</color>
++    <color name="action_bar_button_text_color">@color/plait_on_surface_variant</color>
+ 
+-    <color name="actionbar_background_color">@color/primary_color</color>
++    <color name="actionbar_background_color">@color/plait_surface</color>
+ 
+-    <color name="contextual_selection_bar_color">@android:color/system_accent1_100</color>
++    <color name="contextual_selection_bar_color">@color/plait_surface_container_high</color>
+     <!-- Color of the status bar above the contextual selection bar. -->
+-    <color name="contextual_selection_bar_status_bar_color">#bababa</color>
++    <color name="contextual_selection_bar_status_bar_color">@color/plait_surface_container_high</color>
+ 
+-    <color name="primary_color_dark">@android:color/system_accent1_700</color>
+-    <color name="primary_color">@android:color/system_accent1_600</color>
++    <color name="primary_color_dark">@color/plait_surface</color>
++    <color name="primary_color">@color/plait_primary</color>
+ 
+-    <color name="group_primary_color_dark">#546E7A</color>
+-    <color name="group_primary_color">#607D8B</color>
++    <color name="group_primary_color_dark">@color/plait_surface</color>
++    <color name="group_primary_color">@color/plait_surface</color>
+ 
+     <!-- Color of the selected tab underline -->
+-    <color name="contacts_accent_color">#FFFFFF</color>
++    <color name="contacts_accent_color">@color/plait_on_primary_container</color>
+ 
+-    <color name="floating_action_button_icon_color">@color/contacts_accent_color</color>
++    <color name="floating_action_button_icon_color">@color/plait_on_primary_container</color>
+ 
+     <!-- Horizontal separator line should be 12% dark in the light theme. -->
+-    <color name="divider_line_color_light">#e0e0e0</color>
++    <color name="divider_line_color_light">@color/plait_outline_variant</color>
+ 
+     <!-- Color of the text on an ExpandingEntryCard button -->
+-    <color name="expanding_entry_card_button_text_color">@android:color/black</color>
++    <color name="expanding_entry_card_button_text_color">@color/plait_primary</color>
+ 
+     <!-- Background color for an ExpandingEntryCard -->
+-    <color name="expanding_entry_card_background_color">@android:color/system_neutral2_100</color>
++    <color name="expanding_entry_card_background_color">@color/plait_surface_container</color>
+ 
+     <!-- Color of the margin for cards -->
+-    <color name="card_margin_color">@android:color/system_neutral1_10</color>
++    <color name="card_margin_color">@color/plait_surface</color>
+ 
+-    <color name="call_arrow_green">#2aad6f</color>
+-    <color name="call_arrow_red">#ff2e58</color>
++    <color name="call_arrow_green">@color/plait_success</color>
++    <color name="call_arrow_red">@color/plait_error</color>
+ 
+     <!-- Background color of pinned header items. -->
+-    <color name="list_item_pinned_header_color">@color/background_primary</color>
++    <color name="list_item_pinned_header_color">@color/plait_surface</color>
+ 
+     <!-- Color of the mime-type icons inside the editor. 50% black. -->
+-    <color name="editor_icon_color">#7f7f7f</color>
++    <color name="editor_icon_color">@color/plait_on_surface_variant</color>
+ 
+     <!-- Color of disabled text and unfocused hint text inside the contact editor. 25% black. -->
+-    <color name="editor_disabled_text_color">#A0000000</color>
++    <color name="editor_disabled_text_color">@color/plait_on_surface_variant</color>
+ 
+     <!-- Color of text on disabled link contacts button, 25% black. -->
+-    <color name="disabled_button_text">#40000000</color>
++    <color name="disabled_button_text">@color/plait_outline</color>
+ 
+     <!-- Color of background of disabled link contacts button, 15% black. -->
+-    <color name="disabled_button_background">#26000000</color>
++    <color name="disabled_button_background">@color/plait_surface_container_highest</color>
+ 
+     <!-- Color of text of people names in contact list when item is disabled. 30% black -->
+-    <color name="disabled_contact_list_name_text">#4D000000</color>
++    <color name="disabled_contact_list_name_text">@color/plait_outline</color>
+ 
+     <!-- Colors of swipeRefreshLayout's spinning circle. -->
+-    <color name="swipe_refresh_color1">#0f9d58</color>
+-    <color name="swipe_refresh_color2">#dd4b37</color>
+-    <color name="swipe_refresh_color3">@android:color/system_accent1_600</color>
+-    <color name="swipe_refresh_color4">#f4b400</color>
++    <color name="swipe_refresh_color1">@color/plait_primary</color>
++    <color name="swipe_refresh_color2">@color/plait_primary</color>
++    <color name="swipe_refresh_color3">@color/plait_primary</color>
++    <color name="swipe_refresh_color4">@color/plait_primary</color>
+ 
+     <!-- Divider color for header separator -->
+-    <color name="primary_text_color">#363636</color>
++    <color name="primary_text_color">@color/plait_on_surface</color>
+ 
+-    <color name="secondary_text_color">@color/dialtacts_secondary_text_color</color>
++    <color name="secondary_text_color">@color/plait_on_surface_variant</color>
+ 
+     <!-- Text color for section header. -->
+-    <color name="section_header_text_color">@color/primary_color</color>
++    <color name="section_header_text_color">@color/plait_primary</color>
+ 
+     <!-- Color of the theme of the People app -->
+-    <color name="people_app_theme_color">#363636</color>
++    <color name="people_app_theme_color">@color/plait_on_surface</color>
+ 
+     <!-- Color of image view placeholder. -->
+-    <color name="image_placeholder">#DDDDDD</color>
++    <color name="image_placeholder">@color/plait_surface_container_highest</color>
+ 
+     <!-- Primary text color in the Phone app -->
+-    <color name="dialtacts_primary_text_color">#333333</color>
++    <color name="dialtacts_primary_text_color">@color/plait_on_surface</color>
+ 
+     <!-- Secondary text color in the Phone app -->
+-    <color name="dialtacts_secondary_text_color">#737373</color>
++    <color name="dialtacts_secondary_text_color">@color/plait_on_surface_variant</color>
+ 
+     <color name="shortcut_overlay_text_background">#7f000000</color>
+ 
+@@ -116,14 +119,6 @@
+ 
+         These colors are also used by MaterialColorMapUtils to generate primary activity colors.
+     -->
+-    <!-- PlaitOS: the three avatar tones of plait-design's PlaitAvatar (primary container, secondary container, a
+-         quiet tertiary), soft rather than saturated; the same person keeps the same tone. -->
+-    <array name="letter_tile_colors">
+-        <item>@android:color/system_accent1_100</item>
+-        <item>@android:color/system_accent2_100</item>
+-        <item>@android:color/system_accent3_100</item>
+-    </array>
+-
+     <!-- Darker versions of letter_tile_colors, two shades darker. These colors are used
+         for settings secondary activity colors. -->
+     <array name="letter_tile_colors_dark">
+@@ -153,88 +148,85 @@
+     <color name="quickcontact_default_photo_tint_color_dark">@android:color/system_accent2_700</color>
+ 
+ 
+-    <color name="letter_tile_default_color">@android:color/system_neutral2_100</color>
++    <color name="letter_tile_default_color">@color/plait_surface_container_highest</color>
+ 
+-    <color name="letter_tile_font_color">@android:color/system_neutral1_900</color>
++    <color name="letter_tile_font_color">@color/plait_on_surface_variant</color>
+ 
+     <!-- Color for icons in the actionbar -->
+-    <color name="actionbar_icon_color">#ffffff</color>
++    <color name="actionbar_icon_color">@color/plait_on_surface_variant</color>
+ 
+     <!-- Color of the title to the Frequently Contacted section -->
+-    <color name="frequently_contacted_title_color">@color/actionbar_background_color</color>
++    <color name="frequently_contacted_title_color">@color/plait_primary</color>
+ 
+     <!-- Color of action bar text. Ensure this stays in sync with packages/Telephony
+     phone_settings_actionbar_text_color-->
+-    <color name="actionbar_text_color">#ffffff</color>
++    <color name="actionbar_text_color">@color/plait_on_surface</color>
+     <!-- 54% black for icons -->
+-    <color name="actionbar_icon_color_grey">#8C000000</color>
++    <color name="actionbar_icon_color_grey">@color/plait_on_surface_variant</color>
+     <!-- 87% black for actionbar text -->
+-    <color name="actionbar_text_color_black">#DF000000</color>
++    <color name="actionbar_text_color_black">@color/plait_on_surface</color>
+     <!-- Solid grey for status bar overlay-->
+-    <color name="actionbar_color_grey_solid">#777777</color>
++    <color name="actionbar_color_grey_solid">@color/plait_on_surface_variant</color>
+ 
+     <!-- Text color of the search box text as entered by user  -->
+-    <color name="searchbox_text_color">#000000</color>
++    <color name="searchbox_text_color">@color/plait_on_surface</color>
+     <!-- Background color of the search box -->
+-    <color name="searchbox_background_color">@android:color/system_neutral2_100</color>
++    <color name="searchbox_background_color">@color/plait_surface_container_high</color>
+ 
+-    <color name="searchbox_hint_text_color">#66000000</color>
++    <color name="searchbox_hint_text_color">@color/plait_on_surface_variant</color>
+ 
+-    <color name="search_shortcut_icon_color">@color/primary_color</color>
++    <color name="search_shortcut_icon_color">@color/plait_primary</color>
+ 
+     <!-- Color of the background of the contact detail and editor pages -->
+-    <color name="background_primary">@android:color/system_neutral1_10</color>
+-    <color name="contact_all_list_background_color">@android:color/system_neutral1_10</color>
++    <color name="background_primary">@color/plait_surface</color>
++    <color name="contact_all_list_background_color">@color/plait_surface</color>
+ 
+     <!-- Text color used for character counter when the max limit has been exceeded -->
+-    <color name="call_subject_limit_exceeded">#d1041c</color>
++    <color name="call_subject_limit_exceeded">@color/plait_error</color>
+ 
+     <!-- Tint color for the call subject history icon. -->
+-    <color name="call_subject_history_icon">#000000</color>
++    <color name="call_subject_history_icon">@color/plait_on_surface_variant</color>
+ 
+     <!-- Divider line on the call subject dialog. -->
+-    <color name="call_subject_divider">#d8d8d8</color>
++    <color name="call_subject_divider">@color/plait_outline_variant</color>
+ 
+     <!-- Text color for the SEND & CALL button on the call subject dialog. -->
+-    <color name="call_subject_button">#00c853</color>
++    <color name="call_subject_button">@color/plait_primary</color>
+ 
+     <!-- Background color for the call subject history view. -->
+-    <color name="call_subject_history_background">#ffffff</color>
+-    <color name="search_video_call_icon_tint">@color/searchbox_hint_text_color</color>
++    <color name="call_subject_history_background">@color/plait_surface_container_high</color>
++    <color name="search_video_call_icon_tint">@color/plait_on_surface_variant</color>
+ 
+     <!-- Text color for an action in a snackbar. -->
+-    <color name="snackbar_action_text">#ffffff</color>
++    <color name="snackbar_action_text">@color/plait_primary</color>
+     <!-- Background color for a snackbar. -->
+-    <color name="snackbar_background">#333333</color>
++    <color name="snackbar_background">@color/plait_surface_container_highest</color>
+ 
+     <!-- Color of account/custom filters -->
+-    <color name="account_filter_text_color">@color/actionbar_text_color_black</color>
+-    <color name="custom_filter_divider">#dbdbdb</color>
++    <color name="account_filter_text_color">@color/plait_on_surface</color>
++    <color name="custom_filter_divider">@color/plait_outline_variant</color>
+ 
+-    <color name="material_star_pink">@android:color/system_accent1_600</color>
++    <color name="material_star_pink">@color/plait_primary</color>
+ 
+     <!-- Primary text color in Contacts app -->
+-    <color name="contacts_text_color">#333333</color>
++    <color name="contacts_text_color">@color/plait_on_surface</color>
+ 
+     <!-- tint color for device account icons -->
+-    <color name="device_account_tint_color">#7f7f7f</color>
++    <color name="device_account_tint_color">@color/plait_on_surface_variant</color>
+ 
+     <!-- Background color for sync-off alert. -->
+-    <color name="alert_background">#e0e0e0</color>
++    <color name="alert_background">@color/plait_surface_container_high</color>
+ 
+     <!-- Divider color in navigation drawer -->
+-    <color name="drawer_divider_color">#E5E5E5</color>
++    <color name="drawer_divider_color">@color/plait_outline_variant</color>
+ 
+     <!-- Background color for the navigation drawer -->
+-    <color name="navigation_drawer_background_color">@android:color/system_neutral1_10</color>
++    <color name="navigation_drawer_background_color">@color/plait_surface_container_low</color>
+ 
+     <!-- Background color for the current selected item in the navigation drawer -->
+-    <color name="drawer_selected_color">#E8E8E8</color>
++    <color name="drawer_selected_color">@color/plait_accent_tint</color>
+ 
+-    <color name="icon_fill_color">@android:color/white</color>
+-    <color name="sold_background_color">@android:color/white</color>
++    <color name="icon_fill_color">@color/plait_surface</color>
++    <color name="sold_background_color">@color/plait_surface_container_high</color>
+     <color name="navigation_bar_color">@android:color/transparent</color>
+-    <!-- PlaitOS: the floating button, as plait-design's PlaitFab -->
+-    <color name="plait_fab">@android:color/system_accent1_100</color>
+-    <color name="plait_on_fab">@android:color/system_accent1_900</color>
+ </resources>
+diff --git a/res/values/plait_icons.xml b/res/values/plait_icons.xml
+new file mode 100644
+index 0000000..744a39e
+--- /dev/null
++++ b/res/values/plait_icons.xml
+@@ -0,0 +1,44 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- PlaitOS: the icons of the design guide (plait-design-icons) under the names this app uses -->
++<resources>
++    <item name="quantum_ic_account_circle_vd_theme_24" type="drawable">@drawable/ps_person</item>
++    <item name="quantum_ic_add_vd_theme_24" type="drawable">@drawable/ps_add</item>
++    <item name="quantum_ic_arrow_back_vd_theme_24" type="drawable">@drawable/ps_back</item>
++    <item name="quantum_ic_arrow_drop_down_vd_theme_24" type="drawable">@drawable/ps_arrow_drop_down</item>
++    <item name="quantum_ic_assistant_vd_theme_24" type="drawable">@drawable/ps_spark</item>
++    <item name="quantum_ic_call_received_vd_theme_24" type="drawable">@drawable/ps_call_received</item>
++    <item name="quantum_ic_camera_alt_vd_theme_24" type="drawable">@drawable/ps_camera</item>
++    <item name="quantum_ic_cancel_vd_theme_24" type="drawable">@drawable/ps_close</item>
++    <item name="quantum_ic_close_vd_theme_24" type="drawable">@drawable/ps_close</item>
++    <item name="quantum_ic_content_copy_vd_theme_24" type="drawable">@drawable/ps_copy</item>
++    <item name="quantum_ic_create_vd_theme_24" type="drawable">@drawable/ps_edit</item>
++    <item name="quantum_ic_delete_vd_theme_24" type="drawable">@drawable/ps_delete</item>
++    <item name="quantum_ic_directions_vd_theme_24" type="drawable">@drawable/ps_route</item>
++    <item name="quantum_ic_done_vd_theme_24" type="drawable">@drawable/ps_check</item>
++    <item name="quantum_ic_email_vd_theme_24" type="drawable">@drawable/ps_mail</item>
++    <item name="quantum_ic_error_vd_theme_24" type="drawable">@drawable/ps_error</item>
++    <item name="quantum_ic_event_vd_theme_24" type="drawable">@drawable/ps_calendar</item>
++    <item name="quantum_ic_expand_less_vd_theme_24" type="drawable">@drawable/ps_expand_less</item>
++    <item name="quantum_ic_expand_more_vd_theme_24" type="drawable">@drawable/ps_expand_more</item>
++    <item name="quantum_ic_help_vd_theme_24" type="drawable">@drawable/ps_help</item>
++    <item name="quantum_ic_history_vd_theme_24" type="drawable">@drawable/ps_history</item>
++    <item name="quantum_ic_insert_comment_vd_theme_24" type="drawable">@drawable/ps_notes</item>
++    <item name="quantum_ic_label_vd_theme_24" type="drawable">@drawable/ps_label</item>
++    <item name="quantum_ic_menu_vd_theme_24" type="drawable">@drawable/ps_menu</item>
++    <item name="quantum_ic_message_vd_theme_24" type="drawable">@drawable/ps_message</item>
++    <item name="quantum_ic_mic_vd_theme_24" type="drawable">@drawable/ps_mic</item>
++    <item name="quantum_ic_more_vert_vd_theme_24" type="drawable">@drawable/ps_more_vert</item>
++    <item name="quantum_ic_person_add_vd_theme_24" type="drawable">@drawable/ps_person_add</item>
++    <item name="quantum_ic_person_vd_theme_24" type="drawable">@drawable/ps_person</item>
++    <item name="quantum_ic_phone_vd_theme_24" type="drawable">@drawable/ps_call</item>
++    <item name="quantum_ic_place_vd_theme_24" type="drawable">@drawable/ps_map</item>
++    <item name="quantum_ic_public_vd_theme_24" type="drawable">@drawable/ps_language</item>
++    <item name="quantum_ic_search_vd_theme_24" type="drawable">@drawable/ps_search</item>
++    <item name="quantum_ic_settings_vd_theme_24" type="drawable">@drawable/ps_settings</item>
++    <item name="quantum_ic_share_vd_theme_24" type="drawable">@drawable/ps_share</item>
++    <item name="quantum_ic_sim_card_vd_theme_24" type="drawable">@drawable/ps_sim_card</item>
++    <item name="quantum_ic_smartphone_vd_theme_24" type="drawable">@drawable/ps_smartphone</item>
++    <item name="quantum_ic_star_border_vd_theme_24" type="drawable">@drawable/ps_star</item>
++    <item name="quantum_ic_star_vd_theme_24" type="drawable">@drawable/ps_star_fill</item>
++    <item name="quantum_ic_videocam_vd_theme_24" type="drawable">@drawable/ps_videocam</item>
++</resources>
+diff --git a/res/values/styles.xml b/res/values/styles.xml
+index 60af0d9..f8ea844 100644
+--- a/res/values/styles.xml
++++ b/res/values/styles.xml
+@@ -37,13 +37,18 @@
+         <item name="android:actionBarItemBackground">
+             @drawable/item_background_material_borderless_dark
+         </item>
++        <!-- PlaitOS: what sits on the photo is white in both themes -->
++        <item name="android:windowLightStatusBar">false</item>
++        <item name="actionOverflowButtonStyle">@style/QuickContactOverflow</item>
++        <item name="android:actionOverflowButtonStyle">@style/QuickContactOverflow</item>
++        <item name="toolbarNavigationButtonStyle">@style/QuickContactNavigationButton</item>
+     </style>
+ 
+-    <style name="LaunchScreenTheme" parent="Theme.AppCompat.DayNight.DarkActionBar">
++    <style name="LaunchScreenTheme" parent="Theme.AppCompat.DayNight">
+         <item name="android:windowBackground">@drawable/quantum_launchscreen_contacts</item>
+         <!-- Ensure the status bar color matches the background (grey 500) -->
+         <!-- TODO(yaolu): Switch to use quantum_grey if in Google3 -->
+-        <item name="android:colorPrimaryDark">#9e9e9e</item>
++        <item name="android:colorPrimaryDark">@color/background_primary</item>
+         <item name="android:navigationBarColor">@color/navigation_bar_color</item>
+         <item name="android:windowSplashScreenBackground">@color/background_primary</item>
+     </style>
+@@ -54,7 +59,7 @@
+         <item name="android:listSelector">?android:attr/listChoiceBackgroundIndicator</item>
+     </style>
+ 
+-    <style name="PeopleThemeAppCompat" parent="Theme.AppCompat.DayNight.DarkActionBar">
++    <style name="PeopleThemeAppCompat" parent="Theme.AppCompat.DayNight">
+         <!-- Styles that require AppCompat compatibility, remember to update both sets -->
+         <item name="android:actionBarStyle">@style/ContactsActionBarStyleAppCompat</item>
+         <item name="actionBarStyle">@style/ContactsActionBarStyleAppCompat</item>
+@@ -72,8 +77,8 @@
+         <item name="android:windowBackground">@color/background_primary</item>
+         <item name="android:colorPrimaryDark">@color/primary_color_dark</item>
+         <item name="colorPrimaryDark">@color/primary_color_dark</item>
+-        <item name="android:colorPrimary">@color/primary_color</item>
+-        <item name="colorPrimary">@color/primary_color</item>
++        <item name="android:colorPrimary">@color/actionbar_background_color</item>
++        <item name="colorPrimary">@color/actionbar_background_color</item>
+         <item name="android:colorAccent">@color/primary_color</item>
+         <item name="colorAccent">@color/primary_color</item>
+         <item name="alertDialogTheme">@style/ContactsAlertDialogThemeAppCompat</item>
+@@ -116,15 +121,32 @@
+         <!-- Popup menu -->
+         <item name="android:popupMenuStyle">@style/PopupMenuStyleAppCompat</item>
+         <item name="popupMenuStyle">@style/PopupMenuStyleAppCompat</item>
++        <item name="actionOverflowMenuStyle">@style/ContactsOverflowMenu</item>
++        <item name="android:actionOverflowMenuStyle">@style/PlaitMenu</item>
+         <item name="android:navigationBarColor">@color/navigation_bar_color</item>
++        <item name="android:windowLightStatusBar">@bool/plait_light_bars</item>
++        <item name="android:windowLightNavigationBar">@bool/plait_light_bars</item>
++        <item name="switchStyle">@style/ContactsSwitch</item>
++    </style>
++
++    <!-- PlaitOS: the switch of plait-design -->
++    <style name="ContactsSwitch" parent="Widget.AppCompat.CompoundButton.Switch">
++        <item name="android:thumb">@drawable/plait_switch_thumb</item>
++        <item name="thumbTint">@null</item>
++        <item name="track">@drawable/plait_switch_track</item>
++        <item name="trackTint">@null</item>
+     </style>
+ 
+     <style name="PopupMenuStyle" parent="@android:style/Widget.PopupMenu">
+-        <item name="android:popupBackground">@color/sold_background_color</item>
++        <item name="android:popupBackground">@drawable/plait_menu</item>
++    </style>
++
++    <style name="ContactsOverflowMenu" parent="Widget.AppCompat.PopupMenu.Overflow">
++        <item name="android:popupBackground">@drawable/plait_menu</item>
+     </style>
+ 
+     <style name="PopupMenuStyleAppCompat" parent="Widget.AppCompat.PopupMenu">
+-        <item name="android:popupBackground">@color/sold_background_color</item>
++        <item name="android:popupBackground">@drawable/plait_menu</item>
+     </style>
+ 
+     <style name="ContactsActionButtonStyle" parent="Widget.AppCompat.ActionButton">
+@@ -134,8 +156,8 @@
+ 
+     <style name="DrawerArrowStyle" parent="Widget.AppCompat.DrawerArrowToggle">
+         <item name="spinBars">false</item>
+-        <item name="color">@color/sold_background_color</item>
+-        <item name="android:color">@color/sold_background_color</item>
++        <item name="color">@color/plait_on_surface_variant</item>
++        <item name="android:color">@color/plait_on_surface_variant</item>
+     </style>
+ 
+     <!-- Use the non-light style so that the up button & icons aren't black. If we use the
+@@ -219,6 +241,13 @@
+         <item name="android:tint">@color/action_bar_button_text_color</item>
+     </style>
+ 
++    <style name="QuickContactOverflow" parent="ContactsActionBarOverflowQP">
++        <item name="android:tint">@color/quickcontact_on_photo</item>
++    </style>
++    <style name="QuickContactNavigationButton" parent="ContactToolbarNavigationButtonStyle">
++        <item name="android:tint">@color/quickcontact_on_photo</item>
++    </style>
++
+     <style name="ContactPickerTheme" parent="PeopleActivityTheme">
+     </style>
+ 
+@@ -234,10 +263,16 @@
+     <style name="NonPhoneActivityTheme" parent="@android:Theme.Translucent.NoTitleBar">
+     </style>
+ 
+-    <style name="NonPhoneDialogTheme" parent="@android:Theme.Material.Light.Dialog">
++    <style name="NonPhoneDialogTheme" parent="@style/PlaitDialog">
+     </style>
+ 
+     <style name="ConfirmAddDetailDialogTheme" parent="Theme.AppCompat.DayNight.Dialog.MinWidth">
++        <item name="buttonBarButtonStyle">@style/ContactsDialogButton</item>
++        <item name="android:windowBackground">@drawable/plait_dialog</item>
++        <item name="android:colorBackgroundFloating">@color/plait_surface_container_high</item>
++        <item name="colorAccent">@color/plait_primary</item>
++        <item name="android:textColorPrimary">@color/plait_on_surface</item>
++        <item name="android:textColorSecondary">@color/plait_on_surface_variant</item>
+         <item name="android:windowCloseOnTouchOutside">true</item>
+     </style>
+ 
+@@ -276,20 +311,35 @@
+     <style name="EditKindTextAppearanceStyle" parent="@android:style/TextAppearance.Small">
+         <item name="android:textSize">14sp</item>
+         <item name="android:textStyle">bold</item>
+-        <item name="android:textAllCaps">true</item>
+-        <item name="android:textColor">#363636</item>
++        <item name="android:textAllCaps">false</item>
++        <item name="android:textColor">@color/plait_on_surface</item>
+         <item name="android:fontFamily">sans-serif</item>
+     </style>
+ 
+     <!-- Inherit from Theme.Material.Light.Dialog instead of Theme.Material.Light.Dialog.Alert
+         since the Alert dialog is private. They are identical anyway. -->
++    <style name="ContactsDialogButton" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
++        <item name="android:textAllCaps">false</item>
++        <item name="textAllCaps">false</item>
++    </style>
+     <style name="ContactsAlertDialogTheme" parent="Theme.AppCompat.DayNight.Dialog">
++        <item name="buttonBarButtonStyle">@style/ContactsDialogButton</item>
++        <item name="android:windowBackground">@drawable/plait_dialog</item>
++        <item name="android:colorBackgroundFloating">@color/plait_surface_container_high</item>
++        <item name="colorAccent">@color/plait_primary</item>
++        <item name="android:textColorPrimary">@color/plait_on_surface</item>
++        <item name="android:textColorSecondary">@color/plait_on_surface_variant</item>
+         <item name="android:colorAccent">@color/primary_color</item>
+     </style>
+ 
+     <style name="ContactsAlertDialogThemeAppCompat" parent="Theme.AppCompat.DayNight.Dialog.MinWidth">
++        <item name="buttonBarButtonStyle">@style/ContactsDialogButton</item>
++        <item name="android:windowBackground">@drawable/plait_dialog</item>
++        <item name="android:colorBackgroundFloating">@color/plait_surface_container_high</item>
++        <item name="colorAccent">@color/plait_primary</item>
++        <item name="android:textColorPrimary">@color/plait_on_surface</item>
++        <item name="android:textColorSecondary">@color/plait_on_surface_variant</item>
+         <item name="android:colorAccent">@color/primary_color</item>
+-        <item name="colorAccent">@color/primary_color</item>
+     </style>
+ 
+     <style name="EditKindIconStyle">
+@@ -321,8 +371,8 @@
+     </style>
+ 
+     <style name="AccountTypeNameStyle">
+-        <item name="android:textSize">10sp</item>
+-        <item name="android:textColor">#363636</item>
++        <item name="android:textSize">12sp</item>
++        <item name="android:textColor">@color/plait_on_surface</item>
+         <item name="android:fontFamily">sans-serif</item>
+     </style>
+ 
+@@ -343,7 +393,7 @@
+         <item name="android:textSize">14sp</item>
+         <item name="android:textColor">@color/primary_color</item>
+         <item name="android:fontFamily">sans-serif-medium</item>
+-        <item name="android:textAllCaps">true</item>
++        <item name="android:textAllCaps">false</item>
+     </style>
+ 
+     <!-- Add contacts button style for empty states. -->
+@@ -351,12 +401,12 @@
+         <item name="android:textSize">16sp</item>
+         <item name="android:textColor">@color/primary_color</item>
+         <item name="android:fontFamily">sans-serif-medium</item>
+-        <item name="android:textAllCaps">true</item>
++        <item name="android:textAllCaps">false</item>
+     </style>
+ 
+     <style name="SectionHeaderStyle" parent="@android:style/TextAppearance.Large">
+         <item name="android:textSize">16sp</item>
+-        <item name="android:textAllCaps">true</item>
++        <item name="android:textAllCaps">false</item>
+         <item name="android:textColor">@color/section_header_text_color</item>
+         <item name="android:textStyle">bold</item>
+     </style>
+@@ -385,17 +435,17 @@ background and text color. See also android:style/Widget.Holo.TextView.ListSepar
+         <item name="android:paddingBottom">4dip</item>
+         <item name="android:ellipsize">end</item>
+         <item name="android:singleLine">true</item>
+-        <item name="android:textAllCaps">true</item>
++        <item name="android:textAllCaps">false</item>
+     </style>
+ 
+     <style name="TextAppearanceMedium" parent="@android:style/TextAppearance.Medium">
+         <item name="android:textSize">16sp</item>
+-        <item name="android:textColor">#000000</item>
++        <item name="android:textColor">@color/plait_on_surface</item>
+     </style>
+ 
+     <style name="TextAppearanceSmall" parent="@android:style/TextAppearance.Small">
+         <item name="android:textSize">14sp</item>
+-        <item name="android:textColor">#737373</item>
++        <item name="android:textColor">@color/plait_on_surface_variant</item>
+     </style>
+ 
+     <style name="ListViewStyle" parent="@android:style/Widget.Material.ListView">
+diff --git a/src/com/android/contacts/activities/PeopleActivity.java b/src/com/android/contacts/activities/PeopleActivity.java
+index a2ec81c..8a2902c 100644
+--- a/src/com/android/contacts/activities/PeopleActivity.java
++++ b/src/com/android/contacts/activities/PeopleActivity.java
+@@ -1069,7 +1069,7 @@ public class PeopleActivity extends AppCompatContactsActivity implements
+     // Reset toolbar and status bar color to Contacts theme color.
+     private void resetToolBarStatusBarColor() {
+         findViewById(R.id.toolbar_frame).setBackgroundColor(
+-                ContextCompat.getColor(this, R.color.primary_color));
++                ContextCompat.getColor(this, R.color.actionbar_background_color));
+         updateStatusBarBackground(ContextCompat.getColor(this, R.color.primary_color_dark));
+     }
+ 
+diff --git a/src/com/android/contacts/lettertiles/LetterTileDrawable.java b/src/com/android/contacts/lettertiles/LetterTileDrawable.java
+index b80fd4f..739ed0d 100644
+--- a/src/com/android/contacts/lettertiles/LetterTileDrawable.java
++++ b/src/com/android/contacts/lettertiles/LetterTileDrawable.java
+@@ -46,6 +46,8 @@ public class LetterTileDrawable extends Drawable {
+ 
+     /** Letter tile */
+     private static TypedArray sColors;
++    private static TypedArray sLetterColors;
++    private static int sSurfaceColor;
+     private static int sDefaultColor;
+     private static int sTileFontColor;
+     private static float sLetterToTileRatio;
+@@ -64,20 +66,21 @@ public class LetterTileDrawable extends Drawable {
+     public static final int TYPE_VOICEMAIL = 3;
+     public static final int TYPE_DEFAULT = TYPE_PERSON;
+ 
+-    /** 54% opacity */
+-    private static final int ALPHA = 138;
+-
+     private int mContactType = TYPE_DEFAULT;
+     private float mScale = 1.0f;
+     private float mOffset = 0.0f;
+     private boolean mIsCircle = false;
+ 
+     private int mColor;
++    private int mLetterColor;
+     private Character mLetter = null;
+ 
+     public LetterTileDrawable(final Resources res) {
+         if (sColors == null) {
+-            sColors = res.obtainTypedArray(R.array.letter_tile_colors);
++            // PlaitOS: the people of plait-design, so a person looks the same here as in the other apps
++            sColors = res.obtainTypedArray(app.plait.design.views.R.array.plait_avatar_colors);
++            sLetterColors = res.obtainTypedArray(app.plait.design.views.R.array.plait_avatar_on_colors);
++            sSurfaceColor = res.getColor(app.plait.design.views.R.color.plait_surface_container);
+             sDefaultColor = res.getColor(R.color.letter_tile_default_color);
+             sTileFontColor = res.getColor(R.color.letter_tile_font_color);
+             sLetterToTileRatio = res.getFraction(R.dimen.letter_to_tile_ratio, 1, 1);
+@@ -96,6 +99,7 @@ public class LetterTileDrawable extends Drawable {
+         mPaint.setFilterBitmap(true);
+         mPaint.setDither(true);
+         mColor = sDefaultColor;
++        mLetterColor = sTileFontColor;
+     }
+ 
+     @Override
+@@ -130,23 +134,26 @@ public class LetterTileDrawable extends Drawable {
+ 
+         sPaint.setTextAlign(Align.CENTER);
+         sPaint.setAntiAlias(true);
+-        sPaint.setAlpha(ALPHA);
+-
++        sPaint.setAlpha(255);
++        sPaint.setColorFilter(new android.graphics.PorterDuffColorFilter(mLetterColor, android.graphics.PorterDuff.Mode.SRC_IN));
+         canvas.drawBitmap(bitmap, sRect, destRect, sPaint);
++        sPaint.setColorFilter(null);
+     }
+ 
+     private void drawLetterTile(final Canvas canvas) {
+         // Draw background color.
+-        sPaint.setColor(mColor);
+-
+-        sPaint.setAlpha(mPaint.getAlpha());
+         final Rect bounds = getBounds();
+         final int minDimension = Math.min(bounds.width(), bounds.height());
+ 
+-        if (mIsCircle) {
+-            canvas.drawCircle(bounds.centerX(), bounds.centerY(), minDimension / 2, sPaint);
+-        } else {
+-            canvas.drawRect(bounds, sPaint);
++        // One of the tones is a tint: the surface goes under it, as a tile must not be see-through
++        for (int fill : new int[] {sSurfaceColor, mColor}) {
++            sPaint.setColor(fill);
++            sPaint.setAlpha(android.graphics.Color.alpha(fill) * mPaint.getAlpha() / 255);
++            if (mIsCircle) {
++                canvas.drawCircle(bounds.centerX(), bounds.centerY(), minDimension / 2, sPaint);
++            } else {
++                canvas.drawRect(bounds, sPaint);
++            }
+         }
+ 
+         // Draw letter/digit only if the first character is an english letter or there's a override
+@@ -159,8 +166,7 @@ public class LetterTileDrawable extends Drawable {
+             sPaint.setTextSize(mScale * sLetterToTileRatio * minDimension);
+             sPaint.getTextBounds(sFirstChar, 0, 1, sRect);
+             sPaint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+-            sPaint.setColor(sTileFontColor);
+-            sPaint.setAlpha(ALPHA);
++            sPaint.setColor(mLetterColor);
+ 
+             // Draw the letter in the canvas, vertically shifted up or down by the user-defined
+             // offset
+@@ -183,14 +189,13 @@ public class LetterTileDrawable extends Drawable {
+      * Returns a deterministic color based on the provided contact identifier string.
+      */
+     private int pickColor(final String identifier) {
++        mLetterColor = sTileFontColor;
+         if (TextUtils.isEmpty(identifier) || mContactType == TYPE_VOICEMAIL) {
+             return sDefaultColor;
+         }
+-        // String.hashCode() implementation is not supposed to change across java versions, so
+-        // this should guarantee the same email address always maps to the same color.
+-        // The email should already have been normalized by the ContactRequest.
+-        final int color = Math.abs(identifier.hashCode()) % sColors.length();
+-        return sColors.getColor(color, sDefaultColor);
++        final int tone = app.plait.design.views.PlaitViews.avatarTone(identifier);
++        mLetterColor = sLetterColors.getColor(tone, sTileFontColor);
++        return sColors.getColor(tone, sDefaultColor);
+     }
+ 
+     private static Bitmap getBitmapForContactType(int contactType) {
+@@ -272,7 +277,7 @@ public class LetterTileDrawable extends Drawable {
+         }else{
+             mLetter = null;
+         }
+-        mColor = pickColor(identifier);
++        mColor = pickColor(TextUtils.isEmpty(displayName) ? identifier : displayName);
+         return this;
+     }
+ 
+diff --git a/src/com/android/contacts/util/MaterialColorMapUtils.java b/src/com/android/contacts/util/MaterialColorMapUtils.java
+index 5f8c50c..6e88629 100644
+--- a/src/com/android/contacts/util/MaterialColorMapUtils.java
++++ b/src/com/android/contacts/util/MaterialColorMapUtils.java
+@@ -201,6 +201,6 @@ public class MaterialColorMapUtils {
+                 && ((PeopleActivity) activity).isGroupView();
+         return isGroupView
+                 ? ContextCompat.getColor(activity, R.color.group_primary_color)
+-                : ContextCompat.getColor(activity, R.color.primary_color);
++                : ContextCompat.getColor(activity, R.color.actionbar_background_color);
+     }
+ }
+-- 
+2.56.1
+

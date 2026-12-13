@@ -1,0 +1,29 @@
+// SettingsLib's parts on one page, to look at the Settings style on an emulator (Settings itself only runs in the ROM).
+// Not in the ROM. m PlaitSettingsSample, then scripts/render-settings.sh.
+android_app {
+    name: "PlaitSettingsSample",
+    srcs: ["src/**/*.kt"],
+    resource_dirs: ["res"],
+    manifest: "AndroidManifest.xml",
+    sdk_version: "system_current",
+    min_sdk_version: "36",
+    certificate: "platform",
+    static_libs: [
+        "SettingsLibActionButtonsPreference",
+        "SettingsLibBannerMessagePreference",
+        "SettingsLibButtonPreference",
+        "SettingsLibCardPreference",
+        "SettingsLibCollapsingToolbarBaseActivity",
+        "SettingsLibFooterPreference",
+        "SettingsLibMainSwitchPreference",
+        "SettingsLibSettingsSpinner",
+        "SettingsLibSettingsTheme",
+        "SettingsLibSliderPreference",
+        "SettingsLibStatusBannerPreference",
+        "SettingsLibUsageProgressBarPreference",
+        "androidx.fragment_fragment",
+        "androidx.preference_preference",
+        "plait-design-icons",
+        "plait-design-res",
+    ],
+}

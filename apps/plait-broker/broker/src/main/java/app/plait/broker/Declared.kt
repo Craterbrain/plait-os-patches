@@ -27,7 +27,7 @@ fun newDeclarations(declared: List<Declared>, known: List<Cap>): List<Declared> 
 
 const val CAPABILITIES_META = "app.plait.broker.capabilities"
 /** Asked-once functions an app may declare; anything else in an `ask` element is ignored. */
-private val DECLARABLE_ASKS = setOf("hosts", "private dns", "logcat", "processes", "connections", "dmesg")
+private val DECLARABLE_ASKS = setOf("hosts", "private dns", "tunnels", "tunnel status", "capture", "logcat", "processes", "connections", "dmesg", "reserved ports")
 
 fun declaredBy(pm: PackageManager, pkg: String): List<Declared> = runCatching {
     val ai = pm.getApplicationInfo(pkg, PackageManager.GET_META_DATA)

@@ -8,11 +8,11 @@ android {
 
   defaultConfig {
     applicationId = "app.loudness"
-    // DynamicsProcessing is API 28+
-    minSdk = 28
+    // The shared colour roles (plait-design) are API 34+
+    minSdk = 34
     targetSdk = 35
-    versionCode = 6
-    versionName = "1.5"
+    versionCode = 7
+    versionName = "1.6"
   }
 
   buildTypes {
@@ -30,4 +30,22 @@ android {
       signingConfig = signingConfigs.getByName("debug")
     }
   }
+}
+
+dependencies {
+  implementation("app.plait:views")
+}
+
+// Run the JVM regression checks using the Android unit-test classpath and the existing dependencies.
+val runSettingsTests by tasks.registering(JavaExec::class) {
+    group = "verification"
+    mainClass = "app.loudness.SettingsTest"
+    val unitTest = tasks.named<Test>("testDebugUnitTest").get()
+    classpath(unitTest.testClassesDirs, unitTest.classpath)
+}
+
+tasks.withType<Test>().configureEach {
+    exclude("**/SettingsTest*.class")
+    failOnNoDiscoveredTests = false
+    if (name == "testDebugUnitTest") dependsOn(runSettingsTests)
 }

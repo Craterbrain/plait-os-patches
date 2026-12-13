@@ -215,11 +215,12 @@ final class Classifier {
                     + "/Android/(?:data|obb|media)/([^/]+)", Pattern.CASE_INSENSITIVE);
     /**
      * The broker's own state, which the shell user (so any command the broker runs) could otherwise rewrite: its policy,
-     * the system-write overlay, the DNS blocklist and the su socket. Also the views of other processes' file systems.
+     * the system-write overlay, the DNS blocklist and the su socket; and the sockets of system daemons the shell
+     * group may reach (packet capture), which the broker answers for. Also the views of other processes' file systems.
      */
     private static final Pattern PROTECTED_PATH = Pattern.compile(
             "^(?:/data/user(?:_de)?/\\d+/com\\.android\\.shell|/data/data/com\\.android\\.shell|/data/plait"
-                    + "|/data/local/tmp/plait|/proc/[^/]+/(?:root|cwd|fd|map_files))(?:/.*)?$",
+                    + "|/data/local/tmp/plait|/dev/socket|/proc/[^/]+/(?:root|cwd|fd|map_files))(?:/.*)?$",
             Pattern.CASE_INSENSITIVE);
     /** {@code cmd} services that are plain device functions; any other service is unlisted (asked in permissive mode). */
     private static final Set<String> DEVICE_CMDS = new HashSet<>(Arrays.asList(

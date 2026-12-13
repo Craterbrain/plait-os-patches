@@ -1,0 +1,34 @@
+From 76f04092503b798b6e15deb2b8ca9c216ee4d5f4 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 22:57:51 -0600
+Subject: [PATCH] PlaitOS: voicemail works while another SIM is the data line
+
+Carriers that need their own mobile data for visual voicemail (Verizon) failed unless that line was the data line with
+data on. Ask for a restricted network instead, which Android grants for a short use of another line without touching
+the user's data settings.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
+---
+ .../voicemail/impl/sync/VvmNetworkRequestCallback.java       | 5 ++++-
+ 1 file changed, 4 insertions(+), 1 deletion(-)
+
+diff --git a/java/com/android/voicemail/impl/sync/VvmNetworkRequestCallback.java b/java/com/android/voicemail/impl/sync/VvmNetworkRequestCallback.java
+index 5762a09..d8b1b48 100644
+--- a/java/com/android/voicemail/impl/sync/VvmNetworkRequestCallback.java
++++ b/java/com/android/voicemail/impl/sync/VvmNetworkRequestCallback.java
+@@ -102,7 +102,10 @@ public abstract class VvmNetworkRequestCallback extends ConnectivityManager.Netw
+       VvmLog.d(TAG, "Transport type: CELLULAR");
+       builder
+           .addTransportType(NetworkCapabilities.TRANSPORT_CELLULAR)
+-          .setNetworkSpecifier(telephonyManager.getNetworkSpecifier());
++          .setNetworkSpecifier(telephonyManager.getNetworkSpecifier())
++          // PlaitOS: without this, Android ignores the request unless this line is the data line with
++          // data on. A restricted request is the one it accepts for a short use of another line.
++          .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_RESTRICTED);
+     } else {
+       VvmLog.d(TAG, "Transport type: ANY");
+     }
+-- 
+2.56.1
+

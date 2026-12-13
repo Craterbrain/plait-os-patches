@@ -1,11 +1,6 @@
 package app.plait.scan
 
-import app.plait.design.PlaitSwitch
-import app.plait.design.Tone
-import app.plait.design.PlaitTonalButton
-import app.plait.design.PlaitFilledButton
-import app.plait.design.PlaitCard
-import app.plait.design.NoticeCard
+import app.plait.design.*
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -22,11 +17,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,14 +48,14 @@ import kotlinx.coroutines.withTimeoutOrNull
 import java.net.InetAddress
 
 /** One read of the phone's connection tables, through the broker (apps cannot read them since Android 10). */
-private class ConnRead(val conns: List<Conn>, val owners: Map<Int, List<String>>, val error: String?)
+internal class ConnRead(val conns: List<Conn>, val owners: Map<Int, List<String>>, val error: String?)
 
 private fun refused(r: Broker.Result) = r.exit == 126 && r.err.contains("plait-broker")
 
-private suspend fun readConnections(): ConnRead = coroutineScope {
+internal suspend fun readConnections(withApps: Boolean = true): ConnRead = coroutineScope {
     fun run(vararg cmd: String) = async(Dispatchers.IO) { runCatching { Broker.run(*cmd) } }
     val tcp = run("cat", "/proc/net/tcp"); val tcp6 = run("cat", "/proc/net/tcp6"); val udp = run("cat", "/proc/net/udp"); val udp6 = run("cat", "/proc/net/udp6")
-    val pm = run("pm", "list", "packages", "-U")
+    val pm = if (withApps) run("pm", "list", "packages", "-U") else null
     val results = listOf(tcp, tcp6, udp, udp6).map { it.await() }
     results.forEach { r ->
         val v = r.getOrNull()
@@ -72,11 +64,11 @@ private suspend fun readConnections(): ConnRead = coroutineScope {
     }
     val t = results.map { it.getOrNull()?.takeIf { r -> r.ok }?.out.orEmpty() }
     val conns = ConnParse.table(t[0], "TCP", false) + ConnParse.table(t[1], "TCP", true) + ConnParse.table(t[2], "UDP", false) + ConnParse.table(t[3], "UDP", true)
-    val owners = pm.await().getOrNull()?.takeIf { it.ok }?.let { ConnParse.packagesByUid(it.out) } ?: emptyMap()
+    val owners = pm?.await()?.getOrNull()?.takeIf { it.ok }?.let { ConnParse.packagesByUid(it.out) } ?: emptyMap()
     ConnRead(conns, owners, null)
 }
 
-private class Apps(private val ctx: Context, private val owners: Map<Int, List<String>>) {
+internal class Apps(private val ctx: Context, private val owners: Map<Int, List<String>>) {
     private val pm = ctx.packageManager
     private val icons = HashMap<String, ImageBitmap?>()
     fun packages(uid: Int): List<String> = owners[uid] ?: pm.getPackagesForUid(uid)?.toList().orEmpty()
@@ -143,21 +135,16 @@ fun ConnectionsTool(pad: PaddingValues, open: (Tool, String) -> Unit) {
     LazyColumn(Modifier.padding(pad).fillMaxWidth(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (broker != Broker.State.READY) {
             item {
-                NoticeCard(Tone.Danger, Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Connections need Broker", style = MaterialTheme.typography.titleSmall)
-                        Text("Android hides which app owns each connection. The broker can read it (the kernel's socket tables) and pass it on.")
-                        if (broker == Broker.State.NO_ACCESS) PlaitFilledButton(onClick = { Broker.requestAccess() }) { Text("Request access") }
-                    }
-                }
+                BrokerNotice("Connections need Broker",
+                    "Android hides which app owns each connection. The broker can read it (the kernel's socket tables) and pass it on.", broker)
             }
             return@LazyColumn
         }
         item {
-            InfoCard {
+            PlaitTextCard {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     PlaitTonalButton(onClick = { reload++ }, enabled = !loading) { Text("Refresh") }
-                    if (loading) CircularProgressIndicator(Modifier.size(22.dp))
+                    if (loading) PlaitSpinner(Modifier.size(24.dp))
                     Text(if (all.isEmpty()) "" else "${shown.size} connections · ${byApp.size} apps", style = MaterialTheme.typography.bodySmall, modifier = Modifier.weight(1f))
                     Text("Live", style = MaterialTheme.typography.bodySmall); PlaitSwitch(live, { live = it })
                 }
@@ -189,7 +176,7 @@ fun ConnectionsTool(pad: PaddingValues, open: (Tool, String) -> Unit) {
                                 Text("${conns.size} connection${if (conns.size > 1) "s" else ""} · $hosts host${if (hosts > 1) "s" else ""}", style = MaterialTheme.typography.bodySmall)
                                 apps.packages(uid).firstOrNull()?.let { if (ConnParse.SYSTEM_UIDS[uid] == null) Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                             }
-                            Text(if (uid in expanded) "▾" else "▸")
+                            PlaitIcon(if (uid in expanded) PlaitIcon.ExpandMore else PlaitIcon.ChevronRight, null, Modifier.size(20.dp), MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         if (uid in expanded) conns.sortedBy { it.remoteIp }.forEach { c -> ConnRow(c, names[c.remoteIp], firstSeen[c.key] ?: 0) { detail = c } }
                     }
@@ -200,30 +187,28 @@ fun ConnectionsTool(pad: PaddingValues, open: (Tool, String) -> Unit) {
 
     detail?.let { c ->
         val host = names[c.remoteIp]?.takeIf { it.isNotEmpty() }
-        AlertDialog(
-            onDismissRequest = { detail = null },
-            title = { Text(host ?: c.remoteIp) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Mono("${c.proto} ${c.remoteIp}:${c.remotePort}")
-                    Text("${ConnParse.PORT_NAMES[c.remotePort] ?: "port ${c.remotePort}"} · ${c.state.lowercase().replace('_', ' ')}", style = MaterialTheme.typography.bodySmall)
-                    Text("from ${apps.label(c.uid)} · local port ${c.localPort}", style = MaterialTheme.typography.bodySmall)
+        fun go(tool: Tool, address: String) { detail = null; open(tool, address) }
+        PlaitScrollSheet({ detail = null }, title = host ?: c.remoteIp) {
+            Column(Modifier.padding(horizontal = 4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Mono("${c.proto} ${c.remoteIp}:${c.remotePort}")
+                Text("${ConnParse.PORT_NAMES[c.remotePort] ?: "port ${c.remotePort}"} · ${c.state.lowercase().replace('_', ' ')}", style = MaterialTheme.typography.bodySmall)
+                Text("from ${apps.label(c.uid)} · local port ${c.localPort}", style = MaterialTheme.typography.bodySmall)
+            }
+            SettingsGroup(sidePadding = 0.dp) {
+                row { SettingsRow("Who owns it", icon = Tool.WHOIS.icon, onClick = { go(Tool.WHOIS, c.remoteIp) }) }
+                if (c.proto == "TCP" && c.remotePort in setOf(443, 8443, 993, 465, 995, 853, 8883)) row {
+                    SettingsRow("Inspect its certificate", icon = Tool.TLS.icon, onClick = { go(Tool.TLS, (host ?: c.remoteIp) + ":" + c.remotePort) })
                 }
-            },
-            confirmButton = {
-                Column {
-                    TextButton(onClick = { detail = null; open(Tool.WHOIS, c.remoteIp) }) { Text("Who owns it") }
-                    if (c.proto == "TCP" && c.remotePort in setOf(443, 8443, 993, 465, 995, 853, 8883)) TextButton(onClick = { detail = null; open(Tool.TLS, (host ?: c.remoteIp) + ":" + c.remotePort) }) { Text("Inspect its certificate") }
-                    TextButton(onClick = { detail = null; open(Tool.PING, c.remoteIp) }) { Text("Ping") }
-                    TextButton(onClick = { detail = null; open(Tool.TRACE, c.remoteIp) }) { Text("Trace the route") }
-                    TextButton(onClick = {
+                row { SettingsRow("Ping", icon = Tool.PING.icon, onClick = { go(Tool.PING, c.remoteIp) }) }
+                row { SettingsRow("Trace the route", icon = Tool.TRACE.icon, onClick = { go(Tool.TRACE, c.remoteIp) }) }
+                row {
+                    SettingsRow("Copy address", icon = PlaitIcon.Copy, chevron = false, onClick = {
                         ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("address", "${c.remoteIp}:${c.remotePort}"))
                         Toast.makeText(ctx, "Copied ${c.remoteIp}:${c.remotePort}", Toast.LENGTH_SHORT).show()
-                    }) { Text("Copy address") }
+                    })
                 }
-            },
-            dismissButton = { TextButton(onClick = { detail = null }) { Text("Close") } },
-        )
+            }
+        }
     }
 }
 

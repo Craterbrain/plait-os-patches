@@ -1,6 +1,7 @@
 package app.plait.backup
 
 import android.os.Process
+import java.util.concurrent.CancellationException
 import java.io.File
 import java.security.KeyFactory
 import java.security.PublicKey
@@ -17,7 +18,7 @@ class DevRootBackend(private val context: android.content.Context) : Backend {
     override val name = "Root (development backend)"
 
     private val myUid = Process.myUid()
-    private var managerKey: PublicKey? = null
+    @Volatile private var managerKey: PublicKey? = null
 
     override fun unavailableReason(): String? = RootShell.problem()
 
@@ -33,12 +34,12 @@ class DevRootBackend(private val context: android.content.Context) : Backend {
     }
 
     private fun active(grantId: String): Boolean =
-        RootShell.run("content call --uri content://$GRANTS --method check --arg $grantId", timeoutMinutes = 1)
+        RootShell.run("content call --uri content://$GRANTS --method check --arg ${RootShell.quote(grantId)}", timeoutMinutes = 1)
             .out.contains("active=true")
 
     private fun logUse(grantId: String, what: String) {
         val safe = what.replace(Regex("[^A-Za-z0-9._ +-]"), "_")
-        RootShell.run("content call --uri content://$GRANTS --method used --arg $grantId --extra what:s:'$safe'", timeoutMinutes = 1)
+        RootShell.run("content call --uri content://$GRANTS --method used --arg ${RootShell.quote(grantId)} --extra what:s:'$safe'", timeoutMinutes = 1)
     }
 
     /** Null if the grant allows [scope] on [pkg] for this app now, else the reason it does not. */
@@ -65,6 +66,9 @@ class DevRootBackend(private val context: android.content.Context) : Backend {
         try {
             val r = RootShell.run(backupScript(pkg, userId, parts, out))
             if (!r.ok) return false.also { log("Failed ($pkg): ${r.err.ifBlank { "exit ${r.code}" }.trim()}") }
+            if (listNames(out).none { name -> parts.any { it.fileName == name } }) {
+                return false.also { log("Failed ($pkg): no archive dir") }
+            }
             // The name and icon go in the staging folder too, so the manifest covers them; they are copied out plain below
             AppMeta.collect(context, pkg).let { (label, icon) ->
                 label?.let { b -> RootShell.writeFile("$out/${AppMeta.LABEL}") { it.write(b) } }
@@ -82,10 +86,13 @@ class DevRootBackend(private val context: android.content.Context) : Backend {
             }
             // Swap in the new archive only once every file is encrypted, so a failed backup keeps the previous one
             val swap = RootShell.run(
-                "rm -rf $dest && mv $fresh $dest && chown 1023:1023 $ROOT_DIR && chown -R 1023:1023 $ROOT_DIR/apps && chmod -R u=rwX,g=rwX,o= $dest && restorecon -RF $ROOT_DIR/apps",
+                "chown 1023:1023 $ROOT_DIR && chown -R 1023:1023 $ROOT_DIR/apps && chmod -R u=rwX,g=rwX,o= $fresh && " +
+                    "restorecon -RF $ROOT_DIR/apps && " + "(\n${replaceArchiveScript(dest)}\n)",
                 timeoutMinutes = 5,
             )
             if (!swap.ok) return false.also { log("Failed ($pkg): ${swap.err.trim()}") }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             return false.also { log("Failed ($pkg): ${e.message}") }
         } finally {
@@ -97,7 +104,7 @@ class DevRootBackend(private val context: android.content.Context) : Backend {
 
     /** File names in a dir we control, limited to a safe charset (they are used in shell commands). */
     private fun listNames(dir: String): List<String> =
-        RootShell.run("ls $dir", timeoutMinutes = 1).out.lines().map { it.trim() }
+        RootShell.run("ls -- $dir", timeoutMinutes = 1).out.lines().map { it.trim() }
             .filter { it.matches(Regex("[A-Za-z0-9._-]+")) && it != "." && it != ".." }
 
     /** Writes the manifest (SHA-256 of every file) and its signature into [dir] (staging, before encryption). */
@@ -131,7 +138,9 @@ class DevRootBackend(private val context: android.content.Context) : Backend {
         val prep = RootShell.run("rm -rf $stage && mkdir -p $STAGE && chmod 0700 $STAGE && mkdir -m 0700 $stage", timeoutMinutes = 1)
         if (!prep.ok) return false.also { log("Failed ($pkg): could not stage the archive: ${prep.err.trim()}") }
         try {
-            for (name in listNames(src)) {
+            val names = listNames(src)
+            if (ArchiveCheck.indexFiles(names) == null) return false.also { log("Failed ($pkg): could not stage the archive") }
+            for (name in names) {
                 if (name.endsWith(ArchiveCrypto.SUFFIX)) {
                     try {
                         RootShell.readFile("$src/$name") { enc ->
@@ -139,6 +148,8 @@ class DevRootBackend(private val context: android.content.Context) : Backend {
                                 ArchiveCrypto.decrypt(enc, plain) { salt, it -> KeyRing.keyFor(context, salt, it) }
                             }
                         }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
                     } catch (e: Exception) {
                         return false.also { log("Refused ($pkg): $name could not be decrypted (wrong passphrase, or the file was changed)") }
                     }
@@ -172,9 +183,12 @@ class DevRootBackend(private val context: android.content.Context) : Backend {
         for (part in parts) {
             val f = "$dir/${part.fileName}"
             if (!RootShell.run("[ -f $f ]", timeoutMinutes = 1).ok) continue
-            val names = RootShell.run("zstd -q -dc $f | tar -tf -", timeoutMinutes = 10).out.lines().filter { it.isNotEmpty() }
-            val verbose = RootShell.run("zstd -q -dc $f | tar -tvf -", timeoutMinutes = 10).out.lines().filter { it.isNotEmpty() }
-            val bad = if (part == Part.APK) ArchiveCheck.unsafeApkEntry(names, verbose) else ArchiveCheck.unsafeDataEntry(pkg, names, verbose)
+            val names = RootShell.run("set -o pipefail; zstd -q -dc $f | tar -tf -", timeoutMinutes = 10)
+            val verbose = RootShell.run("set -o pipefail; zstd -q -dc $f | tar -tvf -", timeoutMinutes = 10)
+            if (!names.ok || !verbose.ok) return "${part.fileName} has an unsafe entry: listing mismatch"
+            val entries = names.out.lineSequence().filter(String::isNotEmpty).toList()
+            val details = verbose.out.lineSequence().filter(String::isNotEmpty).toList()
+            val bad = if (part == Part.APK) ArchiveCheck.unsafeApkEntry(entries, details) else ArchiveCheck.unsafeDataEntry(pkg, entries, details)
             if (bad != null) return "${part.fileName} has an unsafe entry: $bad"
         }
         return null
@@ -229,9 +243,10 @@ class DevRootBackend(private val context: android.content.Context) : Backend {
                 """
                 for D in /data/user/$userId/$provider/databases /data/user_de/$userId/$provider/databases; do
                   if [ -f ${'$'}D/$db ]; then
-                    for F in $db $db-wal; do [ -f ${'$'}D/${'$'}F ] && cp ${'$'}D/${'$'}F ${snap.path}/; done
+                    cp "${'$'}D/$db" ${snap.path}/ || exit 1
+                    if [ -f "${'$'}D/$db-wal" ]; then cp "${'$'}D/$db-wal" ${snap.path}/ || exit 1; fi
                     chown -R $myUid:$myUid ${snap.path} && chmod -R u=rwX,go= ${snap.path} && restorecon -RF ${snap.path}
-                    exit 0
+                    exit ${'$'}?
                   fi
                 done
                 echo "$db not found" >&2; exit 1
@@ -258,6 +273,8 @@ class DevRootBackend(private val context: android.content.Context) : Backend {
             log("${kind.label}: $count saved" + if (attachments > 0) ", $attachments attachments" else "")
             logUse(grantIdOf(grant), "backup ${kind.target}")
             return true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             return false.also { log("Failed (${kind.label}): ${e.message}") }
         } finally {
@@ -270,8 +287,9 @@ class DevRootBackend(private val context: android.content.Context) : Backend {
     /** Moves a finished archive into place as root (the folder belongs to the media provider's group); null on success. */
     private fun swapIn(fresh: File, dest: String, kind: Personal, log: (String) -> Unit): Unit? {
         val swap = RootShell.run(
-            "rm -rf $dest.new && mkdir -p $dest.new && cp ${fresh.path}/* $dest.new/ && rm -rf $dest && mv $dest.new $dest && " +
-                "chown 1023:1023 $ROOT_DIR && chown -R 1023:1023 $ROOT_DIR/personal && chmod -R u=rwX,g=rwX,o= $ROOT_DIR/personal && restorecon -RF $ROOT_DIR/personal",
+            "rm -rf $dest.new && mkdir -p $dest.new && cp ${fresh.path}/* $dest.new/ && " +
+                "chown 1023:1023 $ROOT_DIR && chown -R 1023:1023 $ROOT_DIR/personal && chmod -R u=rwX,g=rwX,o= $dest.new && " +
+                "restorecon -RF $ROOT_DIR/personal && " + "(\n${replaceArchiveScript(dest)}\n)",
             timeoutMinutes = 5,
         )
         return if (swap.ok) null else Unit.also { log("Failed (${kind.label}): ${swap.err.trim()}") }
@@ -289,6 +307,8 @@ class DevRootBackend(private val context: android.content.Context) : Backend {
             swapIn(fresh, Layout.personalDir(kind, userId), kind, log)?.let { return false }
             log("${kind.label}: $count imported" + if (attachments > 0) ", $attachments attachments" else "")
             return true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             return false.also { log("Failed (${kind.label}): ${e.message}") }
         } finally {
@@ -297,7 +317,7 @@ class DevRootBackend(private val context: android.content.Context) : Backend {
     }
 
     private fun grantIdOf(token: String) =
-        runCatching { GrantToken.verify(token, publicKey()!!)?.grantId }.getOrNull() ?: "unknown"
+        runCatching { publicKey()?.let { GrantToken.verify(token, it)?.grantId } }.getOrNull() ?: "unknown"
 
     companion object {
         private const val GRANTS = "app.plait.broker.grants"
@@ -305,16 +325,50 @@ class DevRootBackend(private val context: android.content.Context) : Backend {
         /** Root-only (Magisk's /data/adb): neither apps nor the shell user (adb, the broker daemon) can touch it. */
         private const val STAGE = "/data/adb/plaitbackup.stage"
 
+        internal fun replaceArchiveScript(dest: String): String {
+            val target = RootShell.quote(dest)
+            val old = RootShell.quote("$dest.old")
+            val fresh = RootShell.quote("$dest.new")
+            return """
+                if [ -e $old ]; then
+                  if [ -e $target ]; then rm -rf -- $old || exit 1
+                  else mv -- $old $target || exit 1; fi
+                fi
+                if [ -e $target ]; then mv -- $target $old || exit 1; fi
+                if mv -- $fresh $target; then rm -rf -- $old
+                else
+                  if [ -e $old ]; then mv -- $old $target; fi
+                  exit 1
+                fi
+            """.trimIndent()
+        }
+
         /**
          * Lists the archives under [rootDir]/apps: per archive "dir parts... kilobytes", then "L dir name" and "I dir base64"
          * for its plain name and icon (see [AppMeta]) when they exist. Pure, so tests can run it.
          */
-        fun listScript(rootDir: String): String =
-            "cd $rootDir/apps 2>/dev/null || exit 0\n" +
-                "for D in */user_*; do echo \"\$D \$(ls \$D | tr '\\n' ' ') \$(du -sk \$D | cut -f1)\"; " +
-                "[ -f \$D/${AppMeta.LABEL} ] && echo \"L \$D \$(head -c ${AppMeta.MAX_LABEL_BYTES} \$D/${AppMeta.LABEL} | tr -d '\\n\\r')\"; " +
-                "[ -f \$D/${AppMeta.ICON} ] && [ \$(stat -c %s \$D/${AppMeta.ICON}) -le ${AppMeta.MAX_ICON_BYTES} ] && " +
-                "echo \"I \$D \$(base64 \$D/${AppMeta.ICON} | tr -d '\\n')\"; true; done\n"
+        fun listScript(rootDir: String): String = buildString {
+            appendLine("cd ${RootShell.quote(rootDir)} 2>/dev/null || exit 0")
+            appendLine("""
+                for D in apps/*/user_*; do
+                  [ -d "${'$'}D" ] || continue
+                  REL=${'$'}{D#apps/}
+                  echo "${'$'}REL ${'$'}(ls -- "${'$'}D" | tr '\n' ' ') ${'$'}(du -sk -- "${'$'}D" | cut -f1)"
+                  [ -f "${'$'}D/${AppMeta.LABEL}" ] && echo "L ${'$'}REL ${'$'}(head -c ${AppMeta.MAX_LABEL_BYTES} "${'$'}D/${AppMeta.LABEL}" | tr -d '\n\r')"
+                  [ -f "${'$'}D/${AppMeta.ICON}" ] && [ ${'$'}(stat -c %s "${'$'}D/${AppMeta.ICON}") -le ${AppMeta.MAX_ICON_BYTES} ] &&
+                    echo "I ${'$'}REL ${'$'}(base64 "${'$'}D/${AppMeta.ICON}" | tr -d '\n')"
+                done
+            """.trimIndent())
+            Personal.entries.forEach { kind ->
+                appendLine("""
+                    for D in personal/${kind.dirName}/user_*; do
+                      if [ -f "${'$'}D/${kind.fileName}" ] || [ -f "${'$'}D/${kind.fileName}${ArchiveCrypto.SUFFIX}" ]; then
+                        echo "${kind.target} ${'$'}{D##*/} ${'$'}(du -sk -- "${'$'}D" | cut -f1)"
+                      fi
+                    done
+                """.trimIndent())
+            }
+        }
 
         /** The archives in [listScript]'s output; whatever is not a plain package name or a sane icon is dropped. */
         fun parseList(out: String): List<ArchiveApp> {
@@ -331,8 +385,13 @@ class DevRootBackend(private val context: android.content.Context) : Backend {
             return out.lines().mapNotNull { line ->
                 val f = line.trim().split(' ').filter { it.isNotEmpty() }
                 if (f.size < 2 || f[0] == "L" || f[0] == "I") return@mapNotNull null
+                Personal.of(f[0])?.let { kind ->
+                    val user = f.getOrNull(1)?.let(Layout::archiveUserId) ?: return@mapNotNull null
+                    val kb = f.getOrNull(2)?.toLongOrNull() ?: return@mapNotNull null
+                    return@mapNotNull ArchiveApp(kind.target, user, emptySet(), kb * 1024)
+                }
                 val pkg = f[0].substringBefore('/')
-                val user = f[0].substringAfter("user_").toIntOrNull() ?: return@mapNotNull null
+                val user = Layout.archiveUserId(f[0].substringAfter('/', "")) ?: return@mapNotNull null
                 val parts = Part.entries.filter { p -> f.any { it == p.fileName || it == p.fileName + ArchiveCrypto.SUFFIX } }.toSet()
                 val kb = f.last().toLongOrNull() ?: 0
                 if (parts.isEmpty() || !Layout.isSafePackage(pkg)) null else ArchiveApp(pkg, user, parts, kb * 1024, labels[f[0]], icons[f[0]])
@@ -434,11 +493,11 @@ class DevRootBackend(private val context: android.content.Context) : Backend {
                     """
                     if [ -f ${'$'}SRC/${part.fileName} ]; then
                       mkdir -p $parent/$pkg
-                      find $parent/$pkg -mindepth 1 -maxdepth 1 ! -name cache ! -name code_cache -exec rm -rf {} +
+                      find $parent/$pkg -mindepth 1 -maxdepth 1 ! -name cache ! -name code_cache -exec rm -rf {} + || exit 1
                       zstd -q -dc ${'$'}SRC/${part.fileName} | tar -xpf - -C $parent --exclude=$pkg/cache --exclude=$pkg/code_cache || exit 1
                       find $parent/$pkg -mindepth 1 -maxdepth 1 ! -name cache ! -name code_cache -exec chown -R ${'$'}AID:$group {} +
                       chown ${'$'}AID:$group $parent/$pkg
-                      restorecon -RF $parent/$pkg
+                      restorecon -RF $parent/$pkg || exit 1
                     fi
                     """.trimIndent() + "\n"
                 )

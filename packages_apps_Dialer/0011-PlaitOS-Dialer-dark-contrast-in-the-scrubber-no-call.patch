@@ -1,0 +1,932 @@
+From a39d36125869b5539ca9da0904c4182df254f996 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 22:05:30 -0600
+Subject: [PATCH] PlaitOS: Dialer dark contrast, # in the scrubber, no call log
+ pop-in
+
+- Primary/secondary text colours follow the Plait theme roles (names
+  were mid-grey in dark mode, dimmer than the line under them); the SIM
+  label uses the secondary text colour instead of the account's fixed
+  highlight (2.2:1 on dark cards).
+- The A-Z scrubber puts # where the list does (the contacts provider
+  sorts digit names after Z).
+- Call log: rows load once into a per-cursor cache and rebind
+  synchronously; the first 60 rows are warmed after a cursor loads; a
+  recycled row shows its own number and a neutral avatar while loading,
+  never the previous row; a rebind of the row already shown keeps it on
+  screen while it reloads; cached photos draw without a fade.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
+---
+ .../app/calllog/BlockReportSpamListener.java  |  13 +-
+ .../dialer/app/calllog/CallLogAdapter.java    | 359 ++++++++++++------
+ .../dialer/app/calllog/CallLogFragment.java   |   8 +-
+ .../calllog/CallLogListItemViewHolder.java    |   1 +
+ .../app/calllog/PhoneCallDetailsHelper.java   |  11 +-
+ .../app/res/layout/call_log_list_item.xml     |   1 +
+ .../contactphoto/ContactPhotoManagerImpl.java |  40 +-
+ .../contactsfragment/AlphabetScrubber.java    |  13 +-
+ .../contactsfragment/ContactsAdapter.java     |  14 +
+ .../contactsfragment/ContactsFragment.java    |   1 +
+ .../res/color/dialer_primary_text_color.xml   |   4 +-
+ .../res/color/dialer_secondary_text_color.xml |   4 +-
+ 12 files changed, 296 insertions(+), 173 deletions(-)
+
+diff --git a/java/com/android/dialer/app/calllog/BlockReportSpamListener.java b/java/com/android/dialer/app/calllog/BlockReportSpamListener.java
+index 865cb81..cc37b15 100644
+--- a/java/com/android/dialer/app/calllog/BlockReportSpamListener.java
++++ b/java/com/android/dialer/app/calllog/BlockReportSpamListener.java
+@@ -19,7 +19,6 @@ package com.android.dialer.app.calllog;
+ import android.content.Context;
+ import android.support.annotation.NonNull;
+ import android.support.v4.app.FragmentManager;
+-import android.support.v7.widget.RecyclerView;
+ import android.view.View;
+ import com.android.dialer.blocking.FilteredNumberAsyncQueryHandler;
+ import com.android.dialer.blockreportspam.BlockReportSpamDialogs;
+@@ -41,7 +40,7 @@ public class BlockReportSpamListener implements CallLogListItemViewHolder.OnClic
+   private final Context context;
+   private final View rootView;
+   private final FragmentManager fragmentManager;
+-  private final RecyclerView.Adapter adapter;
++  private final CallLogAdapter adapter;
+   private final FilteredNumberAsyncQueryHandler filteredNumberAsyncQueryHandler;
+   private final Spam spam;
+   private final SpamSettings spamSettings;
+@@ -51,7 +50,7 @@ public class BlockReportSpamListener implements CallLogListItemViewHolder.OnClic
+       Context context,
+       View rootView,
+       FragmentManager fragmentManager,
+-      RecyclerView.Adapter adapter,
++      CallLogAdapter adapter,
+       FilteredNumberAsyncQueryHandler filteredNumberAsyncQueryHandler) {
+     this.context = context;
+     this.rootView = rootView;
+@@ -91,7 +90,7 @@ public class BlockReportSpamListener implements CallLogListItemViewHolder.OnClic
+                   uri -> {
+                     Logger.get(context)
+                         .logImpression(DialerImpression.Type.USER_ACTION_BLOCKED_NUMBER);
+-                    adapter.notifyDataSetChanged();
++                    adapter.invalidateAndRefreshRows();
+                   },
+                   number,
+                   countryIso);
+@@ -132,7 +131,7 @@ public class BlockReportSpamListener implements CallLogListItemViewHolder.OnClic
+                   uri -> {
+                     Logger.get(context)
+                         .logImpression(DialerImpression.Type.USER_ACTION_BLOCKED_NUMBER);
+-                    adapter.notifyDataSetChanged();
++                    adapter.invalidateAndRefreshRows();
+                   },
+                   number,
+                   countryIso);
+@@ -170,7 +169,7 @@ public class BlockReportSpamListener implements CallLogListItemViewHolder.OnClic
+                   (rows, values) -> {
+                     Logger.get(context)
+                         .logImpression(DialerImpression.Type.USER_ACTION_UNBLOCKED_NUMBER);
+-                    adapter.notifyDataSetChanged();
++                    adapter.invalidateAndRefreshRows();
+                   },
+                   blockId);
+             },
+@@ -199,7 +198,7 @@ public class BlockReportSpamListener implements CallLogListItemViewHolder.OnClic
+                     ReportingLocation.Type.CALL_LOG_HISTORY,
+                     contactSourceType);
+               }
+-              adapter.notifyDataSetChanged();
++              adapter.invalidateAndRefreshRows();
+             },
+             null)
+         .show(fragmentManager, BlockReportSpamDialogs.NOT_SPAM_DIALOG_TAG);
+diff --git a/java/com/android/dialer/app/calllog/CallLogAdapter.java b/java/com/android/dialer/app/calllog/CallLogAdapter.java
+index 5b15756..eae1861 100644
+--- a/java/com/android/dialer/app/calllog/CallLogAdapter.java
++++ b/java/com/android/dialer/app/calllog/CallLogAdapter.java
+@@ -99,6 +99,7 @@ import com.google.i18n.phonenumbers.NumberParseException;
+ import com.google.i18n.phonenumbers.PhoneNumberUtil;
+ import com.google.i18n.phonenumbers.Phonenumber.PhoneNumber;
+ import java.util.ArrayList;
++import java.util.List;
+ import java.util.Map;
+ import java.util.Set;
+ import java.util.concurrent.ConcurrentHashMap;
+@@ -143,7 +144,56 @@ public class CallLogAdapter extends GroupingListAdapter
+   /** Helper to group call log entries. */
+   private final CallLogGroupBuilder callLogGroupBuilder;
+ 
+-  private final AsyncTaskExecutor asyncTaskExecutor = AsyncTaskExecutors.createAsyncTaskExecutor();
++  private final AsyncTaskExecutor asyncTaskExecutor = AsyncTaskExecutors.createThreadPoolExecutor();
++  private static final int PREFETCH_ROWS = 60;
++  // Each cursor/invalidation owns a separate cache. Workers can only write into their snapshot.
++  private ConcurrentMap<Long, LoadedRow> loadedRows = new ConcurrentHashMap<>();
++  private AsyncTask<Void, Void, Void> warmRowsTask;
++
++  private static final class CallRow {
++    final long id;
++    final int position;
++    final String number;
++    final PhoneCallDetails details;
++    final CallDetailsEntries entries;
++    final long[] callIds;
++    final boolean firstInDay;
++    final boolean lastInDay;
++    final CharSequence header;
++    final int callbackAction;
++    final boolean spamEnabled;
++
++    CallRow(long id, int position, PhoneCallDetails details, CallDetailsEntries entries,
++        long[] callIds, boolean firstInDay, boolean lastInDay, CharSequence header,
++        int callbackAction, boolean spamEnabled) {
++      this.id = id;
++      this.position = position;
++      this.details = details;
++      this.number = details.number == null ? null : details.number.toString();
++      this.entries = entries;
++      this.callIds = callIds;
++      this.firstInDay = firstInDay;
++      this.lastInDay = lastInDay;
++      this.header = header;
++      this.callbackAction = callbackAction;
++      this.spamEnabled = spamEnabled;
++    }
++  }
++
++  private static final class LoadedRow {
++    final CallRow row;
++    final ContactInfo info;
++    final Integer blockId;
++    final String numberType;
++
++    LoadedRow(CallRow row, ContactInfo info, Integer blockId, String numberType) {
++      this.row = row;
++      this.info = info;
++      this.blockId = blockId;
++      this.numberType = numberType;
++    }
++  }
++
+   private ContactInfoCache contactInfoCache;
+   // Tracks the position of the currently expanded list item.
+   private int currentlyExpandedPosition = RecyclerView.NO_POSITION;
+@@ -555,6 +605,10 @@ public class CallLogAdapter extends GroupingListAdapter
+         new CallLogListItemHelper(phoneCallDetailsHelper, resources, this.callLogCache);
+     callLogGroupBuilder = new CallLogGroupBuilder(activity.getApplicationContext(), this);
+     this.filteredNumberAsyncQueryHandler = Assert.isNotNull(filteredNumberAsyncQueryHandler);
++    dataSetObserver = new android.database.DataSetObserver() {
++      @Override public void onChanged() { invalidateAndRefreshRows(); }
++      @Override public void onInvalidated() { invalidateAndRefreshRows(); }
++    };
+ 
+     blockReportSpamListener =
+         new BlockReportSpamListener(
+@@ -652,6 +706,7 @@ public class CallLogAdapter extends GroupingListAdapter
+   /** Requery on background thread when {@link Cursor} changes. */
+   @Override
+   protected void onContentChanged() {
++    invalidateLoadedRows();
+     callFetcher.fetchCalls();
+   }
+ 
+@@ -659,6 +714,50 @@ public class CallLogAdapter extends GroupingListAdapter
+     this.loading = loading;
+   }
+ 
++  @Override
++  public void changeCursor(Cursor cursor) {
++    invalidateLoadedRows();
++    super.changeCursor(cursor);
++    if (cursor != null) warmLoadedRows();
++  }
++
++  public void invalidateAndRefreshRows() {
++    invalidateLoadedRows();
++    notifyDataSetChanged();
++  }
++
++  private void invalidateLoadedRows() {
++    if (warmRowsTask != null) {
++      warmRowsTask.cancel(true);
++      warmRowsTask = null;
++    }
++    loadedRows = new ConcurrentHashMap<>();
++  }
++
++  private void warmLoadedRows() {
++    List<CallRow> rows = new ArrayList<>();
++    for (int position = 0; position < Math.min(getItemCount(), PREFETCH_ROWS); position++) {
++      if (getItemViewType(position) != VIEW_TYPE_CALLLOG) continue;
++      Cursor cursor = (Cursor) getItem(position);
++      if (cursor != null && !isHiddenRow(cursor.getString(CallLogQuery.NUMBER),
++          cursor.getLong(CallLogQuery.ID))) {
++        rows.add(readRow(cursor, position));
++      }
++    }
++    if (rows.isEmpty()) return;
++    ConcurrentMap<Long, LoadedRow> cache = loadedRows;
++    warmRowsTask = new AsyncTask<Void, Void, Void>() {
++      @Override protected Void doInBackground(Void... unused) {
++        for (CallRow row : rows) {
++          if (isCancelled()) break;
++          cache.computeIfAbsent(row.id, key -> loadData(row));
++        }
++        return null;
++      }
++    };
++    asyncTaskExecutor.submit(LOAD_DATA_TASK_IDENTIFIER, warmRowsTask);
++  }
++
+   public boolean isEmpty() {
+     if (loading) {
+       // We don't want the empty state to show when loading.
+@@ -670,6 +769,7 @@ public class CallLogAdapter extends GroupingListAdapter
+ 
+   public void clearFilteredNumbersCache() {
+     filteredNumberAsyncQueryHandler.clearCache();
++    invalidateLoadedRows();
+   }
+ 
+   public void onResume() {
+@@ -679,7 +779,7 @@ public class CallLogAdapter extends GroupingListAdapter
+     }
+     isSpamEnabled = SpamComponent.get(activity).spamSettings().isSpamEnabled();
+     getDuo().registerListener(this);
+-    notifyDataSetChanged();
++    invalidateAndRefreshRows();
+   }
+ 
+   public void onPause() {
+@@ -781,6 +881,7 @@ public class CallLogAdapter extends GroupingListAdapter
+ 
+       if (views.asyncTask != null) {
+         views.asyncTask.cancel(true);
++        views.asyncTask = null;
+       }
+     }
+   }
+@@ -811,30 +912,126 @@ public class CallLogAdapter extends GroupingListAdapter
+       return;
+     }
+     CallLogListItemViewHolder views = (CallLogListItemViewHolder) viewHolder;
++    if (views.asyncTask != null) {
++      views.asyncTask.cancel(true);
++      views.asyncTask = null;
++    }
++    long id = c.getLong(CallLogQuery.ID);
++    // A rebind of the row this holder already shows (cache invalidated by a contact lookup or a
++    // refresh) keeps the current content until the reload lands, instead of flashing a placeholder.
++    boolean sameRowShown = views.isLoaded && views.rowId == id;
++    LoadedRow loaded = loadedRows.get(id);
++    CallRow row = loaded == null ? readRow(c, position) : loaded.row;
++    PhoneCallDetails details = row.details;
++    views.rowId = id;
++    views.callIds = row.callIds;
++    views.number = row.number;
++    views.countryIso = details.countryIso;
++    views.postDialDigits = details.postDialDigits;
++    views.numberPresentation = details.numberPresentation;
++    views.callType = details.callTypes[0];
++    views.voicemailUri = details.voicemailUri;
++    views.callbackAction = row.callbackAction;
++    views.dayGroupHeaderVisibility = row.firstInDay ? View.VISIBLE : View.GONE;
++    views.dayGroupHeaderText = row.header;
++    views.setDetailedPhoneDetails(row.entries);
++    views.isCallComposerCapable = isCallComposerCapable(views.number, loaded == null);
+     updateCheckMarkedStatusOfEntry(views);
+ 
+-    views.isLoaded = false;
+-    int groupSize = getGroupSize(position);
+-    CallDetailsEntries callDetailsEntries = createCallDetailsEntries(c, groupSize);
+-    PhoneCallDetails details = createPhoneCallDetails(c, groupSize, views);
+-    if (isHiddenRow(views.number, c.getLong(CallLogQuery.ID))) {
++    if (isHiddenRow(views.number, id)) {
+       views.callLogEntryView.setVisibility(View.GONE);
+       views.dayGroupHeader.setVisibility(View.GONE);
+       return;
+-    } else {
+-      views.callLogEntryView.setVisibility(View.VISIBLE);
+-      // dayGroupHeader will be restored after loadAndRender() if it is needed.
+     }
+-    final int day = getDayGroup(views.rowId);
+-    final int cursorPosition = c.getPosition();
+-    final Cursor next = position + 1 < getItemCount() ? (Cursor) getItem(position + 1) : null;
+-    final boolean lastInGroup = next == null || getDayGroup(next.getLong(CallLogQuery.ID)) != day;
+-    c.moveToPosition(cursorPosition);
+-    styleCallLogGroup(views.callLogEntryView, day != details.previousGroup, lastInGroup);
+-    if (currentlyExpandedRowId == views.rowId) {
++    views.callLogEntryView.setVisibility(View.VISIBLE);
++    styleCallLogGroup(views.callLogEntryView, row.firstInDay, row.lastInDay);
++    if (currentlyExpandedRowId == id) {
+       views.inflateActionViewStub();
+     }
+-    loadAndRender(views, views.rowId, details, callDetailsEntries);
++    if (loaded != null) {
++      applyLoadedRow(views, loaded);
++      return;
++    }
++
++    if (!sameRowShown) {
++      showPlaceholder(views);
++    }
++    ConcurrentMap<Long, LoadedRow> cache = loadedRows;
++    AsyncTask<Void, Void, LoadedRow> task = new AsyncTask<Void, Void, LoadedRow>() {
++      @Override protected LoadedRow doInBackground(Void... unused) {
++        return isCancelled() ? null : cache.computeIfAbsent(id, key -> loadData(row));
++      }
++
++      @Override protected void onPostExecute(LoadedRow result) {
++        if (cache == loadedRows && views.asyncTask == this && views.rowId == id) {
++          views.asyncTask = null;
++          if (result != null) applyLoadedRow(views, result);
++        }
++      }
++    };
++    views.asyncTask = task;
++    asyncTaskExecutor.submit(LOAD_DATA_TASK_IDENTIFIER, task);
++  }
++
++  private CallRow readRow(Cursor cursor, int position) {
++    int size = getGroupSize(position);
++    long id = cursor.getLong(CallLogQuery.ID);
++    PhoneCallDetails details = createPhoneCallDetails(cursor, size);
++    CallDetailsEntries entries = createCallDetailsEntries(cursor, size);
++    long[] ids = getCallIds(cursor, size);
++    int day = getDayGroup(id);
++    int cursorPosition = cursor.getPosition();
++    Cursor next = position + 1 < getItemCount() ? (Cursor) getItem(position + 1) : null;
++    boolean last = next == null || getDayGroup(next.getLong(CallLogQuery.ID)) != day;
++    cursor.moveToPosition(cursorPosition);
++    boolean first = day != details.previousGroup;
++    return new CallRow(id, position, details, entries, ids, first, last,
++        first ? getGroupDescription(day) : null, getCallbackAction(id), isSpamEnabled);
++  }
++
++  private void showPlaceholder(CallLogListItemViewHolder views) {
++    views.isLoaded = false;
++    views.info = ContactInfo.EMPTY;
++    views.isSpam = false;
++    views.blockId = null;
++    views.isSpamFeatureEnabled = false;
++    views.accountHandle = null;
++    views.displayNumber = PhoneNumberHelper.canPlaceCallsTo(views.number, views.numberPresentation)
++        ? views.number : "";
++    views.nameOrNumber = views.displayNumber;
++    views.numberType = "";
++    views.callTypeOrLocation = "";
++    views.phoneCallDetailsViews.nameView.setText(views.displayNumber);
++    views.phoneCallDetailsViews.nameView.setTextDirection(View.TEXT_DIRECTION_LTR);
++    views.phoneCallDetailsViews.callLocationAndDate.setText(null);
++    views.phoneCallDetailsViews.callTypeIcons.setVisibility(View.GONE);
++    views.phoneCallDetailsViews.callAccountLabel.setVisibility(View.GONE);
++    views.phoneCallDetailsViews.transcriptionView.setVisibility(View.GONE);
++    views.workIconView.setVisibility(View.GONE);
++    views.quickContactView.setContentDescription(null);
++    views.primaryActionView.setContentDescription(null);
++    views.quickContactView.assignContactUri(null);
++    com.android.dialer.contactphoto.ContactPhotoManager photos =
++        com.android.dialer.contactphoto.ContactPhotoManager.getInstance(activity);
++    photos.removePhoto(views.quickContactView);
++    photos.loadDialerThumbnailOrPhoto(views.quickContactView, null, 0, null, views.displayNumber,
++        com.android.dialer.lettertile.LetterTileDrawable.TYPE_DEFAULT);
++    views.showActions(false);
++    views.dayGroupHeader.setVisibility(views.dayGroupHeaderVisibility);
++    views.dayGroupHeader.setText(views.dayGroupHeaderText);
++  }
++
++  private void applyLoadedRow(CallLogListItemViewHolder views, LoadedRow loaded) {
++    CallRow row = loaded.row;
++    views.info = loaded.info;
++    views.numberType = loaded.numberType;
++    views.blockId = loaded.blockId;
++    views.isSpam = row.details.isSpam;
++    views.isSpamFeatureEnabled = row.spamEnabled;
++    views.displayNumber = row.details.displayNumber;
++    views.accountHandle = row.details.accountHandle;
++    views.isLoaded = true;
++    render(views, row.details, row.id);
+   }
+ 
+   private void styleCallLogGroup(View row, boolean first, boolean last) {
+@@ -875,78 +1072,15 @@ public class CallLogAdapter extends GroupingListAdapter
+     return number != null && PhoneNumberUtils.isEmergencyNumber(number);
+   }
+ 
+-  private void loadAndRender(
+-      final CallLogListItemViewHolder viewHolder,
+-      final long rowId,
+-      final PhoneCallDetails details,
+-      final CallDetailsEntries callDetailsEntries) {
+-    LogUtil.d("CallLogAdapter.loadAndRender", "position: %d", viewHolder.getAdapterPosition());
+-    // Reset block and spam information since this view could be reused which may contain
+-    // outdated data.
+-    viewHolder.isSpam = false;
+-    viewHolder.blockId = null;
+-    viewHolder.isSpamFeatureEnabled = false;
+-
+-    // Attempt to set the isCallComposerCapable field. If capabilities are unknown for this number,
+-    // the value will be false while capabilities are requested. mExpandCollapseListener will
+-    // attempt to set the field properly in that case
+-    viewHolder.isCallComposerCapable = isCallComposerCapable(viewHolder.number);
+-    viewHolder.setDetailedPhoneDetails(callDetailsEntries);
+-    final AsyncTask<Void, Void, Boolean> loadDataTask =
+-        new AsyncTask<Void, Void, Boolean>() {
+-          @Override
+-          protected Boolean doInBackground(Void... params) {
+-            viewHolder.blockId =
+-                filteredNumberAsyncQueryHandler.getBlockedIdSynchronous(
+-                    viewHolder.number, viewHolder.countryIso);
+-            details.isBlocked = viewHolder.blockId != null;
+-            if (isCancelled()) {
+-              return false;
+-            }
+-            if (isSpamEnabled) {
+-              viewHolder.isSpamFeatureEnabled = true;
+-              // Only display the call as a spam call if there are incoming calls in the list.
+-              // Call log cards with only outgoing calls should never be displayed as spam.
+-              viewHolder.isSpam =
+-                  details.hasIncomingCalls()
+-                      && SpamComponent.get(activity)
+-                          .spam()
+-                          .checkSpamStatusSynchronous(viewHolder.number, viewHolder.countryIso);
+-              details.isSpam = viewHolder.isSpam;
+-            }
+-            return !isCancelled() && loadData(viewHolder, rowId, details);
+-          }
+-
+-          @Override
+-          protected void onPostExecute(Boolean success) {
+-            viewHolder.isLoaded = true;
+-            if (success) {
+-              viewHolder.callbackAction = getCallbackAction(viewHolder.rowId);
+-              int currentDayGroup = getDayGroup(viewHolder.rowId);
+-              if (currentDayGroup != details.previousGroup) {
+-                viewHolder.dayGroupHeaderVisibility = View.VISIBLE;
+-                viewHolder.dayGroupHeaderText = getGroupDescription(currentDayGroup);
+-              } else {
+-                viewHolder.dayGroupHeaderVisibility = View.GONE;
+-              }
+-              render(viewHolder, details, rowId);
+-            }
+-          }
+-        };
+-
+-    viewHolder.asyncTask = loadDataTask;
+-    asyncTaskExecutor.submit(LOAD_DATA_TASK_IDENTIFIER, loadDataTask);
+-  }
+-
+   @MainThread
+-  private boolean isCallComposerCapable(@Nullable String number) {
++  private boolean isCallComposerCapable(@Nullable String number, boolean requestIfUnknown) {
+     if (number == null) {
+       return false;
+     }
+ 
+     EnrichedCallCapabilities capabilities = getEnrichedCallManager().getCapabilities(number);
+     if (capabilities == null) {
+-      getEnrichedCallManager().requestCapabilities(number);
++      if (requestIfUnknown) getEnrichedCallManager().requestCapabilities(number);
+       return false;
+     }
+     return capabilities.isCallComposerCapable();
+@@ -958,7 +1092,7 @@ public class CallLogAdapter extends GroupingListAdapter
+    */
+   @MainThread
+   private PhoneCallDetails createPhoneCallDetails(
+-      Cursor cursor, int count, final CallLogListItemViewHolder views) {
++      Cursor cursor, int count) {
+     Assert.isMainThread();
+     final String number = cursor.getString(CallLogQuery.NUMBER);
+     final String postDialDigits = cursor.getString(CallLogQuery.POST_DIAL_DIGITS);
+@@ -989,24 +1123,13 @@ public class CallLogAdapter extends GroupingListAdapter
+       details.dataUsage = cursor.getLong(CallLogQuery.DATA_USAGE);
+     }
+ 
+-    views.rowId = cursor.getLong(CallLogQuery.ID);
+-    // Stash away the Ids of the calls so that we can support deleting a row in the call log.
+-    views.callIds = getCallIds(cursor, count);
+     details.previousGroup = getPreviousDayGroup(cursor);
+ 
+-    // Store values used when the actions ViewStub is inflated on expansion.
+-    views.number = number;
+-    views.countryIso = details.countryIso;
+-    views.postDialDigits = details.postDialDigits;
+-    views.numberPresentation = numberPresentation;
+-
+     if (details.callTypes[0] == CallLog.Calls.VOICEMAIL_TYPE
+         || details.callTypes[0] == CallLog.Calls.MISSED_TYPE) {
+       details.isRead = cursor.getInt(CallLogQuery.IS_READ) == 1;
+     }
+-    views.callType = cursor.getInt(CallLogQuery.CALL_TYPE);
+-    views.voicemailUri = cursor.getString(CallLogQuery.VOICEMAIL_URI);
+-    details.voicemailUri = views.voicemailUri;
++    details.voicemailUri = cursor.getString(CallLogQuery.VOICEMAIL_URI);
+ 
+     return details;
+   }
+@@ -1046,14 +1169,15 @@ public class CallLogAdapter extends GroupingListAdapter
+    * thread. Do NOT put any cursor operation here since it's not thread safe.
+    */
+   @WorkerThread
+-  private boolean loadData(CallLogListItemViewHolder views, long rowId, PhoneCallDetails details) {
++  private LoadedRow loadData(CallRow row) {
+     Assert.isWorkerThread();
+-    if (rowId != views.rowId) {
+-      LogUtil.i(
+-          "CallLogAdapter.loadData",
+-          "rowId of viewHolder changed after load task is issued, aborting load");
+-      return false;
+-    }
++    PhoneCallDetails details = row.details;
++    Integer blockId = filteredNumberAsyncQueryHandler.getBlockedIdSynchronous(
++        row.number, details.countryIso);
++    details.isBlocked = blockId != null;
++    details.isSpam = row.spamEnabled && details.hasIncomingCalls()
++        && SpamComponent.get(activity).spam()
++            .checkSpamStatusSynchronous(row.number, details.countryIso);
+ 
+     final PhoneAccountHandle accountHandle =
+         TelecomUtil.composePhoneAccountHandle(details.accountComponentName, details.accountId);
+@@ -1068,13 +1192,12 @@ public class CallLogAdapter extends GroupingListAdapter
+         && !isVoicemailNumber) {
+       // Lookup contacts with this number
+       // Only do remote lookup in first 5 rows.
+-      int position = views.getAdapterPosition();
+       info =
+           contactInfoCache.getValue(
+               details.number + details.postDialDigits,
+               details.countryIso,
+               details.cachedContactInfo,
+-              position
++              row.position
+                   < ConfigProviderComponent.get(activity)
+                       .getConfigProvider()
+                       .getLong("number_of_call_to_do_remote_lookup", 5L));
+@@ -1086,8 +1209,6 @@ public class CallLogAdapter extends GroupingListAdapter
+             : PhoneNumberUtils.createTtsSpannable(info.formattedNumber);
+     details.updateDisplayNumber(activity, formattedNumber, isVoicemailNumber);
+ 
+-    views.displayNumber = details.displayNumber;
+-    views.accountHandle = accountHandle;
+     details.accountHandle = accountHandle;
+ 
+     if (!TextUtils.isEmpty(info.name) || !TextUtils.isEmpty(info.nameAlternative)) {
+@@ -1103,23 +1224,12 @@ public class CallLogAdapter extends GroupingListAdapter
+       details.objectId = info.objectId;
+       details.contactUserType = info.userType;
+     }
+-    LogUtil.d(
+-        "CallLogAdapter.loadData",
+-        "position:%d, update geo info: %s, cequint caller id geo: %s, photo uri: %s <- %s",
+-        views.getAdapterPosition(),
+-        details.geocode,
+-        info.geoDescription,
+-        details.photoUri,
+-        info.photoUri);
+     if (!TextUtils.isEmpty(info.geoDescription)) {
+       details.geocode = info.geoDescription;
+     }
+ 
+-    views.info = info;
+-    views.numberType = getNumberType(activity.getResources(), details);
+-
+     callLogListItemHelper.updatePhoneCallDetails(details);
+-    return true;
++    return new LoadedRow(row, info, blockId, getNumberType(activity.getResources(), details));
+   }
+ 
+   private static String getNumberType(Resources res, PhoneCallDetails details) {
+@@ -1237,9 +1347,7 @@ public class CallLogAdapter extends GroupingListAdapter
+     hiddenItemUris.add(uri);
+ 
+     collapseExpandedCard();
+-    notifyItemChanged(viewHolder.getAdapterPosition());
+-    // The next item might have to update its day group label
+-    notifyItemChanged(viewHolder.getAdapterPosition() + 1);
++    invalidateAndRefreshRows();
+   }
+ 
+   private void collapseExpandedCard() {
+@@ -1249,6 +1357,7 @@ public class CallLogAdapter extends GroupingListAdapter
+ 
+   /** When the list is changing all stored position is no longer valid. */
+   public void invalidatePositions() {
++    invalidateLoadedRows();
+     currentlyExpandedPosition = RecyclerView.NO_POSITION;
+   }
+ 
+@@ -1257,9 +1366,7 @@ public class CallLogAdapter extends GroupingListAdapter
+   public void onVoicemailDeleteUndo(long rowId, int adapterPosition, Uri uri) {
+     hiddenItemUris.remove(uri);
+     hiddenRowIds.remove(rowId);
+-    notifyItemChanged(adapterPosition);
+-    // The next item might have to update its day group label
+-    notifyItemChanged(adapterPosition + 1);
++    invalidateAndRefreshRows();
+   }
+ 
+   /** This callback signifies that a database deletion has completed. */
+@@ -1457,7 +1564,7 @@ public class CallLogAdapter extends GroupingListAdapter
+ 
+   @Override
+   public void onDuoStateChanged() {
+-    notifyDataSetChanged();
++    invalidateAndRefreshRows();
+   }
+ 
+   public void onAllSelected() {
+diff --git a/java/com/android/dialer/app/calllog/CallLogFragment.java b/java/com/android/dialer/app/calllog/CallLogFragment.java
+index 771254e..92d5d33 100644
+--- a/java/com/android/dialer/app/calllog/CallLogFragment.java
++++ b/java/com/android/dialer/app/calllog/CallLogFragment.java
+@@ -124,7 +124,7 @@ public class CallLogFragment extends Fragment
+         @Override
+         public void onContactInfoChanged() {
+           if (adapter != null) {
+-            adapter.notifyDataSetChanged();
++            adapter.invalidateAndRefreshRows();
+           }
+         }
+       };
+@@ -297,6 +297,7 @@ public class CallLogFragment extends Fragment
+ 
+   protected void setupView(View view) {
+     recyclerView = (RecyclerView) view.findViewById(R.id.recycler_view);
++    recyclerView.setItemViewCacheSize(12);
+     if (ConfigProviderComponent.get(getContext())
+         .getConfigProvider()
+         .getBoolean("is_call_log_item_anim_null", false)) {
+@@ -558,6 +559,7 @@ public class CallLogFragment extends Fragment
+       // Mark all entries in the contact info cache as out of date, so they will be looked up
+       // again once being shown.
+       contactInfoCache.invalidate();
++      adapter.invalidateAndRefreshRows();
+       adapter.setLoading(true);
+ 
+       fetchCalls();
+@@ -565,8 +567,8 @@ public class CallLogFragment extends Fragment
+       callLogQueryHandler.fetchMissedCallsUnreadCount();
+       refreshDataRequired = false;
+     } else {
+-      // Refresh the display of the existing data to update the timestamp text descriptions.
+-      adapter.notifyDataSetChanged();
++      // Recompute timestamp descriptions on refresh.
++      adapter.invalidateAndRefreshRows();
+     }
+   }
+ 
+diff --git a/java/com/android/dialer/app/calllog/CallLogListItemViewHolder.java b/java/com/android/dialer/app/calllog/CallLogListItemViewHolder.java
+index 37078d5..9f5814c 100644
+--- a/java/com/android/dialer/app/calllog/CallLogListItemViewHolder.java
++++ b/java/com/android/dialer/app/calllog/CallLogListItemViewHolder.java
+@@ -936,6 +936,7 @@ public final class CallLogListItemViewHolder extends RecyclerView.ViewHolder
+     quickContactView.assignContactUri(info.lookupUri);
+ 
+     if (isSpamFeatureEnabled && isSpam) {
++      ContactPhotoManager.getInstance(context).removePhoto(quickContactView);
+       quickContactView.setImageDrawable(context.getDrawable(R.drawable.blocked_contact));
+       return;
+     }
+diff --git a/java/com/android/dialer/app/calllog/PhoneCallDetailsHelper.java b/java/com/android/dialer/app/calllog/PhoneCallDetailsHelper.java
+index 9d04cb2..38235c0 100644
+--- a/java/com/android/dialer/app/calllog/PhoneCallDetailsHelper.java
++++ b/java/com/android/dialer/app/calllog/PhoneCallDetailsHelper.java
+@@ -204,13 +204,10 @@ public class PhoneCallDetailsHelper
+     if (!TextUtils.isEmpty(accountLabel)) {
+       views.callAccountLabel.setVisibility(View.VISIBLE);
+       views.callAccountLabel.setText(accountLabel);
+-      int color = callLogCache.getAccountColor(details.accountHandle);
+-      if (color == PhoneAccount.NO_HIGHLIGHT_COLOR) {
+-        int defaultColor = R.color.dialer_secondary_text_color;
+-        views.callAccountLabel.setTextColor(context.getResources().getColor(defaultColor));
+-      } else {
+-        views.callAccountLabel.setTextColor(color);
+-      }
++      // PlaitOS: the SIM's highlight colour is a fixed dark tint (2.2:1 on dark cards); the label's
++      // text already names the SIM, so it uses the theme's secondary text colour.
++      views.callAccountLabel.setTextColor(
++          context.getResources().getColor(R.color.dialer_secondary_text_color, context.getTheme()));
+     } else {
+       views.callAccountLabel.setVisibility(View.GONE);
+     }
+diff --git a/java/com/android/dialer/app/res/layout/call_log_list_item.xml b/java/com/android/dialer/app/res/layout/call_log_list_item.xml
+index 2aeebbd..e5cdedb 100644
+--- a/java/com/android/dialer/app/res/layout/call_log_list_item.xml
++++ b/java/com/android/dialer/app/res/layout/call_log_list_item.xml
+@@ -97,6 +97,7 @@
+             android:layout_height="wrap_content"
+             android:layout_marginBottom="@dimen/call_log_name_margin_bottom"
+             android:layout_marginEnd="@dimen/call_log_icon_margin"
++            android:textColor="@color/dialer_primary_text_color"
+             style="@style/Dialer.TextAppearance.Primary.Ellipsize"/>
+ 
+           <LinearLayout
+diff --git a/java/com/android/dialer/contactphoto/ContactPhotoManagerImpl.java b/java/com/android/dialer/contactphoto/ContactPhotoManagerImpl.java
+index e0a04aa..9a1f11f 100644
+--- a/java/com/android/dialer/contactphoto/ContactPhotoManagerImpl.java
++++ b/java/com/android/dialer/contactphoto/ContactPhotoManagerImpl.java
+@@ -30,7 +30,6 @@ import android.graphics.Paint;
+ import android.graphics.Paint.Style;
+ import android.graphics.drawable.BitmapDrawable;
+ import android.graphics.drawable.Drawable;
+-import android.graphics.drawable.TransitionDrawable;
+ import android.media.ThumbnailUtils;
+ import android.net.TrafficStats;
+ import android.net.Uri;
+@@ -77,7 +76,6 @@ class ContactPhotoManagerImpl extends ContactPhotoManager implements Callback {
+ 
+   private static final String LOADER_THREAD_NAME = "ContactPhotoLoader";
+ 
+-  private static final int FADE_TRANSITION_DURATION = 200;
+ 
+   /**
+    * Type of message sent by the UI thread to itself to indicate that some photos need to be loaded.
+@@ -456,7 +454,7 @@ class ContactPhotoManagerImpl extends ContactPhotoManager implements Callback {
+   }
+ 
+   private void loadPhotoByIdOrUri(ImageView view, Request request) {
+-    boolean loaded = loadCachedPhoto(view, request, false);
++    boolean loaded = loadCachedPhoto(view, request);
+     if (loaded) {
+       pendingRequests.remove(view);
+     } else {
+@@ -497,6 +495,7 @@ class ContactPhotoManagerImpl extends ContactPhotoManager implements Callback {
+ 
+   @Override
+   public void refreshCache() {
++    bitmapCache.evictAll();
+     if (bitmapHolderCacheAllUnfresh) {
+       if (DEBUG) {
+         LogUtil.d("ContactPhotoManagerImpl.refreshCache", "refreshCache -- no fresh entries.");
+@@ -520,9 +519,15 @@ class ContactPhotoManagerImpl extends ContactPhotoManager implements Callback {
+    * @return false if the photo needs to be (re)loaded from the provider.
+    */
+   @UiThread
+-  private boolean loadCachedPhoto(ImageView view, Request request, boolean fadeIn) {
++  private boolean loadCachedPhoto(ImageView view, Request request) {
+     BitmapHolder holder = bitmapHolderCache.get(request.getKey());
+     if (holder == null) {
++      // The decoded photo can outlive its byte holder in the separate LRU.
++      Bitmap bitmap = bitmapCache.get(request.getKey());
++      if (bitmap != null) {
++        view.setImageDrawable(getDrawableForBitmap(context.getResources(), bitmap, request));
++        return true;
++      }
+       // The bitmap has not been loaded ==> show default avatar
+       request.applyDefaultImage(view, request.isCircular);
+       return false;
+@@ -533,35 +538,19 @@ class ContactPhotoManagerImpl extends ContactPhotoManager implements Callback {
+       return holder.fresh;
+     }
+ 
++    // The decoded bitmap can also be held strongly by bitmapCache. Draw it immediately
++    // for a recycled badge, without using the previous badge as a transition layer.
+     Bitmap cachedBitmap = holder.bitmapRef == null ? null : holder.bitmapRef.get();
+     if (cachedBitmap == null) {
+       request.applyDefaultImage(view, request.isCircular);
+       return false;
+     }
+ 
+-    final Drawable previousDrawable = view.getDrawable();
+-    if (fadeIn && previousDrawable != null) {
+-      final Drawable[] layers = new Drawable[2];
+-      // Prevent cascade of TransitionDrawables.
+-      if (previousDrawable instanceof TransitionDrawable) {
+-        final TransitionDrawable previousTransitionDrawable = (TransitionDrawable) previousDrawable;
+-        layers[0] =
+-            previousTransitionDrawable.getDrawable(
+-                previousTransitionDrawable.getNumberOfLayers() - 1);
+-      } else {
+-        layers[0] = previousDrawable;
+-      }
+-      layers[1] = getDrawableForBitmap(context.getResources(), cachedBitmap, request);
+-      TransitionDrawable drawable = new TransitionDrawable(layers);
+-      view.setImageDrawable(drawable);
+-      drawable.startTransition(FADE_TRANSITION_DURATION);
+-    } else {
+-      view.setImageDrawable(getDrawableForBitmap(context.getResources(), cachedBitmap, request));
+-    }
++    view.setImageDrawable(getDrawableForBitmap(context.getResources(), cachedBitmap, request));
+ 
+     // Put the bitmap in the LRU cache. But only do this for images that are small enough
+     // (we require that at least six of those can be cached at the same time)
+-    if (cachedBitmap.getByteCount() < bitmapCache.maxSize() / 6) {
++    if (holder.fresh && cachedBitmap.getByteCount() < bitmapCache.maxSize() / 6) {
+       bitmapCache.put(request.getKey(), cachedBitmap);
+     }
+ 
+@@ -669,7 +658,7 @@ class ContactPhotoManagerImpl extends ContactPhotoManager implements Callback {
+       final Entry<ImageView, Request> entry = iterator.next();
+       // TODO: Temporarily disable contact photo fading in, until issues with
+       // RoundedBitmapDrawables overlapping the default image drawables are resolved.
+-      final boolean loaded = loadCachedPhoto(entry.getKey(), entry.getValue(), false);
++      final boolean loaded = loadCachedPhoto(entry.getKey(), entry.getValue());
+       if (loaded) {
+         iterator.remove();
+       }
+@@ -694,6 +683,7 @@ class ContactPhotoManagerImpl extends ContactPhotoManager implements Callback {
+ 
+   /** Stores the supplied bitmap in cache. */
+   private void cacheBitmap(Object key, byte[] bytes, boolean preloading, int requestedExtent) {
++    bitmapCache.remove(key);
+     if (DEBUG) {
+       BitmapHolder prev = bitmapHolderCache.get(key);
+       if (prev != null && prev.bytes != null) {
+diff --git a/java/com/android/dialer/contactsfragment/AlphabetScrubber.java b/java/com/android/dialer/contactsfragment/AlphabetScrubber.java
+index e7cb8ed..bcfb591 100644
+--- a/java/com/android/dialer/contactsfragment/AlphabetScrubber.java
++++ b/java/com/android/dialer/contactsfragment/AlphabetScrubber.java
+@@ -15,7 +15,10 @@ import java.util.function.Predicate;
+ 
+ /** Thumb-reach index for the Contacts list, based on Angel Launcher's scrubber. */
+ public final class AlphabetScrubber extends View {
+-  private static final String LETTERS = "☆#ABCDEFGHIJKLMNOPQRSTUVWXYZ○";
++  private static final String NUMBERS_FIRST = "☆#ABCDEFGHIJKLMNOPQRSTUVWXYZ○";
++  private static final String NUMBERS_LAST = "☆ABCDEFGHIJKLMNOPQRSTUVWXYZ#○";
++  // The list's own order decides where # sits (the contacts provider sorts digits after Z).
++  private String LETTERS = NUMBERS_FIRST;
+   private final Paint letters = new Paint(Paint.ANTI_ALIAS_FLAG);
+   private final Paint apex = new Paint(Paint.ANTI_ALIAS_FLAG);
+   private final float amplitude;
+@@ -57,6 +60,14 @@ public final class AlphabetScrubber extends View {
+     this.interaction = interaction;
+   }
+ 
++  void setNumbersLast(boolean last) {
++    String order = last ? NUMBERS_LAST : NUMBERS_FIRST;
++    if (!order.equals(LETTERS)) {
++      LETTERS = order;
++      invalidate();
++    }
++  }
++
+   boolean isScrubbing() {
+     return scrubbing;
+   }
+diff --git a/java/com/android/dialer/contactsfragment/ContactsAdapter.java b/java/com/android/dialer/contactsfragment/ContactsAdapter.java
+index 095bd19..9b604f6 100644
+--- a/java/com/android/dialer/contactsfragment/ContactsAdapter.java
++++ b/java/com/android/dialer/contactsfragment/ContactsAdapter.java
+@@ -211,6 +211,20 @@ final class ContactsAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder
+         ? new String(Character.toChars(section.codePointAt(0))) : "#";
+   }
+ 
++  /** True when the # section comes after the lettered ones, as the contacts provider sorts it. */
++  boolean numbersLast() {
++    int numbers = -1;
++    int letter = -1;
++    for (int i = 0; i < sections.length; i++) {
++      if ("#".equals(sections[i])) {
++        if (numbers < 0) numbers = i;
++      } else if (letter < 0) {
++        letter = i;
++      }
++    }
++    return numbers >= 0 && letter >= 0 && numbers > letter;
++  }
++
+   int sectionPosition(String letter, boolean exact) {
+     if ("☆".equals(letter)) return 0;
+     if ("○".equals(letter)) return getItemCount() - 1;
+diff --git a/java/com/android/dialer/contactsfragment/ContactsFragment.java b/java/com/android/dialer/contactsfragment/ContactsFragment.java
+index 9b7d76a..1954deb 100644
+--- a/java/com/android/dialer/contactsfragment/ContactsFragment.java
++++ b/java/com/android/dialer/contactsfragment/ContactsFragment.java
+@@ -275,6 +275,7 @@ public class ContactsFragment extends Fragment
+         && manager.findFirstVisibleItemPosition() != RecyclerView.NO_POSITION
+         && (manager.findFirstCompletelyVisibleItemPosition() != 0
+             || manager.findLastCompletelyVisibleItemPosition() < adapter.getItemCount() - 1);
++    scrubber.setNumbersLast(adapter.numbersLast());
+     scrubber.setVisibility(overflow && header == Header.ADD_CONTACT ? View.VISIBLE : View.INVISIBLE);
+     scrubber.invalidate();
+   }
+diff --git a/java/com/android/dialer/theme/hidden/res/color/dialer_primary_text_color.xml b/java/com/android/dialer/theme/hidden/res/color/dialer_primary_text_color.xml
+index 58aa2b0..0653e09 100644
+--- a/java/com/android/dialer/theme/hidden/res/color/dialer_primary_text_color.xml
++++ b/java/com/android/dialer/theme/hidden/res/color/dialer_primary_text_color.xml
+@@ -16,6 +16,6 @@
+   -->
+ <!-- Primary text color in the Phone app -->
+ <selector xmlns:android="http://schemas.android.com/apk/res/android">
+-  <item android:state_enabled="false" android:color="@color/google_grey_400"/>
+-  <item android:color="@color/google_grey_900"/>
++  <!-- PlaitOS: the theme's onSurface in light and dark; Google grey 900 came out mid-grey in dark mode (names dimmer than the line under them) -->
++  <item android:color="@color/plait_on_surface"/>
+ </selector>
+\ No newline at end of file
+diff --git a/java/com/android/dialer/theme/hidden/res/color/dialer_secondary_text_color.xml b/java/com/android/dialer/theme/hidden/res/color/dialer_secondary_text_color.xml
+index 22b65c9..0c7f756 100644
+--- a/java/com/android/dialer/theme/hidden/res/color/dialer_secondary_text_color.xml
++++ b/java/com/android/dialer/theme/hidden/res/color/dialer_secondary_text_color.xml
+@@ -16,6 +16,6 @@
+   -->
+ <!-- Secondary text color in the Phone app -->
+ <selector xmlns:android="http://schemas.android.com/apk/res/android">
+-  <!-- PlaitOS: no separate disabled colour: code that resolves this list to one colour got the faint disabled one (the secondary lines in the call log were barely visible) -->
+-  <item android:color="@color/google_grey_700"/>
++  <!-- PlaitOS: no separate disabled colour: code that resolves this list to one colour got the faint disabled one. The theme's onSurfaceVariant in light and dark -->
++  <item android:color="@color/plait_on_surface_variant"/>
+ </selector>
+\ No newline at end of file
+-- 
+2.56.1
+

@@ -1,0 +1,36 @@
+// PlaitOS system tunnels: Tailscale and kernel WireGuard as part of the system, not an Android VPN, so both run at
+// once beside Wi-Fi/mobile data and any VPN app. Split routes only (the tailnet, a tunnel's AllowedIPs).
+//
+// Both binaries are built from ~/Projects/plait-tailscale (branch plaitos): cmd/plait-tunnels/build.sh copies them
+// here. plait-tunnels is the daemon init starts (plait_tunnels.rc); it runs tailscaled and configures WireGuard
+// through the kernel. tailscaled includes the CLI: with TS_BE_CLI=1 it is the client Plait Broker uses (Soong installs no symlink for a prebuilt)
+// for Shield. SELinux: vendor/plait/tunnels/sepolicy (SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS in config/plait.mk).
+cc_prebuilt_binary {
+    name: "plait-tunnels",
+    srcs: ["plait-tunnels"],
+    system_ext_specific: true,
+    compile_multilib: "first",
+    // static Go binaries: no ELF dependencies to check, nothing to strip
+    check_elf_files: false,
+    strip: { none: true },
+    required: [
+        "tailscaled",
+        "plait_tunnels.rc",
+    ],
+}
+
+cc_prebuilt_binary {
+    name: "tailscaled",
+    srcs: ["tailscaled"],
+    system_ext_specific: true,
+    compile_multilib: "first",
+    check_elf_files: false,
+    strip: { none: true },
+}
+
+prebuilt_etc {
+    name: "plait_tunnels.rc",
+    src: "plait_tunnels.rc",
+    sub_dir: "init",
+    system_ext_specific: true,
+}

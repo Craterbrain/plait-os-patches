@@ -1,19 +1,10 @@
 package app.plait.broker
 
-import app.plait.design.PlaitSwitch
-import app.plait.design.ListRow
-import app.plait.design.PlaitNavItem
-import app.plait.design.PlaitNavigationBar
-import app.plait.design.PlaitSearchField
-import app.plait.design.PlaitAppTitle
-import app.plait.design.PlaitFilterChip
-import androidx.compose.ui.graphics.compositeOver
-import app.plait.design.PlaitIcon
-import android.content.pm.PackageManager
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Bundle
-import android.widget.Toast
 import android.text.format.DateUtils
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -23,6 +14,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -35,54 +27,56 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.draw.scale
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.runtime.MutableIntState
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableIntState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleResumeEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import app.plait.broker.server.Bundles
 import app.plait.broker.server.CapGroups
+import app.plait.design.ListRow
+import app.plait.design.NoticeCard
+import app.plait.design.PlaitActionTile
+import app.plait.design.PlaitAppBar
+import app.plait.design.PlaitCard
+import app.plait.design.PlaitDialog
+import app.plait.design.PlaitDivider
+import app.plait.design.PlaitFilterChip
+import app.plait.design.PlaitGroupedRow
+import app.plait.design.PlaitIcon
+import app.plait.design.PlaitNavItem
+import app.plait.design.PlaitNavigationBar
+import app.plait.design.PlaitSearchField
+import app.plait.design.PlaitSegmented
+import app.plait.design.PlaitSwitch
+import app.plait.design.PlaitTextButton
+import app.plait.design.PlaitTonalButton
+import app.plait.design.SectionLabel
+import app.plait.design.Tone
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -181,34 +175,22 @@ internal fun BrokerApp(openUid: MutableIntState, fixture: Snapshot? = null) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    when {
-                        selected != null -> Text(appLabel(selected.pkg), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        page == Page.ACTIVITY -> Text("Activity")
-                        page == Page.SETTINGS -> Text("Settings")
-                        else -> PlaitAppTitle("Broker")
-                    }
+            PlaitAppBar(
+                title = when {
+                    selected != null -> appLabel(selected.pkg)
+                    page == Page.ACTIVITY -> "Activity"
+                    page == Page.SETTINGS -> "Settings"
+                    else -> "Broker"
                 },
-                navigationIcon = {
-                    if (selected != null || page == Page.SETTINGS) {
-                        IconButton(onClick = {
-                            if (selected != null) selectedUid = null else page = Page.LIST
-                        }) {
-                            PlaitIcon(PlaitIcon.Back, contentDescription = "Back")
-                        }
-                    }
-                },
+                root = selected == null && page == Page.LIST,
+                onBack = if (selected != null) ({ selectedUid = null })
+                    else if (page == Page.SETTINGS) ({ page = Page.LIST }) else null,
                 actions = {
                     if (selected == null && page == Page.LIST && alive) {
-                        IconButton(onClick = { if (fixture == null) adding = true }) {
-                            PlaitIcon(PlaitIcon.Add, contentDescription = "Add an app")
-                        }
+                        PlaitActionTile(PlaitIcon.Add, "Add an app", { if (fixture == null) adding = true })
                     }
                     if (selected == null && page != Page.SETTINGS) {
-                        IconButton(onClick = { if (fixture == null) page = Page.SETTINGS }) {
-                            PlaitIcon(PlaitIcon.Settings, contentDescription = "Settings")
-                        }
+                        PlaitActionTile(PlaitIcon.Settings, "Settings", { if (fixture == null) page = Page.SETTINGS })
                     }
                 },
             )
@@ -283,10 +265,11 @@ private fun AddAppDialog(known: Set<Int>, onDismiss: () -> Unit, onPick: (Int, S
             .sortedBy { it.third.lowercase() }
     }
     val shown = apps.filter { term.isBlank() || it.third.contains(term.trim(), true) || it.second.contains(term.trim(), true) }
-    AlertDialog(
+    PlaitDialog(
+        title = "Add an app",
         onDismissRequest = onDismiss,
-        title = { Text("Add an app") },
-        text = {
+        confirmButton = { PlaitTextButton("Cancel", onDismiss) },
+    ) {
             Column {
                 Text("For apps that only show Shizuku features once it is already authorized. They start Restricted.",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -298,10 +281,7 @@ private fun AddAppDialog(known: Set<Int>, onDismiss: () -> Unit, onPick: (Int, S
                     }
                 }
             }
-        },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
-    )
+    }
 }
 
 /** Settings. Rarely needed and discouraged options sit under Advanced, collapsed. */
@@ -315,39 +295,30 @@ private fun SettingsPage(
 ) {
     var confirmReset by remember { mutableStateOf(false) }
     if (confirmReset) {
-        AlertDialog(
-            onDismissRequest = { confirmReset = false },
-            title = { Text("Reset the DNS blocklist?") },
-            text = { Text("The phone's own hosts file comes back and nothing is blocked until a blocklist app writes a new list.") },
-            confirmButton = { TextButton(onClick = { confirmReset = false; onResetHosts() }) { Text("Reset") } },
-            dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Cancel") } }
-        )
+        PlaitDialog("Reset the DNS blocklist?", "Reset", { confirmReset = false; onResetHosts() }, { confirmReset = false }, destructive = true) {
+            Text("The phone's own hosts file comes back and nothing is blocked until a blocklist app writes a new list.")
+        }
     }
     var advanced by remember { mutableStateOf(false) }
     var confirmGates by remember { mutableStateOf(false) }
     if (confirmGates) {
-        AlertDialog(
+        PlaitDialog(
+            title = "Switch on gated functions?",
             onDismissRequest = { confirmGates = false },
             icon = { PlaitIcon(PlaitIcon.Warning, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
-            title = { Text("Switch on gated functions?") },
-            text = {
+            confirmButton = { PlaitTextButton("Switch on", { confirmGates = false; onGates(true) }) },
+            dismissButton = { PlaitTextButton("Keep off", { confirmGates = false }) },
+        ) {
                 Text(
                     "Input injection, screen capture, system roles, security settings, backups and raw system calls give an app " +
                         "control beyond any single app. With this on, you can still switch them on only per app and per " +
                         "function, and every use asks you for at most a minute. Leave it off unless an app you trust needs it."
                 )
-            },
-            confirmButton = { TextButton(onClick = { confirmGates = false; onGates(true) }) { Text("Switch on") } },
-            dismissButton = { TextButton(onClick = { confirmGates = false }) { Text("Keep off") } }
-        )
+        }
     }
     LazyColumn(contentPadding = PaddingValues(top = 8.dp, bottom = 24.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item(key = "hosts") {
-            Surface(
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
-            ) {
+            PlaitCard(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                 Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)) {
                     Text("DNS blocklist (hosts file)", style = MaterialTheme.typography.titleMedium)
                     Text(
@@ -359,7 +330,7 @@ private fun SettingsPage(
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (hostsActive && hostsEntries > 0) {
-                        TextButton(onClick = { confirmReset = true }, contentPadding = PaddingValues(0.dp)) { Text("Reset to stock") }
+                        PlaitTextButton("Reset to stock", { confirmReset = true }, flush = true)
                     } else {
                         Spacer(Modifier.size(8.dp))
                     }
@@ -368,21 +339,14 @@ private fun SettingsPage(
         }
         item(key = "grants") {
             val context = androidx.compose.ui.platform.LocalContext.current
-            Surface(
-                shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
-            ) {
+            PlaitCard(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
                 Column(Modifier.padding(start = 20.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)) {
                     Text("Signed grants", style = MaterialTheme.typography.titleMedium)
                     Text(
                         "Full-backup access for Backup, signed by this app's hardware key. Review or revoke them here.",
                         style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    TextButton(
-                        onClick = { context.startActivity(android.content.Intent(context, app.plait.broker.grants.GrantsActivity::class.java)) },
-                        contentPadding = PaddingValues(0.dp)
-                    ) { Text("Open") }
+                    PlaitTextButton("Open", { context.startActivity(android.content.Intent(context, app.plait.broker.grants.GrantsActivity::class.java)) }, flush = true)
                 }
             }
         }
@@ -436,12 +400,7 @@ private fun modeTitle(mode: String) = when (mode) {
 
 @Composable
 private fun SectionHeader(title: String) {
-    Text(
-        title.uppercase(),
-        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
-        color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 6.dp)
-    )
+    SectionLabel(title)
 }
 
 // ------------------------------------------------------------------ screens
@@ -455,7 +414,7 @@ private fun NotRunning(onRetry: () -> Unit) {
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Spacer(Modifier.size(16.dp))
-        TextButton(onClick = onRetry) { Text("Check again") }
+        PlaitTonalButton(onRetry) { Text("Check again") }
     }
 }
 
@@ -499,16 +458,8 @@ private fun AppList(
                     }
                 }
                 itemsIndexed(members, key = { _, entry -> entry.uid }) { index, entry ->
-                    val top = if (index == 0) 16.dp else 0.dp
-                    val bottom = if (index == members.lastIndex) 16.dp else 0.dp
-                    // One group per mode, drawn row by row so the list stays lazy; the hairline lines up with the title
-                    Surface(
-                        shape = RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom),
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                    ) {
-                        Column {
-                            if (index > 0) HorizontalDivider(Modifier.padding(start = 68.dp),
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+                    // One group per mode, drawn row by row so the list stays lazy
+                    PlaitGroupedRow(index, members.lastIndex) {
                             val allowed = entry.caps.count { it.allowed }
                             val off = entry.caps.size - allowed
                             ListRow(
@@ -518,7 +469,6 @@ private fun AppList(
                                 onClick = { onOpen(entry) },
                                 trailing = { PlaitIcon(PlaitIcon.ChevronRight, null, Modifier.size(20.dp), MaterialTheme.colorScheme.onSurfaceVariant) },
                             )
-                        }
                     }
                 }
             }
@@ -552,15 +502,8 @@ private fun AppDetail(
             }
             val modes = if (declared.isNotEmpty() && entry.mode != MODE_PERMISSIVE) listOf(MODE_DENIED, MODE_RESTRICTED)
             else listOf(MODE_DENIED, MODE_RESTRICTED, MODE_PERMISSIVE)
-            if (entry.mode != MODE_BLOCKED) SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
-                modes.forEachIndexed { i, m ->
-                    SegmentedButton(
-                        selected = entry.mode == m,
-                        onClick = { onMode(m) },
-                        shape = SegmentedButtonDefaults.itemShape(i, modes.size)
-                    ) { Text(modeTitle(m)) }
-                }
-            }
+            if (entry.mode != MODE_BLOCKED) PlaitSegmented(modes.map(::modeTitle), modes.indexOf(entry.mode), { onMode(modes[it]) },
+                Modifier.padding(horizontal = 16.dp))
             Text(
                 when (entry.mode) {
                     MODE_PERMISSIVE -> "Everything works and is recorded below. Switch items off, then set Restricted to keep only what is on."
@@ -676,10 +619,8 @@ private fun AppDetail(
         }
         if (!any) item { Text("Nothing used yet.", Modifier.padding(16.dp), color = MaterialTheme.colorScheme.onSurfaceVariant) }
         item {
-            HorizontalDivider(Modifier.padding(vertical = 16.dp))
-            TextButton(onClick = onForget, modifier = Modifier.padding(horizontal = 8.dp)) {
-                Text("Forget this app", color = MaterialTheme.colorScheme.error)
-            }
+            PlaitDivider(Modifier.padding(vertical = 16.dp))
+            PlaitTextButton("Forget this app", onForget, Modifier.padding(horizontal = 8.dp), destructive = true)
         }
     }
 }
@@ -731,11 +672,7 @@ private fun SettingCard(
 ) {
     val accent = MaterialTheme.colorScheme.primary
     val expandable = children.isNotEmpty() && onExpand != null
-    Surface(
-        shape = MaterialTheme.shapes.large,
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp)
-    ) {
+    PlaitCard(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
         // Inside the card's clip, so the accent follows its rounded top
         Column(Modifier.drawWithContent {
             drawContent()
@@ -840,10 +777,7 @@ private fun ActivityLog(lines: List<String>, entries: List<AppEntry>, onOpenApp:
         items(shown) { l ->
             // The app's entry, found by package name or (for manager actions) uid
             val entry = entries.firstOrNull { it.pkg == l.who || it.uid.toString() == l.who }
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = if (l.refused) MaterialTheme.colorScheme.error.copy(alpha = 0.16f).compositeOver(MaterialTheme.colorScheme.surfaceContainer) else MaterialTheme.colorScheme.surfaceContainer
-            ) {
+            LogCard(l.refused) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
                         (entry?.let { appLabel(it.pkg) } ?: l.who) + " · " + l.time,
@@ -854,17 +788,20 @@ private fun ActivityLog(lines: List<String>, entries: List<AppEntry>, onOpenApp:
                         Text(
                             (if (l.refused) "Why: " else "") + l.result.removePrefix("refused: "),
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (l.refused) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onSurfaceVariant
+                            color = if (l.refused) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                     if (entry != null && l.refused) {
-                        TextButton(
-                            onClick = { onOpenApp(entry.uid) }, contentPadding = PaddingValues(0.dp),
-                            colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onErrorContainer)
-                        ) { Text("Open ${appLabel(entry.pkg)}") }
+                        PlaitTextButton("Open ${appLabel(entry.pkg)}", { onOpenApp(entry.uid) }, flush = true)
                     }
                 }
             }
         }
     }
+}
+
+/** One entry of the log: a refused one is a notice, an ordinary one a plain card. */
+@Composable
+private fun LogCard(refused: Boolean, content: @Composable ColumnScope.() -> Unit) {
+    if (refused) NoticeCard(Tone.Danger, content = content) else PlaitCard(content = content)
 }

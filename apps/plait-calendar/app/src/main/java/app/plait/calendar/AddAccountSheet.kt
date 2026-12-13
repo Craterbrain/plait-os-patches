@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
@@ -18,8 +17,18 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import app.plait.design.*
 import app.plait.calendar.CalendarAccounts.Provider
+import app.plait.design.*
+import app.plait.design.ButtonKind
+import app.plait.design.NoticeCard
+import app.plait.design.PlaitButton
+import app.plait.design.PlaitFilledButton
+import app.plait.design.PlaitIcon
+import app.plait.design.PlaitSheet
+import app.plait.design.PlaitTextField
+import app.plait.design.SettingsGroup
+import app.plait.design.SettingsRow
+import app.plait.design.Tone
 
 /**
  * Adding a calendar account in one place: the common providers go straight to DAVx⁵ (PlaitOS's CalDAV sync) with the
@@ -104,9 +113,8 @@ private fun AskForAddress(provider: Provider, onBack: () -> Unit, go: (String) -
             Modifier.padding(horizontal = 4.dp),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        OutlinedTextField(
-            text, { text = it }, Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text(if (nextcloud) "Server, e.g. cloud.example.com" else "Email or server address") },
+        PlaitTextField(
+            text, { text = it }, if (nextcloud) "Server, e.g. cloud.example.com" else "Email or server address",
             keyboardOptions = KeyboardOptions(
                 keyboardType = if (nextcloud) KeyboardType.Uri else KeyboardType.Email, imeAction = ImeAction.Go,
             ),

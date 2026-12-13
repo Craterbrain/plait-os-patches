@@ -1,0 +1,547 @@
+From 1ea85d1006f6fe24e3ff2ed9217bc004048d4368 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 06:55:32 -0600
+Subject: [PATCH 4/4] plait-tunnels: full-tunnel WireGuard, and tailscaled
+ starts under PlaitOS's SELinux policy
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
+---
+ cmd/plait-tunnels/conf.go                |  19 ++-
+ cmd/plait-tunnels/conf_test.go           |  25 ++--
+ cmd/plait-tunnels/main.go                |  71 ++++++++--
+ cmd/plait-tunnels/wg.go                  | 158 +++++++++++++++++++++--
+ wgengine/router/osrouter/router_linux.go |  11 ++
+ 5 files changed, 249 insertions(+), 35 deletions(-)
+
+diff --git a/cmd/plait-tunnels/conf.go b/cmd/plait-tunnels/conf.go
+index 0e80d4ef2..d8a3435eb 100644
+--- a/cmd/plait-tunnels/conf.go
++++ b/cmd/plait-tunnels/conf.go
+@@ -5,9 +5,9 @@
+ 
+ import (
+ 	"encoding/base64"
+-	"net"
+ 	"fmt"
+ 	"hash/fnv"
++	"net"
+ 	"net/netip"
+ 	"strconv"
+ 	"strings"
+@@ -31,9 +31,10 @@ type wgConfig struct {
+ 	dnsServers []netip.Addr
+ 	dnsDomains []string
+ 	peers      []wgPeer
+-	routes     prefixes       // AllowedIPs the phone routes into the tunnel
+-	skipped    []string       // AllowedIPs not routed: default routes (split tunnels only)
+-	text       string         // the config as read, to tell whether it changed
++	routes     prefixes // AllowedIPs the phone routes into the tunnel (split routes, never a default route)
++	fullV4     bool     // AllowedIPs has 0.0.0.0/0: a full tunnel for IPv4
++	fullV6     bool     // AllowedIPs has ::/0: a full tunnel for IPv6
++	text       string   // the config as read, to tell whether it changed
+ }
+ 
+ type prefixes []netip.Prefix
+@@ -217,7 +218,12 @@ func parseConfig(name, text string) (*wgConfig, error) {
+ 		}
+ 		for _, a := range p.allowed {
+ 			if a.Bits() == 0 {
+-				c.skipped = append(c.skipped, a.String())
++				// a default route: the full-tunnel rule carries it (wg.go), not a split route
++				if a.Addr().Is4() {
++					c.fullV4 = true
++				} else {
++					c.fullV6 = true
++				}
+ 				continue
+ 			}
+ 			c.routes = append(c.routes, a)
+@@ -228,3 +234,6 @@ func parseConfig(name, text string) (*wgConfig, error) {
+ 	}
+ 	return c, nil
+ }
++
++// full: the tunnel carries all traffic (of at least one address family), not only its networks.
++func (c *wgConfig) full() bool { return c.fullV4 || c.fullV6 }
+diff --git a/cmd/plait-tunnels/conf_test.go b/cmd/plait-tunnels/conf_test.go
+index 4104a25dd..b6e67bf41 100644
+--- a/cmd/plait-tunnels/conf_test.go
++++ b/cmd/plait-tunnels/conf_test.go
+@@ -33,9 +33,9 @@ func TestParseConfig(t *testing.T) {
+ 	if p.keepalive != 25 || p.endpoint != "vpn.example.com:51820" || len(p.allowed) != 4 {
+ 		t.Errorf("peer: %+v", p)
+ 	}
+-	// split only: default routes are kept for WireGuard but not routed; host bits are masked
+-	if len(c.routes) != 2 || c.routes[1].String() != "192.168.1.0/24" || len(c.skipped) != 2 {
+-		t.Errorf("routes %v skipped %v", c.routes, c.skipped)
++	// default routes make it a full tunnel instead of split routes; host bits are masked
++	if len(c.routes) != 2 || c.routes[1].String() != "192.168.1.0/24" || !c.fullV4 || !c.fullV6 || !c.full() {
++		t.Errorf("routes %v full %v/%v", c.routes, c.fullV4, c.fullV6)
+ 	}
+ 	if len(c.ifname) > 15 || c.ifname != ifnameFor("lab") {
+ 		t.Errorf("ifname %q", c.ifname)
+@@ -45,7 +45,7 @@ func TestParseConfig(t *testing.T) {
+ func TestParseConfigErrors(t *testing.T) {
+ 	for _, bad := range []string{
+ 		"[Interface]\nAddress = 10.0.0.2/32\n[Peer]\nPublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=\n", // no key
+-		"[Interface]\nPrivateKey = yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=\nAddress = 10.0.0.2/32\n",       // no peer
++		"[Interface]\nPrivateKey = yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=\nAddress = 10.0.0.2/32\n",        // no peer
+ 		"[Interface]\nPrivateKey = short\n",
+ 		"[Wat]\n",
+ 	} {
+@@ -73,22 +73,23 @@ func TestRangesAndDNSRoutes(t *testing.T) {
+ 		t.Fatal(err)
+ 	}
+ 	// kept even when the tunnel failed: its names must not fall back to the public resolver
+-	got := wireGuardDNS([]*wgConfig{c}, map[string]error{"x": errFake})
++	got := wireGuardDNS([]*wgConfig{c}, "")
+ 	want := "lab.home.arpa %" + c.ifname + " 10.66.0.1 8.8.8.8\n"
+ 	if got != want {
+ 		t.Errorf("dns routes %q, want %q", got, want)
+ 	}
+ 	c2, _ := parseConfig("y", base+"DNS = 10.66.0.1\n"+peer)
+-	if got := wireGuardDNS([]*wgConfig{c2}, nil); got != "" {
++	if got := wireGuardDNS([]*wgConfig{c2}, ""); got != "" {
+ 		t.Errorf("servers without domains took over DNS: %q", got)
+ 	}
++	// the full tunnel takes every name (a root route), after its own domains
++	if got, want := wireGuardDNS([]*wgConfig{c, c2}, "y"), want+". %"+c2.ifname+" 10.66.0.1\n"; got != want {
++		t.Errorf("full tunnel dns %q, want %q", got, want)
++	}
++	if c2.full() {
++		t.Error("split config counted as full")
++	}
+ 	if !c.hasNamedEndpoint() == true && c.peers[0].endpoint != "" {
+ 		t.Error("hasNamedEndpoint")
+ 	}
+ }
+-
+-var errFake = &parseErr{}
+-
+-type parseErr struct{}
+-
+-func (*parseErr) Error() string { return "down" }
+diff --git a/cmd/plait-tunnels/main.go b/cmd/plait-tunnels/main.go
+index 0d53594b8..47453df5d 100644
+--- a/cmd/plait-tunnels/main.go
++++ b/cmd/plait-tunnels/main.go
+@@ -6,7 +6,9 @@
+ // plait-tunnels is PlaitOS's system tunnel daemon. It runs Tailscale (tailscaled) and kernel
+ // WireGuard interfaces side by side, as part of the system rather than as an Android VPN: each
+ // carries only its own networks (the tailnet, a tunnel's AllowedIPs), routed by policy rules that
+-// sit ahead of netd's, so Wi-Fi/mobile data, a VPN app and both tunnels all work at once.
++// sit ahead of netd's, so Wi-Fi/mobile data, a VPN app and both tunnels all work at once. One
++// WireGuard tunnel whose AllowedIPs include a default route can carry all other traffic too (a full
++// tunnel); the local networks stay on Wi-Fi (wg.go).
+ //
+ // It is started by init (plait_tunnels.rc) as root in its own SELinux domain and is driven by
+ // files in /data/plait/tunnels, which Shield writes through Plait Broker:
+@@ -56,7 +58,7 @@ type tunnelStatus struct {
+ 	Tx        int64  `json:"tx"`
+ 	Handshake int64  `json:"handshake"` // unix millis of the newest handshake, 0 = none yet
+ 	Error     string `json:"error,omitempty"`
+-	Skipped   []string `json:"skipped,omitempty"` // AllowedIPs left out (a default route: split tunnels only)
++	Full      bool   `json:"full,omitempty"` // carries all traffic but the local networks
+ }
+ 
+ type status struct {
+@@ -131,6 +133,14 @@ func (d *daemon) run() {
+ 				}()
+ 			}
+ 		}
++		if d.wg.lanChanged() {
++			// another Wi-Fi, a new address: the full tunnel's local-network throws follow it
++			results := map[string]error{}
++			d.wg.syncRouting(results)
++			for name, err := range results {
++				log.Printf("%s: %v", name, err)
++			}
++		}
+ 		if len(d.wg.up) > 0 && time.Since(lastStatus) > 5*time.Second {
+ 			d.mu.Lock()
+ 			d.wg.refreshCounters(d.status.WireGuard)
+@@ -194,7 +204,7 @@ func (d *daemon) reconcileWireGuard(want desired) bool {
+ 		st[name] = &tunnelStatus{Error: e}
+ 	}
+ 	for _, c := range tunnels {
+-		s := &tunnelStatus{Interface: c.ifname, Skipped: c.skipped}
++		s := &tunnelStatus{Interface: c.ifname, Full: c.name == d.wg.full}
+ 		if err := results[c.name]; err != nil {
+ 			s.Error = err.Error()
+ 			retry = true
+@@ -207,7 +217,7 @@ func (d *daemon) reconcileWireGuard(want desired) bool {
+ 	d.status.WireGuard = st
+ 	d.wg.refreshCounters(st)
+ 	d.mu.Unlock()
+-	writeAtomically(path("dns", "wireguard"), []byte(wireGuardDNS(tunnels, results)), 0o644)
++	writeAtomically(path("dns", "wireguard"), []byte(wireGuardDNS(tunnels, d.wg.full)), 0o644)
+ 	return retry
+ }
+ 
+@@ -223,13 +233,15 @@ func validName(n string) bool {
+ 	return true
+ }
+ 
+-// wireGuardDNS: split DNS only. A tunnel's DNS servers answer for its search domains (the
+-// non-address entries of DNS=); a tunnel that lists servers but no domains does not take over
+-// the phone's DNS. Each route names the tunnel's interface: the resolver sends those queries on
++// wireGuardDNS: a tunnel's DNS servers answer for its search domains (the non-address entries of
++// DNS=). A split tunnel that lists servers but no domains does not take over the phone's DNS; the
++// full tunnel (full) does: a root route "." sends every name to its servers, so lookups do not
++// leave outside the tunnel (the resolver still lets the network stack's own checks use the
++// network's DNS). Each route names the tunnel's interface: the resolver sends those queries on
+ // it and nowhere else. Routes stay while the tunnel is wanted, even when it is down or failing:
+ // then the lookup fails (no interface, or a server WireGuard has no peer for) instead of the name
+ // going to the public resolver. Only turning the tunnel off releases its names.
+-func wireGuardDNS(tunnels []*wgConfig, _ map[string]error) string {
++func wireGuardDNS(tunnels []*wgConfig, full string) string {
+ 	var sb strings.Builder
+ 	for _, c := range tunnels {
+ 		var ns []string
+@@ -242,6 +254,9 @@ func wireGuardDNS(tunnels []*wgConfig, _ map[string]error) string {
+ 		for _, dom := range c.dnsDomains {
+ 			fmt.Fprintf(&sb, "%s %%%s %s\n", dom, c.ifname, strings.Join(ns, " "))
+ 		}
++		if c.name == full {
++			fmt.Fprintf(&sb, ". %%%s %s\n", c.ifname, strings.Join(ns, " "))
++		}
+ 	}
+ 	return sb.String()
+ }
+@@ -298,7 +313,8 @@ func (d *daemon) superviseTailscale(want bool) {
+ 			"TMPDIR="+path("tmp"),
+ 			"HOME="+path("tailscale"),
+ 		)
+-		cmd.Stdout, cmd.Stderr = logWriter{"tailscaled"}, logWriter{"tailscaled"}
++		tsLog := &lastError{}
++		cmd.Stdout, cmd.Stderr = logWriter{tag: "tailscaled", last: tsLog}, logWriter{tag: "tailscaled", last: tsLog}
+ 		cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGTERM}
+ 		if err := cmd.Start(); err != nil {
+ 			d.mu.Lock()
+@@ -332,7 +348,11 @@ func (d *daemon) superviseTailscale(want bool) {
+ 			// rather than reaching the public resolver. Turning Tailscale off clears them.
+ 			d.status.Tailscale.Running = false
+ 			if err != nil {
++				// init sends our own log nowhere: Shield shows why it stopped
+ 				d.status.Tailscale.Error = "tailscaled exited: " + err.Error()
++				if line := tsLog.get(); line != "" {
++					d.status.Tailscale.Error = "tailscaled stopped: " + line
++				}
+ 			}
+ 			d.writeStatusLocked()
+ 		}()
+@@ -395,11 +415,42 @@ func writeAtomically(p string, data []byte, mode os.FileMode) error {
+ 	return os.Rename(tmp, p)
+ }
+ 
+-type logWriter struct{ tag string }
++type logWriter struct {
++	tag  string
++	last *lastError // remembers the newest line that reports an error, if set
++}
+ 
+ func (w logWriter) Write(p []byte) (int, error) {
+ 	for _, line := range strings.Split(strings.TrimRight(string(p), "\n"), "\n") {
+ 		log.Printf("%s: %s", w.tag, line)
++		if w.last != nil && strings.Contains(strings.ToLower(line), "error") {
++			w.last.set(line)
++		}
+ 	}
+ 	return len(p), nil
+ }
++
++// lastError: a child's newest error line, for the status file.
++type lastError struct {
++	mu   sync.Mutex
++	line string
++}
++
++func (l *lastError) set(line string) {
++	// drop Go's log timestamp ("2026/12/09 15:39:11 ")
++	if len(line) > 20 && line[4] == '/' && line[7] == '/' && line[10] == ' ' {
++		line = line[20:]
++	}
++	if len(line) > 300 {
++		line = line[:300] + "…"
++	}
++	l.mu.Lock()
++	l.line = line
++	l.mu.Unlock()
++}
++
++func (l *lastError) get() string {
++	l.mu.Lock()
++	defer l.mu.Unlock()
++	return l.line
++}
+diff --git a/cmd/plait-tunnels/wg.go b/cmd/plait-tunnels/wg.go
+index 15932dd54..e6172c69b 100644
+--- a/cmd/plait-tunnels/wg.go
++++ b/cmd/plait-tunnels/wg.go
+@@ -10,8 +10,8 @@
+ 	"encoding/binary"
+ 	"errors"
+ 	"fmt"
+-	"net"
+ 	"log"
++	"net"
+ 	"net/netip"
+ 	"sort"
+ 	"strconv"
+@@ -27,11 +27,24 @@
+ // Routing, next to Android's netd (whose rules start at 10000) and tailscaled (5270, table 52):
+ //
+ //	5290       fwmark 0x20000/0xff0000 goto 5450  WireGuard's own encrypted packets skip our rules
++//	5295       oif <full tunnel's interface> lookup <its table>
++//	                                              sockets bound to the full tunnel (its DNS servers,
++//	                                              asked by the resolver) whatever their mark
+ //	5300-5428  to <AllowedIP> lookup <table>      one rule per routed AllowedIP; longer prefixes first
+ //	                                              (priority 5300 + missing bits), so overlapping
+ //	                                              tunnels resolve by specificity, not by name
++//	           a full tunnel's default route is the least specific of these (5332 IPv4, 5428 IPv6):
++//	           not fwmark 0x20000/0x20000 lookup <table>, so sockets netd marks "protected from VPN"
++//	           (the network stack's validation and captive portal checks, as with an Android VPN)
++//	           keep using the real network
+ //	5450       nop                                the goto target; then netd's rules as usual
+ //
++// A full tunnel's table holds its default route and "throw" routes for the local networks
++// (every subnet the phone is on, link-local, multicast, broadcast): those lookups fall through to
++// netd's rules, so the LAN (printers, casting, mDNS discovery) stays reachable on Wi-Fi. The
++// throws follow the phone's addresses (checked every two seconds). Only one tunnel at a time can
++// carry the default route.
++//
+ // Each tunnel keeps its table (5401-5499) while it is up. Changes are applied as a difference:
+ // rules and routes of tunnels that did not change are never removed, not even briefly.
+ //
+@@ -41,6 +54,7 @@
+ 	bypassMark   = 0x20000
+ 	markMask     = 0xff0000
+ 	prefBypass   = 5290
++	prefOif      = 5295
+ 	prefTunnel   = 5300
+ 	prefEnd      = 5450
+ 	tableBase    = 5401
+@@ -49,9 +63,11 @@
+ )
+ 
+ type wgState struct {
+-	up        map[string]*wgConfig           // name → what is configured now
+-	tables    map[string]int                 // name → its routing table, kept while it is up
++	up        map[string]*wgConfig          // name → what is configured now
++	tables    map[string]int                // name → its routing table, kept while it is up
+ 	handshake map[string]map[[32]byte]int64 // name → peer → newest handshake (unix ms), from refreshCounters
++	full      string                        // the tunnel carrying the default route, "" = none
++	lanSig    string                        // the local networks the full tunnel's throws were made for
+ }
+ 
+ func newWGState() *wgState {
+@@ -134,13 +150,15 @@ func prefixNet(p netip.Prefix) *net.IPNet {
+ type ruleKey struct {
+ 	family, priority, table, gotoTarget, typ int
+ 	mark                                     uint32
+-	dst                                      string
++	dst, oif                                 string
++	invert                                   bool
+ }
+ 
+ // keyOf identifies a rule the same way whether we built it or the kernel listed it (the kernel
+ // fills in the action type and reports "no goto" and "no table" its own way).
+ func keyOf(r netlink.Rule) ruleKey {
+-	k := ruleKey{family: r.Family, priority: r.Priority, table: r.Table, gotoTarget: r.Goto, typ: int(r.Type), mark: r.Mark}
++	k := ruleKey{family: r.Family, priority: r.Priority, table: r.Table, gotoTarget: r.Goto, typ: int(r.Type), mark: r.Mark,
++		oif: r.OifName, invert: r.Invert}
+ 	if r.Dst != nil {
+ 		k.dst = r.Dst.String()
+ 	}
+@@ -166,6 +184,77 @@ type routeKey struct {
+ 	dst        string
+ }
+ 
++// dstKey: a route's destination as a key; the kernel may list a default route without one.
++func dstKey(rt netlink.Route, fam int) string {
++	if rt.Dst != nil {
++		return rt.Dst.String()
++	}
++	if fam == netlink.FAMILY_V6 {
++		return "::/0"
++	}
++	return "0.0.0.0/0"
++}
++
++// Always local, whatever network the phone is on: link-local, multicast, broadcast.
++var alwaysLocal = []netip.Prefix{
++	netip.MustParsePrefix("169.254.0.0/16"),
++	netip.MustParsePrefix("224.0.0.0/4"),
++	netip.MustParsePrefix("255.255.255.255/32"),
++	netip.MustParsePrefix("fe80::/10"),
++	netip.MustParsePrefix("ff00::/8"),
++}
++
++// localNetworks: the subnets of the phone's own interfaces (Wi-Fi, mobile data, Ethernet, a VPN
++// app's), not counting loopback, our tunnels, tailscale0 and Android's dummy interface.
++func localNetworks() []netip.Prefix {
++	names := map[int]string{}
++	links, _ := netlink.LinkList()
++	for _, l := range links {
++		names[l.Attrs().Index] = l.Attrs().Name
++	}
++	seen := map[netip.Prefix]bool{}
++	var out []netip.Prefix
++	addrs, _ := netlink.AddrList(nil, netlink.FAMILY_ALL)
++	for _, a := range addrs {
++		n := names[a.LinkIndex]
++		if n == "" || n == "lo" || strings.HasPrefix(n, ifnamePrefix) || strings.HasPrefix(n, "tailscale") ||
++			strings.HasPrefix(n, "dummy") || a.Scope == unix.RT_SCOPE_HOST || a.IPNet == nil {
++			continue
++		}
++		ip, ok := netip.AddrFromSlice(a.IP)
++		if !ok {
++			continue
++		}
++		ones, _ := a.Mask.Size()
++		if ones == 0 {
++			continue
++		}
++		p := netip.PrefixFrom(ip.Unmap(), ones).Masked()
++		if p.Addr().IsLinkLocalUnicast() || seen[p] {
++			continue
++		}
++		seen[p] = true
++		out = append(out, p)
++	}
++	sort.Slice(out, func(i, j int) bool { return out[i].String() < out[j].String() })
++	return out
++}
++
++func lanSignature(ps []netip.Prefix) string {
++	var sb strings.Builder
++	for _, p := range ps {
++		sb.WriteString(p.String())
++		sb.WriteByte(' ')
++	}
++	return sb.String()
++}
++
++// lanChanged: the phone's local networks are not what the full tunnel's throws were made for
++// (it joined another Wi-Fi, mobile data got a new address).
++func (s *wgState) lanChanged() bool {
++	return s.full != "" && lanSignature(localNetworks()) != s.lanSig
++}
++
+ // syncRouting brings our rules and routes to what the tunnels in s.up need: missing ones are
+ // added first, then stale ones removed, so nothing that stays is ever briefly missing. A tunnel
+ // whose route or rule cannot be added is reported (results) and its DNS routes are left out.
+@@ -197,6 +286,20 @@ func (s *wgState) syncRouting(results map[string]error) {
+ 		}
+ 	}
+ 
++	// The full tunnel: the first by name; another one that also wants the default route keeps
++	// its split routes and reports why it does not carry everything
++	s.full = ""
++	for _, name := range names {
++		if !s.up[name].full() {
++			continue
++		}
++		if s.full == "" {
++			s.full = name
++		} else if results[name] == nil {
++			results[name] = fmt.Errorf("only one tunnel can carry all traffic; %s already does", s.full)
++		}
++	}
++
+ 	wantRules := map[ruleKey]netlink.Rule{}
+ 	wantRoutes := map[routeKey]netlink.Route{}
+ 	routeOwner := map[routeKey]string{}
+@@ -237,6 +340,44 @@ func (s *wgState) syncRouting(results map[string]error) {
+ 			k := keyOf(rule)
+ 			wantRules[k], ruleOwner[k] = rule, name
+ 		}
++		if name != s.full {
++			continue
++		}
++		lan := localNetworks()
++		s.lanSig = lanSignature(lan)
++		for _, fam := range []int{netlink.FAMILY_V4, netlink.FAMILY_V6} {
++			v6 := fam == netlink.FAMILY_V6
++			if (v6 && !c.fullV6) || (!v6 && !c.fullV4) {
++				continue
++			}
++			def, bits := netip.MustParsePrefix("0.0.0.0/0"), 32
++			if v6 {
++				def, bits = netip.MustParsePrefix("::/0"), 128
++			}
++			rt := netlink.Route{LinkIndex: l.Attrs().Index, Dst: prefixNet(def), Table: table, Scope: netlink.SCOPE_LINK}
++			rk := routeKey{table: table, oif: rt.LinkIndex, dst: def.String()}
++			wantRoutes[rk], routeOwner[rk] = rt, name
++			for _, p := range append(append([]netip.Prefix{}, alwaysLocal...), lan...) {
++				if p.Addr().Is6() != v6 {
++					continue
++				}
++				th := netlink.Route{Dst: prefixNet(p), Table: table, Type: unix.RTN_THROW}
++				tk := routeKey{table: table, dst: th.Dst.String()}
++				wantRoutes[tk], routeOwner[tk] = th, name
++			}
++			all := *netlink.NewRule()
++			all.Family, all.Priority, all.Table = fam, prefTunnel+bits, table
++			all.Mark, all.Mask, all.Invert = bypassMark, ptr(uint32(bypassMark)), true
++			k := keyOf(all)
++			wantRules[k], ruleOwner[k] = all, name
++			bound := *netlink.NewRule()
++			bound.Family, bound.Priority, bound.Table, bound.OifName = fam, prefOif, table, c.ifname
++			k = keyOf(bound)
++			wantRules[k], ruleOwner[k] = bound, name
++		}
++	}
++	if s.full == "" {
++		s.lanSig = ""
+ 	}
+ 
+ 	// Routes first (a rule pointing at an empty table would send traffic nowhere), then rules
+@@ -294,10 +435,11 @@ func (s *wgState) syncRouting(results map[string]error) {
+ 		for t := tableBase; t <= tableLast; t++ {
+ 			routes, _ := netlink.RouteListFiltered(fam, &netlink.Route{Table: t}, netlink.RT_FILTER_TABLE)
+ 			for _, rt := range routes {
+-				if rt.Dst == nil {
+-					continue
++				oif := rt.LinkIndex
++				if rt.Type == unix.RTN_THROW {
++					oif = 0 // the kernel lists IPv6 throw routes on lo
+ 				}
+-				if _, ok := wantRoutes[routeKey{table: t, oif: rt.LinkIndex, dst: rt.Dst.String()}]; !ok {
++				if _, ok := wantRoutes[routeKey{table: t, oif: oif, dst: dstKey(rt, fam)}]; !ok {
+ 					r := rt
+ 					netlink.RouteDel(&r)
+ 				}
+diff --git a/wgengine/router/osrouter/router_linux.go b/wgengine/router/osrouter/router_linux.go
+index dc72e8697..7b83f3cdd 100644
+--- a/wgengine/router/osrouter/router_linux.go
++++ b/wgengine/router/osrouter/router_linux.go
+@@ -428,6 +428,14 @@ func (r *linuxRouter) Close() error {
+ func (r *linuxRouter) setupNetfilterLocked(kind string) error {
+ 	r.netfilterKind = kind
+ 
++	if plaitOS() {
++		// Android's netd owns netfilter, and the plait_tunnels domain may not touch it (nor
++		// does it need to: platformCanNetfilter keeps the mode off). A no-op runner keeps
++		// the code paths that call it unconditionally working.
++		r.nfr = linuxfw.NewFakeNetfilterRunner()
++		return nil
++	}
++
+ 	var err error
+ 	r.nfr, err = linuxfw.New(r.logf, r.netfilterKind)
+ 	if err != nil {
+@@ -1948,6 +1956,9 @@ func normalizeCIDR(cidr netip.Prefix) string {
+ // platformCanNetfilter reports whether the current distro/environment supports
+ // running iptables/nftables commands.
+ func platformCanNetfilter() bool {
++	if plaitOS() {
++		return false // see setupNetfilterLocked
++	}
+ 	switch getDistroFunc() {
+ 	case distro.Synology:
+ 		// Synology doesn't support iptables or nftables. Attempting to run it
+-- 
+2.56.1
+

@@ -15,16 +15,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import app.plait.broker.BrokerTheme
+import app.plait.design.PlaitTextButton
 
 /** Signed grants: every grant issued to Plait Backup, revoke buttons, and the audit log. */
 class GrantsActivity : ComponentActivity() {
@@ -48,9 +47,8 @@ class GrantsActivity : ComponentActivity() {
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
-                                if (holder != null) TextButton(onClick = { GrantStore.clearHolder(this@GrantsActivity); version++ }) {
-                                    Text("Remove backup app (voids all its grants)")
-                                }
+                                if (holder != null) PlaitTextButton("Remove backup app (voids all its grants)",
+                                    { GrantStore.clearHolder(this@GrantsActivity); version++ }, destructive = true, flush = true)
                             }
                         }
                         if (grants.isEmpty()) item { Text("No grants issued yet.") }
@@ -68,7 +66,7 @@ class GrantsActivity : ComponentActivity() {
                                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                                 if (state == "Active") {
-                                    TextButton(onClick = { GrantStore.revoke(this@GrantsActivity, g.grantId); version++ }) { Text("Revoke") }
+                                    PlaitTextButton("Revoke", { GrantStore.revoke(this@GrantsActivity, g.grantId); version++ }, destructive = true)
                                 }
                             }
                         }

@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -16,6 +17,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withContext
 import java.net.ConnectException
 import java.net.InetSocketAddress
 import java.net.Socket
@@ -78,7 +80,7 @@ class PortScan(val ip: String, val mac: String? = null) {
     fun start(scope: CoroutineScope, includeRest: Boolean) {
         if (running) return
         running = true
-        job = scope.launch(Dispatchers.IO) {
+        job = scope.launch(Dispatchers.Main) {
             try {
                 // 1. the ports people use most: the quickest answer there is
                 if (!commonDone) {
@@ -101,8 +103,7 @@ class PortScan(val ip: String, val mac: String? = null) {
                 }
                 if (isActive) phase = if (done.cardinality() >= 65535) Phase.DONE else if (commonDone) Phase.COMMON else phase
             } finally {
-                running = false
-                remember()
+                try { remember() } finally { running = false }
             }
         }
     }
@@ -121,6 +122,8 @@ class PortScan(val ip: String, val mac: String? = null) {
     private fun reconcile(answers: Map<Int, Answer?>) {
         val mine = answers.filter { (port, a) -> a != null && port in unverified }
         if (mine.isEmpty()) return
+        mine.keys.forEach { done.set(it) }
+        tried = done.cardinality()
         val stillOpen = mine.filterValues { it == Answer.OPEN }.keys
         if (stillOpen.isEmpty() && answers.values.none { it == Answer.OPEN } && mine.values.all { it == Answer.SILENT }) {
             offline = true
@@ -128,11 +131,9 @@ class PortScan(val ip: String, val mac: String? = null) {
         }
         offline = false
         val closed = mine.keys - stillOpen
-        synchronized(this) {
-            open = open.filter { it !in closed }
-            unverified = unverified - mine.keys
-            gone += closed.size
-        }
+        open = open.filter { it !in closed }
+        unverified = unverified - mine.keys
+        gone += closed.size
         closed.forEach { services.remove(it) }
     }
 
@@ -142,7 +143,7 @@ class PortScan(val ip: String, val mac: String? = null) {
      */
     fun rescan(scope: CoroutineScope, includeRest: Boolean) {
         if (running) return
-        synchronized(this) { done.clear() }
+        done.clear()
         tried = 0
         gone = 0
         offline = false
@@ -157,10 +158,15 @@ class PortScan(val ip: String, val mac: String? = null) {
         probing[port] = true
         PortScans.scope.launch {
             try {
-                PortScans.probeGate.withPermit { services[port] = ServiceProbe.identify(ip, port) }
+                PortScans.probeGate.withPermit {
+                    val info = withContext(Dispatchers.IO) { ServiceProbe.identify(ip, port) }
+                    if (port in open) services[port] = info
+                }
                 remember()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                services[port] = ServiceProbe.Info("Probe failed", e.message)
+                if (port in open) services[port] = ServiceProbe.Info("Probe failed", e.message)
             } finally {
                 probing.remove(port)
             }
@@ -178,23 +184,27 @@ class PortScan(val ip: String, val mac: String? = null) {
             async {
                 gate.withPermit {
                     if (!isActive) return@withPermit null
-                    val r = try {
-                        Socket().use { it.connect(InetSocketAddress(ip, port), TIMEOUT_MS) }
-                        Answer.OPEN
-                    } catch (e: ConnectException) {
-                        if (e.message?.contains("refused", true) == true) Answer.CLOSED else Answer.SILENT
-                    } catch (e: Exception) {
-                        Answer.SILENT
+                    val r = withContext(Dispatchers.IO) {
+                        try {
+                            Socket().use { it.connect(InetSocketAddress(ip, port), TIMEOUT_MS) }
+                            Answer.OPEN
+                        } catch (e: ConnectException) {
+                            if (e.message?.contains("refused", true) == true) Answer.CLOSED else Answer.SILENT
+                        } catch (e: Exception) { // any failure to connect counts as no answer
+                            Answer.SILENT
+                        }
                     }
-                    synchronized(this@PortScan) { done.set(port) }
-                    tried = synchronized(this@PortScan) { done.cardinality() }
+                    // Keep a remembered port eligible for reconciliation if this sweep is cancelled.
+                    if (r == Answer.OPEN || port !in unverified) done.set(port)
+                    tried = done.cardinality()
                     current = port
                     if (r == Answer.OPEN) {
-                        synchronized(this@PortScan) { open = (open + port).distinct().sorted(); unverified = unverified - port }
+                        open = (open + port).distinct().sorted()
+                        unverified = unverified - port
                         // ports nobody would recognise by number are asked what they are right away (not too many at once)
                         if (port !in NAMES && port !in services && services.size + probing.size < AUTO_PROBE_LIMIT) probe(port)
                     }
-                    if (r == Answer.SILENT) synchronized(this@PortScan) { silentCount++ }
+                    if (r == Answer.SILENT) silentCount++
                     r
                 }
             }
@@ -246,7 +256,7 @@ class PortScan(val ip: String, val mac: String? = null) {
 
 /** Port scans outlive the device page: leave and come back and the results are still there (and still running). */
 object PortScans {
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     /** Service probes are slow (they wait for answers), so only a few run together and the sweep stays fast. */
     val probeGate = Semaphore(8)
     private val all = HashMap<String, PortScan>()

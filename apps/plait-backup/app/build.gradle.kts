@@ -18,8 +18,8 @@ android {
     applicationId = "app.plait.backup"
     minSdk = 31
     targetSdk = 35
-    versionCode = 48
-    versionName = "0.46"
+    versionCode = 50
+    versionName = "0.48"
     // The ROM build (-PplaitRom=true, scripts/stage-plait-backup.sh in plait-os) has no root fallback at all: it only
     // talks to the plait_backup system service, and R8 drops the `su` code. Other builds keep the root dev backend.
     buildConfigField("boolean", "ROOT_FALLBACK", if (project.hasProperty("plaitRom")) "false" else "true")

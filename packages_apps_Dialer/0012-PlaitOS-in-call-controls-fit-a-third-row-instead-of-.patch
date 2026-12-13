@@ -1,0 +1,112 @@
+From a9f3ec0c328eeabc7e5113d9fc86b4a80b04b539 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 20:08:41 -0600
+Subject: [PATCH] PlaitOS: in-call controls fit a third row instead of clipping
+
+A VoLTE call (Verizon) shows a seventh control, RTT, next to Record call: three rows.
+The pager holding the grid was fixed at two rows (212dp) and the grid capped at 248dp,
+so the rows scrolled and the top and bottom ones were cut off. The grid fragment now
+grows the pager to its rows (and back), the cap fits three rows and the row gap is 24dp.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ AndroidManifest.xml                           |  2 +-
+ .../incall/impl/InCallButtonGridFragment.java | 39 +++++++++++++++++++
+ .../impl/res/values-w260dp-h580dp/dimens.xml  |  2 +-
+ .../impl/res/values-w300dp-h620dp/dimens.xml  |  5 ++-
+ 4 files changed, 44 insertions(+), 4 deletions(-)
+
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index c7be73c..86d59b1 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -16,7 +16,7 @@
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+   coreApp="true"
+   package="com.android.dialer"
+-  android:versionCode="2900001"
++  android:versionCode="2900002"
+   android:versionName="23.0">
+ 
+   <uses-sdk
+diff --git a/java/com/android/incallui/incall/impl/InCallButtonGridFragment.java b/java/com/android/incallui/incall/impl/InCallButtonGridFragment.java
+index b560b6b..a5390eb 100644
+--- a/java/com/android/incallui/incall/impl/InCallButtonGridFragment.java
++++ b/java/com/android/incallui/incall/impl/InCallButtonGridFragment.java
+@@ -194,9 +194,48 @@ public class InCallButtonGridFragment extends Fragment {
+       buttonGridListener.getButtonController(button).setButton(buttons[i]);
+     }
+ 
++    View grid = (View) buttons[0].getParent();
++    grid.post(this::fitPagerToRows);
+     return BUTTON_COUNT;
+   }
+ 
++  /** The pager's height from the layout (two rows, the usual call), kept to restore it. */
++  private int designPagerHeight;
++
++  /**
++   * PlaitOS: the pager holding this grid has a fixed height that fits two rows (the caller's details are centred in
++   * the space above it). A call with a seventh control (Record call plus RTT on VoLTE, for example) needs a third
++   * row: grow the pager to the grid instead of letting the rows clip or scroll, and shrink it back afterwards.
++   */
++  private void fitPagerToRows() {
++    View view = getView();
++    if (view == null) {
++      return;
++    }
++    View pager = view;
++    while (pager != null && pager.getId() != R.id.incall_pager) {
++      pager = pager.getParent() instanceof View ? (View) pager.getParent() : null;
++    }
++    if (pager == null) {
++      return;
++    }
++    ViewGroup.LayoutParams params = pager.getLayoutParams();
++    if (designPagerHeight == 0) {
++      if (params.height <= 0) {
++        return; // a layout that lets the pager fill the space (landscape): nothing to fit
++      }
++      designPagerHeight = params.height;
++    }
++    View grid = (View) buttons[0].getParent();
++    // the grid's own height plus the space the design keeps around it (bottom margin and air above)
++    int slack = Math.round(20 * getResources().getDisplayMetrics().density);
++    int wanted = Math.max(designPagerHeight, grid.getMeasuredHeight() + slack);
++    if (params.height != wanted) {
++      params.height = wanted;
++      pager.setLayoutParams(params);
++    }
++  }
++
+   public void updateButtonColor(@ColorInt int color) {
+     for (CheckableLabeledButton button : buttons) {
+       button.setCheckedColor(color);
+diff --git a/java/com/android/incallui/incall/impl/res/values-w260dp-h580dp/dimens.xml b/java/com/android/incallui/incall/impl/res/values-w260dp-h580dp/dimens.xml
+index 7895b5b..ff5d1a2 100644
+--- a/java/com/android/incallui/incall/impl/res/values-w260dp-h580dp/dimens.xml
++++ b/java/com/android/incallui/incall/impl/res/values-w260dp-h580dp/dimens.xml
+@@ -19,5 +19,5 @@
+   <dimen name="incall_button_vertical_padding">16dp</dimen>
+   <dimen name="incall_labeled_button_size">56dp</dimen>
+   <dimen name="tools_button_height">92dp</dimen>
+-  <dimen name="incall_button_grid_scroll_view_max_height">232dp</dimen>
++  <dimen name="incall_button_grid_scroll_view_max_height">296dp</dimen>
+ </resources>
+diff --git a/java/com/android/incallui/incall/impl/res/values-w300dp-h620dp/dimens.xml b/java/com/android/incallui/incall/impl/res/values-w300dp-h620dp/dimens.xml
+index 82e1215..d77fcc3 100644
+--- a/java/com/android/incallui/incall/impl/res/values-w300dp-h620dp/dimens.xml
++++ b/java/com/android/incallui/incall/impl/res/values-w300dp-h620dp/dimens.xml
+@@ -16,6 +16,7 @@
+   -->
+ 
+ <resources>
+-  <dimen name="incall_button_vertical_padding">32dp</dimen>
+-  <dimen name="incall_button_grid_scroll_view_max_height">248dp</dimen>
++  <dimen name="incall_button_vertical_padding">24dp</dimen>
++  <!-- PlaitOS: room for a third row (Record call adds a seventh control; RTT on VoLTE an eighth), never a scroll -->
++  <dimen name="incall_button_grid_scroll_view_max_height">320dp</dimen>
+ </resources>
+-- 
+2.56.1
+

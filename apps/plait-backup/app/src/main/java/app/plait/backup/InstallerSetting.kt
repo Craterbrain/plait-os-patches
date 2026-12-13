@@ -1,6 +1,7 @@
 package app.plait.backup
 
 import android.content.Context
+import androidx.core.content.edit
 
 /** Which installer a restored app is recorded as installed by (what "Installed from" shows, and who updates it). */
 enum class InstallerChoice(val id: String, val label: String, val detail: String) {
@@ -32,12 +33,15 @@ object InstallerSetting {
 
     fun load(context: Context) {
         val saved = context.getSharedPreferences("app", Context.MODE_PRIVATE).getString(PREF, null)
-        choice = InstallerChoice.entries.firstOrNull { it.id == saved } ?: InstallerChoice.ORIGINAL
+        choice = fromSavedId(saved)
     }
+
+    internal fun fromSavedId(id: String?): InstallerChoice =
+        InstallerChoice.entries.firstOrNull { it.id == id } ?: InstallerChoice.ORIGINAL
 
     fun set(context: Context, value: InstallerChoice) {
         choice = value
-        context.getSharedPreferences("app", Context.MODE_PRIVATE).edit().putString(PREF, value.id).apply()
+        context.getSharedPreferences("app", Context.MODE_PRIVATE).edit { putString(PREF, value.id) }
     }
 
     /** The installer an archive recorded: the first line of installer.txt if it is a known store, else null. */

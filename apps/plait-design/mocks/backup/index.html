@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plait Backup: thumb-reach mock-ups</title>
+<style>
+  /* Colour roles: the Graphite fallback scheme (plait-design GraphiteScheme.kt). On a phone these come from the wallpaper. */
+  :root, .dark {
+    --primary: #B0C8EC; --on-primary: #2A415F; --pc: #3D5472; --on-pc: #D4E4FF;
+    --surface: #0C0E12; --on-surface: #E2E5EF; --muted: #A7ABB4;
+    --c-low: #111418; --c: #161A1F; --c-high: #1C2026; --c-highest: #21262D;
+    --line: #444850; --error: #FA746F;
+    --success: #7DD8A4; --success-c: rgba(125, 216, 164, .14); --warning: #F2C46B; --warning-c: rgba(242, 196, 107, .14);
+    --page: #050608;
+  }
+  .light {
+    --primary: #416189; --on-primary: #F8F8FF; --pc: #A9C9F7; --on-pc: #204168;
+    --surface: #F9F9FE; --on-surface: #2E333A; --muted: #5B5F67;
+    --c-low: #F2F3F9; --c: #ECEEF4; --c-high: #E6E8EF; --c-highest: #DFE2EC;
+    --line: #C5C8D0; --error: #A83836;
+    --success: #1E7A4A; --success-c: rgba(30, 122, 74, .12); --warning: #8A5A00; --warning-c: rgba(138, 90, 0, .12);
+    --page: #D9DCE3;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--on-surface); font: 14px/1.4 Roboto, "Google Sans", system-ui, sans-serif; }
+  header.page { max-width: 1500px; margin: 0 auto; padding: 18px 16px 4px; }
+  header.page h1 { font-size: 22px; margin: 0 0 6px; }
+  header.page p { margin: 0 0 8px; color: var(--muted); max-width: 900px; }
+  .toggle { display: inline-flex; gap: 6px; margin: 4px 0 8px; }
+  .toggle button { border: 0; border-radius: 16px; padding: 7px 14px; background: var(--c-highest); color: var(--on-surface); font: 500 13px inherit; cursor: pointer; }
+  .toggle button.on { background: color-mix(in srgb, var(--primary) 22%, transparent); color: var(--on-surface); }
+  .stage { display: flex; flex-wrap: wrap; gap: 28px 24px; max-width: 1500px; margin: 0 auto; padding: 8px 16px 48px; justify-content: center; }
+  figure { margin: 0; width: var(--fw); }
+  figcaption { margin-top: 10px; }
+  figcaption h2 { font-size: 16px; margin: 0 0 4px; }
+  figcaption p, figcaption li { color: var(--muted); font-size: 13px; margin: 0 0 4px; }
+  figcaption ul { padding-left: 18px; margin: 4px 0; }
+  .holder { width: var(--fw); height: calc(var(--fw) * 997 / 448); }
+
+  /* The phone: 448 x 997 dp, the reference display. 1 CSS px = 1 dp before scaling. */
+  .phone { width: 448px; height: 997px; transform-origin: 0 0; transform: scale(var(--s)); border-radius: 40px; overflow: hidden;
+           position: relative; background: var(--surface); box-shadow: 0 0 0 10px #000, 0 0 0 11px #2a2e35; }
+  .status { height: 32px; display: flex; justify-content: space-between; align-items: center; padding: 0 22px; font-size: 13px; font-weight: 500; }
+  .screen { position: absolute; inset: 32px 0 0 0; display: flex; flex-direction: column; }
+  .scroll { flex: 1; overflow-y: auto; scrollbar-width: none; padding: 0 12px; }
+  .scroll::-webkit-scrollbar { display: none; }
+  .gesture { height: 20px; display: flex; justify-content: center; align-items: center; background: var(--c-low); }
+  .gesture::after { content: ""; width: 108px; height: 4px; border-radius: 2px; background: var(--muted); opacity: .7; }
+
+  /* Icons: Material Symbols Rounded from plait-design's icon set, coloured by currentColor. */
+  i.ic { display: inline-block; width: 24px; height: 24px; flex: 0 0 auto; background: currentColor;
+         -webkit-mask: var(--m) center / contain no-repeat; mask: var(--m) center / contain no-repeat; }
+  i.ic.s20 { width: 20px; height: 20px; } i.ic.s18 { width: 18px; height: 18px; }
+
+  /* Top: title row 56 dp, then a 40 dp chip row */
+  .titlerow { height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 12px 0 16px; flex: 0 0 auto; }
+  .titlerow h1 { font-size: 24px; font-weight: 600; margin: 0; white-space: nowrap; }
+  .titlerow .ver { color: var(--muted); font-size: 12px; font-weight: 500; margin-left: 8px; }
+  .titlerow .sp { flex: 1; }
+  .tile { width: 40px; height: 40px; border-radius: 12px; background: var(--pc); color: var(--on-pc); display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .tile.main { background: var(--primary); color: var(--on-primary); }
+  .tile.quiet { background: transparent; color: var(--muted); }
+  .touch { width: 48px; height: 48px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+  .chips { height: 40px; display: flex; gap: 8px; padding: 0 12px; align-items: center; overflow-x: auto; scrollbar-width: none; flex: 0 0 auto; }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip { flex: 0 0 auto; height: 32px; padding: 0 14px; border-radius: 16px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 500;
+          background: var(--c-high); color: var(--on-surface); }
+  .chip.on { background: color-mix(in srgb, var(--primary) 24%, var(--surface)); }
+  .chip.icon { padding: 0 10px; }
+
+  /* Content */
+  .label { color: var(--muted); font-size: 14px; font-weight: 500; padding: 16px 8px 8px; }
+  .label .act { float: right; color: var(--primary); }
+  .card { background: var(--c); border-radius: 14px; padding: 16px; }
+  .card.status-card { padding: 20px; }
+  .group { background: var(--c); border-radius: 14px; overflow: hidden; }
+  .row { display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 10px 16px; position: relative; }
+  .group .row + .row::before { content: ""; position: absolute; top: 0; left: 72px; right: 0; height: 1px; background: var(--line); opacity: .6; }
+  .row .t { flex: 1; min-width: 0; }
+  .row .t b { display: block; font-size: 16px; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .t span { display: block; font-size: 14px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .meta { color: var(--muted); font-size: 14px; white-space: nowrap; }
+  .appicon { width: 40px; height: 40px; border-radius: 50%; flex: 0 0 auto; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 600; font-size: 16px; }
+  .check { width: 24px; height: 24px; border-radius: 6px; border: 2px solid var(--muted); flex: 0 0 auto; display: flex; align-items: center; justify-content: center; }
+  .check.on { background: var(--primary); border-color: var(--primary); color: var(--on-primary); }
+  .row.sel { background: color-mix(in srgb, var(--primary) 10%, var(--c)); }
+  .state { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 10px; border-radius: 12px; font-size: 12px; font-weight: 500; }
+  .state.ok { background: var(--success-c); color: var(--success); }
+  .state.warn { background: var(--warning-c); color: var(--warning); }
+  .state.neutral { background: var(--c-highest); color: var(--muted); }
+  .state.accent { background: color-mix(in srgb, var(--primary) 18%, transparent); color: var(--primary); }
+  .h-title { font-size: 16px; font-weight: 600; }
+  .big { font-size: 22px; font-weight: 600; }
+  .muted { color: var(--muted); }
+  .small { font-size: 13px; }
+  .bar { height: 6px; border-radius: 3px; background: var(--c-highest); overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--primary); border-radius: 3px; }
+  .notice { border-radius: 14px; padding: 14px 16px; display: flex; gap: 12px; align-items: flex-start; }
+  .notice.warn { background: var(--warning-c); }
+  .notice.warn i.ic { color: var(--warning); }
+  .notice.accent { background: color-mix(in srgb, var(--primary) 14%, var(--c)); }
+  .notice.accent i.ic { color: var(--primary); }
+  .btn { height: 48px; border-radius: 10px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; font-weight: 500; }
+  .btn.filled { background: var(--primary); color: var(--on-primary); }
+  .btn.tonal { background: var(--pc); color: var(--on-pc); }
+  .gap8 > * + * { margin-top: 8px; }
+  .spacer { height: 16px; }
+  .kv { display: flex; justify-content: space-between; align-items: center; font-size: 14px; padding: 3px 0; }
+  .kv span:first-child { color: var(--muted); }
+
+  /* Bottom: the strip above the bar (daily action), then the 80 dp bar */
+  .strip { background: var(--c-low); padding: 12px 12px 4px; display: flex; gap: 12px; align-items: center; flex: 0 0 auto; }
+  .strip .sum { flex: 1; min-width: 0; }
+  .strip .sum b { display: block; font-size: 16px; font-weight: 600; }
+  .strip .sum span { font-size: 14px; color: var(--muted); }
+  .strip .btn { padding: 0 20px; }
+  .nav { height: 80px; background: var(--c-low); display: flex; justify-content: space-around; align-items: center; flex: 0 0 auto; }
+  .nav .it { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 80px; font-size: 12px; font-weight: 500; color: var(--muted); }
+  .nav .it .pill { width: 64px; height: 32px; border-radius: 16px; display: flex; align-items: center; justify-content: center; }
+  .nav .it.on { color: var(--on-surface); }
+  .nav .it.on .pill { background: color-mix(in srgb, var(--primary) 16%, transparent); color: var(--primary); }
+  .actbar { height: 80px; background: var(--c-low); display: flex; align-items: center; padding: 0 12px; flex: 0 0 auto; }
+  .actbar .mid { flex: 1; display: flex; justify-content: center; gap: 8px; }
+  .dock { background: var(--c-low); display: flex; align-items: center; gap: 8px; padding: 8px 12px; flex: 0 0 auto; }
+  .field { flex: 1; height: 48px; border-radius: 24px; background: var(--c-highest); display: flex; align-items: center; gap: 10px; padding: 0 16px; font-size: 16px; }
+  .caret { width: 2px; height: 22px; background: var(--primary); margin-left: -8px; }
+  .kbd { background: var(--c-high); display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; padding: 10px 6px 12px; flex: 0 0 auto; }
+  .kbd div { height: 46px; border-radius: 8px; background: var(--c-highest); display: flex; align-items: center; justify-content: center; font-size: 18px; }
+  .ring { width: 120px; height: 120px; border-radius: 50%; display: flex; align-items: center; justify-content: center; margin: 8px auto 12px;
+          background: conic-gradient(var(--primary) calc(var(--p) * 1%), var(--c-highest) 0); }
+  .ring > div { width: 104px; height: 104px; border-radius: 50%; background: var(--c); display: flex; flex-direction: column; align-items: center; justify-content: center; }
+  .ring b { font-size: 26px; font-weight: 600; }
+  .ring span { font-size: 12px; color: var(--muted); }
+</style>
+</head>
+<body class="dark">
+<header class="page">
+  <h1>Plait Backup, with a bottom bar</h1>
+  <p>Five screens following the design guide: daily actions in thumb reach, the top keeps the title and Settings, one bar per screen.
+     The display is the Pixel 8 Pro at 448 × 997 dp; the colours are the Graphite fallback (on the phone they follow the wallpaper).</p>
+  <div class="toggle"><button data-t="dark" class="on">Dark</button><button data-t="light">Light</button></div>
+</header>
+<div class="stage" id="stage"></div>
+
+<script>
+const ICONS = {"apps": "<svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24\" viewBox=\"0 -960 960 960\" width=\"24\"><path d=\"M240-160q-33 0-56.5-23.5T160-240q0-33 23.5-56.5T240-320q33 0 56.5 23.5T320-240q0 33-23.5 56.5T240-160Zm240 0q-33 0-56.5-23.5T400-240q0-33 23.5-56.5T480-320q33 0 56.5 23.5T560-240q0 33-23.5 56.5T480-160Zm240 0q-33 0-56.5-23.5T640-240q0-33 23.5-56.5T720-320q33 0 56.5 23.5T800-240q0 33-23.5 56.5T720-160ZM240-400q-33 0-56.5-23.5T160-480q0-33 23.5-56.5T240-560q33 0 56.5 23.5T320-480q0 33-23.5 56.5T240-400Zm240 0q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm240 0q-33 0-56.5-23.5T640-480q0-33 23.5-56.5T720-560q33 0 56.5 23.5T800-480q0 33-23.5 56.5T720-400ZM240-640q-33 0-56.5-23.5T160-720q0-33 23.5-56.5T240-800q33 0 56.5 23.5T320-720q0 33-23.5 56.5T240-640Zm240 0q-33 0-56.5-23.5T400-720q0-33 23.5-56.5T480-800q33 0 56.5 23.5T560-720q0 33-23.5 56.5T480-640Zm240 0q-33 0-56.5-23.5T640-720q0-33 23.5-56.5T720-800q33 0 56.5 23.5T800-720q0 33-23.5 56.5T720-640Z\"/></svg>", "backup": "<svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24\" viewBox=\"0 -960 960 960\" width=\"24\"><path d=\"m440-446-36 35q-11 11-27.5 11T348-412q-11-11-11-28t11-28l104-104q12-12 28-12t28 12l104 104q11 11 11.5 27.5T612-412q-11 11-27.5 11.5T556-411l-36-35v206h220q42 0 71-29t29-71q0-42-29-71t-71-29h-60v-80q0-83-58.5-141.5T480-720q-83 0-141.5 58.5T280-520h-20q-58 0-99 41t-41 99q0 58 41 99t99 41h60q17 0 28.5 11.5T360-200q0 17-11.5 28.5T320-160h-60q-91 0-155.5-63T40-377q0-78 47-139t123-78q25-92 100-149t170-57q117 0 198.5 81.5T760-520q69 8 114.5 59.5T920-340q0 75-52.5 127.5T740-160H520q-33 0-56.5-23.5T440-240v-206Zm40 6Z\"/></svg>", "call": "<svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24\" viewBox=\"0 -960 960 960\" width=\"24\"><path d=\"M798-120q-125 0-247-54.5T329-329Q229-429 174.5-551T120-798q0-18 12-30t30-12h162q14 0 25 9.5t13 22.5l26 140q2 16-1 27t-11 19l-97 98q20 37 47.5 71.5T387-386q31 31 65 57.5t72 48.5l94-94q9-9 23.5-13.5T670-390l138 28q14 4 23 14.5t9 23.5v162q0 18-12 30t-30 12ZM241-600l66-66-17-94h-89q5 41 14 81t26 79Zm358 358q39 17 79.5 27t81.5 13v-88l-94-19-67 67ZM241-600Zm358 358Z\"/></svg>", "check": "<svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24\" viewBox=\"0 -960 960 960\" width=\"24\"><path d=\"m382-354 339-339q12-12 28-12t28 12q12 12 12 28.5T777-636L410-268q-12 12-28 12t-28-12L182-440q-12-12-11.5-28.5T183-497q12-12 28.5-12t28.5 12l142 143Z\"/></svg>", "check_circle": "<svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24\" viewBox=\"0 -960 960 960\" width=\"24\"><path d=\"m424-408-86-86q-11-11-28-11t-28 11q-11 11-11 28t11 28l114 114q12 12 28 12t28-12l226-226q11-11 11-28t-11-28q-11-11-28-11t-28 11L424-408Zm56 328q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z\"/></svg>", "chevron_right": "<svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24\" viewBox=\"0 -960 960 960\" width=\"24\"><path d=\"M504-480 348-636q-11-11-11-28t11-28q11-11 28-11t28 11l184 184q6 6 8.5 13t2.5 15q0 8-2.5 15t-8.5 13L404-268q-11 11-28 11t-28-11q-11-11-11-28t11-28l156-156Z\"/></svg>", "close": "<svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24\" viewBox=\"0 -960 960 960\" width=\"24\"><path d=\"M480-424 284-228q-11 11-28 11t-28-11q-11-11-11-28t11-28l196-196-196-196q-11-11-11-28t11-28q11-11 28-11t28 11l196 196 196-196q11-11 28-11t28 11q11 11 11 28t-11 28L536-480l196 196q11 11 11 28t-11 28q-11 11-28 11t-28-11L480-424Z\"/></svg>", "contacts": "<svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24\" viewBox=\"0 -960 960 960\" width=\"24\"><path d=\"M200-40q-17 0-28.5-11.5T160-80q0-17 11.5-28.5T200-120h560q17 0 28.5 11.5T800-80q0 17-11.5 28.5T760-40H200Zm0-800q-17 0-28.5-11.5T160-880q0-17 11.5-28.5T200-920h560q17 0 28.5 11.5T800-880q0 17-11.5 28.5T760-840H200Zm280 400q50 0 85-35t35-85q0-50-35-85t-85-35q-50 0-85 35t-35 85q0 50 35 85t85 35ZM160-160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800h640q33 0 56.5 23.5T880-720v480q0 33-23.5 56.5T800-160H160Zm70-80q45-56 109-88t141-32q77 0 141 32t109 88h70v-480H160v480h70Zm118 0h264q-29-20-62.5-30T480-280q-36 0-69.5 10T348-240Zm132-280q-17 0-28.5-11.5T440-560q0-17 11.5-28.5T480-600q17 0 28.5 11.5T520-560q0 17-11.5 28.5T480-520Zm0 40Z\"/></svg>", "delete": "<svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24\" viewBox=\"0 -960 960 960\" width=\"24\"><path d=\"M280-120q-33 0-56.5-23.5T200-200v-520q-17 0-28.5-11.5T160-760q0-17 11.5-28.5T200-800h160q0-17 11.5-28.5T400-840h160q17 0 28.5 11.5T600-800h160q17 0 28.5 11.5T800-760q0 17-11.5 28.5T760-720v520q0 33-23.5 56.5T680-120H280Zm400-600H280v520h400v-520ZM400-280q17 0 28.5-11.5T440-320v-280q0-17-11.5-28.5T400-640q-17 0-28.5 11.5T360-600v280q0 17 11.5 28.5T400-280Zm160 0q17 0 28.5-11.5T600-320v-280q0-17-11.5-28.5T560-640q-17 0-28.5 11.5T520-600v280q0 17 11.5 28.5T560-280ZM280-720v520-520Z\"/></svg>", "encrypted": "<svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24\" viewBox=\"0 -960 960 960\" width=\"24\"><path d=\"M444-360h72q9 0 15.5-7.5T536-384l-19-105q20-10 31.5-29t11.5-42q0-33-23.5-56.5T480-640q-33 0-56.5 23.5T400-560q0 23 11.5 42t31.5 29l-19 105q-2 9 4.5 16.5T444-360Zm36 276q-7 0-13-1t-12-3q-135-45-215-166.5T160-516v-189q0-25 14.5-45t37.5-29l240-90q14-5 28-5t28 5l240 90q23 9 37.5 29t14.5 45v189q0 140-80 261.5T505-88q-6 2-12 3t-13 1Zm0-80q104-33 172-132t68-220v-189l-240-90-240 90v189q0 121 68 220t172 132Zm0-316Z\"/></svg>", "history": "<svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24\" viewBox=\"0 -960 960 960\" width=\"24\"><path d=\"M480-120q-126 0-223-76.5T131-392q-4-15 6-27.5t27-14.5q16-2 29 6t18 24q24 90 99 147t170 57q117 0 198.5-81.5T760-480q0-117-81.5-198.5T480-760q-69 0-129 32t-101 88h70q17 0 28.5 11.5T360-600q0 17-11.5 28.5T320-560H160q-17 0-28.5-11.5T120-600v-160q0-17 11.5-28.5T160-800q17 0 28.5 11.5T200-760v54q51-64 124.5-99T480-840q75 0 140.5 28.5t114 77q48.5 48.5 77 114T840-480q0 75-28.5 140.5t-77 114q-48.5 48.5-114 77T480-120Zm40-376 100 100q11 11 11 28t-11 28q-11 11-28 11t-28-11L452-452q-6-6-9-13.5t-3-15.5v-159q0-17 11.5-28.5T480-680q17 0 28.5 11.5T520-640v144Z\"/></svg>", "home": "<svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24\" viewBox=\"0 -960 960 960\" width=\"24\"><path d=\"M240-200h120v-200q0-17 11.5-28.5T400-440h160q17 0 28.5 11.5T600-400v200h120v-360L480-740 240-560v360Zm-80 0v-360q0-19 8.5-36t23.5-28l240-180q21-16 48-16t48 16l240 180q15 11 23.5 28t8.5 36v360q0 33-23.5 56.5T720-120H560q-17 0-28.5-11.5T520-160v-200h-80v200q0 17-11.5 28.5T400-120H240q-33 0-56.5-23.5T160-200Zm320-270Z\"/></svg>", "inventory_2": "<svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24\" viewBox=\"0 -960 960 960\" width=\"24\"><path d=\"M200-80q-33 0-56.5-23.5T120-160v-451q-18-11-29-28.5T80-680v-120q0-33 23.5-56.5T160-880h640q33 0 56.5 23.5T880-800v120q0 23-11 40.5T840-611v451q0 33-23.5 56.5T760-80H200Zm0-520v440h560v-440H200Zm-40-80h640v-120H160v120Zm240 280h160q17 0 28.5-11.5T600-440q0-17-11.5-28.5T560-480H400q-17 0-28.5 11.5T360-440q0 17 11.5 28.5T400-400Zm80 20Z\"/></svg>", "lock_open": "<svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24\" viewBox=\"0 -960 960 960\" width=\"24\"><path d=\"M240-80q-33 0-56.5-23.5T160-160v-400q0-33 23.5-56.5T240-640h360v-80q0-50-35-85t-85-35q-42 0-73.5 25.5T364-751q-4 14-16.5 22.5T320-720q-17 0-28.5-11t-8.5-26q14-69 69-116t128-47q83 0 141.5 58.5T680-720v80h40q33 0 56.5 23.5T800-560v400q0 33-23.5 56.5T720-80H240Zm0-80h480v-400H240v400Zm240-120q33 0 56.5-23.5T560-360q0-33-23.5-56.5T480-440q-33 0-56.5 23.5T400-360q0 33 23.5 56.5T480-280ZM240-160v-400 400Z\"/></svg>", "more_vert": "<svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24\" viewBox=\"0 -960 960 960\" width=\"24\"><path d=\"M480-160q-33 0-56.5-23.5T400-240q0-33 23.5-56.5T480-320q33 0 56.5 23.5T560-240q0 33-23.5 56.5T480-160Zm0-240q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Zm0-240q-33 0-56.5-23.5T400-720q0-33 23.5-56.5T480-800q33 0 56.5 23.5T560-720q0 33-23.5 56.5T480-640Z\"/></svg>", "schedule": "<svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24\" viewBox=\"0 -960 960 960\" width=\"24\"><path d=\"M520-496v-144q0-17-11.5-28.5T480-680q-17 0-28.5 11.5T440-640v159q0 8 3 15.5t9 13.5l132 132q11 11 28 11t28-11q11-11 11-28t-11-28L520-496ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-400Zm0 320q133 0 226.5-93.5T800-480q0-133-93.5-226.5T480-800q-133 0-226.5 93.5T160-480q0 133 93.5 226.5T480-160Z\"/></svg>", "search": "<svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24\" viewBox=\"0 -960 960 960\" width=\"24\"><path d=\"M380-320q-109 0-184.5-75.5T120-580q0-109 75.5-184.5T380-840q109 0 184.5 75.5T640-580q0 44-14 83t-38 69l224 224q11 11 11 28t-11 28q-11 11-28 11t-28-11L532-372q-30 24-69 38t-83 14Zm0-80q75 0 127.5-52.5T560-580q0-75-52.5-127.5T380-760q-75 0-127.5 52.5T200-580q0 75 52.5 127.5T380-400Z\"/></svg>", "settings": "<svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24\" viewBox=\"0 -960 960 960\" width=\"24\"><path d=\"M433-80q-27 0-46.5-18T363-142l-9-66q-13-5-24.5-12T307-235l-62 26q-25 11-50 2t-39-32l-47-82q-14-23-8-49t27-43l53-40q-1-7-1-13.5v-27q0-6.5 1-13.5l-53-40q-21-17-27-43t8-49l47-82q14-23 39-32t50 2l62 26q11-8 23-15t24-12l9-66q4-26 23.5-44t46.5-18h94q27 0 46.5 18t23.5 44l9 66q13 5 24.5 12t22.5 15l62-26q25-11 50-2t39 32l47 82q14 23 8 49t-27 43l-53 40q1 7 1 13.5v27q0 6.5-2 13.5l53 40q21 17 27 43t-8 49l-48 82q-14 23-39 32t-50-2l-60-26q-11 8-23 15t-24 12l-9 66q-4 26-23.5 44T527-80h-94Zm7-80h79l14-106q31-8 57.5-23.5T639-327l99 41 39-68-86-65q5-14 7-29.5t2-31.5q0-16-2-31.5t-7-29.5l86-65-39-68-99 42q-22-23-48.5-38.5T533-694l-13-106h-79l-14 106q-31 8-57.5 23.5T321-633l-99-41-39 68 86 64q-5 15-7 30t-2 32q0 16 2 31t7 30l-86 65 39 68 99-42q22 23 48.5 38.5T427-266l13 106Zm42-180q58 0 99-41t41-99q0-58-41-99t-99-41q-59 0-99.5 41T342-480q0 58 40.5 99t99.5 41Zm-2-140Z\"/></svg>", "settings_backup_restore": "<svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24\" viewBox=\"0 -960 960 960\" width=\"24\"><path d=\"M480-120q-126 0-223-76.5T131-392q-4-15 6-27.5t27-14.5q16-2 29 6t18 24q24 90 99 147t170 57q117 0 198.5-81.5T760-480q0-117-81.5-198.5T480-760q-69 0-129 32t-101 88h70q17 0 28.5 11.5T360-600q0 17-11.5 28.5T320-560H160q-17 0-28.5-11.5T120-600v-160q0-17 11.5-28.5T160-800q17 0 28.5 11.5T200-760v54q51-64 124.5-99T480-840q75 0 140.5 28.5t114 77q48.5 48.5 77 114T840-480q0 75-28.5 140.5t-77 114q-48.5 48.5-114 77T480-120Zm0-280q-33 0-56.5-23.5T400-480q0-33 23.5-56.5T480-560q33 0 56.5 23.5T560-480q0 33-23.5 56.5T480-400Z\"/></svg>", "sms": "<svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24\" viewBox=\"0 -960 960 960\" width=\"24\"><path d=\"M320-520q17 0 28.5-11.5T360-560q0-17-11.5-28.5T320-600q-17 0-28.5 11.5T280-560q0 17 11.5 28.5T320-520Zm160 0q17 0 28.5-11.5T520-560q0-17-11.5-28.5T480-600q-17 0-28.5 11.5T440-560q0 17 11.5 28.5T480-520Zm160 0q17 0 28.5-11.5T680-560q0-17-11.5-28.5T640-600q-17 0-28.5 11.5T600-560q0 17 11.5 28.5T640-520ZM240-240l-92 92q-19 19-43.5 8.5T80-177v-623q0-33 23.5-56.5T160-880h640q33 0 56.5 23.5T880-800v480q0 33-23.5 56.5T800-240H240Zm-34-80h594v-480H160v525l46-45Zm-46 0v-480 480Z\"/></svg>", "sync": "<svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24\" viewBox=\"0 -960 960 960\" width=\"24\"><path d=\"M240-478q0 45 17 87.5t53 78.5l10 10v-58q0-17 11.5-28.5T360-400q17 0 28.5 11.5T400-360v160q0 17-11.5 28.5T360-160H200q-17 0-28.5-11.5T160-200q0-17 11.5-28.5T200-240h70l-16-14q-52-46-73-105t-21-119q0-94 48-170.5T337-766q14-8 29.5-1t20.5 23q5 15-.5 30T367-691q-58 32-92.5 88.5T240-478Zm480-4q0-45-17-87.5T650-648l-10-10v58q0 17-11.5 28.5T600-560q-17 0-28.5-11.5T560-600v-160q0-17 11.5-28.5T600-800h160q17 0 28.5 11.5T800-760q0 17-11.5 28.5T760-720h-70l16 14q49 49 71.5 106.5T800-482q0 94-48 170.5T623-194q-14 8-29.5 1T573-216q-5-15 .5-30t19.5-23q58-32 92.5-88.5T720-482Z\"/></svg>", "warning": "<svg xmlns=\"http://www.w3.org/2000/svg\" height=\"24\" viewBox=\"0 -960 960 960\" width=\"24\"><path d=\"M109-120q-11 0-20-5.5T75-140q-5-9-5.5-19.5T75-180l370-640q6-10 15.5-15t19.5-5q10 0 19.5 5t15.5 15l370 640q6 10 5.5 20.5T885-140q-5 9-14 14.5t-20 5.5H109Zm69-80h604L480-720 178-200Zm302-40q17 0 28.5-11.5T520-280q0-17-11.5-28.5T480-320q-17 0-28.5 11.5T440-280q0 17 11.5 28.5T480-240Zm0-120q17 0 28.5-11.5T520-400v-120q0-17-11.5-28.5T480-560q-17 0-28.5 11.5T440-520v120q0 17 11.5 28.5T480-360Zm0-100Z\"/></svg>"};
+const ic = (n, cls = "") => `<i class="ic ${cls}" style="--m:url('data:image/svg+xml;utf8,${encodeURIComponent(ICONS[n])}')"></i>`;
+const status = `<div class="status"><span>9:41</span><span>▴ ◔ 86%</span></div>`;
+const NAV = [["home", "Home"], ["apps", "Apps"], ["contacts", "Phone data"], ["inventory_2", "Backups"], ["search", "Search"]];
+const nav = (on) => `<div class="nav">${NAV.map(([i, l]) => `<div class="it${l === on ? " on" : ""}"><div class="pill">${ic(i)}</div>${l}</div>`).join("")}</div>`;
+const title = (name, version) => `<div class="titlerow"><h1>${name}${version ? `<span class="ver">${version}</span>` : ""}</h1><div class="sp"></div><span class="touch"><span class="tile">${ic("settings")}</span></span></div>`;
+const chips = (list) => `<div class="chips">${list.map(([t, on, icon]) => `<span class="chip${on ? " on" : ""}${icon && !t ? " icon" : ""}">${icon ? ic(icon, "s18") : ""}${t}</span>`).join("")}</div>`;
+const APPS = [
+  ["Signal", "org.thoughtcrime.securesms", "#3a76f0", "APK + data", "312 MB", true, "Backed up yesterday"],
+  ["Firefox", "org.mozilla.firefox", "#e66000", "APK + data", "486 MB", true, "Backed up yesterday"],
+  ["Aegis", "com.beemdevelopment.aegis", "#4a5a8a", "Data only", "2.1 MB", true, "Never backed up"],
+  ["Plait Listen", "app.plait.listen", "#2f7a6a", "APK + data", "1.4 GB", false, "Backed up Dec 9"],
+  ["Organic Maps", "app.organicmaps", "#3a8a4a", "APK only", "128 MB", false, "Backed up Dec 9"],
+  ["K-9 Mail", "com.fsck.k9", "#8a3a5a", "APK + data", "96 MB", false, "Never backed up"],
+  ["Home Assistant", "io.homeassistant.companion", "#2f6fa8", "APK + data", "74 MB", false, "Backed up Dec 2"],
+  ["DAVx⁵", "at.bitfire.davdroid", "#5a8a3a", "APK + data", "41 MB", false, "Backed up Dec 2"],
+];
+const appRow = ([n, pkg, c, parts, size, sel, when]) => `<div class="row${sel ? " sel" : ""}"><div class="appicon" style="background:${c}">${n[0]}</div>
+  <div class="t"><b>${n}</b><span>${when} · ${size}</span></div><span class="state neutral">${parts}</span><div class="check${sel ? " on" : ""}">${sel ? ic("check", "s18") : ""}</div></div>`;
+
+const SCREENS = [
+{
+  id: "home", name: "1 · Home",
+  notes: `<ul><li>The status card leads: when the last backup ran, what it held, and that it is encrypted.</li>
+    <li><b>Back up now</b> is the one filled button, in the strip just above the bar, where the thumb rests.</li>
+    <li>The Broker session and the next scheduled run are short rows, not cards. Recent runs open History.</li>
+    <li>Settings stays the gear at the top right, never in the bar.</li></ul>`,
+  html: () => `${status}<div class="screen">${title("Backup", "0.47")}
+    <div class="scroll">
+      <div class="card status-card">
+        <div style="display:flex;align-items:center;gap:12px"><span class="tile">${ic("inventory_2")}</span>
+          <div style="flex:1"><div class="big">Backed up yesterday</div><div class="muted">2:14 AM · 38 apps and phone data · 4.2 GB</div></div></div>
+        <div style="display:flex;gap:8px;margin-top:14px"><span class="state ok">${ic("encrypted", "s18")}Encrypted</span><span class="state neutral">On this phone</span><span class="state neutral">Signed</span></div>
+        <div style="margin-top:16px" class="kv"><span>Storage</span><span>42.8 GB of 128 GB</span></div>
+        <div class="bar" style="margin:6px 0 4px"><i style="width:33%"></i></div>
+        <div class="muted small">Backups here: 18.4 GB</div>
+      </div>
+      <div class="label">Next</div>
+      <div class="group">
+        <div class="row"><span class="tile">${ic("schedule")}</span><div class="t"><b>Tonight at 2:00 AM</b><span>While charging, 38 apps and phone data</span></div>${ic("chevron_right")}</div>
+        <div class="row"><span class="tile">${ic("lock_open")}</span><div class="t"><b>Broker session</b><span>Back up and restore without asking</span></div>
+          <div style="display:flex;gap:6px"><span class="chip">15 min</span><span class="chip">1 h</span></div></div>
+      </div>
+      <div class="label">Recent <span class="act">History</span></div>
+      <div class="group">
+        <div class="row"><span class="tile">${ic("check_circle")}</span><div class="t"><b>Backup: 38 of 38</b><span>Yesterday, 2:14 AM · 4.2 GB</span></div></div>
+        <div class="row"><span class="tile">${ic("settings_backup_restore")}</span><div class="t"><b>Restore: 2 of 2</b><span>Dec 10 · Signal, Aegis</span></div></div>
+        <div class="row"><span class="tile">${ic("warning")}</span><div class="t"><b>Backup: 36 of 38</b><span>Dec 9 · 2 apps failed</span></div>${ic("chevron_right")}</div>
+      </div>
+      <div class="spacer"></div>
+    </div>
+    <div class="strip"><div class="sum"><b>38 apps · phone data</b><span>About 4.3 GB</span></div><div class="btn filled">${ic("backup", "s20")}Back up now</div></div>
+    ${nav("Home")}<div class="gesture"></div></div>`,
+},
+{
+  id: "apps", name: "2 · Apps",
+  notes: `<ul><li>The list of what gets backed up. Filters are the chip row under the title; the last chip is Sort.</li>
+    <li>Each row shows the parts it keeps (APK + data, APK only, data only) and when it was last backed up. Tapping the badge changes the parts.</li>
+    <li>Once something is picked, the strip above the bar shows the size and the <b>Back up</b> button. Nothing to tap at the top.</li>
+    <li>On scroll the chip row and the bar labels give up the same 40 dp, as in Listen.</li></ul>`,
+  html: () => `${status}<div class="screen">${title("Apps", "")}
+    ${chips([["All 64", true], ["Not backed up", false], ["Changed since", false], ["System", false], ["", false, "sort"]])}
+    <div class="scroll">
+      <div class="label">3 picked · 38 in the schedule <span class="act">Pick all</span></div>
+      <div class="group">${APPS.map(appRow).join("")}</div>
+      <div class="spacer"></div>
+    </div>
+    <div class="strip"><div class="sum"><b>3 apps</b><span>800 MB · encrypted</span></div><div class="btn filled">${ic("backup", "s20")}Back up</div></div>
+    ${nav("Apps")}<div class="gesture"></div></div>`,
+},
+{
+  id: "backups", name: "3 · Backups, selecting",
+  notes: `<ul><li>Every backup in the folder, newest first, filtered by the chip row (installed or not, apps or phone data).</li>
+    <li>While items are selected the bar becomes an action bar: Close at the start, Verify and Delete centred, and <b>Restore</b> as the one solid tile at the end.</li>
+    <li>One bar per screen: the sections come back when the selection is cleared.</li></ul>`,
+  html: () => `${status}<div class="screen">
+    <div class="titlerow"><h1 style="font-size:22px">2 selected<span class="ver">1.0 GB</span></h1><div class="sp"></div><span class="touch"><span class="tile">${ic("more_vert")}</span></span></div>
+    ${chips([["All 41", true], ["Not installed", false], ["Phone data", false], ["Older than 30 days", false], ["", false, "sort"]])}
+    <div class="scroll">
+      <div class="label">Phone data</div>
+      <div class="group">
+        <div class="row"><span class="tile">${ic("call")}</span><div class="t"><b>Call log</b><span>Yesterday · 1,204 calls · 220 KB</span></div><div class="check"></div></div>
+        <div class="row sel"><span class="tile">${ic("sms")}</span><div class="t"><b>Messages</b><span>Yesterday · 18,330 messages · 640 MB</span></div><div class="check on">${ic("check", "s18")}</div></div>
+        <div class="row"><span class="tile">${ic("contacts")}</span><div class="t"><b>Contacts</b><span>Yesterday · 412 people · 3 MB</span></div><div class="check"></div></div>
+      </div>
+      <div class="label">Apps</div>
+      <div class="group">
+        <div class="row sel"><div class="appicon" style="background:#3a76f0">S</div><div class="t"><b>Signal</b><span>Yesterday · 312 MB · installed</span></div><span class="state ok">Verified</span><div class="check on">${ic("check", "s18")}</div></div>
+        <div class="row"><div class="appicon" style="background:#e66000">F</div><div class="t"><b>Firefox</b><span>Yesterday · 486 MB · installed</span></div><div class="check"></div></div>
+        <div class="row"><div class="appicon" style="background:#7a4a8a">T</div><div class="t"><b>Tusky</b><span>Nov 30 · 58 MB · not installed</span></div><span class="state warn">Other install</span><div class="check"></div></div>
+        <div class="row"><div class="appicon" style="background:#4a5a8a">A</div><div class="t"><b>Aegis</b><span>Dec 10 · 2.1 MB · installed</span></div><div class="check"></div></div>
+        <div class="row"><div class="appicon" style="background:#2f7a6a">P</div><div class="t"><b>Plait Listen</b><span>Dec 9 · 1.4 GB · installed</span></div><div class="check"></div></div>
+      </div>
+      <div class="spacer"></div>
+    </div>
+    <div class="actbar"><span class="touch"><span class="tile">${ic("close")}</span></span>
+      <div class="mid"><span class="touch"><span class="tile">${ic("check_circle")}</span></span><span class="touch"><span class="tile">${ic("delete")}</span></span></div>
+      <span class="touch"><span class="tile main">${ic("settings_backup_restore")}</span></span></div>
+    <div class="gesture"></div></div>`,
+},
+{
+  id: "running", name: "4 · Backing up",
+  notes: `<ul><li>A job takes the screen: a progress ring, what is being saved now, and each item's state.</li>
+    <li>It keeps running if you leave; the notification brings you back.</li>
+    <li>The bar is an action bar: Stop at the start, the log in the middle. When the job ends, <b>Done</b> appears at the end as the solid tile.</li></ul>`,
+  html: () => `${status}<div class="screen">
+    <div class="titlerow"><h1 style="font-size:22px">Backing up</h1><div class="sp"></div></div>
+    <div class="scroll">
+      <div class="card" style="text-align:center">
+        <div class="ring" style="--p:58"><div><b>58%</b><span>22 of 38</span></div></div>
+        <div class="h-title">Firefox</div><div class="muted">Saving data · 212 of 486 MB</div>
+        <div class="muted small" style="margin-top:6px">About 4 minutes left</div>
+      </div>
+      <div class="label">Apps</div>
+      <div class="group">
+        <div class="row"><div class="appicon" style="background:#3a76f0">S</div><div class="t"><b>Signal</b><span>312 MB · verified</span></div><span style="color:var(--primary)">${ic("check_circle")}</span></div>
+        <div class="row"><div class="appicon" style="background:#4a5a8a">A</div><div class="t"><b>Aegis</b><span>2.1 MB · verified</span></div><span style="color:var(--primary)">${ic("check_circle")}</span></div>
+        <div class="row"><div class="appicon" style="background:#e66000">F</div><div class="t"><b>Firefox</b><span>Saving data</span></div><span style="color:var(--primary)">${ic("sync")}</span></div>
+        <div class="row"><div class="appicon" style="background:#2f7a6a">P</div><div class="t"><b>Plait Listen</b><span>Waiting</span></div><span class="muted">${ic("schedule")}</span></div>
+        <div class="row"><div class="appicon" style="background:#3a8a4a">O</div><div class="t"><b>Organic Maps</b><span>Waiting</span></div><span class="muted">${ic("schedule")}</span></div>
+      </div>
+      <div class="spacer"></div>
+    </div>
+    <div class="actbar"><span class="touch"><span class="tile">${ic("close")}</span></span>
+      <div class="mid"><span class="touch"><span class="tile">${ic("history")}</span></span></div><span style="width:48px"></span></div>
+    <div class="gesture"></div></div>`,
+},
+{
+  id: "search", name: "5 · Search",
+  notes: `<ul><li>Search is the last bar item, as in Listen. It opens full screen with the field docked at the bottom, above the keyboard.</li>
+    <li>Results come in groups: the section you came from first, then apps, backups and phone data, at most 4 each with <b>See more</b>.</li>
+    <li>Close is the tile at the start of the dock. Scrolling the results hides the keyboard.</li></ul>`,
+  html: () => `${status}<div class="screen">
+    <div class="titlerow"><h1 style="font-size:22px">Search</h1></div>
+    <div class="scroll">
+      <div class="label">Apps · from this tab</div>
+      <div class="group">
+        <div class="row"><div class="appicon" style="background:#3a76f0">S</div><div class="t"><b>Signal</b><span>Backed up yesterday · 312 MB</span></div><div class="check on">${ic("check", "s18")}</div></div>
+        <div class="row"><div class="appicon" style="background:#7a4a8a">S</div><div class="t"><b>Simple Gallery</b><span>Never backed up · 24 MB</span></div><div class="check"></div></div>
+        <div class="row"><div class="appicon" style="background:#5a6a3a">S</div><div class="t"><b>Syncthing</b><span>Backed up Dec 9 · 38 MB</span></div><div class="check"></div></div>
+      </div>
+      <div class="label">Backups</div>
+      <div class="group">
+        <div class="row"><div class="appicon" style="background:#3a76f0">S</div><div class="t"><b>Signal</b><span>Yesterday · 312 MB</span></div></div>
+        <div class="row"><div class="appicon" style="background:#3a76f0">S</div><div class="t"><b>Signal</b><span>Dec 9 · 298 MB</span></div></div>
+        <div class="row" style="min-height:48px;color:var(--primary);font-weight:500">See more backups (6)</div>
+      </div>
+      <div class="spacer"></div>
+    </div>
+    <div class="dock"><span class="touch" style="width:40px"><span class="tile">${ic("close")}</span></span><div class="field">${ic("search", "s20")}si<span class="caret"></span></div></div>
+    <div class="kbd">${"qwertyuiopasdfghjklzxcvbnm".split("").map(k => `<div>${k}</div>`).join("")}</div>
+    <div class="gesture"></div></div>`,
+},
+];
+
+const stage = document.getElementById("stage");
+function render() {
+  const fw = Math.min(358, window.innerWidth - 32), s = fw / 448;
+  stage.innerHTML = SCREENS.map(x => `<figure style="--fw:${fw}px"><div class="holder"><div class="phone" style="--s:${s}">${x.html()}</div></div>
+    <figcaption><h2>${x.name}</h2>${x.notes}</figcaption></figure>`).join("");
+}
+render();
+window.addEventListener("resize", render);
+document.querySelectorAll(".toggle button").forEach(b => b.onclick = () => {
+  document.body.className = b.dataset.t;
+  document.querySelectorAll(".toggle button").forEach(x => x.classList.toggle("on", x === b));
+});
+</script>
+</body>
+</html>

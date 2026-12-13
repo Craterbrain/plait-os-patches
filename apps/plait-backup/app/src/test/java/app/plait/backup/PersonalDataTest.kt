@@ -26,6 +26,7 @@ class PersonalDataTest {
         val deleted = mutableListOf<String>()
         val queries = mutableListOf<Query>()
         var failAttachmentWrite = false
+        var rejectedContactMimeType: String? = null
         var nextId = 100L
         var threadQueries = mutableListOf<String>()
 
@@ -51,7 +52,8 @@ class PersonalDataTest {
             return Rows(columns, rows.map { r -> columns.map { r[it] } })
         }
 
-        override fun insert(uri: String, values: Map<String, Any?>): String {
+        override fun insert(uri: String, values: Map<String, Any?>): String? {
+            if (uri == PersonalFormat.CONTACT_DATA && values["mimetype"] == rejectedContactMimeType) return null
             val id = nextId++
             val target = when {
                 uri.matches(Regex("content://mms/\\d+/part")) -> "content://mms/part"
@@ -69,6 +71,10 @@ class PersonalDataTest {
         override fun delete(uri: String): Int {
             deleted += uri
             val id = PersonalFormat.idOf(uri)
+            if (uri.startsWith(PersonalFormat.RAW_CONTACTS + "/")) {
+                table(PersonalFormat.CONTACT_DATA).removeAll { it["raw_contact_id"] == id }
+                return if (table(PersonalFormat.RAW_CONTACTS).removeAll { it["_id"] == id }) 1 else 0
+            }
             return if (table(PersonalFormat.MMS).removeAll { it["_id"] == id }) 1 else 0
         }
 
@@ -236,5 +242,36 @@ class PersonalDataTest {
         val new = FakeStore()
         assertEquals(PersonalResult(1, 0, 0), PersonalImport(new) {}.import(Personal.CALL_LOG, json.toByteArray()))
         assertEquals(1_700_000_000_000L, new.table(PersonalFormat.CALLS).single()["date"])
+    }
+
+    @Test
+    fun contactWithRejectedDataIsRolledBackAndCanBeRetried() {
+        val old = FakeStore()
+        val raw = old.add(PersonalFormat.RAW_CONTACTS, "display_name" to "Ada")
+        val phone = "vnd.android.cursor.item/phone_v2"
+        old.add(PersonalFormat.CONTACT_DATA, "raw_contact_id" to raw, "mimetype" to PersonalFormat.NAME, "data1" to "Ada")
+        old.add(PersonalFormat.CONTACT_DATA, "raw_contact_id" to raw, "mimetype" to phone, "data1" to "555")
+        val target = FakeStore().apply { rejectedContactMimeType = phone }
+
+        assertEquals(PersonalResult(0, 0, 1), roundTrip(Personal.CONTACTS, old, target))
+        assertTrue(target.table(PersonalFormat.RAW_CONTACTS).isEmpty())
+        assertTrue(target.table(PersonalFormat.CONTACT_DATA).isEmpty())
+        target.rejectedContactMimeType = null
+        assertEquals(PersonalResult(1, 0, 0), roundTrip(Personal.CONTACTS, old, target))
+    }
+
+    @Test
+    fun numericFieldsKeepExactLongsAndRejectOverflow() {
+        val fields = mapOf("date" to 9_007_199_254_740_993L, "duration" to "9223372036854775808", "type" to "2.0")
+        val res = PersonalFormat.sanitize(fields, emptySet(), fields.keys)
+        assertEquals(mapOf("date" to 9_007_199_254_740_993L, "type" to 2L), res)
+    }
+
+    @Test
+    fun separatorCharactersInSmsDoNotCollapseDistinctRows() {
+        val old = FakeStore()
+        old.add(PersonalFormat.SMS, "date" to 1L, "type" to 1L, "address" to "A", "body" to "B\u0001C")
+        old.add(PersonalFormat.SMS, "date" to 1L, "type" to 1L, "address" to "A\u0001B", "body" to "C")
+        assertEquals(PersonalResult(2, 0, 0), roundTrip(Personal.SMS, old, FakeStore()))
     }
 }

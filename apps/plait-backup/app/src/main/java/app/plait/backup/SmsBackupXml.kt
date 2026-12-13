@@ -109,8 +109,8 @@ object SmsBackupXml {
                     for (k in listOf("seq", "chset")) put(row, k, num(p, k))
                     val data = v(p, "data")
                     if (data != null) {
-                        val bytes = runCatching { Base64.getMimeDecoder().decode(data) }.getOrNull()
-                        if (bytes != null) attachment(PersonalFormat.attachmentName(partId)) { ByteArrayInputStream(bytes) }
+                        val bytes = Base64.getDecoder().decode(data.filterNot { it in " \t\r\n" })
+                        attachment(PersonalFormat.attachmentName(partId)) { ByteArrayInputStream(bytes) }
                     }
                     parts.put(row)
                 }

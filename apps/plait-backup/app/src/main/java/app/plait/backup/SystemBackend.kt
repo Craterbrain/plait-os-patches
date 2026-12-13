@@ -6,6 +6,7 @@ import android.os.Environment
 import android.os.IBinder
 import android.os.Parcel
 import android.os.ParcelFileDescriptor
+import java.util.concurrent.CancellationException
 import java.io.File
 import java.io.FileInputStream
 import java.io.InputStream
@@ -72,15 +73,21 @@ class SystemBackend private constructor(private val context: Context, private va
                 File(fresh, name + ArchiveCrypto.SUFFIX).outputStream().use { ArchiveCrypto.encrypt(key, bytes.inputStream(), it) }
                 sums[name] = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
             }
+            var savedPart = false
             for (part in parts) {
                 if (part == Part.APK) {
-                    save(part.fileName) { o -> svc.stream(o) { pfd -> svc.backupApks(grant, pkg, userId, pfd) } }
+                    if (!save(part.fileName) { o -> svc.stream(o) { pfd -> svc.backupApks(grant, pkg, userId, pfd) } }) {
+                        return false.also { log("Failed ($pkg): no ${part.label.lowercase()} came back") }
+                    }
+                    savedPart = true
                 } else {
                     val saved = save(part.fileName) { o -> svc.stream(o) { pfd -> svc.backupPart(grant, pkg, userId, part.code, pfd) } }
+                    savedPart = savedPart || saved
                     // Every installed app has its private folders: none means something is wrong, not "no data" (as the root backend)
                     if (!saved && (part == Part.USER || part == Part.USER_DE)) return false.also { log("Failed ($pkg): no ${part.label.lowercase()} came back") }
                 }
             }
+            if (!savedPart) return false.also { log("Failed ($pkg): no archive") }
             // Runtime permissions and app-ops, in the files the root backend writes
             val state = svc.getState(grant, pkg, userId)
             saveBytes("permissions.txt", state.substringBefore("---\n").toByteArray())
@@ -102,17 +109,10 @@ class SystemBackend private constructor(private val context: Context, private va
             )) {
                 File(fresh, name + ArchiveCrypto.SUFFIX).outputStream().use { ArchiveCrypto.encrypt(key, bytes.inputStream(), it) }
             }
-            // Swap in the new archive only once every file is written: the old one is moved aside first and put back
-            // if the new one can't take its place, so a failed backup keeps the previous one
-            val old = File(dest.path + ".old")
-            old.deleteRecursively()
-            if (dest.exists() && !dest.renameTo(old)) return false.also { log("Failed ($pkg): could not move the old archive aside") }
-            if (!fresh.renameTo(dest)) {
-                if (old.exists()) old.renameTo(dest)
-                return false.also { log("Failed ($pkg): could not move the archive in place") }
-            }
-            old.deleteRecursively()
+            swapIn(fresh, dest)?.let { return false.also { _ -> log("Failed ($pkg): $it") } }
             return true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             return false.also { log("Failed ($pkg): ${e.message}") }
         } finally {
@@ -133,22 +133,25 @@ class SystemBackend private constructor(private val context: Context, private va
         }
         val digest = MessageDigest.getInstance("SHA-256")
         var count = 0L
-        ParcelFileDescriptor.AutoCloseInputStream(pipe[0]).use { raw ->
-            val counted = object : InputStream() {
-                val inner = DigestInputStream(raw, digest)
-                override fun read(): Int = inner.read().also { if (it >= 0) count++ }
-                override fun read(b: ByteArray, off: Int, len: Int): Int =
-                    inner.read(b, off, len).also { if (it > 0) count += it }
+        try {
+            ParcelFileDescriptor.AutoCloseInputStream(pipe[0]).use { raw ->
+                val counted = object : InputStream() {
+                    val inner = DigestInputStream(raw, digest)
+                    override fun read(): Int = inner.read().also { if (it >= 0) count++ }
+                    override fun read(b: ByteArray, off: Int, len: Int): Int =
+                        inner.read(b, off, len).also { if (it > 0) count += it }
+                }
+                file.outputStream().use { out -> ArchiveCrypto.encrypt(key, counted, out) }
             }
-            file.outputStream().use { out -> ArchiveCrypto.encrypt(key, counted, out) }
+        } finally {
+            producer.join()
         }
-        producer.join()
         error?.let { throw it }
         return digest.digest().joinToString("") { "%02x".format(it) } to count
     }
 
     /** Verify the shared-storage archive without staging data or opening a restore grant. */
-    fun verifyStoredArchive(pkg: String, userId: Int, passphrase: CharArray?): String {
+    fun verifyStoredArchive(pkg: String, userId: Int, passphrase: CharArray?, checkActive: () -> Unit): String {
         val kind = Personal.of(pkg)
         require(kind != null || Layout.isSafePackage(pkg)) { "Invalid archive name" }
         val dir = if (kind == null) appDir(pkg, userId) else personalDir(kind, userId)
@@ -175,18 +178,22 @@ class SystemBackend private constructor(private val context: Context, private va
                     super.write(b, off, len)
                 }
             }
+            checkActive()
             decryptTo(file, sink, keyFor)
             return sink.toString(Charsets.UTF_8.name())
         }
         val payload = indexed - ArchiveCheck.MANIFEST_FILES
         val discard = object : OutputStream() {
-            override fun write(b: Int) {}
-            override fun write(b: ByteArray, off: Int, len: Int) {}
+            override fun write(b: Int) = checkActive()
+            override fun write(b: ByteArray, off: Int, len: Int) = checkActive()
         }
         return ArchiveCheck.verifyStored(pkg, userId, metadata(ArchiveCheck.MANIFEST),
             metadata(ArchiveCheck.SIGNATURE).trim(), metadata(ArchiveCheck.KEY).trim(),
             ArchiveSigner::existingPublicKeyB64, ArchiveSigner::verify) {
-            payload.mapValues { decryptTo(it.value, discard, keyFor) }
+            payload.mapValues {
+                checkActive()
+                decryptTo(it.value, discard, keyFor)
+            }
         }
     }
 
@@ -215,6 +222,9 @@ class SystemBackend private constructor(private val context: Context, private va
         try {
             val files = src.listFiles()?.filter { it.isFile && it.name.matches(SAFE_NAME) }
                 ?: return false.also { log("Failed ($pkg): no archive") }
+            if (ArchiveCheck.indexFiles(files.map { it.name }) == null) {
+                return false.also { log("Failed ($pkg): no archive") }
+            }
             fun plain(f: File) = f.name.removeSuffix(ArchiveCrypto.SUFFIX)
             val dataFileNames = Part.entries.filter { it != Part.APK }.map { it.fileName }.toSet()
             val dataParts = (parts - Part.APK).filter { p -> files.any { plain(it) == p.fileName } }
@@ -233,6 +243,8 @@ class SystemBackend private constructor(private val context: Context, private va
                         override fun write(b: Int) {}
                         override fun write(b: ByteArray, off: Int, len: Int) {}
                     })
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (e: Exception) {
                     // A tag mismatch with a typed older passphrase: the keyboard may have altered it (see PassphraseVariants)
                     val variant = if (!retried && f.name.endsWith(ArchiveCrypto.SUFFIX) && e is javax.crypto.AEADBadTagException) KeyRing.recoverTyped(f) else null
@@ -268,6 +280,8 @@ class SystemBackend private constructor(private val context: Context, private va
                             svc.fromFile(apk) { pfd -> svc.installApks(grant, pkg, userId, pfd) }
                         }
                     }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
                 } catch (e: Exception) {
                     // Only a refused downgrade (a newer version is installed) keeps the installed app; any other
                     // failure stops the restore, so newer data never lands in an older app
@@ -320,6 +334,8 @@ class SystemBackend private constructor(private val context: Context, private va
             svc.restoreState(grant, pkg, userId, perms.toTypedArray(), ops.map { it.first }.toTypedArray(),
                 ops.map { it.second }.toTypedArray())
             return true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             return false.also { log("Failed ($pkg): ${e.message}") }
         } finally {
@@ -381,6 +397,8 @@ class SystemBackend private constructor(private val context: Context, private va
             swapIn(fresh, dest)?.let { return false.also { _ -> log("Failed (${kind.label}): $it") } }
             log("${kind.label}: $count saved" + if (attachments > 0) ", $attachments attachments" else "")
             return true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             return false.also { log("Failed (${kind.label}): ${e.message}") }
         } finally {
@@ -401,6 +419,8 @@ class SystemBackend private constructor(private val context: Context, private va
             swapIn(fresh, dest)?.let { return false.also { _ -> log("Failed (${kind.label}): $it") } }
             log("${kind.label}: $count imported" + if (attachments > 0) ", $attachments attachments" else "")
             return true
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             return false.also { log("Failed (${kind.label}): ${e.message}") }
         } finally {
@@ -423,6 +443,8 @@ class SystemBackend private constructor(private val context: Context, private va
             log("${kind.label}: ${r.added} added, ${r.skipped} skipped (already there or not restorable)" +
                 if (r.failed > 0) ", ${r.failed} failed" else "")
             return r.failed == 0
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (e: Exception) {
             return false.also { log("Failed (${kind.label}): ${e.message}") }
         } finally {
@@ -433,8 +455,13 @@ class SystemBackend private constructor(private val context: Context, private va
     /** Puts [fresh] in place of [dest], keeping the old archive if that fails; null on success, else why not. */
     private fun swapIn(fresh: File, dest: File): String? {
         val old = File(dest.path + ".old")
-        old.deleteRecursively()
-        dest.parentFile?.mkdirs()
+        if (old.exists()) {
+            if (dest.exists()) {
+                if (!old.deleteRecursively()) return "could not move the old archive aside"
+            } else if (!old.renameTo(dest)) {
+                return "could not move the old archive aside"
+            }
+        }
         if (dest.exists() && !dest.renameTo(old)) return "could not move the old archive aside"
         if (!fresh.renameTo(dest)) {
             if (old.exists()) old.renameTo(dest)
@@ -449,6 +476,7 @@ class SystemBackend private constructor(private val context: Context, private va
         stage.deleteRecursively()
         if (!stage.mkdirs()) return "could not stage the archive"
         val files = src.listFiles()?.filter { it.isFile && it.name.matches(SAFE_NAME) } ?: return "no archive"
+        if (ArchiveCheck.indexFiles(files.map { it.name }) == null) return "no archive"
         for (f in files) {
             val name = f.name.removeSuffix(ArchiveCrypto.SUFFIX)
             try {
@@ -461,6 +489,8 @@ class SystemBackend private constructor(private val context: Context, private va
                         }
                     }
                 }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
             } catch (e: Exception) {
                 return "${f.name} could not be decrypted: ${ArchiveCrypto.describe(e)}"
             }
@@ -502,24 +532,24 @@ class SystemBackend private constructor(private val context: Context, private va
         val apps = File(ROOT, "apps").listFiles().orEmpty()
         return apps.flatMap { pkgDir ->
             pkgDir.listFiles().orEmpty().filter { it.isDirectory && it.name.startsWith("user_") }.mapNotNull { userDir ->
-                val user = userDir.name.removePrefix("user_").toIntOrNull() ?: return@mapNotNull null
+                val user = Layout.archiveUserId(userDir.name) ?: return@mapNotNull null
                 val names = userDir.list().orEmpty().toSet()
                 val parts = Part.entries.filter { p -> p.fileName in names || p.fileName + ArchiveCrypto.SUFFIX in names }.toSet()
                 val size = userDir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
                 if (parts.isEmpty() || !Layout.isSafePackage(pkgDir.name)) null
                 else {
-                    val label = AppMeta.parseLabel(
-                        File(userDir, AppMeta.LABEL).takeIf { it.isFile && it.length() <= AppMeta.MAX_LABEL_BYTES }?.readText())
-                    val icon = File(userDir, AppMeta.ICON).takeIf { it.isFile && it.length() <= AppMeta.MAX_ICON_BYTES }
-                        ?.readBytes()?.takeIf(AppMeta::looksLikeIcon)
+                    val label = AppMeta.parseLabel(AppMeta.readBounded(File(userDir, AppMeta.LABEL), AppMeta.MAX_LABEL_BYTES)
+                        ?.decodeToString())
+                    val icon = AppMeta.readBounded(File(userDir, AppMeta.ICON), AppMeta.MAX_ICON_BYTES)
+                        ?.takeIf(AppMeta::looksLikeIcon)
                     ArchiveApp(pkgDir.name, user, parts, size, label, icon)
                 }
             }
         }.sortedBy { it.packageName } + Personal.entries.flatMap { kind ->
             File(ROOT, "personal/${kind.dirName}").listFiles().orEmpty().filter { it.isDirectory && it.name.startsWith("user_") }
                 .mapNotNull { userDir ->
-                    val user = userDir.name.removePrefix("user_").toIntOrNull() ?: return@mapNotNull null
-                    if (userDir.list().orEmpty().none { it.startsWith(kind.fileName) }) return@mapNotNull null
+                    val user = Layout.archiveUserId(userDir.name) ?: return@mapNotNull null
+                    if (userDir.list().orEmpty().none { it == kind.fileName || it == kind.fileName + ArchiveCrypto.SUFFIX }) return@mapNotNull null
                     ArchiveApp(kind.target, user, emptySet(), userDir.walkTopDown().filter { it.isFile }.sumOf { it.length() })
                 }
         }
@@ -612,8 +642,11 @@ class SystemBackend private constructor(private val context: Context, private va
             } catch (t: Throwable) {
                 callError = t
             } finally {
-                pipe[0].close()
-                feeder.join()
+                try {
+                    pipe[0].close()
+                } finally {
+                    feeder.join()
+                }
             }
             val e = error
             val stoppedReading = e is java.io.IOException && e.message?.contains("EPIPE") == true
@@ -721,8 +754,11 @@ class SystemBackend private constructor(private val context: Context, private va
                     pipe[1].close()
                 }
             }
-            ParcelFileDescriptor.AutoCloseInputStream(pipe[0]).use { it.copyTo(out) }
-            caller.join()
+            try {
+                ParcelFileDescriptor.AutoCloseInputStream(pipe[0]).use { it.copyTo(out) }
+            } finally {
+                caller.join()
+            }
             error?.let { throw it }
         }
 
@@ -743,8 +779,11 @@ class SystemBackend private constructor(private val context: Context, private va
             try {
                 call(pipe[0])
             } finally {
-                pipe[0].close()
-                feeder.join()
+                try {
+                    pipe[0].close()
+                } finally {
+                    feeder.join()
+                }
             }
             // The call succeeded: a feeder failure (other than the service having stopped reading) means the
             // service may have got a short stream, which must not count as a restore

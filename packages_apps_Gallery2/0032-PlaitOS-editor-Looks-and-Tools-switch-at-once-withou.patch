@@ -1,0 +1,78 @@
+From 8af8cbac93a183563bd05fd89b1f5db7e461edb0 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Sun, 6 Dec 2026 22:48:09 -0600
+Subject: [PATCH] PlaitOS: editor Looks and Tools switch at once, without the
+ overlapping animations
+
+Tools faded in while Looks slid in from the left, and the panel's height snapped between the short strip and the
+tall grid, so the two panels overlapped while the photo jumped. versionCode 40071.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
+---
+ AndroidManifest.xml                           |  2 +-
+ .../filtershow/category/MainPanel.java        | 20 ++++++++++++-------
+ 2 files changed, 14 insertions(+), 8 deletions(-)
+
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index d9e6588..3c673af 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ 
+-<manifest android:versionCode="40070"
++<manifest android:versionCode="40071"
+         android:versionName="1.1.40068"
+         xmlns:android="http://schemas.android.com/apk/res/android"
+         package="com.android.gallery3d">
+diff --git a/src/com/android/gallery3d/filtershow/category/MainPanel.java b/src/com/android/gallery3d/filtershow/category/MainPanel.java
+index c1f5c42..febc665 100644
+--- a/src/com/android/gallery3d/filtershow/category/MainPanel.java
++++ b/src/com/android/gallery3d/filtershow/category/MainPanel.java
+@@ -140,17 +140,24 @@ public class MainPanel extends Fragment {
+         transaction.commitAllowingStateLoss();
+     }
+ 
++    /**
++     * PlaitOS: Looks and Tools are the bottom bar's sections, so they switch at once, like the library's bar. The
++     * strip and the grid differ in height: animating the swap overlapped the two panels while the photo above
++     * jumped to its new size (and Tools faded in while Looks slid in from the left).
++     */
++    private void setSectionFragment(Fragment panel) {
++        getChildFragmentManager().beginTransaction()
++                .replace(R.id.category_panel_container, panel, CategoryPanel.FRAGMENT_TAG)
++                .commitAllowingStateLoss();
++    }
++
+     /** PlaitOS: the Tools grid (PlaitToolsPanel) in the strip's place. */
+     public void loadToolsPanel() {
+         if (mCurrentSelected == TOOLS) {
+             return;
+         }
+         selection(mCurrentSelected, false);
+-        FragmentTransaction transaction = getChildFragmentManager().beginTransaction();
+-        transaction.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out);
+-        transaction.replace(R.id.category_panel_container, new PlaitToolsPanel(),
+-                CategoryPanel.FRAGMENT_TAG);
+-        transaction.commitAllowingStateLoss();
++        setSectionFragment(new PlaitToolsPanel());
+         mCurrentSelected = TOOLS;
+         selection(mCurrentSelected, true);
+     }
+@@ -172,11 +179,10 @@ public class MainPanel extends Fragment {
+         if (!force && mCurrentSelected == LOOKS) {
+             return;
+         }
+-        boolean fromRight = isRightAnimation(LOOKS);
+         selection(mCurrentSelected, false);
+         CategoryPanel categoryPanel = new CategoryPanel();
+         categoryPanel.setAdapter(LOOKS);
+-        setCategoryFragment(categoryPanel, fromRight);
++        setSectionFragment(categoryPanel);
+         mCurrentSelected = LOOKS;
+         selection(mCurrentSelected, true);
+     }
+-- 
+2.56.1
+

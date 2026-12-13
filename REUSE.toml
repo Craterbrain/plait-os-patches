@@ -20,7 +20,8 @@ path = ["art/**", "frameworks_base/**", "frameworks_native/**", "frameworks_libs
         "external_zstd/**", "packages_apps_Contacts/**", "packages_apps_Dialer/**", "packages_apps_Launcher3/**",
         "packages_apps_Settings/**", "packages_apps_ThemePicker/**", "packages_apps_Traceur/**", "apps/plait-messaging/**",
         "packages_apps_DeskClock/**", "packages_apps_DocumentsUI/**", "packages_apps_ExactCalculator/**",
-        "packages_apps_Gallery2/**", "device_common/**"]
+        "packages_apps_Gallery2/**", "device_common/**", "packages_apps_SettingsIntelligence/**",
+        "packages_modules_DnsResolver/**", "packages_services_Telecomm/**"]
 precedence = "override"
 SPDX-FileCopyrightText = ["The Android Open Source Project and the patch authors named in each patch's From: line", "2026 Craterbrain"]
 SPDX-License-Identifier = "Apache-2.0"
@@ -31,6 +32,13 @@ path = ["branding/**", "packages_apps_SetupWizard2/**", "packages_apps_Updater/*
 precedence = "override"
 SPDX-FileCopyrightText = ["GrapheneOS and contributors (see LICENSE in this folder)", "2026 Craterbrain"]
 SPDX-License-Identifier = "MIT"
+
+# Patches to Tailscale (BSD-3-Clause): PlaitOS's system tunnels, a patch series on upstream Tailscale
+[[annotations]]
+path = "apps/plait-tailscale/**"
+precedence = "override"
+SPDX-FileCopyrightText = ["Tailscale Inc & AUTHORS", "2026 Craterbrain"]
+SPDX-License-Identifier = "BSD-3-Clause"
 
 # ---- Plait Broker: based on Shizuku (Apache-2.0, RikkaApps) ----
 [[annotations]]

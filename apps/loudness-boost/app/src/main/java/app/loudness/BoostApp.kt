@@ -6,6 +6,6 @@ import android.app.Application
 class BoostApp : Application() {
     override fun onCreate() {
         super.onCreate()
-        Boost.ensure(this)
+        Boost.start(this)
     }
 }

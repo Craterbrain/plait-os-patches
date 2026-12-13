@@ -42,4 +42,13 @@ class BackupFolderTest {
         assertNull(BackupFolder.toRootView("/storage/emulated/0/a b"))
         assertNull(BackupFolder.toRootView("/data/media/0/x"))
     }
+
+    @Test
+    fun pickerWithSecondaryUserAndEmptyPathUsesDefaultOnThatUser() {
+        val path = BackupFolder.fromTreeDocumentId("primary://", "/storage/emulated/12")
+        assertEquals("/storage/emulated/12/PlaitBackup", path)
+        assertEquals("/data/media/12/PlaitBackup", BackupFolder.toRootView(requireNotNull(path)))
+        assertNull(BackupFolder.fromTreeDocumentId(":Backups"))
+        assertNull(BackupFolder.fromTreeDocumentId("Backups"))
+    }
 }

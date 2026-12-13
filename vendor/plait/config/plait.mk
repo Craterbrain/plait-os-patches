@@ -5,6 +5,7 @@ PRODUCT_PACKAGES += \
     PlaitBackup \
     LoudnessBoost \
     privapp-permissions-app.loudness \
+    privapp-permissions-vibes.launcher.angel \
     PlaitShield \
     PlaitMessaging \
     PlaitCalendar \
@@ -17,7 +18,9 @@ PRODUCT_PACKAGES += \
     plait_hosts.rc \
     Updater \
     plait_chargelimit.rc \
-    plait_sched.rc
+    plait_sched.rc \
+    plait-tunnels \
+    plait-capture
 
 # The system Updater (packages/apps/Updater): GrapheneOS only adds it to official builds. PlaitOS needs it for
 # Install update from file; its server checks are off (res/values/config.xml)
@@ -41,6 +44,12 @@ SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += vendor/plait/chargelimit/sepolicy
 # Scheduler switch (vendor/plait/sched): CASS on/off and the CPU governor from persist.plait.sched (Battery Lab)
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += vendor/plait/sched/sepolicy
 
+# System tunnels (vendor/plait/tunnels): Tailscale and kernel WireGuard beside netd, its own SELinux domain
+SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += vendor/plait/tunnels/sepolicy
+
+# Packet capture (vendor/plait/capture): reads packets for Scan, through Plait Broker, in its own SELinux domain
+SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += vendor/plait/capture/sepolicy
+
 # Framework features ported in frameworks/base (pocket lock's binder service)
 SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += vendor/plait/sepolicy/private
 
@@ -48,3 +57,6 @@ SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += vendor/plait/sepolicy/private
 
 # The broker's daemon comes with PlaitBroker (required: launcher + init service). It runs as uid shell in the shell
 # SELinux domain; the broker adds no policy beyond the hosts overlay's file type above.
+
+# The PlaitOS app icons (scripts/stage-app-icons.sh): one static overlay per app with its braided icon
+include vendor/plait/icons/icons.mk

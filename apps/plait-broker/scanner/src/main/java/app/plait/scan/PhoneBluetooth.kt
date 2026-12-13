@@ -1,11 +1,6 @@
 package app.plait.scan
 
-import app.plait.design.Tone
-import app.plait.design.PlaitTonalButton
-import app.plait.design.PlaitFilledButton
-import app.plait.design.PlaitCard
-import app.plait.design.NoticeCard
-import app.plait.design.PlaitIcon
+import app.plait.design.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,8 +10,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -76,13 +69,7 @@ fun PhoneBluetoothPage(scanner: BtScanner, pad: PaddingValues) {
     LazyColumn(Modifier.padding(pad).fillMaxWidth(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (broker != Broker.State.READY) {
             item {
-                NoticeCard(Tone.Danger, Modifier.fillMaxWidth()) {
-                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("This needs Broker", style = MaterialTheme.typography.titleSmall)
-                        Text(if (broker == Broker.State.NOT_RUNNING) "The broker is not running." else "Allow Scan in the broker first.")
-                        if (broker == Broker.State.NO_ACCESS) PlaitFilledButton(onClick = { Broker.requestAccess() }) { Text("Request access") }
-                    }
-                }
+                BrokerNotice("This needs Broker", if (broker == Broker.State.NOT_RUNNING) "The broker is not running." else "Allow Scan in the broker first.", broker)
             }
             return@LazyColumn
         }
@@ -90,7 +77,7 @@ fun PhoneBluetoothPage(scanner: BtScanner, pad: PaddingValues) {
             DumpState.Loading -> item {
                 PlaitCard(Modifier.fillMaxWidth()) {
                     Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(Modifier.size(24.dp))
+                        PlaitSpinner(Modifier.size(24.dp))
                         Text("Asking the broker… if it shows a question on screen, answer it there.")
                     }
                 }
@@ -107,7 +94,7 @@ fun PhoneBluetoothPage(scanner: BtScanner, pad: PaddingValues) {
             is DumpState.Done -> {
                 val d = s.dump
                 item { AdapterCard(d) { reload++ } }
-                item { SectionCard("Paired devices (${d.paired.size})") { if (d.paired.isEmpty()) Text("None") else d.paired.forEach { PairedRow(it, scanner.numbers()) } } }
+                item { PlaitTextCard("Paired devices (${d.paired.size})", spacing = 10.dp) { if (d.paired.isEmpty()) Text("None") else d.paired.forEach { PairedRow(it, scanner.numbers()) } } }
                 if (d.scanners.isNotEmpty()) item { ScannersCard(d.scanners) }
                 if (d.events.isNotEmpty()) item { EventsCard(d) }
                 if (d.others.isNotEmpty()) item { OthersCard(d.others) }
@@ -123,30 +110,20 @@ fun PhoneBluetoothPage(scanner: BtScanner, pad: PaddingValues) {
 }
 
 @Composable
-private fun SectionCard(title: String, content: @Composable () -> Unit) {
-    PlaitCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall)
-            content()
-        }
-    }
-}
-
-@Composable
 private fun AdapterCard(d: BtDump, refresh: () -> Unit) {
-    SectionCard("This phone") {
+    PlaitTextCard("This phone", spacing = 10.dp) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            d.name?.let { BtFact("Name", it) }
-            d.address?.let { BtFact("Address", it) }
-            BtFact("State", (d.state ?: "?") + (d.uptime?.let { " · on for $it" } ?: ""))
-            d.scanMode?.let { BtFact("Visible to", when (it) {
+            d.name?.let { PlaitFact("Name", it) }
+            d.address?.let { PlaitFact("Address", it) }
+            PlaitFact("State", (d.state ?: "?") + (d.uptime?.let { " · on for $it" } ?: ""))
+            d.scanMode?.let { PlaitFact("Visible to", when (it) {
                 "SCAN_MODE_NONE" -> "nobody"
                 "SCAN_MODE_CONNECTABLE" -> "paired devices only"
                 "SCAN_MODE_CONNECTABLE_DISCOVERABLE" -> "everyone nearby"
                 else -> it
             }) }
-            d.discovering?.let { BtFact("Searching now", if (it) "yes" else "no") }
-            if (d.profiles.isNotEmpty()) BtFact("Profiles on", "${d.profiles.size}")
+            d.discovering?.let { PlaitFact("Searching now", if (it) "yes" else "no") }
+            if (d.profiles.isNotEmpty()) PlaitFact("Profiles on", "${d.profiles.size}")
         }
         PlaitTonalButton(onClick = refresh) { Text("Refresh") }
     }
@@ -156,7 +133,7 @@ private fun AdapterCard(d: BtDump, refresh: () -> Unit) {
 private fun PairedRow(r: BtRemote, nums: BtNumbers?) {
     val kind = BtFingerprint.kindOfClass(r.deviceClass) ?: BtKind.UNKNOWN
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        PlaitIcon(kind.icon(), kind.label, modifier = Modifier.size(28.dp).padding(top = 2.dp), tint = MaterialTheme.colorScheme.primary)
+        TonalTile(kind.icon())
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(r.name ?: "Unnamed device", style = MaterialTheme.typography.titleSmall)
             val on = listOfNotNull(if (r.connectedClassic) "Classic" else null, if (r.connectedLe) "LE" else null)
@@ -175,7 +152,7 @@ private fun PairedRow(r: BtRemote, nums: BtNumbers?) {
 
 @Composable
 private fun ScannersCard(apps: List<BtScanApp>) {
-    SectionCard("Apps scanning for Bluetooth") {
+    PlaitTextCard("Apps scanning for Bluetooth", spacing = 10.dp) {
         apps.forEach { a ->
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(a.pkg, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
@@ -199,7 +176,7 @@ private fun ScannersCard(apps: List<BtScanApp>) {
 @Composable
 private fun EventsCard(d: BtDump) {
     val names = (d.paired + d.others).filter { it.name != null }.associate { it.tail to it.name!! }
-    SectionCard("Recent connections") {
+    PlaitTextCard("Recent connections", spacing = 10.dp) {
         d.events.take(10).forEach { e ->
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(e.time.substringAfter(' ').take(5), style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, modifier = Modifier.width(48.dp))
@@ -214,7 +191,7 @@ private fun EventsCard(d: BtDump) {
 
 @Composable
 private fun OthersCard(others: List<BtRemote>) {
-    SectionCard("Seen but not paired (${others.size})") {
+    PlaitTextCard("Seen but not paired (${others.size})", spacing = 10.dp) {
         others.sortedBy { it.name == null }.forEach { r ->
             Text(
                 (r.name ?: "(no name)") + " · " + r.type + " · …" + r.tail,

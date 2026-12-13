@@ -84,6 +84,13 @@ object ArchiveCheck {
         return "Verified · $count · $trust"
     }
 
+    /** Maps staged plaintext names to source files, rejecting ambiguous names before writing or streaming. */
+    fun indexFiles(names: List<String>): Map<String, String>? {
+        val indexed = names.associateBy { it.removeSuffix(ArchiveCrypto.SUFFIX) }
+        if (indexed.size != names.size || indexed.keys.any { it.isEmpty() || it == "." || it == ".." }) return null
+        return indexed
+    }
+
     /** Parses `sha256sum` output ("hash  name" lines). */
     fun parseSums(out: String): Map<String, String> = out.lines().mapNotNull { line ->
         val m = Regex("^([0-9a-f]{64})\\s+\\*?(.+)$").find(line.trim()) ?: return@mapNotNull null
@@ -100,6 +107,7 @@ object ArchiveCheck {
             val name = rawName.removePrefix("./").trimEnd('/')
             val type = verbose[i].firstOrNull() ?: return "empty listing line"
             if (!insidePackage(pkg, name)) return name
+            if (name == pkg && type != 'd') return name
             when (type) {
                 '-', 'd' -> {}
                 'l' -> {
@@ -114,12 +122,14 @@ object ArchiveCheck {
         return null
     }
 
+    private val APK_NAME = Regex("[A-Za-z0-9_][A-Za-z0-9._-]*\\.apk")
+
     /** Null if an APK archive holds only plain `*.apk` files at its top level, else the first offending entry. */
     fun unsafeApkEntry(names: List<String>, verbose: List<String>): String? {
         if (names.size != verbose.size) return "listing mismatch"
         names.forEachIndexed { i, rawName ->
             val name = rawName.removePrefix("./")
-            if (verbose[i].firstOrNull() != '-' || '/' in name || !name.endsWith(".apk") || name.startsWith(".")) return name
+            if (verbose[i].firstOrNull() != '-' || !APK_NAME.matches(name)) return name
         }
         return null
     }

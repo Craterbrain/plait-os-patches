@@ -16,6 +16,7 @@ Subject: [PATCH] PlaitOS: photo viewer zoom, tap to hide the bars, keep the
   the library loads. A recreated activity no longer re-reads the VIEW intent.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
 ---
  .../gallery3d/app/PlaitGalleryActivity.java   | 235 +++++++++++++++++-
  .../gallery3d/util/PlaitZoomImageView.java    | 153 ++++++++++++

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Everything Plait Shares uses through Plait Broker. Allowing Shares switches on exactly this. -->
+<plait-broker>
+    <ask key="reserved ports" reason="NFS shares: connect from a reserved port, which NFS servers accept by default" />
+</plait-broker>

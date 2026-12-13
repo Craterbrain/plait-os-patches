@@ -8,6 +8,7 @@ The prompt asked about a GrapheneOS server channel; with server updates off it h
 on (and those builds are signed with GrapheneOS's keys), and it came back after every boot.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
 ---
  src/app/seamlessupdate/client/BootReceiver.java | 5 ++++-
  1 file changed, 4 insertions(+), 1 deletion(-)

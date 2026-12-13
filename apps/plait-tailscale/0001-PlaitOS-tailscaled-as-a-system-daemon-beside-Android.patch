@@ -1,0 +1,1267 @@
+From bb86b4ddb11a6b614556bc90a8200fb2477e3cf6 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 12:09:49 -0600
+Subject: [PATCH 1/4] PlaitOS: tailscaled as a system daemon beside Android's
+ netd; plait-tunnels
+
+With TS_PLAITOS=1 tailscaled marks its sockets with netd's "protected from VPN" bit
+(0x20000, network 0) instead of 0x80000 (netd's permission bits), installs one rule
+(not that mark -> table 52) ahead of netd's, and TS_PLAITOS_DNS_FILE replaces
+resolv.conf handling with a split-DNS file Android's resolver reads.
+
+cmd/plait-tunnels runs tailscaled and kernel WireGuard interfaces (generic netlink,
+no wg tool) side by side: split routes only, rules at 5290-5400, driven by files
+in /data/plait/tunnels.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
+---
+ cmd/plait-tunnels/build.sh               |  15 +
+ cmd/plait-tunnels/conf.go                | 186 +++++++++++
+ cmd/plait-tunnels/conf_test.go           |  59 ++++
+ cmd/plait-tunnels/main.go                | 350 ++++++++++++++++++++
+ cmd/plait-tunnels/wg.go                  | 400 +++++++++++++++++++++++
+ go.mod                                   |   2 +-
+ net/dns/manager_linux.go                 |   4 +
+ net/dns/manager_plaitos.go               |  77 +++++
+ net/netns/netns_linux.go                 |   9 +-
+ tsconst/linuxfw.go                       |   6 +
+ wgengine/router/osrouter/router_linux.go |  19 ++
+ 11 files changed, 1125 insertions(+), 2 deletions(-)
+ create mode 100755 cmd/plait-tunnels/build.sh
+ create mode 100644 cmd/plait-tunnels/conf.go
+ create mode 100644 cmd/plait-tunnels/conf_test.go
+ create mode 100644 cmd/plait-tunnels/main.go
+ create mode 100644 cmd/plait-tunnels/wg.go
+ create mode 100644 net/dns/manager_plaitos.go
+
+diff --git a/cmd/plait-tunnels/build.sh b/cmd/plait-tunnels/build.sh
+new file mode 100755
+index 000000000..4eba2d0e1
+--- /dev/null
++++ b/cmd/plait-tunnels/build.sh
+@@ -0,0 +1,15 @@
++#!/usr/bin/env bash
++# Builds PlaitOS's system tunnel binaries (tailscaled with the CLI built in, and plait-tunnels) for the phone and
++# copies them into the ROM overlay. Uses Tailscale's own Go toolchain (~/.cache/tailscale-go, fetched by ./tool/go).
++#   cmd/plait-tunnels/build.sh [arm64|amd64] [DEST]   (default arm64, DEST = plait-os rom-overlay/vendor/plait/tunnels)
++set -euo pipefail
++cd "$(dirname "$0")/../.."
++ARCH=${1:-arm64}
++DEST=${2:-$HOME/Projects/plait-os/rom-overlay/vendor/plait/tunnels}
++export GOTOOLCHAIN=local PATH="$(./tool/go env GOROOT)/bin:$PATH"
++# Only what a phone uses: the CLI, the OS router, NAT traversal, MagicDNS, Android's resolver for lookups
++TAGS=$(go run ./cmd/featuretags --min --add=cli,osrouter,nattraversal,udptransport,portmapper,dns,ipnbus,health,bakedroots,gro,tailnetlock,peerapiclient,peerapiserver,c2n,captiveportal,dnsresolvecache,clientmetrics,syspolicy,androiddns)
++mkdir -p "$DEST"
++GOOS=linux GOARCH=$ARCH CGO_ENABLED=0 go build -trimpath -ldflags '-s -w' -tags "$TAGS" -o "$DEST/tailscaled" ./cmd/tailscaled
++GOOS=linux GOARCH=$ARCH CGO_ENABLED=0 go build -trimpath -ldflags '-s -w' -o "$DEST/plait-tunnels" ./cmd/plait-tunnels
++ls -la "$DEST/tailscaled" "$DEST/plait-tunnels"
+diff --git a/cmd/plait-tunnels/conf.go b/cmd/plait-tunnels/conf.go
+new file mode 100644
+index 000000000..7005d76d4
+--- /dev/null
++++ b/cmd/plait-tunnels/conf.go
+@@ -0,0 +1,186 @@
++// Copyright (c) PlaitOS
++// SPDX-License-Identifier: BSD-3-Clause
++
++package main
++
++import (
++	"encoding/base64"
++	"fmt"
++	"hash/fnv"
++	"net/netip"
++	"strconv"
++	"strings"
++)
++
++type wgPeer struct {
++	publicKey [32]byte
++	psk       *[32]byte
++	endpoint  string // host:port, resolved when the tunnel comes up
++	keepalive int
++	allowed   []netip.Prefix // every AllowedIP: what WireGuard accepts from and sends to this peer
++}
++
++type wgConfig struct {
++	name       string
++	ifname     string
++	privateKey [32]byte
++	listenPort int
++	mtu        int
++	addresses  []netip.Prefix
++	dnsServers []netip.Addr
++	dnsDomains []string
++	peers      []wgPeer
++	routes     []netip.Prefix // AllowedIPs the phone routes into the tunnel
++	skipped    []string       // AllowedIPs not routed: default routes (split tunnels only)
++	text       string         // the config as read, to tell whether it changed
++}
++
++// ifnameFor gives each tunnel a stable interface name that cannot collide with Android's own
++// ("wgp" and 6 hex digits; tunnel names may be up to 15 characters, as long as an interface name).
++func ifnameFor(name string) string {
++	h := fnv.New32a()
++	h.Write([]byte(name))
++	return fmt.Sprintf("wgp%06x", h.Sum32()&0xffffff)
++}
++
++func key(s string) ([32]byte, error) {
++	var k [32]byte
++	b, err := base64.StdEncoding.DecodeString(strings.TrimSpace(s))
++	if err != nil || len(b) != 32 {
++		return k, fmt.Errorf("not a WireGuard key")
++	}
++	copy(k[:], b)
++	return k, nil
++}
++
++func list(v string) []string {
++	var out []string
++	for _, f := range strings.Split(v, ",") {
++		if f = strings.TrimSpace(f); f != "" {
++			out = append(out, f)
++		}
++	}
++	return out
++}
++
++// parseConfig reads a wg-quick style config: [Interface] PrivateKey, Address, DNS, MTU, ListenPort
++// and [Peer] PublicKey, PresharedKey, AllowedIPs, Endpoint, PersistentKeepalive. wg-quick's other
++// keys (Table, PreUp, ...) and the Android app's IncludedApplications/ExcludedApplications are
++// ignored: these tunnels are for the whole phone.
++func parseConfig(name, text string) (*wgConfig, error) {
++	c := &wgConfig{name: name, ifname: ifnameFor(name), text: text}
++	section := ""
++	var peer *wgPeer
++	havePrivate := false
++	for i, raw := range strings.Split(text, "\n") {
++		line := raw
++		if j := strings.IndexByte(line, '#'); j >= 0 {
++			line = line[:j]
++		}
++		line = strings.TrimSpace(line)
++		if line == "" {
++			continue
++		}
++		if strings.HasPrefix(line, "[") {
++			section = strings.ToLower(strings.Trim(line, "[] "))
++			if section == "peer" {
++				c.peers = append(c.peers, wgPeer{})
++				peer = &c.peers[len(c.peers)-1]
++			} else if section != "interface" {
++				return nil, fmt.Errorf("line %d: unknown section [%s]", i+1, section)
++			}
++			continue
++		}
++		k, v, ok := strings.Cut(line, "=")
++		if !ok {
++			return nil, fmt.Errorf("line %d: expected key = value", i+1)
++		}
++		k, v = strings.ToLower(strings.TrimSpace(k)), strings.TrimSpace(v)
++		var err error
++		switch section {
++		case "interface":
++			switch k {
++			case "privatekey":
++				c.privateKey, err = key(v)
++				havePrivate = err == nil
++			case "address":
++				for _, a := range list(v) {
++					p, perr := netip.ParsePrefix(a)
++					if perr != nil {
++						addr, aerr := netip.ParseAddr(a)
++						if aerr != nil {
++							return nil, fmt.Errorf("line %d: bad address %q", i+1, a)
++						}
++						p = netip.PrefixFrom(addr, addr.BitLen())
++					}
++					c.addresses = append(c.addresses, p)
++				}
++			case "dns":
++				for _, d := range list(v) {
++					if a, aerr := netip.ParseAddr(d); aerr == nil {
++						c.dnsServers = append(c.dnsServers, a)
++					} else {
++						c.dnsDomains = append(c.dnsDomains, strings.ToLower(strings.Trim(d, ".")))
++					}
++				}
++			case "mtu":
++				c.mtu, err = strconv.Atoi(v)
++			case "listenport":
++				c.listenPort, err = strconv.Atoi(v)
++			}
++		case "peer":
++			switch k {
++			case "publickey":
++				peer.publicKey, err = key(v)
++			case "presharedkey":
++				var psk [32]byte
++				psk, err = key(v)
++				peer.psk = &psk
++			case "allowedips":
++				for _, a := range list(v) {
++					p, perr := netip.ParsePrefix(a)
++					if perr != nil {
++						return nil, fmt.Errorf("line %d: bad AllowedIPs entry %q", i+1, a)
++					}
++					peer.allowed = append(peer.allowed, p.Masked())
++				}
++			case "endpoint":
++				peer.endpoint = v
++			case "persistentkeepalive":
++				if v != "off" {
++					peer.keepalive, err = strconv.Atoi(v)
++				}
++			}
++		default:
++			return nil, fmt.Errorf("line %d: %s outside a section", i+1, k)
++		}
++		if err != nil {
++			return nil, fmt.Errorf("line %d: %s: %v", i+1, k, err)
++		}
++	}
++	if !havePrivate {
++		return nil, fmt.Errorf("no PrivateKey in [Interface]")
++	}
++	if len(c.addresses) == 0 {
++		return nil, fmt.Errorf("no Address in [Interface]")
++	}
++	if len(c.peers) == 0 {
++		return nil, fmt.Errorf("no [Peer]")
++	}
++	for _, p := range c.peers {
++		if p.publicKey == ([32]byte{}) {
++			return nil, fmt.Errorf("a [Peer] has no PublicKey")
++		}
++		for _, a := range p.allowed {
++			if a.Bits() == 0 {
++				c.skipped = append(c.skipped, a.String())
++				continue
++			}
++			c.routes = append(c.routes, a)
++		}
++	}
++	if c.mtu == 0 {
++		c.mtu = 1420
++	}
++	return c, nil
++}
+diff --git a/cmd/plait-tunnels/conf_test.go b/cmd/plait-tunnels/conf_test.go
+new file mode 100644
+index 000000000..3c5ed775c
+--- /dev/null
++++ b/cmd/plait-tunnels/conf_test.go
+@@ -0,0 +1,59 @@
++// Copyright (c) PlaitOS
++// SPDX-License-Identifier: BSD-3-Clause
++
++package main
++
++import "testing"
++
++const sample = `[Interface]
++PrivateKey = yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk= # comment
++Address = 10.66.0.2/32, fd00::2
++DNS = 10.66.0.1, lab.home.arpa.
++MTU = 1380
++
++[Peer]
++PublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=
++Endpoint = vpn.example.com:51820
++AllowedIPs = 10.66.0.0/24, 192.168.1.7/24, 0.0.0.0/0, ::/0
++PersistentKeepalive = 25
++`
++
++func TestParseConfig(t *testing.T) {
++	c, err := parseConfig("lab", sample)
++	if err != nil {
++		t.Fatal(err)
++	}
++	if c.mtu != 1380 || len(c.addresses) != 2 || c.addresses[1].Bits() != 128 {
++		t.Errorf("interface: mtu %d addresses %v", c.mtu, c.addresses)
++	}
++	if len(c.dnsServers) != 1 || len(c.dnsDomains) != 1 || c.dnsDomains[0] != "lab.home.arpa" {
++		t.Errorf("dns: %v %v", c.dnsServers, c.dnsDomains)
++	}
++	p := c.peers[0]
++	if p.keepalive != 25 || p.endpoint != "vpn.example.com:51820" || len(p.allowed) != 4 {
++		t.Errorf("peer: %+v", p)
++	}
++	// split only: default routes are kept for WireGuard but not routed; host bits are masked
++	if len(c.routes) != 2 || c.routes[1].String() != "192.168.1.0/24" || len(c.skipped) != 2 {
++		t.Errorf("routes %v skipped %v", c.routes, c.skipped)
++	}
++	if len(c.ifname) > 15 || c.ifname != ifnameFor("lab") {
++		t.Errorf("ifname %q", c.ifname)
++	}
++}
++
++func TestParseConfigErrors(t *testing.T) {
++	for _, bad := range []string{
++		"[Interface]\nAddress = 10.0.0.2/32\n[Peer]\nPublicKey = xTIBA5rboUvnH4htodjb6e697QjLERt1NAB4mZqp8Dg=\n", // no key
++		"[Interface]\nPrivateKey = yAnz5TF+lXXJte14tji3zlMNq+hd2rYUIgJBgB3fBmk=\nAddress = 10.0.0.2/32\n",       // no peer
++		"[Interface]\nPrivateKey = short\n",
++		"[Wat]\n",
++	} {
++		if _, err := parseConfig("x", bad); err == nil {
++			t.Errorf("accepted %q", bad)
++		}
++	}
++	if validName("../etc") || validName("a b") || !validName("home_2") {
++		t.Error("validName")
++	}
++}
+diff --git a/cmd/plait-tunnels/main.go b/cmd/plait-tunnels/main.go
+new file mode 100644
+index 000000000..741224382
+--- /dev/null
++++ b/cmd/plait-tunnels/main.go
+@@ -0,0 +1,350 @@
++// Copyright (c) PlaitOS
++// SPDX-License-Identifier: BSD-3-Clause
++
++//go:build linux
++
++// plait-tunnels is PlaitOS's system tunnel daemon. It runs Tailscale (tailscaled) and kernel
++// WireGuard interfaces side by side, as part of the system rather than as an Android VPN: each
++// carries only its own networks (the tailnet, a tunnel's AllowedIPs), routed by policy rules that
++// sit ahead of netd's, so Wi-Fi/mobile data, a VPN app and both tunnels all work at once.
++//
++// It is started by init (plait_tunnels.rc) as root in its own SELinux domain and is driven by
++// files in /data/plait/tunnels, which Shield writes through Plait Broker:
++//
++//	desired.json          {"tailscale": true, "wireguard": ["home"]}
++//	wireguard/<name>.conf wg-quick style configs
++//
++// and it writes:
++//
++//	status.json           what is up, counters, errors (read by Shield)
++//	dns/wireguard         split DNS routes for the resolver (tailscaled writes dns/tailscale)
++//	tailscaled.sock       Tailscale's LocalAPI (the `tailscale` CLI, run by Broker for Shield)
++package main
++
++import (
++	"encoding/json"
++	"flag"
++	"fmt"
++	"log"
++	"os"
++	"os/exec"
++	"path/filepath"
++	"sort"
++	"strings"
++	"sync"
++	"syscall"
++	"time"
++
++	_ "tailscale.com/feature/androiddns" // name lookups through Android's resolver (no resolv.conf)
++)
++
++var (
++	baseDir   = flag.String("dir", "/data/plait/tunnels", "state and control directory")
++	tailscale = flag.String("tailscaled", "/system_ext/bin/tailscaled", "tailscaled binary")
++)
++
++type desired struct {
++	Tailscale bool     `json:"tailscale"`
++	WireGuard []string `json:"wireguard"`
++}
++
++type tunnelStatus struct {
++	Up        bool   `json:"up"`
++	Interface string `json:"interface,omitempty"`
++	Rx        int64  `json:"rx"`
++	Tx        int64  `json:"tx"`
++	Handshake int64  `json:"handshake"` // unix millis of the newest handshake, 0 = none yet
++	Error     string `json:"error,omitempty"`
++	Skipped   []string `json:"skipped,omitempty"` // AllowedIPs left out (a default route: split tunnels only)
++}
++
++type status struct {
++	Tailscale struct {
++		Running bool   `json:"running"`
++		Error   string `json:"error,omitempty"`
++	} `json:"tailscale"`
++	WireGuard map[string]*tunnelStatus `json:"wireguard"`
++	Updated   int64                    `json:"updated"`
++}
++
++func path(p ...string) string { return filepath.Join(append([]string{*baseDir}, p...)...) }
++
++func main() {
++	flag.Parse()
++	log.SetFlags(0)
++	log.SetPrefix("plait-tunnels: ")
++	for _, d := range []string{"", "wireguard", "dns", "tailscale", "tmp"} {
++		os.MkdirAll(path(d), 0o771)
++	}
++	os.Chmod(path("dns"), 0o755)
++	os.Chmod(path("tailscale"), 0o700)
++	d := &daemon{status: status{WireGuard: map[string]*tunnelStatus{}}}
++	d.run()
++}
++
++type daemon struct {
++	mu        sync.Mutex
++	status    status
++	lastSig   string // what the last reconcile applied
++	ts        *exec.Cmd
++	tsDone    chan struct{} // closed when ts exits
++	tsBackoff time.Duration
++	retryAt   time.Time // a tunnel failed (often: no network yet to look up its endpoint)
++	wg        *wgState
++}
++
++// run polls the control files every two seconds (cheap: two stats) and reconciles on change.
++// Status counters are refreshed every five seconds while a WireGuard tunnel is up.
++func (d *daemon) run() {
++	d.wg = newWGState()
++	d.cleanupStale()
++	var lastStatus time.Time
++	for {
++		want := readDesired()
++		sig := d.signature(want)
++		if sig != d.lastSig || (!d.retryAt.IsZero() && time.Now().After(d.retryAt)) {
++			d.lastSig = sig
++			d.retryAt = time.Time{}
++			if d.reconcileWireGuard(want) {
++				d.retryAt = time.Now().Add(30 * time.Second)
++			}
++			d.writeStatus()
++		}
++		d.superviseTailscale(want.Tailscale)
++		if len(d.wg.up) > 0 && time.Since(lastStatus) > 5*time.Second {
++			d.mu.Lock()
++			d.wg.refreshCounters(d.status.WireGuard)
++			d.mu.Unlock()
++			d.writeStatus()
++			lastStatus = time.Now()
++		}
++		time.Sleep(2 * time.Second)
++	}
++}
++
++func readDesired() desired {
++	var want desired
++	b, err := os.ReadFile(path("desired.json"))
++	if err == nil {
++		json.Unmarshal(b, &want)
++	}
++	sort.Strings(want.WireGuard)
++	return want
++}
++
++// signature changes when the wanted tunnels or any of their configs change.
++func (d *daemon) signature(want desired) string {
++	var sb strings.Builder
++	for _, n := range want.WireGuard {
++		fi, err := os.Stat(path("wireguard", n+".conf"))
++		if err == nil {
++			fmt.Fprintf(&sb, "%s:%d:%d;", n, fi.Size(), fi.ModTime().UnixNano())
++		} else {
++			fmt.Fprintf(&sb, "%s:missing;", n)
++		}
++	}
++	return sb.String()
++}
++
++// reconcileWireGuard reports whether a tunnel failed in a way worth retrying.
++func (d *daemon) reconcileWireGuard(want desired) bool {
++	var tunnels []*wgConfig
++	errs := map[string]string{}
++	for _, name := range want.WireGuard {
++		if !validName(name) {
++			errs[name] = "invalid tunnel name"
++			continue
++		}
++		b, err := os.ReadFile(path("wireguard", name+".conf"))
++		if err != nil {
++			errs[name] = "config not found"
++			continue
++		}
++		c, err := parseConfig(name, string(b))
++		if err != nil {
++			errs[name] = err.Error()
++			continue
++		}
++		tunnels = append(tunnels, c)
++	}
++	results := d.wg.apply(tunnels)
++	retry := false
++	st := map[string]*tunnelStatus{}
++	for name, e := range errs {
++		st[name] = &tunnelStatus{Error: e}
++	}
++	for _, c := range tunnels {
++		s := &tunnelStatus{Interface: c.ifname, Skipped: c.skipped}
++		if err := results[c.name]; err != nil {
++			s.Error = err.Error()
++			retry = true
++		} else {
++			s.Up = true
++		}
++		st[c.name] = s
++	}
++	d.mu.Lock()
++	d.status.WireGuard = st
++	d.wg.refreshCounters(st)
++	d.mu.Unlock()
++	writeAtomically(path("dns", "wireguard"), []byte(wireGuardDNS(tunnels, results)), 0o644)
++	return retry
++}
++
++func validName(n string) bool {
++	if n == "" || len(n) > 15 {
++		return false
++	}
++	for _, r := range n {
++		if !(r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' || strings.ContainsRune("_=+.-", r)) {
++			return false
++		}
++	}
++	return true
++}
++
++// wireGuardDNS: split DNS only. A tunnel's DNS servers answer for its search domains (the
++// non-address entries of DNS=); a tunnel that lists servers but no domains does not take over
++// the phone's DNS.
++func wireGuardDNS(tunnels []*wgConfig, results map[string]error) string {
++	var sb strings.Builder
++	for _, c := range tunnels {
++		if results[c.name] != nil || len(c.dnsServers) == 0 {
++			continue
++		}
++		var ns []string
++		for _, a := range c.dnsServers {
++			ns = append(ns, a.String())
++		}
++		for _, dom := range c.dnsDomains {
++			fmt.Fprintf(&sb, "%s %s\n", dom, strings.Join(ns, " "))
++		}
++	}
++	return sb.String()
++}
++
++// superviseTailscale starts tailscaled when wanted, restarts it (with backoff) if it exits, and
++// stops it when no longer wanted.
++func (d *daemon) superviseTailscale(want bool) {
++	running := false
++	if d.ts != nil {
++		select {
++		case <-d.tsDone:
++		default:
++			running = true
++		}
++	}
++	switch {
++	case want && !running:
++		d.mu.Lock()
++		backoff := d.tsBackoff
++		d.mu.Unlock()
++		if backoff > 0 {
++			time.Sleep(backoff)
++		}
++		cmd := exec.Command(*tailscale,
++			"--state="+path("tailscale", "tailscaled.state"),
++			"--statedir="+path("tailscale"),
++			"--socket="+path("tailscaled.sock"),
++			"--tun=tailscale0",
++			"--port=41641",
++			"--no-logs-no-support",
++		)
++		cmd.Env = append(os.Environ(),
++			"TS_PLAITOS=1",
++			"TS_PLAITOS_DNS_FILE="+path("dns", "tailscale"),
++			"TMPDIR="+path("tmp"),
++			"HOME="+path("tailscale"),
++		)
++		cmd.Stdout, cmd.Stderr = logWriter{"tailscaled"}, logWriter{"tailscaled"}
++		cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGTERM}
++		if err := cmd.Start(); err != nil {
++			d.mu.Lock()
++			d.status.Tailscale.Error = err.Error()
++			d.tsBackoff = min(max(2*d.tsBackoff, 5*time.Second), 5*time.Minute)
++			d.mu.Unlock()
++			d.writeStatus()
++			return
++		}
++		d.ts = cmd
++		done := make(chan struct{})
++		d.tsDone = done
++		d.mu.Lock()
++		d.status.Tailscale.Running, d.status.Tailscale.Error = true, ""
++		d.mu.Unlock()
++		d.writeStatus()
++		started := time.Now()
++		go func() {
++			err := cmd.Wait()
++			defer close(done)
++			d.mu.Lock()
++			defer d.mu.Unlock()
++			if time.Since(started) > time.Minute {
++				d.tsBackoff = 0
++			} else {
++				d.tsBackoff = min(max(2*d.tsBackoff, 5*time.Second), 5*time.Minute)
++			}
++			d.status.Tailscale.Running = false
++			if err != nil {
++				d.status.Tailscale.Error = "tailscaled exited: " + err.Error()
++			}
++			d.writeStatusLocked()
++		}()
++	case !want && running:
++		d.ts.Process.Signal(syscall.SIGTERM)
++		select {
++		case <-d.tsDone:
++		case <-time.After(10 * time.Second):
++			d.ts.Process.Kill()
++		}
++		<-d.tsDone
++		d.ts = nil
++		d.tsBackoff = 0
++		d.mu.Lock()
++		d.status.Tailscale.Running, d.status.Tailscale.Error = false, ""
++		d.mu.Unlock()
++		writeAtomically(path("dns", "tailscale"), nil, 0o644)
++		d.writeStatus()
++	}
++}
++
++// cleanupStale removes what a previous run left behind (after a crash): our interfaces, rules and
++// DNS routes. tailscaled cleans up its own on start.
++func (d *daemon) cleanupStale() {
++	d.wg.apply(nil)
++	writeAtomically(path("dns", "wireguard"), nil, 0o644)
++	writeAtomically(path("dns", "tailscale"), nil, 0o644)
++}
++
++func (d *daemon) writeStatus() {
++	d.mu.Lock()
++	defer d.mu.Unlock()
++	d.writeStatusLocked()
++}
++
++func (d *daemon) writeStatusLocked() {
++	d.status.Updated = time.Now().UnixMilli()
++	b, _ := json.MarshalIndent(d.status, "", "  ")
++	writeAtomically(path("status.json"), b, 0o644)
++}
++
++func writeAtomically(p string, data []byte, mode os.FileMode) error {
++	if old, err := os.ReadFile(p); err == nil && string(old) == string(data) {
++		return nil
++	}
++	tmp := p + ".tmp"
++	if err := os.WriteFile(tmp, data, mode); err != nil {
++		return err
++	}
++	os.Chmod(tmp, mode)
++	return os.Rename(tmp, p)
++}
++
++type logWriter struct{ tag string }
++
++func (w logWriter) Write(p []byte) (int, error) {
++	for _, line := range strings.Split(strings.TrimRight(string(p), "\n"), "\n") {
++		log.Printf("%s: %s", w.tag, line)
++	}
++	return len(p), nil
++}
+diff --git a/cmd/plait-tunnels/wg.go b/cmd/plait-tunnels/wg.go
+new file mode 100644
+index 000000000..716c629df
+--- /dev/null
++++ b/cmd/plait-tunnels/wg.go
+@@ -0,0 +1,400 @@
++// Copyright (c) PlaitOS
++// SPDX-License-Identifier: BSD-3-Clause
++
++//go:build linux
++
++package main
++
++import (
++	"context"
++	"encoding/binary"
++	"errors"
++	"fmt"
++	"net"
++	"net/netip"
++	"strconv"
++	"strings"
++	"time"
++
++	"github.com/mdlayher/genetlink"
++	mnl "github.com/mdlayher/netlink"
++	"github.com/vishvananda/netlink"
++	"golang.org/x/sys/unix"
++)
++
++// Routing, next to Android's netd (whose rules start at 10000) and tailscaled (5270, table 52):
++//
++//	5290  fwmark 0x20000/0xff0000 goto 5400   WireGuard's own encrypted packets skip our rules
++//	5300  to <AllowedIP> lookup 5401+n        one rule per routed AllowedIP of tunnel n
++//	5400  nop                                 the goto target; then netd's rules as usual
++//
++// Our sockets and WireGuard's carry only netd's "protected from VPN" mark bit with network 0, so
++// netd sends them on the default network and never into a VPN app.
++const (
++	bypassMark   = 0x20000
++	markMask     = 0xff0000
++	prefBypass   = 5290
++	prefTunnel   = 5300
++	prefEnd      = 5400
++	tableBase    = 5401
++	ifnamePrefix = "wgp"
++)
++
++type wgState struct {
++	up map[string]*wgConfig // name → what is configured now
++}
++
++func newWGState() *wgState { return &wgState{up: map[string]*wgConfig{}} }
++
++// apply makes the kernel match tunnels: interfaces created, updated or removed, then every rule
++// and route of ours rebuilt (a few microseconds; connections are unaffected).
++func (s *wgState) apply(tunnels []*wgConfig) map[string]error {
++	results := map[string]error{}
++	wanted := map[string]*wgConfig{}
++	for _, c := range tunnels {
++		wanted[c.ifname] = c
++	}
++	// Remove our interfaces that are no longer wanted (also after a crash: any wgp* link)
++	links, _ := netlink.LinkList()
++	for _, l := range links {
++		name := l.Attrs().Name
++		if strings.HasPrefix(name, ifnamePrefix) && l.Type() == "wireguard" && wanted[name] == nil {
++			netlink.LinkDel(l)
++		}
++	}
++	for name, c := range s.up {
++		if _, ok := wanted[c.ifname]; !ok {
++			delete(s.up, name)
++		}
++	}
++	for _, c := range tunnels {
++		if old := s.up[c.name]; old != nil && old.text == c.text {
++			continue // unchanged: leave it running
++		}
++		if err := bringUp(c); err != nil {
++			if l, lerr := netlink.LinkByName(c.ifname); lerr == nil {
++				netlink.LinkDel(l)
++			}
++			delete(s.up, c.name)
++			results[c.name] = err
++			continue
++		}
++		s.up[c.name] = c
++	}
++	if err := s.rebuildRouting(tunnels, results); err != nil {
++		for _, c := range tunnels {
++			if results[c.name] == nil {
++				results[c.name] = fmt.Errorf("routing: %w", err)
++			}
++		}
++	}
++	return results
++}
++
++func bringUp(c *wgConfig) error {
++	if l, err := netlink.LinkByName(c.ifname); err == nil {
++		netlink.LinkDel(l)
++	}
++	la := netlink.NewLinkAttrs()
++	la.Name = c.ifname
++	la.MTU = c.mtu
++	link := &netlink.Wireguard{LinkAttrs: la}
++	if err := netlink.LinkAdd(link); err != nil {
++		return fmt.Errorf("creating the interface: %w", err)
++	}
++	l, err := netlink.LinkByName(c.ifname)
++	if err != nil {
++		return err
++	}
++	if err := configureDevice(c); err != nil {
++		return err
++	}
++	for _, a := range c.addresses {
++		addr := &netlink.Addr{IPNet: prefixNet(a)}
++		if err := netlink.AddrAdd(l, addr); err != nil && !errors.Is(err, unix.EEXIST) {
++			return fmt.Errorf("address %s: %w", a, err)
++		}
++	}
++	if err := netlink.LinkSetUp(l); err != nil {
++		return fmt.Errorf("bringing it up: %w", err)
++	}
++	return nil
++}
++
++func prefixNet(p netip.Prefix) *net.IPNet {
++	return &net.IPNet{IP: p.Addr().AsSlice(), Mask: net.CIDRMask(p.Bits(), p.Addr().BitLen())}
++}
++
++// rebuildRouting deletes every rule and route of ours and adds them for the tunnels that are up.
++func (s *wgState) rebuildRouting(tunnels []*wgConfig, results map[string]error) error {
++	for _, fam := range []int{netlink.FAMILY_V4, netlink.FAMILY_V6} {
++		rules, err := netlink.RuleList(fam)
++		if err != nil {
++			return err
++		}
++		for _, r := range rules {
++			if r.Priority >= prefBypass && r.Priority <= prefEnd {
++				rr := r
++				netlink.RuleDel(&rr)
++			}
++		}
++		for t := tableBase; t < tableBase+100; t++ {
++			routes, _ := netlink.RouteListFiltered(fam, &netlink.Route{Table: t}, netlink.RT_FILTER_TABLE)
++			for _, rt := range routes {
++				r := rt
++				netlink.RouteDel(&r)
++			}
++		}
++	}
++	active := 0
++	for _, c := range tunnels {
++		if results[c.name] == nil && s.up[c.name] != nil {
++			active++
++		}
++	}
++	if active == 0 {
++		return nil
++	}
++	var errAcc error
++	for _, fam := range []int{netlink.FAMILY_V4, netlink.FAMILY_V6} {
++		end := netlink.NewRule()
++		end.Family, end.Priority, end.Type = fam, prefEnd, unix.FR_ACT_NOP
++		end.Table = 0
++		if err := netlink.RuleAdd(end); err != nil && !errors.Is(err, unix.EEXIST) {
++			errAcc = err
++		}
++		bypass := netlink.NewRule()
++		bypass.Family, bypass.Priority = fam, prefBypass
++		bypass.Mark, bypass.Mask = bypassMark, ptr(uint32(markMask))
++		bypass.Goto = prefEnd
++		bypass.Table = 0
++		if err := netlink.RuleAdd(bypass); err != nil && !errors.Is(err, unix.EEXIST) {
++			errAcc = err
++		}
++	}
++	n := 0
++	for _, c := range tunnels {
++		if results[c.name] != nil || s.up[c.name] == nil {
++			continue
++		}
++		table := tableBase + n
++		n++
++		l, err := netlink.LinkByName(c.ifname)
++		if err != nil {
++			results[c.name] = err
++			continue
++		}
++		for _, p := range c.routes {
++			fam := netlink.FAMILY_V4
++			if p.Addr().Is6() {
++				fam = netlink.FAMILY_V6
++			}
++			rt := &netlink.Route{LinkIndex: l.Attrs().Index, Dst: prefixNet(p), Table: table, Scope: netlink.SCOPE_LINK}
++			if err := netlink.RouteReplace(rt); err != nil {
++				results[c.name] = fmt.Errorf("route %s: %w", p, err)
++				continue
++			}
++			rule := netlink.NewRule()
++			rule.Family, rule.Priority, rule.Table = fam, prefTunnel, table
++			rule.Dst = prefixNet(p)
++			if err := netlink.RuleAdd(rule); err != nil && !errors.Is(err, unix.EEXIST) {
++				results[c.name] = fmt.Errorf("rule %s: %w", p, err)
++			}
++		}
++	}
++	return errAcc
++}
++
++func ptr[T any](v T) *T { return &v }
++
++// ------------------------------------------------------------------ WireGuard generic netlink
++
++func wgConn() (*genetlink.Conn, genetlink.Family, error) {
++	c, err := genetlink.Dial(nil)
++	if err != nil {
++		return nil, genetlink.Family{}, err
++	}
++	f, err := c.GetFamily(unix.WG_GENL_NAME)
++	if err != nil {
++		c.Close()
++		return nil, genetlink.Family{}, fmt.Errorf("the kernel has no WireGuard: %w", err)
++	}
++	return c, f, nil
++}
++
++func configureDevice(c *wgConfig) error {
++	conn, fam, err := wgConn()
++	if err != nil {
++		return err
++	}
++	defer conn.Close()
++	ae := mnl.NewAttributeEncoder()
++	ae.String(unix.WGDEVICE_A_IFNAME, c.ifname)
++	ae.Bytes(unix.WGDEVICE_A_PRIVATE_KEY, c.privateKey[:])
++	ae.Uint32(unix.WGDEVICE_A_FLAGS, unix.WGDEVICE_F_REPLACE_PEERS)
++	ae.Uint16(unix.WGDEVICE_A_LISTEN_PORT, uint16(c.listenPort))
++	ae.Uint32(unix.WGDEVICE_A_FWMARK, bypassMark)
++	var resolveErr error
++	ae.Nested(unix.WGDEVICE_A_PEERS, func(pe *mnl.AttributeEncoder) error {
++		for i, p := range c.peers {
++			pe.Nested(uint16(i), func(e *mnl.AttributeEncoder) error {
++				e.Bytes(unix.WGPEER_A_PUBLIC_KEY, p.publicKey[:])
++				if p.psk != nil {
++					e.Bytes(unix.WGPEER_A_PRESHARED_KEY, p.psk[:])
++				}
++				e.Uint32(unix.WGPEER_A_FLAGS, unix.WGPEER_F_REPLACE_ALLOWEDIPS)
++				if p.endpoint != "" {
++					sa, err := resolveEndpoint(p.endpoint)
++					if err != nil {
++						resolveErr = err
++					} else {
++						e.Bytes(unix.WGPEER_A_ENDPOINT, sa)
++					}
++				}
++				e.Uint16(unix.WGPEER_A_PERSISTENT_KEEPALIVE_INTERVAL, uint16(p.keepalive))
++				e.Nested(unix.WGPEER_A_ALLOWEDIPS, func(ae *mnl.AttributeEncoder) error {
++					for j, a := range p.allowed {
++						ae.Nested(uint16(j), func(x *mnl.AttributeEncoder) error {
++							fam := uint16(unix.AF_INET)
++							if a.Addr().Is6() {
++								fam = unix.AF_INET6
++							}
++							x.Uint16(unix.WGALLOWEDIP_A_FAMILY, fam)
++							x.Bytes(unix.WGALLOWEDIP_A_IPADDR, a.Addr().AsSlice())
++							x.Uint8(unix.WGALLOWEDIP_A_CIDR_MASK, uint8(a.Bits()))
++							return nil
++						})
++					}
++					return nil
++				})
++				return nil
++			})
++		}
++		return nil
++	})
++	if resolveErr != nil {
++		return resolveErr
++	}
++	data, err := ae.Encode()
++	if err != nil {
++		return err
++	}
++	_, err = conn.Execute(genetlink.Message{
++		Header: genetlink.Header{Command: unix.WG_CMD_SET_DEVICE, Version: fam.Version},
++		Data:   data,
++	}, fam.ID, mnl.Request|mnl.Acknowledge)
++	if err != nil {
++		return fmt.Errorf("configuring WireGuard: %w", err)
++	}
++	return nil
++}
++
++// resolveEndpoint turns host:port into a sockaddr_in/in6, as the kernel wants it. Names go
++// through Android's resolver (feature/androiddns), so Private DNS applies.
++func resolveEndpoint(ep string) ([]byte, error) {
++	host, portStr, err := net.SplitHostPort(ep)
++	if err != nil {
++		return nil, fmt.Errorf("endpoint %q: %v", ep, err)
++	}
++	port, err := strconv.Atoi(portStr)
++	if err != nil {
++		return nil, fmt.Errorf("endpoint %q: bad port", ep)
++	}
++	addr, err := netip.ParseAddr(host)
++	if err != nil {
++		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
++		defer cancel()
++		ips, lerr := net.DefaultResolver.LookupNetIP(ctx, "ip", host)
++		if lerr != nil || len(ips) == 0 {
++			return nil, fmt.Errorf("could not look up %s (no network yet?)", host)
++		}
++		addr = ips[0]
++		for _, ip := range ips { // prefer IPv4: more networks route it
++			if ip.Is4() || ip.Is4In6() {
++				addr = ip
++				break
++			}
++		}
++	}
++	addr = addr.Unmap()
++	if addr.Is4() {
++		b := make([]byte, 16)
++		binary.NativeEndian.PutUint16(b[0:], unix.AF_INET)
++		binary.BigEndian.PutUint16(b[2:], uint16(port))
++		a := addr.As4()
++		copy(b[4:], a[:])
++		return b, nil
++	}
++	b := make([]byte, 28)
++	binary.NativeEndian.PutUint16(b[0:], unix.AF_INET6)
++	binary.BigEndian.PutUint16(b[2:], uint16(port))
++	a := addr.As16()
++	copy(b[8:], a[:])
++	return b, nil
++}
++
++// refreshCounters fills in rx/tx and the newest handshake of every tunnel that is up.
++func (s *wgState) refreshCounters(st map[string]*tunnelStatus) {
++	if len(s.up) == 0 {
++		return
++	}
++	conn, fam, err := wgConn()
++	if err != nil {
++		return
++	}
++	defer conn.Close()
++	for name, c := range s.up {
++		ts := st[name]
++		if ts == nil {
++			continue
++		}
++		ae := mnl.NewAttributeEncoder()
++		ae.String(unix.WGDEVICE_A_IFNAME, c.ifname)
++		data, _ := ae.Encode()
++		msgs, err := conn.Execute(genetlink.Message{
++			Header: genetlink.Header{Command: unix.WG_CMD_GET_DEVICE, Version: fam.Version},
++			Data:   data,
++		}, fam.ID, mnl.Request|mnl.Dump)
++		if err != nil {
++			continue
++		}
++		var rx, tx, hs int64
++		for _, m := range msgs {
++			ad, err := mnl.NewAttributeDecoder(m.Data)
++			if err != nil {
++				continue
++			}
++			for ad.Next() {
++				if ad.Type() != unix.WGDEVICE_A_PEERS {
++					continue
++				}
++				ad.Nested(func(peers *mnl.AttributeDecoder) error {
++					for peers.Next() {
++						peers.Nested(func(p *mnl.AttributeDecoder) error {
++							for p.Next() {
++								switch p.Type() {
++								case unix.WGPEER_A_RX_BYTES:
++									rx += int64(p.Uint64())
++								case unix.WGPEER_A_TX_BYTES:
++									tx += int64(p.Uint64())
++								case unix.WGPEER_A_LAST_HANDSHAKE_TIME:
++									b := p.Bytes()
++									if len(b) >= 16 {
++										sec := int64(binary.NativeEndian.Uint64(b[0:]))
++										nsec := int64(binary.NativeEndian.Uint64(b[8:]))
++										if ms := sec*1000 + nsec/1e6; ms > hs {
++											hs = ms
++										}
++									}
++								}
++							}
++							return nil
++						})
++					}
++					return nil
++				})
++			}
++		}
++		ts.Rx, ts.Tx, ts.Handshake = rx, tx, hs
++	}
++}
+diff --git a/go.mod b/go.mod
+index be33615d6..4d08bff22 100644
+--- a/go.mod
++++ b/go.mod
+@@ -502,7 +502,7 @@ require (
+ 	github.com/ultraware/whitespace v0.2.0 // indirect
+ 	github.com/uudashr/gocognit v1.2.1 // indirect
+ 	github.com/uudashr/iface v1.5.1 // indirect
+-	github.com/vishvananda/netlink v1.3.1 // indirect
++	github.com/vishvananda/netlink v1.3.1
+ 	github.com/x448/float16 v0.8.4 // indirect
+ 	github.com/xanzy/ssh-agent v0.3.3 // indirect
+ 	github.com/xen0n/gosmopolitan v1.3.0 // indirect
+diff --git a/net/dns/manager_linux.go b/net/dns/manager_linux.go
+index 392b64ba9..301893be9 100644
+--- a/net/dns/manager_linux.go
++++ b/net/dns/manager_linux.go
+@@ -17,6 +17,7 @@
+ 	"tailscale.com/control/controlknobs"
+ 	"tailscale.com/feature"
+ 	"tailscale.com/feature/buildfeatures"
++	"tailscale.com/envknob"
+ 	"tailscale.com/health"
+ 	"tailscale.com/net/netaddr"
+ 	"tailscale.com/types/logger"
+@@ -68,6 +69,9 @@ func NewOSConfigurator(logf logger.Logf, health *health.Tracker, bus *eventbus.B
+ 	if !buildfeatures.HasDNS || distro.Get() == distro.JetKVM {
+ 		return NewNoopManager()
+ 	}
++	if f := envknob.String("TS_PLAITOS_DNS_FILE"); f != "" {
++		return newPlaitOSManager(logf, f), nil
++	}
+ 
+ 	env := newOSConfigEnv{
+ 		fs:              directFS{},
+diff --git a/net/dns/manager_plaitos.go b/net/dns/manager_plaitos.go
+new file mode 100644
+index 000000000..a12ff76bb
+--- /dev/null
++++ b/net/dns/manager_plaitos.go
+@@ -0,0 +1,77 @@
++// Copyright (c) Tailscale Inc & contributors
++// SPDX-License-Identifier: BSD-3-Clause
++
++//go:build linux && !android
++
++package dns
++
++import (
++	"bytes"
++	"fmt"
++	"os"
++	"path/filepath"
++	"strings"
++
++	"tailscale.com/types/logger"
++)
++
++// plaitOSManager is the DNS configurator when tailscaled runs as PlaitOS's system tunnel daemon
++// (TS_PLAITOS_DNS_FILE set). Android has no resolv.conf: its resolver (DnsResolver in netd) reads
++// this file and sends queries for the listed domains to the listed nameservers, which sit inside
++// the tunnel (normally 100.100.100.100). Only split DNS: a configuration without match domains
++// (Tailscale overriding all of the phone's DNS) writes nothing, so the phone keeps its own DNS.
++//
++// File format, one route per line: "<domain> <nameserver> [<nameserver>...]".
++type plaitOSManager struct {
++	logf logger.Logf
++	path string
++}
++
++func newPlaitOSManager(logf logger.Logf, path string) *plaitOSManager {
++	return &plaitOSManager{logf: logf, path: path}
++}
++
++func (m *plaitOSManager) SetDNS(cfg OSConfig) error {
++	var buf bytes.Buffer
++	if len(cfg.Nameservers) > 0 {
++		var ns []string
++		for _, a := range cfg.Nameservers {
++			ns = append(ns, a.String())
++		}
++		for _, d := range cfg.MatchDomains {
++			fmt.Fprintf(&buf, "%s %s\n", strings.TrimSuffix(string(d), "."), strings.Join(ns, " "))
++		}
++	}
++	return writeAtomically(m.path, buf.Bytes())
++}
++
++func writeAtomically(path string, data []byte) error {
++	if old, err := os.ReadFile(path); err == nil && bytes.Equal(old, data) {
++		return nil
++	}
++	tmp, err := os.CreateTemp(filepath.Dir(path), ".dns-*")
++	if err != nil {
++		return err
++	}
++	defer os.Remove(tmp.Name())
++	if _, err := tmp.Write(data); err != nil {
++		tmp.Close()
++		return err
++	}
++	if err := tmp.Chmod(0644); err != nil {
++		tmp.Close()
++		return err
++	}
++	if err := tmp.Close(); err != nil {
++		return err
++	}
++	return os.Rename(tmp.Name(), path)
++}
++
++func (m *plaitOSManager) SupportsSplitDNS() bool { return true }
++
++func (m *plaitOSManager) GetBaseConfig() (OSConfig, error) {
++	return OSConfig{}, ErrGetBaseConfigNotSupported
++}
++
++func (m *plaitOSManager) Close() error { return writeAtomically(m.path, nil) }
+diff --git a/net/netns/netns_linux.go b/net/netns/netns_linux.go
+index c9ea740a5..b8cddaba9 100644
+--- a/net/netns/netns_linux.go
++++ b/net/netns/netns_linux.go
+@@ -112,8 +112,15 @@ func controlC(network, address string, c syscall.RawConn) error {
+ 	return sockErr
+ }
+ 
++// plaitOS: running as PlaitOS's system tunnel daemon on Android (see tsconst.PlaitOSBypassMarkNum).
++var plaitOS = envknob.RegisterBool("TS_PLAITOS")
++
+ func setBypassMark(fd uintptr) error {
+-	if err := unix.SetsockoptInt(int(fd), unix.SOL_SOCKET, unix.SO_MARK, tsconst.LinuxBypassMarkNum); err != nil {
++	mark := tsconst.LinuxBypassMarkNum
++	if plaitOS() {
++		mark = tsconst.PlaitOSBypassMarkNum
++	}
++	if err := unix.SetsockoptInt(int(fd), unix.SOL_SOCKET, unix.SO_MARK, mark); err != nil {
+ 		return fmt.Errorf("setting SO_MARK bypass: %w", err)
+ 	}
+ 	return nil
+diff --git a/tsconst/linuxfw.go b/tsconst/linuxfw.go
+index 3a7a4cf2e..74bd85cac 100644
+--- a/tsconst/linuxfw.go
++++ b/tsconst/linuxfw.go
+@@ -40,4 +40,10 @@
+ 	// routed over the Tailscale network.
+ 	LinuxBypassMark    = "0x80000"
+ 	LinuxBypassMarkNum = 0x80000
++
++	// PlaitOS (TS_PLAITOS=1): tailscaled runs as a system daemon beside Android's netd, whose own
++	// fwmark layout uses bits 16-20 (explicit network, protected from VPN, permission, billing).
++	// tailscaled's sockets carry only netd's "protected from VPN" bit with network id 0: netd
++	// routes them on the default network and never into a VPN app's tunnel.
++	PlaitOSBypassMarkNum = 0x20000
+ )
+diff --git a/wgengine/router/osrouter/router_linux.go b/wgengine/router/osrouter/router_linux.go
+index 0d235723d..dc72e8697 100644
+--- a/wgengine/router/osrouter/router_linux.go
++++ b/wgengine/router/osrouter/router_linux.go
+@@ -1653,9 +1653,28 @@ func mustRouteTable(num int) RouteTable {
+ 	},
+ }
+ 
++var plaitOS = envknob.RegisterBool("TS_PLAITOS")
++
++// plaitOSIPRules: on PlaitOS (Android), every packet not sent by tailscaled itself looks in table
++// 52 first, ahead of netd's rules (which start at 10000). Table 52 only holds the tailnet's routes,
++// so everything else falls through to netd as before. There is no "unreachable" rule for
++// tailscaled's own packets: Android keeps no routes in the main table, so they continue to netd's
++// default-network rule.
++var plaitOSIPRules = []netlink.Rule{
++	{
++		Priority: 70,
++		Invert:   true,
++		Mark:     tsconst.PlaitOSBypassMarkNum,
++		Table:    tailscaleRouteTable.Num,
++	},
++}
++
+ // ipRules returns the appropriate list of ip rules to be used by Tailscale. See
+ // comments on baseIPRules and ubntIPRules for more details.
+ func ipRules() []netlink.Rule {
++	if plaitOS() {
++		return plaitOSIPRules
++	}
+ 	if getDistroFunc() == distro.UBNT {
+ 		return ubntIPRules
+ 	}
+-- 
+2.56.1
+

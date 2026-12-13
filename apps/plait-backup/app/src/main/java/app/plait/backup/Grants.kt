@@ -1,6 +1,7 @@
 package app.plait.backup
 
 import android.content.Context
+import androidx.core.content.edit
 import android.content.Intent
 
 /**
@@ -41,8 +42,8 @@ object Grants {
     fun store(context: Context, token: String) {
         val g = parse(token) ?: return
         when {
-            g.scopes.size > 1 && !g.isStanding -> prefs(context).edit().putString(SESSION, token).apply()
-            g.isStanding -> g.scopes.forEach { prefs(context).edit().putString(it, token).apply() }
+            g.scopes.size > 1 && !g.isStanding -> prefs(context).edit { putString(SESSION, token) }
+            g.isStanding -> g.scopes.forEach { scope -> prefs(context).edit { putString(scope, token) } }
             else -> g.scopes.forEach { oneOff[it] = token }
         }
     }
@@ -67,7 +68,7 @@ object Grants {
         return g.expiresAt.takeIf { it > System.currentTimeMillis() }
     }
 
-    fun forgetSession(context: Context) = prefs(context).edit().remove(SESSION).apply()
+    fun forgetSession(context: Context) = prefs(context).edit { remove(SESSION) }
 
     fun hasStanding(context: Context, scope: String) = prefs(context).contains(scope)
 

@@ -4,10 +4,11 @@ set -euo pipefail
 cd "$(dirname "$0")"
 ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}" ./gradlew -q assembleRelease
 stage=$(mktemp -d)
-cp -r magisk/. "$stage/"
-mkdir -p "$stage/system/priv-app/LoudnessBoost"
-cp app/build/outputs/apk/release/app-release.apk "$stage/system/priv-app/LoudnessBoost/LoudnessBoost.apk"
-rm -f loudness-boost-magisk.zip
-(cd "$stage" && zip -qr9 "$OLDPWD/loudness-boost-magisk.zip" .)
-rm -rf "$stage"
+trap 'rm -rf -- "$stage"' EXIT
+module="$stage/module"
+mkdir -p "$module/system/priv-app/LoudnessBoost"
+cp -r magisk/. "$module/"
+cp app/build/outputs/apk/release/app-release.apk "$module/system/priv-app/LoudnessBoost/LoudnessBoost.apk"
+(cd "$module" && zip -qr9 "$stage/loudness-boost-magisk.zip" .)
+mv -f -- "$stage/loudness-boost-magisk.zip" loudness-boost-magisk.zip
 echo "built $(pwd)/loudness-boost-magisk.zip"

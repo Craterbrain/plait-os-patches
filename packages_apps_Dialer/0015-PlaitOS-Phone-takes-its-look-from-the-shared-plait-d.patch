@@ -1,0 +1,1353 @@
+From 9dba6c9adb165f66640de2266af6786fa9625fd0 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Thu, 10 Dec 2026 22:57:51 -0600
+Subject: [PATCH] PlaitOS: Phone takes its look from the shared plait-design
+ library
+
+Colours, cards, avatars, the bottom bar's badge and pill, menus, sheets and dialogs come from plait-design-views
+(vendor/plait/design) instead of copies. Also fixes low contrast: the voicemail badge, avatar letters, the voicemail
+player, the dial button, call arrows and dark secondary text. versionCode 2900005.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
+---
+ Android.bp                                    |  1 +
+ AndroidManifest.xml                           |  2 +-
+ .../dialer/app/res/drawable/oval_ripple.xml   |  2 +-
+ .../app/res/layout/blocked_number_header.xml  |  4 +-
+ .../view_numbers_to_import_fragment.xml       |  2 +-
+ .../res/layout/voicemail_playback_layout.xml  |  1 -
+ .../dialer/app/res/values-night/colors.xml    | 20 --------
+ .../android/dialer/app/res/values/colors.xml  | 10 ++--
+ .../app/settings/PlaitPreferenceRows.java     |  7 +--
+ .../dialer/calllog/ui/res/values/colors.xml   |  8 ++--
+ .../res/layout-land/dialpad_fragment.xml      |  3 +-
+ .../res/layout/dialpad_fragment.xml           |  4 +-
+ .../res/layout/dialpad_view_unthemed.xml      |  4 +-
+ .../res/layout/contact_layout.xml             |  1 -
+ .../res/layout/divider_layout.xml             |  2 +-
+ .../historyitemactions/res/values/styles.xml  |  5 +-
+ .../dialer/lettertile/LetterTileDrawable.java | 46 +++++++++++--------
+ .../lettertile/res/values-night/colors.xml    |  7 ---
+ .../dialer/lettertile/res/values/colors.xml   | 11 +----
+ .../main/impl/bottomnav/BottomNavItem.java    |  2 +-
+ .../res/drawable/notification_badge.xml       | 23 ----------
+ .../bottomnav/res/drawable/plait_nav_pill.xml | 16 -------
+ .../bottomnav/res/layout/bottom_nav_item.xml  | 15 ++----
+ .../main/impl/res/layout/main_activity.xml    |  4 +-
+ .../res/layout/promotion_bottom_sheet.xml     |  2 +-
+ .../res/drawable/plait_search_field.xml       |  5 --
+ .../searchfragment/list/SearchAdapter.java    | 15 +++++-
+ .../drawable/plait_notice_action_filled.xml   | 10 ----
+ .../drawable/plait_notice_action_tonal.xml    | 10 ----
+ .../res/drawable/plait_notice_icon_tile.xml   |  5 --
+ .../res/layout/location_permission_row.xml    |  6 +--
+ .../res/layout/disambig_dialog_divider.xml    |  2 +-
+ .../res/values-night/theme_dialer_night.xml   |  9 ++--
+ .../base/res/values/theme_dialer_dark.xml     |  4 +-
+ .../base/res/values/theme_dialer_light.xml    | 10 ++--
+ .../dialer/theme/common/res/values/colors.xml | 12 ++---
+ .../dialer/theme/common/res/values/styles.xml |  2 +-
+ .../color/dialer_dark_primary_text_color.xml  |  2 +-
+ .../dialer_dark_secondary_text_color.xml      |  2 +-
+ .../plait_alert_dialog_background.xml         | 11 -----
+ .../theme/hidden/res/drawable/plait_card.xml  |  5 --
+ .../res/values-night/colors_dialer_dark.xml   | 26 +----------
+ .../hidden/res/values-night/colors_plait.xml  | 26 -----------
+ .../hidden/res/values/colors_dialer_dark.xml  |  8 ++--
+ .../hidden/res/values/colors_dialer_light.xml | 14 +++---
+ .../theme/hidden/res/values/colors_pallet.xml | 34 +++++++-------
+ .../theme/hidden/res/values/colors_plait.xml  | 27 -----------
+ .../dialer/theme/hidden/res/values/styles.xml |  9 ++--
+ .../res/layout/new_voicemail_entry_alert.xml  |  2 +-
+ .../voicemail/listui/res/values/colors.xml    |  2 +-
+ .../FloatingActionButtonController.java       |  2 +-
+ .../android/dialer/widget/PlaitTitleBar.java  | 42 +++--------------
+ .../res/layout-land/empty_content_view.xml    |  2 +-
+ .../widget/res/layout/empty_content_view.xml  |  2 +-
+ .../incallui/commontheme/PlaitCallSheet.java  |  2 +-
+ 55 files changed, 153 insertions(+), 357 deletions(-)
+ delete mode 100644 java/com/android/dialer/app/res/values-night/colors.xml
+ delete mode 100644 java/com/android/dialer/main/impl/bottomnav/res/drawable/notification_badge.xml
+ delete mode 100644 java/com/android/dialer/main/impl/bottomnav/res/drawable/plait_nav_pill.xml
+ delete mode 100644 java/com/android/dialer/main/impl/toolbar/res/drawable/plait_search_field.xml
+ delete mode 100644 java/com/android/dialer/searchfragment/nearbyplaces/res/drawable/plait_notice_action_filled.xml
+ delete mode 100644 java/com/android/dialer/searchfragment/nearbyplaces/res/drawable/plait_notice_action_tonal.xml
+ delete mode 100644 java/com/android/dialer/searchfragment/nearbyplaces/res/drawable/plait_notice_icon_tile.xml
+ delete mode 100644 java/com/android/dialer/theme/hidden/res/drawable/plait_alert_dialog_background.xml
+ delete mode 100644 java/com/android/dialer/theme/hidden/res/drawable/plait_card.xml
+ delete mode 100644 java/com/android/dialer/theme/hidden/res/values-night/colors_plait.xml
+ delete mode 100644 java/com/android/dialer/theme/hidden/res/values/colors_plait.xml
+
+diff --git a/Android.bp b/Android.bp
+index a69f3c0..80fc698 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -325,6 +325,7 @@ java_defaults {
+         "libbackup",
+         "libphonenumber",
+         "libprotobuf-java-lite",
++        "plait-design-views",
+         "volley",
+         "zxing-core-1.7",
+     ],
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index f432e92..6f6cacd 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -16,7 +16,7 @@
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+   coreApp="true"
+   package="com.android.dialer"
+-  android:versionCode="2900003"
++  android:versionCode="2900005"
+   android:versionName="23.0">
+ 
+   <uses-sdk
+diff --git a/java/com/android/dialer/app/res/drawable/oval_ripple.xml b/java/com/android/dialer/app/res/drawable/oval_ripple.xml
+index abb0025..e2d5eb0 100644
+--- a/java/com/android/dialer/app/res/drawable/oval_ripple.xml
++++ b/java/com/android/dialer/app/res/drawable/oval_ripple.xml
+@@ -20,7 +20,7 @@
+   android:color="?android:attr/colorControlHighlight">
+   <item>
+     <shape android:shape="oval">
+-      <solid android:color="#fff"/>
++      <solid android:color="@color/plait_surface_container_highest"/>
+     </shape>
+   </item>
+ </ripple>
+diff --git a/java/com/android/dialer/app/res/layout/blocked_number_header.xml b/java/com/android/dialer/app/res/layout/blocked_number_header.xml
+index 96200db..03f37d9 100644
+--- a/java/com/android/dialer/app/res/layout/blocked_number_header.xml
++++ b/java/com/android/dialer/app/res/layout/blocked_number_header.xml
+@@ -160,7 +160,7 @@
+             android:layout_width="wrap_content"
+             android:layout_height="48dp"
+             android:layout_marginEnd="12dp"
+-            android:background="@drawable/plait_notice_action_tonal"
++            android:background="@drawable/plait_button_tonal"
+             android:paddingStart="16dp"
+             android:paddingEnd="16dp"
+             android:text="@string/plait_migrate_not_now"
+@@ -171,7 +171,7 @@
+             android:id="@+id/migrate_promo_allow_button"
+             android:layout_width="wrap_content"
+             android:layout_height="48dp"
+-            android:background="@drawable/plait_notice_action_filled"
++            android:background="@drawable/plait_button_primary"
+             android:paddingStart="16dp"
+             android:paddingEnd="16dp"
+             android:text="@string/migrate_blocked_numbers_dialog_allow_button"
+diff --git a/java/com/android/dialer/app/res/layout/view_numbers_to_import_fragment.xml b/java/com/android/dialer/app/res/layout/view_numbers_to_import_fragment.xml
+index e821c06..b9c3953 100644
+--- a/java/com/android/dialer/app/res/layout/view_numbers_to_import_fragment.xml
++++ b/java/com/android/dialer/app/res/layout/view_numbers_to_import_fragment.xml
+@@ -33,7 +33,7 @@
+     android:layout_gravity="bottom"
+     android:paddingTop="8dp"
+     android:paddingBottom="8dp"
+-    android:background="@android:color/white">
++    android:background="@color/plait_surface">
+ 
+     <Button
+       android:id="@+id/import_button"
+diff --git a/java/com/android/dialer/app/res/layout/voicemail_playback_layout.xml b/java/com/android/dialer/app/res/layout/voicemail_playback_layout.xml
+index c352e02..774435c 100644
+--- a/java/com/android/dialer/app/res/layout/voicemail_playback_layout.xml
++++ b/java/com/android/dialer/app/res/layout/voicemail_playback_layout.xml
+@@ -20,7 +20,6 @@
+   android:layout_height="wrap_content"
+   android:layout_marginStart="64dp"
+   android:layout_marginEnd="24dp"
+-  android:background="?android:attr/colorBackgroundFloating"
+   android:orientation="vertical">
+ 
+   <TextView
+diff --git a/java/com/android/dialer/app/res/values-night/colors.xml b/java/com/android/dialer/app/res/values-night/colors.xml
+deleted file mode 100644
+index b5a8ab1..0000000
+--- a/java/com/android/dialer/app/res/values-night/colors.xml
++++ /dev/null
+@@ -1,20 +0,0 @@
+-<!--
+-  ~ Copyright (C) 2012 The Android Open Source Project
+-  ~
+-  ~ Licensed under the Apache License, Version 2.0 (the "License");
+-  ~ you may not use this file except in compliance with the License.
+-  ~ You may obtain a copy of the License at
+-  ~
+-  ~      http://www.apache.org/licenses/LICENSE-2.0
+-  ~
+-  ~ Unless required by applicable law or agreed to in writing, software
+-  ~ distributed under the License is distributed on an "AS IS" BASIS,
+-  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-  ~ See the License for the specific language governing permissions and
+-  ~ limitations under the License
+--->
+-
+-<resources>
+-  <color name="nav_item">@android:color/system_neutral2_300</color>
+-  <color name="nav_item_selected">@android:color/system_accent1_200</color>
+-</resources>
+diff --git a/java/com/android/dialer/app/res/values/colors.xml b/java/com/android/dialer/app/res/values/colors.xml
+index 7dbc0ed..189b6ea 100644
+--- a/java/com/android/dialer/app/res/values/colors.xml
++++ b/java/com/android/dialer/app/res/values/colors.xml
+@@ -15,15 +15,15 @@
+ -->
+ 
+ <resources>
+-  <color name="voicemail_icon_disabled_tint">#80000000</color>
++  <color name="voicemail_icon_disabled_tint">@color/plait_outline</color>
+   <color name="voicemail_playpause_icon_tint">?colorIcon</color>
+ 
+   <!-- Text color for the "Remove" text when a contact is dragged on top of the remove view -->
+-  <color name="remove_highlighted_text_color">#FF3F3B</color>
++  <color name="remove_highlighted_text_color">@color/plait_error</color>
+ 
+   <!--  Colors for blocked numbers list -->
+-  <color name="blocked_number_block_color">#F44336</color>
++  <color name="blocked_number_block_color">@color/plait_error</color>
+ 
+-  <color name="nav_item">@android:color/system_neutral2_600</color>
+-  <color name="nav_item_selected">@android:color/system_accent1_700</color>
++  <color name="nav_item">@color/plait_on_surface_variant</color>
++  <color name="nav_item_selected">@color/plait_primary</color>
+ </resources>
+diff --git a/java/com/android/dialer/app/settings/PlaitPreferenceRows.java b/java/com/android/dialer/app/settings/PlaitPreferenceRows.java
+index 5aea2ae..8dbae2d 100644
+--- a/java/com/android/dialer/app/settings/PlaitPreferenceRows.java
++++ b/java/com/android/dialer/app/settings/PlaitPreferenceRows.java
+@@ -4,7 +4,6 @@ import android.content.Context;
+ import android.content.res.ColorStateList;
+ import android.database.DataSetObserver;
+ import android.graphics.Typeface;
+-import android.graphics.drawable.GradientDrawable;
+ import android.preference.Preference;
+ import android.preference.PreferenceActivity.Header;
+ import android.preference.PreferenceCategory;
+@@ -87,11 +86,7 @@ final class PlaitPreferenceRows extends BaseAdapter {
+         label.setTextColor(context.getColor(R.color.plait_on_surface_variant));
+       }
+     } else {
+-      float top = first ? PlaitTitleBar.dp(context, 14) : 0;
+-      float bottom = last ? PlaitTitleBar.dp(context, 14) : 0;
+-      GradientDrawable background = PlaitTitleBar.rounded(context, R.color.plait_settings_group, 0);
+-      background.setCornerRadii(new float[] {top, top, top, top, bottom, bottom, bottom, bottom});
+-      wrapper.group.setBackground(background);
++      wrapper.group.setBackground(app.plait.design.views.PlaitViews.groupRow(context, first, last));
+     }
+ 
+     boolean historyHeading = item instanceof Header
+diff --git a/java/com/android/dialer/calllog/ui/res/values/colors.xml b/java/com/android/dialer/calllog/ui/res/values/colors.xml
+index 27a821e..2025263 100644
+--- a/java/com/android/dialer/calllog/ui/res/values/colors.xml
++++ b/java/com/android/dialer/calllog/ui/res/values/colors.xml
+@@ -17,9 +17,9 @@
+ 
+ <resources>
+   <!-- TODO(a bug): remove these? -->
+-  <color name="feature_icon_read_color">#9E9E9E</color>
+-  <color name="feature_icon_unread_color">#474747</color>
++  <color name="feature_icon_read_color">@color/plait_on_surface_variant</color>
++  <color name="feature_icon_unread_color">@color/plait_on_surface</color>
+ 
+-  <color name="call_type_icon_read_color">#757575</color>
+-  <color name="call_type_icon_unread_color">#D32F2F</color>
++  <color name="call_type_icon_read_color">@color/plait_on_surface_variant</color>
++  <color name="call_type_icon_unread_color">@color/plait_error</color>
+ </resources>
+\ No newline at end of file
+diff --git a/java/com/android/dialer/dialpadview/res/layout-land/dialpad_fragment.xml b/java/com/android/dialer/dialpadview/res/layout-land/dialpad_fragment.xml
+index 66013c6..3959a64 100644
+--- a/java/com/android/dialer/dialpadview/res/layout-land/dialpad_fragment.xml
++++ b/java/com/android/dialer/dialpadview/res/layout-land/dialpad_fragment.xml
+@@ -74,7 +74,8 @@
+           android:layout_above="@id/dialpad_floating_action_button_margin_bottom"
+           android:layout_centerHorizontal="true"
+           android:contentDescription="@string/description_dial_button"
+-          android:src="@drawable/quantum_ic_call_white_24"
++          android:src="@drawable/quantum_ic_call_vd_theme_24"
++          android:tint="@color/plait_on_success"
+           android:visibility="invisible"
+           app:backgroundTint="@color/dialer_call_green"
+           app:elevation="@dimen/floating_action_button_translation_z"/>
+diff --git a/java/com/android/dialer/dialpadview/res/layout/dialpad_fragment.xml b/java/com/android/dialer/dialpadview/res/layout/dialpad_fragment.xml
+index 3497d2a..4579405 100644
+--- a/java/com/android/dialer/dialpadview/res/layout/dialpad_fragment.xml
++++ b/java/com/android/dialer/dialpadview/res/layout/dialpad_fragment.xml
+@@ -66,9 +66,9 @@
+       android:layout_centerHorizontal="true"
+       android:contentDescription="@string/description_dial_button"
+       android:src="@drawable/quantum_ic_call_vd_theme_24"
+-      android:tint="?colorIconOnUnthemedDarkBackground"
++      android:tint="@color/plait_on_success"
+       android:visibility="invisible"
+       app:backgroundTint="@color/dialer_call_green"
+-      app:colorControlNormal="?colorIconOnUnthemedDarkBackground"
++      app:colorControlNormal="@color/plait_on_success"
+       app:elevation="@dimen/floating_action_button_translation_z"/>
+ </view>
+diff --git a/java/com/android/dialer/dialpadview/res/layout/dialpad_view_unthemed.xml b/java/com/android/dialer/dialpadview/res/layout/dialpad_view_unthemed.xml
+index 229b7c2..b5a48fd 100644
+--- a/java/com/android/dialer/dialpadview/res/layout/dialpad_view_unthemed.xml
++++ b/java/com/android/dialer/dialpadview/res/layout/dialpad_view_unthemed.xml
+@@ -58,7 +58,7 @@
+     <View
+         android:layout_width="match_parent"
+         android:layout_height="1dp"
+-        android:background="#e3e3e3"/>
++        android:background="@color/plait_outline_variant"/>
+ 
+   </LinearLayout>
+ 
+@@ -149,7 +149,7 @@
+   <View
+       android:layout_width="match_parent"
+       android:layout_height="1dp"
+-      android:background="#e3e3e3"/>
++      android:background="@color/plait_outline_variant"/>
+ 
+   <Space
+       android:id="@+id/dialpad_space_above_keys"
+diff --git a/java/com/android/dialer/historyitemactions/res/layout/contact_layout.xml b/java/com/android/dialer/historyitemactions/res/layout/contact_layout.xml
+index 247ca0b..c95c7f1 100644
+--- a/java/com/android/dialer/historyitemactions/res/layout/contact_layout.xml
++++ b/java/com/android/dialer/historyitemactions/res/layout/contact_layout.xml
+@@ -24,7 +24,6 @@
+     android:paddingEnd="8dp"
+     android:gravity="center_vertical"
+     android:orientation="horizontal"
+-    android:background="#FFFFFF"
+     android:focusable="true">
+ 
+   <com.android.dialer.widget.ContactPhotoView
+diff --git a/java/com/android/dialer/historyitemactions/res/layout/divider_layout.xml b/java/com/android/dialer/historyitemactions/res/layout/divider_layout.xml
+index fdee50e..cd1c393 100644
+--- a/java/com/android/dialer/historyitemactions/res/layout/divider_layout.xml
++++ b/java/com/android/dialer/historyitemactions/res/layout/divider_layout.xml
+@@ -20,4 +20,4 @@
+     android:layout_height="1dp"
+     android:layout_marginTop="8dp"
+     android:layout_marginBottom="8dp"
+-    android:background="#12000000"/>
++    android:background="@color/plait_outline_variant"/>
+diff --git a/java/com/android/dialer/historyitemactions/res/values/styles.xml b/java/com/android/dialer/historyitemactions/res/values/styles.xml
+index ed5c186..1dcd0fc 100644
+--- a/java/com/android/dialer/historyitemactions/res/values/styles.xml
++++ b/java/com/android/dialer/historyitemactions/res/values/styles.xml
+@@ -16,10 +16,12 @@
+  -->
+ <resources>
+   <style name="HistoryItemBottomSheet.Base" parent="Theme.Design.Light.BottomSheetDialog">
++    <item name="android:textColorPrimary">@color/plait_on_surface</item>
++    <item name="android:textColorSecondary">@color/plait_on_surface_variant</item>
+     <item name="android:windowDrawsSystemBarBackgrounds">false</item>
+     <item name="android:windowTranslucentNavigation">false</item>
+     <item name="android:windowTranslucentStatus">false</item>
+-    <item name="android:navigationBarColor">?android:attr/colorBackgroundFloating</item>
++    <item name="android:navigationBarColor">@color/plait_surface_container_high</item>
+   </style>
+ 
+   <style name="HistoryItemBottomSheet" parent="HistoryItemBottomSheet.Base">
+@@ -27,6 +29,7 @@
+   </style>
+ 
+   <style name="HistoryItemBottomSheet.BottomSheetStyle" parent="Widget.Design.BottomSheet.Modal">
++    <item name="android:background">@drawable/plait_sheet</item>
+     <item name="behavior_peekHeight">405dp</item>
+   </style>
+ </resources>
+diff --git a/java/com/android/dialer/lettertile/LetterTileDrawable.java b/java/com/android/dialer/lettertile/LetterTileDrawable.java
+index b747c4f..42158f9 100644
+--- a/java/com/android/dialer/lettertile/LetterTileDrawable.java
++++ b/java/com/android/dialer/lettertile/LetterTileDrawable.java
+@@ -80,8 +80,6 @@ public class LetterTileDrawable extends Drawable {
+ 
+   public static final int SHAPE_RECTANGLE = 2;
+ 
+-  /** 54% opacity */
+-  private static final int ALPHA = 138;
+   /** 100% opacity */
+   private static final int SPAM_ALPHA = 255;
+   /** Default icon scale for vector drawable. */
+@@ -95,6 +93,8 @@ public class LetterTileDrawable extends Drawable {
+ 
+   /** Letter tile */
+   @NonNull private final TypedArray colors;
++  @NonNull private final TypedArray letterColors;
++  private final int surfaceColor;
+ 
+   private final int spamColor;
+   private final int defaultColor;
+@@ -112,12 +112,16 @@ public class LetterTileDrawable extends Drawable {
+   private boolean isCircle = false;
+ 
+   private int color;
++  private int letterColor;
+   private Character letter = null;
+ 
+   private String displayName;
+ 
+   public LetterTileDrawable(final Resources res) {
+-    colors = res.obtainTypedArray(R.array.letter_tile_colors);
++    // PlaitOS: the people of plait-design, so a person looks the same here as in the other apps
++    colors = res.obtainTypedArray(app.plait.design.views.R.array.plait_avatar_colors);
++    letterColors = res.obtainTypedArray(app.plait.design.views.R.array.plait_avatar_on_colors);
++    surfaceColor = res.getColor(app.plait.design.views.R.color.plait_surface_container);
+     spamColor = res.getColor(R.color.spam_contact_background);
+     defaultColor = res.getColor(R.color.letter_tile_default_color);
+     tileFontColor = res.getColor(R.color.letter_tile_font_color);
+@@ -135,6 +139,7 @@ public class LetterTileDrawable extends Drawable {
+     paint.setFilterBitmap(true);
+     paint.setDither(true);
+     color = defaultColor;
++    letterColor = tileFontColor;
+   }
+ 
+   private Rect getScaledBounds(float scale, float offset) {
+@@ -197,15 +202,17 @@ public class LetterTileDrawable extends Drawable {
+ 
+   private void drawLetterTile(final Canvas canvas) {
+     // Draw background color.
+-    paint.setColor(color);
+-
+     final Rect bounds = getBounds();
+     final int minDimension = Math.min(bounds.width(), bounds.height());
+ 
+-    if (isCircle) {
+-      canvas.drawCircle(bounds.centerX(), bounds.centerY(), minDimension / 2, paint);
+-    } else {
+-      canvas.drawRect(bounds, paint);
++    // One of the tones is a tint: the surface goes under it, as a photo bitmap must not be see-through
++    for (int fill : new int[] {surfaceColor, color}) {
++      paint.setColor(fill);
++      if (isCircle) {
++        canvas.drawCircle(bounds.centerX(), bounds.centerY(), minDimension / 2, paint);
++      } else {
++        canvas.drawRect(bounds, paint);
++      }
+     }
+ 
+     // Draw letter/digit only if the first character is an english letter or there's a override
+@@ -217,8 +224,7 @@ public class LetterTileDrawable extends Drawable {
+       paint.setTextSize(scale * letterToTileRatio * minDimension);
+       paint.getTextBounds(firstChar, 0, 1, rect);
+       paint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+-      paint.setColor(tileFontColor);
+-      paint.setAlpha(ALPHA);
++      paint.setColor(letterColor);
+ 
+       // Draw the letter in the canvas, vertically shifted up or down by the user-defined
+       // offset
+@@ -238,7 +244,12 @@ public class LetterTileDrawable extends Drawable {
+       }
+ 
+       drawable.setBounds(getScaledBounds(scale, offset));
+-      drawable.setAlpha(drawable == defaultSpamAvatar ? SPAM_ALPHA : ALPHA);
++      if (drawable == defaultSpamAvatar) {
++        drawable.setAlpha(SPAM_ALPHA);
++      } else {
++        drawable.mutate().setTint(letterColor);
++        drawable.setAlpha(255);
++      }
+       drawable.draw(canvas);
+     }
+   }
+@@ -254,6 +265,7 @@ public class LetterTileDrawable extends Drawable {
+ 
+   /** Returns a deterministic color based on the provided contact identifier string. */
+   private int pickColor(final String identifier) {
++    letterColor = tileFontColor;
+     if (contactType == TYPE_SPAM) {
+       return spamColor;
+     }
+@@ -264,11 +276,9 @@ public class LetterTileDrawable extends Drawable {
+       return defaultColor;
+     }
+ 
+-    // String.hashCode() implementation is not supposed to change across java versions, so
+-    // this should guarantee the same email address always maps to the same color.
+-    // The email should already have been normalized by the ContactRequest.
+-    final int color = Math.abs(identifier.hashCode()) % colors.length();
+-    return colors.getColor(color, defaultColor);
++    int tone = app.plait.design.views.PlaitViews.avatarTone(identifier);
++    letterColor = letterColors.getColor(tone, tileFontColor);
++    return colors.getColor(tone, defaultColor);
+   }
+ 
+   @Override
+@@ -340,7 +350,7 @@ public class LetterTileDrawable extends Drawable {
+     } else {
+       letter = null;
+     }
+-    color = pickColor(identifier);
++    color = pickColor(TextUtils.isEmpty(displayName) ? identifier : displayName);
+     return this;
+   }
+ 
+diff --git a/java/com/android/dialer/lettertile/res/values-night/colors.xml b/java/com/android/dialer/lettertile/res/values-night/colors.xml
+index 6afc7e9..a6c909b 100644
+--- a/java/com/android/dialer/lettertile/res/values-night/colors.xml
++++ b/java/com/android/dialer/lettertile/res/values-night/colors.xml
+@@ -2,13 +2,6 @@
+ <resources>
+   <!-- PlaitOS: the three avatar tones of plait-design's PlaitAvatar (primary container, secondary container, a
+        quiet tertiary), soft rather than saturated; the same person keeps the same tone. -->
+-  <array name="letter_tile_colors">
+-    <item>@android:color/system_accent1_700</item>
+-    <item>@android:color/system_accent2_700</item>
+-    <item>@android:color/system_accent3_800</item>
+-  </array>
+-  <color name="letter_tile_font_color">@android:color/system_neutral1_100</color>
+-  <color name="letter_tile_default_color">@android:color/system_neutral2_700</color>
+   <!-- PlaitOS: the in-call screen's background keeps the strong colours (white text on it), while the avatars use
+        the soft tones above; MaterialColorMapUtils picks the closest of these. -->
+   <array name="plait_header_colors">
+diff --git a/java/com/android/dialer/lettertile/res/values/colors.xml b/java/com/android/dialer/lettertile/res/values/colors.xml
+index a539cfd..3993520 100644
+--- a/java/com/android/dialer/lettertile/res/values/colors.xml
++++ b/java/com/android/dialer/lettertile/res/values/colors.xml
+@@ -15,19 +15,12 @@
+   ~ limitations under the License
+   -->
+ <resources>
+-  <!-- PlaitOS: the three avatar tones of plait-design's PlaitAvatar (primary container, secondary container, a
+-       quiet tertiary), soft rather than saturated; the same person keeps the same tone. -->
+-  <array name="letter_tile_colors">
+-    <item>@android:color/system_accent1_100</item>
+-    <item>@android:color/system_accent2_100</item>
+-    <item>@android:color/system_accent3_100</item>
+-  </array>
+ 
+   <color name="spam_contact_background">#A52714</color>
+ 
+-  <color name="letter_tile_default_color">@android:color/system_neutral2_100</color>
++  <color name="letter_tile_default_color">@color/plait_surface_container_highest</color>
+ 
+-  <color name="letter_tile_font_color">@android:color/system_neutral1_900</color>
++  <color name="letter_tile_font_color">@color/plait_on_surface_variant</color>
+   <!-- PlaitOS: the in-call screen's background keeps the strong colours (white text on it), while the avatars use
+        the soft tones above; MaterialColorMapUtils picks the closest of these. -->
+   <array name="plait_header_colors">
+diff --git a/java/com/android/dialer/main/impl/bottomnav/BottomNavItem.java b/java/com/android/dialer/main/impl/bottomnav/BottomNavItem.java
+index 4cba2a4..27b7d67 100644
+--- a/java/com/android/dialer/main/impl/bottomnav/BottomNavItem.java
++++ b/java/com/android/dialer/main/impl/bottomnav/BottomNavItem.java
+@@ -59,7 +59,7 @@ final class BottomNavItem extends LinearLayout {
+             ? getContext().getResources().getColor(R.color.nav_item_selected)
+             : getContext().getResources().getColor(R.color.nav_item);
+     image.setImageTintList(ColorStateList.valueOf(colorId));
+-    text.setTextColor(colorId);
++    text.setTextColor(getContext().getColor(selected ? R.color.plait_on_surface : R.color.plait_on_surface_variant));
+   }
+ 
+   void setup(@StringRes int stringRes, @DrawableRes int drawableRes) {
+diff --git a/java/com/android/dialer/main/impl/bottomnav/res/drawable/notification_badge.xml b/java/com/android/dialer/main/impl/bottomnav/res/drawable/notification_badge.xml
+deleted file mode 100644
+index 65bc8f9..0000000
+--- a/java/com/android/dialer/main/impl/bottomnav/res/drawable/notification_badge.xml
++++ /dev/null
+@@ -1,23 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!--
+-  ~ Copyright (C) 2018 The Android Open Source Project
+-  ~
+-  ~ Licensed under the Apache License, Version 2.0 (the "License");
+-  ~ you may not use this file except in compliance with the License.
+-  ~ You may obtain a copy of the License at
+-  ~
+-  ~      http://www.apache.org/licenses/LICENSE-2.0
+-  ~
+-  ~ Unless required by applicable law or agreed to in writing, software
+-  ~ distributed under the License is distributed on an "AS IS" BASIS,
+-  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-  ~ See the License for the specific language governing permissions and
+-  ~ limitations under the License
+-  -->
+-<shape
+-    xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:shape="rectangle">
+-  <solid android:color="?android:attr/colorPrimary"/>
+-  <corners android:radius="20dp"/>
+-  <stroke android:color="?android:attr/colorBackgroundFloating" android:width="2dp"/>
+-</shape>
+\ No newline at end of file
+diff --git a/java/com/android/dialer/main/impl/bottomnav/res/drawable/plait_nav_pill.xml b/java/com/android/dialer/main/impl/bottomnav/res/drawable/plait_nav_pill.xml
+deleted file mode 100644
+index 4be05db..0000000
+--- a/java/com/android/dialer/main/impl/bottomnav/res/drawable/plait_nav_pill.xml
++++ /dev/null
+@@ -1,16 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- PlaitOS: the selected tab sits on a tinted pill behind its icon -->
+-<selector xmlns:android="http://schemas.android.com/apk/res/android">
+-  <item android:state_selected="true">
+-    <shape android:shape="rectangle">
+-      <solid android:color="@color/dialer_theme_color_20pct"/>
+-      <corners android:radius="16dp"/>
+-    </shape>
+-  </item>
+-  <item>
+-    <shape android:shape="rectangle">
+-      <solid android:color="@android:color/transparent"/>
+-      <corners android:radius="16dp"/>
+-    </shape>
+-  </item>
+-</selector>
+diff --git a/java/com/android/dialer/main/impl/bottomnav/res/layout/bottom_nav_item.xml b/java/com/android/dialer/main/impl/bottomnav/res/layout/bottom_nav_item.xml
+index 904e02c..83d0de9 100644
+--- a/java/com/android/dialer/main/impl/bottomnav/res/layout/bottom_nav_item.xml
++++ b/java/com/android/dialer/main/impl/bottomnav/res/layout/bottom_nav_item.xml
+@@ -41,18 +41,9 @@
+         android:id="@+id/notification_badge"
+         android:layout_width="wrap_content"
+         android:layout_height="wrap_content"
+-        android:layout_gravity="top|end"
+-        android:layout_marginTop="2dp"
+-        android:paddingStart="6dp"
+-        android:paddingEnd="6dp"
+-        android:paddingBottom="1dp"
+-        android:minHeight="20dp"
+-        android:minWidth="20dp"
+-        android:gravity="center"
+-        android:textSize="12sp"
+-        android:textColor="?android:attr/textColorPrimaryInverse"
+-        android:background="@drawable/notification_badge"
+-        android:fontFamily="sans-serif-medium"
++        android:layout_gravity="top|center_horizontal"
++        android:layout_marginStart="14dp"
++        style="@style/PlaitBadge"
+         android:visibility="invisible"/>
+   </FrameLayout>
+ 
+diff --git a/java/com/android/dialer/main/impl/res/layout/main_activity.xml b/java/com/android/dialer/main/impl/res/layout/main_activity.xml
+index 365b96c..1ea1da5 100644
+--- a/java/com/android/dialer/main/impl/res/layout/main_activity.xml
++++ b/java/com/android/dialer/main/impl/res/layout/main_activity.xml
+@@ -76,8 +76,8 @@
+         android:layout_gravity="end|bottom"
+         android:src="@drawable/quantum_ic_dialpad_white_24"
+         android:contentDescription="@string/dialpad_button_content_description"
+-        android:tint="@color/plait_on_fab"
+-        app:backgroundTint="@color/plait_fab"/>
++        android:tint="@color/plait_on_primary_container"
++        app:backgroundTint="@color/plait_primary_container"/>
+ 
+     <include android:id="@+id/promotion_bottom_sheet"
+         layout="@layout/promotion_bottom_sheet"/>
+diff --git a/java/com/android/dialer/main/impl/res/layout/promotion_bottom_sheet.xml b/java/com/android/dialer/main/impl/res/layout/promotion_bottom_sheet.xml
+index 0edc03c..a0d2df4 100644
+--- a/java/com/android/dialer/main/impl/res/layout/promotion_bottom_sheet.xml
++++ b/java/com/android/dialer/main/impl/res/layout/promotion_bottom_sheet.xml
+@@ -23,7 +23,7 @@
+     android:paddingBottom="8dp"
+     android:paddingStart="16dp"
+     android:paddingEnd="24dp"
+-    android:background="#FAFAFA"
++    android:background="@color/plait_surface_container_high"
+     android:clickable="true"
+     android:elevation="8dp"
+     android:orientation="horizontal"
+diff --git a/java/com/android/dialer/main/impl/toolbar/res/drawable/plait_search_field.xml b/java/com/android/dialer/main/impl/toolbar/res/drawable/plait_search_field.xml
+deleted file mode 100644
+index 2316013..0000000
+--- a/java/com/android/dialer/main/impl/toolbar/res/drawable/plait_search_field.xml
++++ /dev/null
+@@ -1,5 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+-  <corners android:radius="24dp"/>
+-  <solid android:color="@color/plait_surface_container_high"/>
+-</shape>
+diff --git a/java/com/android/dialer/searchfragment/list/SearchAdapter.java b/java/com/android/dialer/searchfragment/list/SearchAdapter.java
+index 733cfc7..d24b9f2 100644
+--- a/java/com/android/dialer/searchfragment/list/SearchAdapter.java
++++ b/java/com/android/dialer/searchfragment/list/SearchAdapter.java
+@@ -166,7 +166,20 @@ public final class SearchAdapter extends RecyclerView.Adapter<ViewHolder> {
+           || row.group == SearchCursorManager.Group.VOICEMAIL) {
+         String name = row.item.name;
+         avatar.setText(name.isEmpty() ? "#" : new String(Character.toChars(name.codePointAt(0))));
+-        avatar.setBackground(PlaitTitleBar.rounded(context, R.color.plait_primary_container, 20));
++        String key = name.isEmpty() ? row.item.number : name;
++        int tone = app.plait.design.views.PlaitViews.avatarTone(key);
++        android.content.res.Resources res = context.getResources();
++        android.content.res.TypedArray fills =
++            res.obtainTypedArray(app.plait.design.views.R.array.plait_avatar_colors);
++        android.content.res.TypedArray letters =
++            res.obtainTypedArray(app.plait.design.views.R.array.plait_avatar_on_colors);
++        android.graphics.drawable.GradientDrawable circle =
++            PlaitTitleBar.rounded(context, R.color.plait_primary_container, 20);
++        circle.setColor(fills.getColor(tone, 0));
++        avatar.setBackground(circle);
++        avatar.setTextColor(letters.getColor(tone, 0));
++        fills.recycle();
++        letters.recycle();
+         avatar.setVisibility(View.VISIBLE);
+       }
+       if (row.group == SearchCursorManager.Group.HISTORY) {
+diff --git a/java/com/android/dialer/searchfragment/nearbyplaces/res/drawable/plait_notice_action_filled.xml b/java/com/android/dialer/searchfragment/nearbyplaces/res/drawable/plait_notice_action_filled.xml
+deleted file mode 100644
+index 5282027..0000000
+--- a/java/com/android/dialer/searchfragment/nearbyplaces/res/drawable/plait_notice_action_filled.xml
++++ /dev/null
+@@ -1,10 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:color="@color/plait_on_primary">
+-  <item>
+-    <shape>
+-      <corners android:radius="10dp"/>
+-      <solid android:color="@color/plait_primary"/>
+-    </shape>
+-  </item>
+-</ripple>
+diff --git a/java/com/android/dialer/searchfragment/nearbyplaces/res/drawable/plait_notice_action_tonal.xml b/java/com/android/dialer/searchfragment/nearbyplaces/res/drawable/plait_notice_action_tonal.xml
+deleted file mode 100644
+index 3c9f060..0000000
+--- a/java/com/android/dialer/searchfragment/nearbyplaces/res/drawable/plait_notice_action_tonal.xml
++++ /dev/null
+@@ -1,10 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:color="@color/plait_on_secondary_container">
+-  <item>
+-    <shape>
+-      <corners android:radius="10dp"/>
+-      <solid android:color="@color/plait_secondary_container"/>
+-    </shape>
+-  </item>
+-</ripple>
+diff --git a/java/com/android/dialer/searchfragment/nearbyplaces/res/drawable/plait_notice_icon_tile.xml b/java/com/android/dialer/searchfragment/nearbyplaces/res/drawable/plait_notice_icon_tile.xml
+deleted file mode 100644
+index 1a4c5ba..0000000
+--- a/java/com/android/dialer/searchfragment/nearbyplaces/res/drawable/plait_notice_icon_tile.xml
++++ /dev/null
+@@ -1,5 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<shape xmlns:android="http://schemas.android.com/apk/res/android">
+-  <corners android:radius="12dp"/>
+-  <solid android:color="@color/plait_primary_container"/>
+-</shape>
+diff --git a/java/com/android/dialer/searchfragment/nearbyplaces/res/layout/location_permission_row.xml b/java/com/android/dialer/searchfragment/nearbyplaces/res/layout/location_permission_row.xml
+index 68a1ede..f53a7f2 100644
+--- a/java/com/android/dialer/searchfragment/nearbyplaces/res/layout/location_permission_row.xml
++++ b/java/com/android/dialer/searchfragment/nearbyplaces/res/layout/location_permission_row.xml
+@@ -37,7 +37,7 @@
+         android:layout_height="40dp"
+         android:layout_marginEnd="16dp"
+         android:src="@drawable/ps_map"
+-        android:background="@drawable/plait_notice_icon_tile"
++        android:background="@drawable/plait_tonal_tile"
+         android:tint="@color/plait_on_primary_container"
+         android:scaleType="centerInside"
+         android:importantForAccessibility="no"/>
+@@ -67,7 +67,7 @@
+         android:text="@string/nearby_places_allow"
+         android:textAllCaps="false"
+         android:textColor="@color/plait_on_primary"
+-        android:background="@drawable/plait_notice_action_filled"/>
++        android:background="@drawable/plait_button_primary"/>
+ 
+     <Button
+         android:id="@+id/location_permission_dismiss"
+@@ -84,6 +84,6 @@
+         android:text="@string/nearby_places_dismiss"
+         android:textAllCaps="false"
+         android:textColor="@color/plait_on_secondary_container"
+-        android:background="@drawable/plait_notice_action_tonal"/>
++        android:background="@drawable/plait_button_tonal"/>
+   </RelativeLayout>
+ </FrameLayout>
+\ No newline at end of file
+diff --git a/java/com/android/dialer/speeddial/res/layout/disambig_dialog_divider.xml b/java/com/android/dialer/speeddial/res/layout/disambig_dialog_divider.xml
+index a743ccc..b95e196 100644
+--- a/java/com/android/dialer/speeddial/res/layout/disambig_dialog_divider.xml
++++ b/java/com/android/dialer/speeddial/res/layout/disambig_dialog_divider.xml
+@@ -20,4 +20,4 @@
+     android:layout_height="1dp"
+     android:layout_marginTop="8dp"
+     android:layout_marginBottom="8dp"
+-    android:background="#12000000"/>
+\ No newline at end of file
++    android:background="@color/plait_outline_variant"/>
+\ No newline at end of file
+diff --git a/java/com/android/dialer/theme/base/res/values-night/theme_dialer_night.xml b/java/com/android/dialer/theme/base/res/values-night/theme_dialer_night.xml
+index 7b54334..094c4bb 100644
+--- a/java/com/android/dialer/theme/base/res/values-night/theme_dialer_night.xml
++++ b/java/com/android/dialer/theme/base/res/values-night/theme_dialer_night.xml
+@@ -9,13 +9,13 @@
+   <style name="Dialer.ThemeBase.NoActionBar" parent="Dialer.Dark.ThemeBase.NoActionBar"/>
+   <style name="Dialer.ThemeBase" parent="Dialer.Dark.ThemeBase"/>
+   <style name="PlaitPopupMenu" parent="Widget.AppCompat.PopupMenu">
+-    <item name="android:popupBackground">@color/plait_surface_container_high</item>
++    <item name="android:popupBackground">@drawable/plait_menu</item>
+   </style>
+   <style name="PlaitPlatformPopupMenu" parent="android:Widget.Material.PopupMenu">
+-    <item name="android:popupBackground">@color/plait_surface_container_high</item>
++    <item name="android:popupBackground">@drawable/plait_menu</item>
+   </style>
+   <style name="PlaitPopupWindow" parent="android:Widget.Material.PopupWindow">
+-    <item name="android:popupBackground">@color/plait_surface_container_high</item>
++    <item name="android:popupBackground">@drawable/plait_menu</item>
+   </style>
+   <style name="PlaitBottomSheetDialog" parent="Theme.Design.BottomSheetDialog">
+     <item name="bottomSheetStyle">@style/PlaitBottomSheet</item>
+@@ -24,13 +24,14 @@
+     <item name="android:colorBackgroundFloating">@color/plait_surface_container_high</item>
+   </style>
+   <style name="PlaitPlatformAlertDialog" parent="android:Theme.Material.Dialog.Alert">
++    <item name="android:windowBackground">@drawable/plait_dialog</item>
+     <item name="android:textColorPrimary">@color/plait_on_surface</item>
+     <item name="android:textColorSecondary">@color/plait_on_surface_variant</item>
+     <item name="android:colorBackgroundFloating">@color/plait_surface_container_high</item>
+     <item name="android:colorAccent">@color/plait_primary</item>
+   </style>
+   <style name="AlertDialogTheme" parent="Theme.AppCompat.Dialog.Alert">
+-    <item name="android:windowBackground">@drawable/plait_alert_dialog_background</item>
++    <item name="android:windowBackground">@drawable/plait_dialog</item>
+     <item name="android:textColorPrimary">@color/plait_on_surface</item>
+     <item name="android:textColorSecondary">@color/plait_on_surface_variant</item>
+     <item name="android:colorBackgroundFloating">@color/plait_surface_container_high</item>
+diff --git a/java/com/android/dialer/theme/base/res/values/theme_dialer_dark.xml b/java/com/android/dialer/theme/base/res/values/theme_dialer_dark.xml
+index 1bc8c5f..3f302b4 100644
+--- a/java/com/android/dialer/theme/base/res/values/theme_dialer_dark.xml
++++ b/java/com/android/dialer/theme/base/res/values/theme_dialer_dark.xml
+@@ -41,8 +41,8 @@
+     <!-- swap text colors. -->
+     <item name="android:textColorPrimary">@color/dialer_dark_primary_text_color</item>
+     <item name="android:textColorSecondary">@color/dialer_dark_secondary_text_color</item>
+-    <item name="android:textColorPrimaryInverse">@color/dialer_primary_text_color</item>
+-    <item name="android:textColorSecondaryInverse">@color/dialer_secondary_text_color</item>
++    <item name="android:textColorPrimaryInverse">@color/plait_on_primary</item>
++    <item name="android:textColorSecondaryInverse">@color/plait_on_primary</item>
+     <item name="android:textColorHint">@color/google_grey_600</item>
+ 
+     <!-- These will be automatically used to color most Appcompat/Material widgets. -->
+diff --git a/java/com/android/dialer/theme/base/res/values/theme_dialer_light.xml b/java/com/android/dialer/theme/base/res/values/theme_dialer_light.xml
+index 254d083..12e4aa2 100644
+--- a/java/com/android/dialer/theme/base/res/values/theme_dialer_light.xml
++++ b/java/com/android/dialer/theme/base/res/values/theme_dialer_light.xml
+@@ -29,6 +29,7 @@
+     <item name="listChoiceBackgroundIndicator">@drawable/abc_list_selector_holo_dark</item>
+ 
+     <item name="android:colorPrimaryDark">@color/settings_primary_dark</item>
++    <item name="android:windowLightStatusBar">true</item>
+     <item name="colorControlHighlight">@color/dialer_ripple_color</item>
+   </style>
+ 
+@@ -39,6 +40,7 @@
+     <item name="windowNoTitle">true</item>
+ 
+     <item name="android:colorPrimaryDark">@color/settings_primary_dark</item>
++    <item name="android:windowLightStatusBar">true</item>
+     <item name="colorControlHighlight">@color/dialer_ripple_color</item>
+   </style>
+ 
+@@ -48,14 +50,14 @@
+     <!-- These values should be used to color all backgrounds. -->
+     <item name="android:colorBackground">@color/plait_surface</item>
+     <item name="android:windowBackground">@color/plait_surface</item>
+-    <item name="android:colorBackgroundFloating">@android:color/white</item>
++    <item name="android:colorBackgroundFloating">@color/plait_surface_container_low</item>
+     <item name="colorBackgroundSearchBar">@color/dialer_search_bar_color</item>
+ 
+     <!-- These values should be used to set text color. -->
+     <item name="android:textColorPrimary">@color/dialer_primary_text_color</item>
+     <item name="android:textColorSecondary">@color/dialer_secondary_text_color</item>
+-    <item name="android:textColorPrimaryInverse">@color/google_grey_300</item>
+-    <item name="android:textColorSecondaryInverse">@color/google_grey_400</item>
++    <item name="android:textColorPrimaryInverse">@color/plait_on_primary</item>
++    <item name="android:textColorSecondaryInverse">@color/plait_on_primary</item>
+     <item name="android:textColorHint">@color/google_grey_600</item>
+ 
+     <!-- These will be automatically used to color most Appcompat/Material widgets. -->
+@@ -102,7 +104,7 @@
+   </style>
+   <style name="DialerActionBarBaseTheme"
+       parent="@style/ThemeOverlay.AppCompat.Dark.ActionBar">
+-    <item name="colorControlNormal">@android:color/white</item>
++    <item name="colorControlNormal">@color/plait_on_primary</item>
+   </style>
+   <style name="PlaitLicenses" parent="Dialer.ThemeBase.ActionBar">
+     <item name="android:windowBackground">@color/plait_surface</item>
+diff --git a/java/com/android/dialer/theme/common/res/values/colors.xml b/java/com/android/dialer/theme/common/res/values/colors.xml
+index 1831862..8249bd9 100644
+--- a/java/com/android/dialer/theme/common/res/values/colors.xml
++++ b/java/com/android/dialer/theme/common/res/values/colors.xml
+@@ -16,18 +16,18 @@
+   -->
+ <!-- The colors in this file aren't configured at the theme level. -->
+ <resources>
+-  <color name="dialer_call_green">#00C853</color>
+-  <color name="dialer_end_call_button_color">#BD2A2A</color>
+-  <color name="dialer_divider_line_color">#D8D8D8</color>
+-  <color name="dialer_link_color">#2A56C6</color>
+-  <color name="dialer_snackbar_action_text_color">#4285F4</color>
++  <color name="dialer_call_green">@color/plait_success</color>
++  <color name="dialer_end_call_button_color">@color/plait_error</color>
++  <color name="dialer_divider_line_color">@color/plait_outline_variant</color>
++  <color name="dialer_link_color">@color/plait_primary</color>
++  <color name="dialer_snackbar_action_text_color">@android:color/system_accent1_200</color>
+ 
+   <!-- Colors for the notification actions -->
+   <color name="notification_action_accept">#097138</color>
+   <color name="notification_action_dismiss">#A52714</color>
+   <color name="notification_action_answer_video">#097138</color>
+ 
+-  <color name="dialer_red">#C53929</color>
++  <color name="dialer_red">@color/plait_error</color>
+ 
+   <!-- Legacy -->
+   <color name="blue_grey_100">#CFD8DC</color>
+diff --git a/java/com/android/dialer/theme/common/res/values/styles.xml b/java/com/android/dialer/theme/common/res/values/styles.xml
+index 00fce14..e64d517 100644
+--- a/java/com/android/dialer/theme/common/res/values/styles.xml
++++ b/java/com/android/dialer/theme/common/res/values/styles.xml
+@@ -22,7 +22,7 @@
+     <item name="android:layout_height">wrap_content</item>
+     <item name="android:layout_margin">4dp</item>
+     <item name="android:baselineAligned">false</item>
+-    <item name="cardCornerRadius">16dp</item>
++    <item name="cardCornerRadius">14dp</item>
+     <item name="cardElevation">0dp</item>
+     <item name="cardBackgroundColor">@color/plait_surface_container</item>
+   </style>
+diff --git a/java/com/android/dialer/theme/hidden/res/color/dialer_dark_primary_text_color.xml b/java/com/android/dialer/theme/hidden/res/color/dialer_dark_primary_text_color.xml
+index 703e40b..d261505 100644
+--- a/java/com/android/dialer/theme/hidden/res/color/dialer_dark_primary_text_color.xml
++++ b/java/com/android/dialer/theme/hidden/res/color/dialer_dark_primary_text_color.xml
+@@ -17,5 +17,5 @@
+ <!-- Primary text color in the Phone app -->
+ <selector xmlns:android="http://schemas.android.com/apk/res/android">
+   <item android:state_enabled="false" android:color="@color/google_grey_700"/>
+-  <item android:color="@color/google_grey_400"/>
++  <item android:color="@color/plait_on_surface"/>
+ </selector>
+diff --git a/java/com/android/dialer/theme/hidden/res/color/dialer_dark_secondary_text_color.xml b/java/com/android/dialer/theme/hidden/res/color/dialer_dark_secondary_text_color.xml
+index 486669f..6a4620a 100644
+--- a/java/com/android/dialer/theme/hidden/res/color/dialer_dark_secondary_text_color.xml
++++ b/java/com/android/dialer/theme/hidden/res/color/dialer_dark_secondary_text_color.xml
+@@ -17,5 +17,5 @@
+ <!-- Secondary text color in the Phone app -->
+ <selector xmlns:android="http://schemas.android.com/apk/res/android">
+   <item android:state_enabled="false" android:color="@color/google_grey_700"/>
+-  <item android:color="@color/google_grey_300"/>
++  <item android:color="@color/plait_on_surface_variant"/>
+ </selector>
+diff --git a/java/com/android/dialer/theme/hidden/res/drawable/plait_alert_dialog_background.xml b/java/com/android/dialer/theme/hidden/res/drawable/plait_alert_dialog_background.xml
+deleted file mode 100644
+index a1b6ee6..0000000
+--- a/java/com/android/dialer/theme/hidden/res/drawable/plait_alert_dialog_background.xml
++++ /dev/null
+@@ -1,11 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<inset xmlns:android="http://schemas.android.com/apk/res/android"
+-    android:insetLeft="16dp"
+-    android:insetTop="16dp"
+-    android:insetRight="16dp"
+-    android:insetBottom="16dp">
+-  <shape android:shape="rectangle">
+-    <corners android:radius="@dimen/abc_dialog_corner_radius_material"/>
+-    <solid android:color="@color/plait_surface_container_high"/>
+-  </shape>
+-</inset>
+diff --git a/java/com/android/dialer/theme/hidden/res/drawable/plait_card.xml b/java/com/android/dialer/theme/hidden/res/drawable/plait_card.xml
+deleted file mode 100644
+index 5fb0375..0000000
+--- a/java/com/android/dialer/theme/hidden/res/drawable/plait_card.xml
++++ /dev/null
+@@ -1,5 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+-  <solid android:color="@color/plait_surface_container"/>
+-  <corners android:radius="16dp"/>
+-</shape>
+diff --git a/java/com/android/dialer/theme/hidden/res/values-night/colors_dialer_dark.xml b/java/com/android/dialer/theme/hidden/res/values-night/colors_dialer_dark.xml
+index 414a370..c604ca0 100644
+--- a/java/com/android/dialer/theme/hidden/res/values-night/colors_dialer_dark.xml
++++ b/java/com/android/dialer/theme/hidden/res/values-night/colors_dialer_dark.xml
+@@ -1,27 +1,5 @@
+-<!--
+-  ~ Copyright (C) 2018 The Android Open Source Project
+-  ~
+-  ~ Licensed under the Apache License, Version 2.0 (the "License");
+-  ~ you may not use this file except in compliance with the License.
+-  ~ You may obtain a copy of the License at
+-  ~
+-  ~      http://www.apache.org/licenses/LICENSE-2.0
+-  ~
+-  ~ Unless required by applicable law or agreed to in writing, software
+-  ~ distributed under the License is distributed on an "AS IS" BASIS,
+-  ~ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-  ~ See the License for the specific language governing permissions and
+-  ~ limitations under the License
+-  -->
++<?xml version="1.0" encoding="utf-8"?>
++<!-- PlaitOS: every other colour is a plait-design role, which is dark by itself -->
+ <resources>
+-  <!-- Essential theme colors -->
+-  <color name="dialer_theme_color">@android:color/system_accent1_200</color>
+-  <color name="dialer_theme_color_20pct">@android:color/system_accent1_700</color>
+-  <color name="dialer_secondary_color">@android:color/system_accent1_200</color>
+   <color name="dialer_ripple_color">#33ffffff</color>
+-  <color name="dialer_search_bar_color">@android:color/system_neutral1_800</color>
+-  <!-- PlaitOS: a real dark theme: status bar and window colours that the light palette defined as light -->
+-  <color name="dialer_background_color">@android:color/system_neutral1_900</color>
+-  <color name="dialer_theme_color_dark">@android:color/system_neutral1_900</color>
+-  <color name="settings_primary_dark">@android:color/system_neutral1_900</color>
+ </resources>
+diff --git a/java/com/android/dialer/theme/hidden/res/values-night/colors_plait.xml b/java/com/android/dialer/theme/hidden/res/values-night/colors_plait.xml
+deleted file mode 100644
+index a3ddb36..0000000
+--- a/java/com/android/dialer/theme/hidden/res/values-night/colors_plait.xml
++++ /dev/null
+@@ -1,26 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<resources>
+-  <color name="plait_surface_container">@android:color/system_neutral1_800</color>
+-  <color name="plait_hairline">#26FFFFFF</color>
+-  <!-- The floating button: primary container with its own text colour, as plait-design's PlaitFab -->
+-  <color name="plait_fab">@android:color/system_accent1_700</color>
+-  <color name="plait_on_fab">@android:color/system_accent1_100</color>
+-  <color name="plait_surface">@android:color/system_surface_dark</color>
+-  <color name="plait_on_surface">@android:color/system_on_surface_dark</color>
+-  <color name="plait_on_surface_variant">@android:color/system_on_surface_variant_dark</color>
+-  <color name="plait_surface_container_high">@android:color/system_surface_container_high_dark</color>
+-  <color name="plait_primary">@android:color/system_primary_dark</color>
+-  <color name="plait_on_primary">@android:color/system_on_primary_dark</color>
+-  <color name="plait_primary_container">@android:color/system_primary_container_dark</color>
+-  <color name="plait_on_primary_container">@android:color/system_on_primary_container_dark</color>
+-  <color name="plait_secondary_container">@android:color/system_secondary_container_dark</color>
+-  <color name="plait_on_secondary_container">@android:color/system_on_secondary_container_dark</color>
+-  <color name="plait_outline_variant">@android:color/system_outline_variant_dark</color>
+-  <color name="plait_settings_group">@android:color/system_surface_container_dark</color>
+-  <color name="plait_error">@android:color/system_error_dark</color>
+-  <color name="plait_surface_container_low">@android:color/system_surface_container_low_dark</color>
+-  <color name="plait_on_error">@android:color/system_on_error_dark</color>
+-  <color name="plait_success">#7CCAA0</color>
+-  <color name="plait_success_container">#247CCAA0</color>
+-  <color name="plait_on_success">#003920</color>
+-</resources>
+diff --git a/java/com/android/dialer/theme/hidden/res/values/colors_dialer_dark.xml b/java/com/android/dialer/theme/hidden/res/values/colors_dialer_dark.xml
+index 412e0ca..671a4ee 100644
+--- a/java/com/android/dialer/theme/hidden/res/values/colors_dialer_dark.xml
++++ b/java/com/android/dialer/theme/hidden/res/values/colors_dialer_dark.xml
+@@ -15,8 +15,8 @@
+   -->
+ <resources>
+   <!-- Essential theme colors -->
+-  <color name="dialer_dark_theme_color">@android:color/system_accent1_200</color>
+-  <color name="dialer_dark_theme_color_20pct">@android:color/system_accent1_700</color>
+-  <color name="dialer_dark_theme_color_dark">@android:color/system_neutral1_900</color>
+-  <color name="dialer_dark_secondary_color">@android:color/system_accent1_200</color>
++  <color name="dialer_dark_theme_color">@color/plait_primary</color>
++  <color name="dialer_dark_theme_color_20pct">@color/plait_primary_container</color>
++  <color name="dialer_dark_theme_color_dark">@color/plait_surface</color>
++  <color name="dialer_dark_secondary_color">@color/plait_primary</color>
+ </resources>
+diff --git a/java/com/android/dialer/theme/hidden/res/values/colors_dialer_light.xml b/java/com/android/dialer/theme/hidden/res/values/colors_dialer_light.xml
+index c0b62b1..bfc85c0 100644
+--- a/java/com/android/dialer/theme/hidden/res/values/colors_dialer_light.xml
++++ b/java/com/android/dialer/theme/hidden/res/values/colors_dialer_light.xml
+@@ -15,12 +15,12 @@
+   -->
+ <resources>
+   <!-- Essential theme colors -->
+-  <color name="dialer_theme_color">@android:color/system_accent1_600</color>
+-  <color name="dialer_theme_color_20pct">@android:color/system_accent1_100</color>
+-  <color name="dialer_theme_color_dark">@color/dialer_background_color</color>
+-  <color name="dialer_secondary_color">@android:color/system_accent1_600</color>
+-  <color name="dialer_background_color">@android:color/system_neutral1_10</color>
++  <color name="dialer_theme_color">@color/plait_primary</color>
++  <color name="dialer_theme_color_20pct">@color/plait_primary_container</color>
++  <color name="dialer_theme_color_dark">@color/plait_surface</color>
++  <color name="dialer_secondary_color">@color/plait_primary</color>
++  <color name="dialer_background_color">@color/plait_surface</color>
+   <color name="dialer_ripple_color">#1f000000</color>
+-  <color name="dialer_search_bar_color">@android:color/system_neutral2_100</color>
+-  <color name="settings_primary_dark">#1C3AA9</color>
++  <color name="dialer_search_bar_color">@color/plait_surface_container_high</color>
++  <color name="settings_primary_dark">@color/plait_surface</color>
+ </resources>
+diff --git a/java/com/android/dialer/theme/hidden/res/values/colors_pallet.xml b/java/com/android/dialer/theme/hidden/res/values/colors_pallet.xml
+index 0fa711a..9e0d9bf 100644
+--- a/java/com/android/dialer/theme/hidden/res/values/colors_pallet.xml
++++ b/java/com/android/dialer/theme/hidden/res/values/colors_pallet.xml
+@@ -14,22 +14,22 @@
+   ~ limitations under the License
+   -->
+ <resources>
+-  <color name="google_blue_900">@android:color/system_accent1_800</color>
+-  <color name="google_blue_800">@android:color/system_accent1_700</color>
+-  <color name="google_blue_700">@android:color/system_accent1_600</color>
+-  <color name="google_blue_600">@android:color/system_accent1_600</color>
+-  <color name="google_blue_500">@android:color/system_accent1_400</color>
+-  <color name="google_blue_100">@android:color/system_accent1_100</color>
+-  <color name="google_blue_50">@android:color/system_accent1_50</color>
++  <color name="google_blue_900">@color/plait_on_primary_container</color>
++  <color name="google_blue_800">@color/plait_primary</color>
++  <color name="google_blue_700">@color/plait_primary</color>
++  <color name="google_blue_600">@color/plait_primary</color>
++  <color name="google_blue_500">@color/plait_primary</color>
++  <color name="google_blue_100">@color/plait_primary_container</color>
++  <color name="google_blue_50">@color/plait_primary_container</color>
+ 
+-  <color name="google_grey_900">@android:color/system_neutral1_900</color>
+-  <color name="google_grey_800">@android:color/system_neutral1_800</color>
+-  <color name="google_grey_700">@android:color/system_neutral2_600</color>
+-  <color name="google_grey_600">@android:color/system_neutral2_500</color>
+-  <color name="google_grey_500">@android:color/system_neutral2_400</color>
+-  <color name="google_grey_400">@android:color/system_neutral2_300</color>
+-  <color name="google_grey_300">@android:color/system_neutral2_200</color>
+-  <color name="google_grey_200">@android:color/system_neutral1_100</color>
+-  <color name="google_grey_100">@android:color/system_neutral1_50</color>
+-  <color name="google_grey_50">@android:color/system_neutral1_10</color>
++  <color name="google_grey_900">@color/plait_on_surface</color>
++  <color name="google_grey_800">@color/plait_surface_container_low</color>
++  <color name="google_grey_700">@color/plait_on_surface_variant</color>
++  <color name="google_grey_600">@color/plait_on_surface_variant</color>
++  <color name="google_grey_500">@color/plait_outline</color>
++  <color name="google_grey_400">@color/plait_outline</color>
++  <color name="google_grey_300">@color/plait_outline_variant</color>
++  <color name="google_grey_200">@color/plait_surface_container_highest</color>
++  <color name="google_grey_100">@color/plait_surface_container_high</color>
++  <color name="google_grey_50">@color/plait_surface_container</color>
+ </resources>
+diff --git a/java/com/android/dialer/theme/hidden/res/values/colors_plait.xml b/java/com/android/dialer/theme/hidden/res/values/colors_plait.xml
+deleted file mode 100644
+index a193227..0000000
+--- a/java/com/android/dialer/theme/hidden/res/values/colors_plait.xml
++++ /dev/null
+@@ -1,27 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- PlaitOS: the surface a card sits on (the unified style: depth is tone, not outlines) and the line inside a group. -->
+-<resources>
+-  <color name="plait_surface_container">@android:color/system_neutral2_100</color>
+-  <color name="plait_hairline">#1F000000</color>
+-  <!-- The floating button: primary container with its own text colour, as plait-design's PlaitFab -->
+-  <color name="plait_fab">@android:color/system_accent1_100</color>
+-  <color name="plait_on_fab">@android:color/system_accent1_900</color>
+-  <color name="plait_surface">@android:color/system_surface_light</color>
+-  <color name="plait_on_surface">@android:color/system_on_surface_light</color>
+-  <color name="plait_on_surface_variant">@android:color/system_on_surface_variant_light</color>
+-  <color name="plait_surface_container_high">@android:color/system_surface_container_high_light</color>
+-  <color name="plait_primary">@android:color/system_primary_light</color>
+-  <color name="plait_on_primary">@android:color/system_on_primary_light</color>
+-  <color name="plait_primary_container">@android:color/system_primary_container_light</color>
+-  <color name="plait_on_primary_container">@android:color/system_on_primary_container_light</color>
+-  <color name="plait_secondary_container">@android:color/system_secondary_container_light</color>
+-  <color name="plait_on_secondary_container">@android:color/system_on_secondary_container_light</color>
+-  <color name="plait_outline_variant">@android:color/system_outline_variant_light</color>
+-  <color name="plait_settings_group">@android:color/system_surface_container_light</color>
+-  <color name="plait_error">@android:color/system_error_light</color>
+-  <color name="plait_surface_container_low">@android:color/system_surface_container_low_light</color>
+-  <color name="plait_on_error">@android:color/system_on_error_light</color>
+-  <color name="plait_success">#25744B</color>
+-  <color name="plait_success_container">#1A25744B</color>
+-  <color name="plait_on_success">#FFFFFF</color>
+-</resources>
+diff --git a/java/com/android/dialer/theme/hidden/res/values/styles.xml b/java/com/android/dialer/theme/hidden/res/values/styles.xml
+index dde13da..a513b12 100644
+--- a/java/com/android/dialer/theme/hidden/res/values/styles.xml
++++ b/java/com/android/dialer/theme/hidden/res/values/styles.xml
+@@ -74,6 +74,8 @@
+   <!-- Used to style all Dialer's AlertDialogs. Every button is awarded this for free if the parent
+      activity's theme extends from Dialer.ThemeBase(.NoActionBar) or doesn't specify a theme. -->
+   <style name="AlertDialogTheme" parent="Theme.AppCompat.Light.Dialog.Alert">
++    <item name="android:windowBackground">@drawable/plait_dialog</item>
++    <item name="android:colorBackgroundFloating">@color/plait_surface_container_high</item>
+     <!-- TODO(a bug): figure out why ?android:attr/colorPrimary doesn't work here -->
+     <item name="android:colorAccent">@color/dialer_theme_color</item>
+     <item name="colorAccent">@color/dialer_theme_color</item>
+@@ -81,13 +83,13 @@
+     <item name="android:textColorSecondary">@color/dialer_secondary_text_color</item>
+   </style>
+   <style name="PlaitPopupMenu" parent="Widget.AppCompat.PopupMenu">
+-    <item name="android:popupBackground">@color/plait_surface_container_high</item>
++    <item name="android:popupBackground">@drawable/plait_menu</item>
+   </style>
+   <style name="PlaitPlatformPopupMenu" parent="android:Widget.Material.PopupMenu">
+-    <item name="android:popupBackground">@color/plait_surface_container_high</item>
++    <item name="android:popupBackground">@drawable/plait_menu</item>
+   </style>
+   <style name="PlaitPopupWindow" parent="android:Widget.Material.PopupWindow">
+-    <item name="android:popupBackground">@color/plait_surface_container_high</item>
++    <item name="android:popupBackground">@drawable/plait_menu</item>
+   </style>
+   <style name="PlaitBottomSheetDialog" parent="Theme.Design.Light.BottomSheetDialog">
+     <item name="bottomSheetStyle">@style/PlaitBottomSheet</item>
+@@ -99,6 +101,7 @@
+     <item name="android:background">@color/plait_surface_container_high</item>
+   </style>
+   <style name="PlaitPlatformAlertDialog" parent="android:Theme.Material.Light.Dialog.Alert">
++    <item name="android:windowBackground">@drawable/plait_dialog</item>
+     <item name="android:textColorPrimary">@color/plait_on_surface</item>
+     <item name="android:textColorSecondary">@color/plait_on_surface_variant</item>
+     <item name="android:colorBackgroundFloating">@color/plait_surface_container_high</item>
+diff --git a/java/com/android/dialer/voicemail/listui/res/layout/new_voicemail_entry_alert.xml b/java/com/android/dialer/voicemail/listui/res/layout/new_voicemail_entry_alert.xml
+index 1df8b2c..375b3c3 100644
+--- a/java/com/android/dialer/voicemail/listui/res/layout/new_voicemail_entry_alert.xml
++++ b/java/com/android/dialer/voicemail/listui/res/layout/new_voicemail_entry_alert.xml
+@@ -100,5 +100,5 @@
+       android:layout_height="1dp"
+       android:layout_marginTop="8dp"
+       android:layout_marginBottom="8dp"
+-      android:background="#12000000"/>
++      android:background="@color/plait_outline_variant"/>
+ </LinearLayout>
+diff --git a/java/com/android/dialer/voicemail/listui/res/values/colors.xml b/java/com/android/dialer/voicemail/listui/res/values/colors.xml
+index 6ecf4c2..52af504 100644
+--- a/java/com/android/dialer/voicemail/listui/res/values/colors.xml
++++ b/java/com/android/dialer/voicemail/listui/res/values/colors.xml
+@@ -15,5 +15,5 @@
+   ~ limitations under the License
+   -->
+ <resources>
+-  <color name="voicemail_icon_disabled_tint">#80000000</color>
++  <color name="voicemail_icon_disabled_tint">@color/plait_outline</color>
+ </resources>
+\ No newline at end of file
+diff --git a/java/com/android/dialer/widget/FloatingActionButtonController.java b/java/com/android/dialer/widget/FloatingActionButtonController.java
+index eea0b59..12525e4 100644
+--- a/java/com/android/dialer/widget/FloatingActionButtonController.java
++++ b/java/com/android/dialer/widget/FloatingActionButtonController.java
+@@ -88,7 +88,7 @@ public class FloatingActionButtonController {
+     if (this.fabIconId != iconId) {
+       fab.setImageResource(iconId);
+       fab.setImageTintList(
+-          ColorStateList.valueOf(context.getResources().getColor(android.R.color.white)));
++          ColorStateList.valueOf(context.getColor(R.color.plait_on_success)));
+       this.fabIconId = iconId;
+     }
+     if (!fab.getContentDescription().equals(description)) {
+diff --git a/java/com/android/dialer/widget/PlaitTitleBar.java b/java/com/android/dialer/widget/PlaitTitleBar.java
+index 38deaf9..4ca853f 100644
+--- a/java/com/android/dialer/widget/PlaitTitleBar.java
++++ b/java/com/android/dialer/widget/PlaitTitleBar.java
+@@ -2,23 +2,17 @@ package com.android.dialer.widget;
+ 
+ import android.app.Activity;
+ import android.content.Context;
+-import android.content.res.ColorStateList;
+ import android.content.res.Configuration;
+-import android.graphics.Typeface;
+ import android.graphics.drawable.ColorDrawable;
+ import android.graphics.drawable.GradientDrawable;
+-import android.graphics.drawable.InsetDrawable;
+-import android.graphics.drawable.RippleDrawable;
+ import android.support.v7.app.ActionBar;
+-import android.text.TextUtils;
+-import android.util.TypedValue;
+ import android.view.Gravity;
+ import android.view.View;
+ import android.view.ViewGroup;
+ import android.widget.ImageButton;
+-import android.widget.ImageView;
+ import android.widget.LinearLayout;
+ import android.widget.TextView;
++import app.plait.design.views.PlaitViews;
+ 
+ /** Shared title and back control for Dialer activity chrome. */
+ public final class PlaitTitleBar {
+@@ -65,44 +59,22 @@ public final class PlaitTitleBar {
+   }
+ 
+   public static void styleTitle(TextView title) {
+-    title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
+-    title.setTypeface(Typeface.create(Typeface.DEFAULT, 600, false));
+-    title.setTextColor(title.getContext().getColor(R.color.plait_on_surface));
+-    title.setSingleLine(true);
+-    title.setEllipsize(TextUtils.TruncateAt.END);
++    PlaitViews.styleTitle(title);
+   }
+ 
+   public static void styleBackButton(ImageButton button) {
+-    Context context = button.getContext();
+-    int foreground = context.getColor(R.color.plait_on_primary_container);
+-    GradientDrawable tile = rounded(context, R.color.plait_primary_container, 12);
+-    RippleDrawable ripple = new RippleDrawable(
+-        ColorStateList.valueOf((foreground & 0x00ffffff) | 0x33000000), tile, null);
+-    button.setBackground(new InsetDrawable(ripple, dp(context, 4)));
+-    button.setImageResource(R.drawable.ps_back);
+-    button.setImageTintList(ColorStateList.valueOf(foreground));
+-    button.setScaleType(ImageView.ScaleType.CENTER);
+-    button.setPadding(0, 0, 0, 0);
+-    button.setMinimumWidth(dp(context, 48));
+-    button.setMinimumHeight(dp(context, 48));
+-    button.setContentDescription(context.getText(R.string.plait_back));
+-    button.setTooltipText(button.getContentDescription());
++    PlaitViews.styleActionTile(
++        button, R.drawable.ps_back, button.getContext().getText(R.string.plait_back), false);
+   }
+ 
+   public static GradientDrawable rounded(Context context, int color, int radius) {
+-    GradientDrawable drawable = new GradientDrawable();
+-    drawable.setColor(context.getColor(color));
+-    drawable.setCornerRadius(dp(context, radius));
+-    return drawable;
++    return PlaitViews.rounded(context, color, radius);
+   }
+ 
+   /** Apply a segment of a SettingsGroup to an existing row. */
+   public static void styleGroupRow(View row, boolean first, boolean last, int dividerInsetDp) {
+     Context context = row.getContext();
+-    float top = first ? dp(context, 14) : 0;
+-    float bottom = last ? dp(context, 14) : 0;
+-    GradientDrawable surface = rounded(context, R.color.plait_settings_group, 0);
+-    surface.setCornerRadii(new float[] {top, top, top, top, bottom, bottom, bottom, bottom});
++    GradientDrawable surface = PlaitViews.groupRow(context, first, last);
+     row.setMinimumHeight(dp(context, 56));
+     if (last) {
+       row.setBackground(surface);
+@@ -118,6 +90,6 @@ public final class PlaitTitleBar {
+   }
+ 
+   public static int dp(Context context, float value) {
+-    return Math.round(value * context.getResources().getDisplayMetrics().density);
++    return PlaitViews.dp(context, value);
+   }
+ }
+diff --git a/java/com/android/dialer/widget/res/layout-land/empty_content_view.xml b/java/com/android/dialer/widget/res/layout-land/empty_content_view.xml
+index d3c5612..dd95d5d 100644
+--- a/java/com/android/dialer/widget/res/layout-land/empty_content_view.xml
++++ b/java/com/android/dialer/widget/res/layout-land/empty_content_view.xml
+@@ -46,7 +46,7 @@
+       android:paddingLeft="16dp"
+       android:paddingRight="16dp"
+       android:textAllCaps="false"
+-    android:background="@drawable/plait_notice_action_filled"
++    android:background="@drawable/plait_button_primary"
+     android:textColor="@color/plait_on_primary"
+     android:minHeight="48dp"
+       android:clickable="true"
+diff --git a/java/com/android/dialer/widget/res/layout/empty_content_view.xml b/java/com/android/dialer/widget/res/layout/empty_content_view.xml
+index 022d00b..50a4276 100644
+--- a/java/com/android/dialer/widget/res/layout/empty_content_view.xml
++++ b/java/com/android/dialer/widget/res/layout/empty_content_view.xml
+@@ -44,7 +44,7 @@
+     android:paddingLeft="16dp"
+     android:paddingRight="16dp"
+     android:textAllCaps="false"
+-    android:background="@drawable/plait_notice_action_filled"
++    android:background="@drawable/plait_button_primary"
+     android:textColor="@color/plait_on_primary"
+     android:minHeight="48dp"
+     android:clickable="true"
+diff --git a/java/com/android/incallui/commontheme/PlaitCallSheet.java b/java/com/android/incallui/commontheme/PlaitCallSheet.java
+index 90da4d0..28d69fe 100644
+--- a/java/com/android/incallui/commontheme/PlaitCallSheet.java
++++ b/java/com/android/incallui/commontheme/PlaitCallSheet.java
+@@ -53,7 +53,7 @@ public final class PlaitCallSheet {
+ 
+   public static void styleRow(TextView row, boolean selected) {
+     Context context = row.getContext();
+-    int fill = selected ? R.color.plait_primary_container : R.color.plait_settings_group;
++    int fill = selected ? R.color.plait_primary_container : R.color.plait_surface_container;
+     int ink = context.getColor(selected ? R.color.plait_on_primary_container : R.color.plait_on_surface);
+     row.setTextColor(ink);
+     row.setCompoundDrawableTintList(ColorStateList.valueOf(ink));
+-- 
+2.56.1
+

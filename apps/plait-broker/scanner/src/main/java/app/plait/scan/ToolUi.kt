@@ -1,7 +1,6 @@
 package app.plait.scan
 
-import app.plait.design.PlaitFilterChip
-import app.plait.design.PlaitCard
+import app.plait.design.*
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -11,9 +10,10 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Path
@@ -24,10 +24,7 @@ import androidx.compose.ui.unit.dp
 
 @Composable
 fun ToolField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier.fillMaxWidth(), keyboard: KeyboardType = KeyboardType.Uri, placeholder: String? = null) {
-    OutlinedTextField(
-        value = value, onValueChange = onChange, label = { Text(label) }, singleLine = true, modifier = modifier,
-        keyboardOptions = KeyboardOptions(keyboardType = keyboard), placeholder = placeholder?.let { { Text(it) } },
-    )
+    PlaitTextField(value, onChange, label, modifier, placeholder = placeholder, keyboardOptions = KeyboardOptions(keyboardType = keyboard))
 }
 
 @Composable
@@ -42,12 +39,37 @@ fun Mono(text: String, modifier: Modifier = Modifier) {
     Text(text, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace, modifier = modifier)
 }
 
+/** A row of suggestions that fill a field. */
+@OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 @Composable
-fun InfoCard(title: String? = null, content: @Composable () -> Unit) {
+fun Suggestions(options: List<Pair<String, () -> Unit>>) {
+    androidx.compose.foundation.layout.FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        options.forEach { (label, pick) -> PlaitActionChip(label, pick) }
+    }
+}
+
+/** Why a page is empty until Plait Broker runs and allows it. */
+@Composable
+fun BrokerNotice(title: String, text: String, state: Broker.State) {
+    NoticeCard(Tone.Danger, Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall)
+            Text(text)
+            if (state == Broker.State.NO_ACCESS) PlaitFilledButton(onClick = { Broker.requestAccess() }) { Text("Request access") }
+        }
+    }
+}
+
+/** The card that opens a device's page: what it is, and how sure we are. */
+@Composable
+fun KindCard(icon: Int, label: String, model: String?, confidence: Int) {
     PlaitCard(Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (title != null) Text(title, style = MaterialTheme.typography.titleSmall)
-            content()
+        Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+            TonalTile(icon, size = 56.dp, shape = CircleShape)
+            Column {
+                Text(listOfNotNull(label, model).joinToString(" · "), style = MaterialTheme.typography.titleMedium)
+                Text("Confidence " + "●".repeat(confidence) + "○".repeat(3 - confidence), style = MaterialTheme.typography.bodySmall)
+            }
         }
     }
 }

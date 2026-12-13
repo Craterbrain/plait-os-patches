@@ -9,6 +9,7 @@ journals (on every boot and user unlock). Release the descriptor before
 fdopendir() and close it ourselves if that fails.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
 ---
  cmds/installd/PlaitBackup.cpp | 12 +++++++++---
  1 file changed, 9 insertions(+), 3 deletions(-)

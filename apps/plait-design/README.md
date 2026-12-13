@@ -5,6 +5,11 @@ each one re-deciding it. Mocks and the reasoning are in `plait-os/mocks/graphite
 Backup are built with it; this document describes what they actually do, so a new app can copy it.
 
 ## Principles
+- **Within thumb reach.** Whatever you use every day sits in the bottom of the screen, where the thumb rests: the
+  bottom bar, a FAB, controls just above the bar, and sheets that open from the bottom with their confirm button at
+  the bottom. The top bar carries the title, back, and actions used rarely (Settings, an overflow for occasional
+  things). A search field, filter chips, a primary button or an item's actions that people use daily must not live only
+  at the top. Check landscape too.
 - **Colours are roles.** The theme uses the system's wallpaper colours (Material You). Ask for
   `MaterialTheme.colorScheme.surfaceContainer`, never a hex value. A wallpaper with too little colour falls back to the
   Graphite blue (the ROM patches that; this library carries the same scheme for previews and for a system without dynamic colour).
@@ -68,7 +73,7 @@ follow in `bodySmall`, `onSurfaceVariant`, inset `8.dp` horizontally to line up 
 **Cards.** Content goes in `PlaitCard`, with `16.dp` padding inside (`20.dp` for a status card) and `4.dp`–`8.dp`
 between the lines in it. A card that is a choice or a toggle is tappable as a whole (`onClick`), with its `PlaitSwitch`
 or selection state on the right. Where an app has one overall state, a status card leads the root screen (Shield:
-Broker connected, DNS provider, blocklist size).
+Broker connected, DNS provider, blocklist size, VPN).
 
 **States and notices.** A short state is a `StateChip(text, Tone)`: Permissive, Restricted, Denied, Protected. Something
 the person must read (a problem, a warning, good news) is a `NoticeCard(tone)`: `Danger` for failures, `Warning` for
@@ -87,6 +92,33 @@ between rows. A searchable list opens with a `PlaitSearchField` under the header
 
 **Words.** Sentence case for titles, labels and buttons ("Apply blocklists"). Explanations are short and plain, and
 say what happens rather than how it works.
+
+**Section lists within thumb reach.** This is the layout for an app's top-level lists (for example Listen's Music,
+Books, Podcasts and Playlists). The mock is `mocks/thumb-reach/index.html`, option B2.
+
+| Part | Spec |
+|---|---|
+| Top | Title row 56 dp: `PlaitAppTitle` (or the section name plus a muted app name and version) and the Settings tile at the right. Under it is a 40 dp row of `PlaitFilterChip`s (32 dp visible, 48 dp touch via `minimumInteractiveComponentSize`), 12 dp side padding, 8 dp gaps, scrolling sideways. Actions that used to sit in the top area go **into this row**: creation (Subscribe, Import, New playlist…) becomes one **New** chip that opens a sheet, and sorting or filter options become a trailing chip with the sort icon. |
+| Bottom | Mini player 64 dp (40 dp art, title and subtitle, 40 dp play tile), then the bottom bar 80 dp. The bar has the sections plus a **Search** item (`PlaitIcon.Search`, label "Search") as the last item. |
+| Scrolling down | The chip row collapses 40 → 0. The bottom gives up the **same 40**: the bar's labels hide (80 → 56), and the mini player compacts 64 → 48 (32 dp art, title only, 40 dp play tile, still a 48 dp touch row). The title row and the mini player **never hide**. **With no mini player** (nothing playing), the bottom can't give up 40, so neither edge collapses: equal or nothing. |
+| Quick-return | The collapse follows scroll *direction*, 1:1 in pixels (like `enterAlwaysScrollBehavior`): scrolling up by any amount, anywhere in the list, starts bringing it back. It is always expanded at the top of the list. When a scroll or fling ends part-way, it settles to the nearer end in 150 ms. Top and bottom always move together by the same pixel amount. |
+| Search | Tapping Search opens a full-screen search. Results scroll above. The query field is docked at the bottom above the keyboard (`imePadding`), in a `surfaceContainerLow` strip: a 40 dp close tile at the start, then a 48 dp `PlaitSearchField`, then (when there are no source or token chips to show) the Filter-options chip. A lone control never gets a row of its own at the top: it goes in the dock. Scrolling the results hides the keyboard, so they get the full height. |
+| Search results | One `SectionLabel` + `SettingsGroup` per category. **The tab you came from comes first**, labelled "<Tab> · from this tab". The other categories follow, ordered by their best result's match score. Each shows at most 4 rows (`ListRow`). If there are more, the last row of the group is a text action, "See more <category> (<n>)", in `primary` `labelLarge`. That opens the category alone (back arrow, title "<Category> · “<query>”"), same query. Empty categories are left out. |
+
+**Player and detail screens within thumb reach.** Now Playing, and a single item's page (an episode, a book).
+
+| Part | Spec |
+|---|---|
+| Top | Only the back tile, the title and ⋮ (rare actions: details, save to file, share). |
+| Now Playing | Art, then title and subtitle, then the progress bar, then the transport controls. Then **one action row, 56 dp**: 44×36 dp tonal tiles (48 dp touch column), a 4 dp gap, and a 12 sp label on its natural 16 dp line, spread evenly. In order: Queue, Chapters (only when the item has chapters), Rate (music only), Sleep, Speed. That's it: nothing else in the top bar. The controls are anchored to the bottom (thumb reach). The art is as wide as the screen allows (up to 440 dp) and **centred in the space above the controls**, never pinned to the top with a dead band under it (`Arrangement.SpaceBetween` is wrong here). |
+| Item page | The main action is the `PlaitFab` at the bottom right, above the mini player (long-press opens the queue sheet). The item's other daily actions (Notes, Download / Remove download, Mark as played) are 40 dp tonal tiles with labels, **in the FAB's row**, to the left of it, so they add no height. Rare actions stay in the top ⋮. |
+
+**Checking a screen.** Plait screens are checked against these numbers on the real display, not by eye.
+- **The target display:** the reference phone (Pixel 8 Pro, PlaitOS) runs at **1008 × 2244 px, 360 dpi**, so **2.25 px per dp**, **448 × 997 dp**. Design and preview at 448 × 997 dp (`@Preview(widthDp = 448, heightDp = 997)`) and landscape 997 × 448. Height is the scarce side: the top and bottom chrome of a list must leave about 700 dp for content in portrait. A screenshot's pixels divide by 2.25.
+- **Measurable layouts:** tag the parts a spec names (`Modifier.testTag`, with `testTagsAsResourceId = true` at the root). Then `adb shell uiautomator dump` gives their bounds, and a script compares them with the spec (±2 dp), expanded and scrolled, portrait and landscape, keyboard up and down.
+- **No phone at hand:** an emulator with the same display stands in (an AVD at 1008 × 2244, density 360). For apps that can't run there, a Robolectric/Roborazzi renderer draws the real views to PNGs, dark and light (`plait-os/scripts/render-files.sh` is the example).
+- **Text gets its natural line.** Never shrink a line height or clamp a text box to hit a container height. Grow the container (a 12 sp label takes a 16 dp line). Clipped descenders or labels touching their tile are a failure.
+- **Every state, both themes:** empty, loading, error, long text, large font scale, dark and light. Colours are roles: check that secondary text stays readable on each surface in both themes.
 
 **Bottom bars.** Every bar at the bottom of a screen looks the same, whether it holds sections or actions. One
 bar per screen; a screen never shows two bars with the same choices.
@@ -171,6 +203,8 @@ tonal). Confirmations stay `AlertDialog`s whose buttons say what happens ("Disca
 | `PlaitSearchField(query, onQueryChange, placeholder)` | the 48 dp search field under the header of every searchable list |
 | `ListRow(title, subtitle?, lead?, meta?, emphasized, onClick?, trailing?)` | a row of any list (apps, devices, people, conversations) inside a `SettingsGroup` |
 | `PlaitAvatar(name, key = name)` | a person: their initial on one of three tones, the same person always the same tone |
+| `PlaitAppBar(title, root?, onBack?, actions)` | a Scaffold's top bar: the app's name and version, or a page's name with back |
+| `PlaitTextCard(title?) { … }`, `PlaitFact(label, value)` | a card of text with a title; a muted label beside its value |
 | `PlaitCard(onClick?, color?) { … }` | any card: one tonal surface, no outline, no shadow |
 | `NoticeCard(tone) { … }` | a message about a state: a tint of the state colour over the surface |
 | `SettingsGroup { row { … } }` | a card of settings rows with hairlines between them |
@@ -184,11 +218,36 @@ tonal). Confirmations stay `AlertDialog`s whose buttons say what happens ("Disca
 | `PlaitActionChip(label, onClick)` | a small inline action with a 48 dp touch area |
 | `PlaitFilledButton { … }` / `PlaitTonalButton { … }` | the screen's main action / every other action, 48 dp tall |
 | `PlaitButton(text, onClick, kind)` | the same buttons with a plain text label (`Primary`, `Tonal`, `Text`) |
-| `PlaitFab(icon, onClick, text?)` | the floating button: 56 dp, 16 dp corners, primary container; extended with a label |
+| `PlaitFab(icon, onClick, text?)`, or with a long press | the floating button: 56 dp, 16 dp corners, primary container; extended with a label |
 | `PlaitNavigationBar { PlaitNavItem(...) }` | the bottom bar for an app's top-level sections, with a tinted indicator |
-| `PlaitSheet(onDismiss, title?) { … }` | pickers and quick choices: 28 dp top corners, handle, raised surface |
+| `PlaitSheet(onDismiss, title?) { … }`, `PlaitScrollSheet` (the body scrolls) | pickers and quick choices: 28 dp top corners, handle, raised surface |
+| `PlaitBadge(count)`, `PlaitNavItem(badge = …)` | an unread or missed count |
+| `PlaitActionTile(icon, label, onClick, main, enabled, size)`, `PlaitIconButton` | an icon action in a bar or a row (72 dp for a player's Play); a quiet one without a tile |
+| `PlaitLabelTile(label, icon, onClick)` | a tile with its name under it (a player's action row, a page's actions) |
+| `PlaitSectionTitle`, `PlaitChipStrip` with `PlaitStripChip` / `PlaitStripNewChip` / `PlaitStripIcon`, `PlaitCollapse`, `PlaitPageBar` | the parts of the thumb-reach screens |
+| `PlaitGroupedRow(index, lastIndex)` | a `SettingsGroup` row inside a lazy list |
+| `PlaitMessageDialog`, `PlaitTextButton` | something to read and close; a text-only action (dialogs, the end of a card) |
+| `PlaitSegmented`, `PlaitChoiceRow(radio = …)` | two or three choices always in view; a row to tick or pick |
+| `PlaitBottomStrip`, `PlaitDivider`, `PlaitProgressRing` | the daily action above a bottom bar; a hairline outside a group; a job's state |
+| `PlaitDialog`, `PlaitMenu` / `PlaitMenuItem`, `PlaitSnackbar` | confirmations, overflow menus, brief messages |
+| `PlaitTextField`, `PlaitSlider`, `PlaitCheckbox`, `PlaitRadioButton` | input |
+| `PlaitProgressBar`, `PlaitSpinner`, `PlaitEmptyState` | waiting, and nothing to show |
 
-`./gradlew :sample:installDebug` puts every component on a phone.
+**Apps built on Android views** use `views/` (`PlaitViews`, and one set of `plait_*` colours): plain Java on the platform only.
+Phone, Contacts, Clock, Calculator, Gallery, Slim Recents, Settings and Boost & EQ use it. Parts an XML layout needs are
+drawables there: `plait_card`, `plait_fab`, `plait_menu`, `plait_dialog`, `plait_nav_pill`, `plait_switch_track` / `plait_switch_thumb`.
+A screen that is dark in both themes (a ringing alarm) uses the `plait_always_dark_*` roles.
+
+**A fork with hundreds of Material call sites** (Messages) imports `app.plait.design.m3.*` instead of `androidx.compose.material3.*`:
+the same controls and parameters with this look as the default. Its icons come from `PlaitVector`, the guide's icons as ImageVectors.
+
+**How each app links it.** Our own apps: Gradle `includeBuild`. Messages: `lib/plait-design`, which compiles this source with its newer
+tools. The AOSP forks: `plait-os/scripts/stage-design.sh` copies it to `vendor/plait/design` as `plait-design-res` (colours, sizes,
+drawables), `-icons`, `-views` and `-compose` (Files).
+
+`./gradlew :sample:installDebug` puts every component on a phone. `./gradlew :sample:assembleDebug && tools/contrast.py` opens every
+page of it on an emulator, dark and light on seven colour sets, and fails if text is under 4.5:1 or an icon or outline under 3:1. Run it after
+changing a component or a colour, and add a new component to `sample`'s `Pages.kt` so that it is checked too.
 
 ## PlaitSheet in Gallery
 
@@ -276,20 +335,32 @@ Column(Modifier.fillMaxSize()) {
 
 ### Shield
 
-Blocklists share one card with inset dividers. Each row toggles its own entry in the saved selection.
+Three sections in the bottom bar: DNS, Blocklists and VPN. The status card (Broker, DNS provider, blocklist size, VPN)
+leads the first section only. Each section's daily action sits in a strip just above the bar, in thumb reach: "Turn off"
+and "Apply blocklists" for Blocklists, the VPN state and one Connect / Disconnect for VPN. The VPN section holds the
+built-in Tailscale (sign in, connected switch, exit node sheet, devices) and WireGuard tunnels (one group, a switch per
+tunnel, "Add tunnel" opens a sheet; the editor's Save is at the bottom).
 
-![Shield protection status, DNS provider, and grouped blocklist switches](docs/app-mockups/shield.webp)
+![Shield's DNS, Blocklists and VPN sections](docs/app-mockups/shield.webp)
 
-Implementation in [plait-broker/MainActivity.kt](../plait-broker/shield/src/main/java/app/plait/shield/MainActivity.kt#L218).
+Implementation in [plait-broker/MainActivity.kt](../plait-broker/shield/src/main/java/app/plait/shield/MainActivity.kt) and
+[VpnScreen.kt](../plait-broker/shield/src/main/java/app/plait/shield/VpnScreen.kt).
 
 ```kotlin
-SettingsGroup(inset = 14.dp, sidePadding = 0.dp) {
-    BLOCKLISTS.forEach { l ->
-        row {
-            ListToggleRow(l, l.id in selected) { on ->
-                selected = if (on) selected + l.id else selected - l.id
-                prefs?.edit()?.putStringSet("lists", selected)?.apply()
+bottomBar = {
+    Column {
+        when {
+            tab == TAB_LISTS && allowed -> BottomStrip {
+                PlaitTonalButton(onClick = { applyLists(true) }) { Text("Turn off") }
+                Spacer(Modifier.weight(1f))
+                PlaitFilledButton(onClick = { applyLists(false) }) { Text("Apply blocklists") }
             }
+            tab == TAB_VPN -> VpnActions(vpn, ts, vpnActs)
+        }
+        PlaitNavigationBar {
+            PlaitNavItem(tab == TAB_DNS, { show(TAB_DNS) }, PlaitIcon.Language, "DNS")
+            PlaitNavItem(tab == TAB_LISTS, { show(TAB_LISTS) }, PlaitIcon.Block, "Blocklists")
+            PlaitNavItem(tab == TAB_VPN, { show(TAB_VPN) }, PlaitIcon.Lock, "VPN")
         }
     }
 }

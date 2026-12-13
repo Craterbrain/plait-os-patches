@@ -1,0 +1,12 @@
+# PlaitOS packet capture (vendor/plait/capture): waits on its socket and reads packets only while Scan asks through
+# Plait Broker (uid shell). Nobody, with the one capability it takes to open a packet socket.
+service plait_capture /system_ext/bin/plait-capture
+    class late_start
+    user nobody
+    group nobody inet
+    capabilities NET_RAW
+    socket plait_capture stream 0660 root shell
+    disabled
+
+on property:sys.boot_completed=1
+    start plait_capture

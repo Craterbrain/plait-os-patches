@@ -1,0 +1,202 @@
+From ac7de557dfe26f206311cd857b6452b65f44a01b Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Sun, 6 Dec 2026 23:19:59 -0600
+Subject: [PATCH] PlaitOS: editor bar is Crop / Tools / Markup; Looks and
+ Export move into the Tools grid
+
+The editor opens on the Tools grid. Shape: Rotate, Straighten, Mirror, Tiny planet. Create: Looks, Frames,
+Effects, Export. hasTinyPlanet() is null-safe: the grid now asks before the photo has loaded.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
+---
+ .../filtershow/FilterShowActivity.java        |  2 +-
+ .../filtershow/category/MainPanel.java        | 30 +++++++++-------
+ .../filtershow/category/PlaitToolsPanel.java  | 34 ++++++++++---------
+ .../filtershow/imageshow/PrimaryImage.java    |  3 +-
+ 4 files changed, 39 insertions(+), 30 deletions(-)
+
+diff --git a/src/com/android/gallery3d/filtershow/FilterShowActivity.java b/src/com/android/gallery3d/filtershow/FilterShowActivity.java
+index a045776..9d3f8cb 100644
+--- a/src/com/android/gallery3d/filtershow/FilterShowActivity.java
++++ b/src/com/android/gallery3d/filtershow/FilterShowActivity.java
+@@ -178,7 +178,7 @@ public class FilterShowActivity extends FragmentActivity implements OnItemClickL
+     private CategoryAdapter mCategoryGeometryAdapter = null;
+     private CategoryAdapter mCategoryFiltersAdapter = null;
+     private CategoryAdapter mCategoryVersionsAdapter = null;
+-    private int mCurrentPanel = MainPanel.LOOKS;
++    private int mCurrentPanel = MainPanel.TOOLS; // PlaitOS: the editor opens on the Tools grid
+     private Vector<FilterUserPresetRepresentation> mVersions =
+             new Vector<FilterUserPresetRepresentation>();
+     private int mVersionsCounter = 0;
+diff --git a/src/com/android/gallery3d/filtershow/category/MainPanel.java b/src/com/android/gallery3d/filtershow/category/MainPanel.java
+index febc665..86f853e 100644
+--- a/src/com/android/gallery3d/filtershow/category/MainPanel.java
++++ b/src/com/android/gallery3d/filtershow/category/MainPanel.java
+@@ -35,9 +35,9 @@ public class MainPanel extends Fragment {
+     private static final String LOGTAG = "MainPanel";
+ 
+     private LinearLayout mMainView;
+-    private View looksButton;
++    private View cropButton;
+     private View toolsButton;
+-    private View exportButton;
++    private View markupButton;
+ 
+     public static final String FRAGMENT_TAG = "MainPanel";
+     public static final int LOOKS = 0;
+@@ -57,11 +57,9 @@ public class MainPanel extends Fragment {
+             FilterShowActivity activity = (FilterShowActivity) getActivity();
+             activity.setCurrentPanel(position);
+         }
+-        // PlaitOS: Looks is its own tab; the grid and every strip opened from it are under Tools
++        // PlaitOS: Tools is the only section; the grid and every strip opened from it (Looks too) are under it
+         switch (position) {
+             case LOOKS:
+-                setToolSelected(looksButton, value);
+-                break;
+             case BORDERS:
+             case GEOMETRY:
+             case FILTERS:
+@@ -79,18 +77,26 @@ public class MainPanel extends Fragment {
+         }
+     }
+ 
+-    /** PlaitOS: Looks / Tools / Export as the shared bar's section items, in place of the buttons. */
++    /**
++     * PlaitOS: Crop / Tools / Markup as the shared bar's items, in place of the buttons. Crop and Markup open their
++     * tool (actions, never the selected section); Looks and Export are tiles in the Tools grid.
++     */
+     private void buildTabs(FilterShowActivity activity) {
+         LinearLayout row = (LinearLayout) mMainView.findViewById(R.id.fxButton).getParent();
+         row.removeAllViews();
+-        looksButton = com.android.gallery3d.util.PlaitBars.navItem(activity, R.drawable.ps_looks,
+-                getString(R.string.plait_editor_looks), false, v -> showPanel(LOOKS));
++        // The tool is looked up on tap: the category adapters may not be filled yet when the bar is built
++        cropButton = com.android.gallery3d.util.PlaitBars.navItem(activity, R.drawable.ps_crop,
++                getString(R.string.crop_action), false, v -> {
++                    com.android.gallery3d.filtershow.filters.FilterRepresentation tool =
++                            activity.plaitFindTool("CROP");
++                    if (tool != null) activity.showRepresentation(tool);
++                });
+         toolsButton = com.android.gallery3d.util.PlaitBars.navItem(activity, R.drawable.ps_tune,
+                 getString(R.string.plait_editor_tools), false, v -> loadToolsPanel());
+-        // Export is an action (a menu), never the selected section
+-        exportButton = com.android.gallery3d.util.PlaitBars.navItem(activity, R.drawable.ps_export,
+-                getString(R.string.plait_editor_export), false, v -> activity.plaitShowExportMenu(v));
+-        for (View tab : new View[] {looksButton, toolsButton, exportButton}) {
++        markupButton = com.android.gallery3d.util.PlaitBars.navItem(activity, R.drawable.ps_markup,
++                getString(R.string.plait_gallery_markup), false, v -> activity.showRepresentation(
++                        new com.android.gallery3d.filtershow.filters.FilterDrawRepresentation()));
++        for (View tab : new View[] {cropButton, toolsButton, markupButton}) {
+             row.addView(tab, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1));
+         }
+     }
+diff --git a/src/com/android/gallery3d/filtershow/category/PlaitToolsPanel.java b/src/com/android/gallery3d/filtershow/category/PlaitToolsPanel.java
+index f543553..9236e36 100644
+--- a/src/com/android/gallery3d/filtershow/category/PlaitToolsPanel.java
++++ b/src/com/android/gallery3d/filtershow/category/PlaitToolsPanel.java
+@@ -22,15 +22,15 @@ import androidx.fragment.app.Fragment;
+ 
+ import com.android.gallery3d.R;
+ import com.android.gallery3d.filtershow.FilterShowActivity;
+-import com.android.gallery3d.filtershow.filters.FilterDrawRepresentation;
+ import com.android.gallery3d.filtershow.filters.FilterRepresentation;
+ import com.android.gallery3d.filtershow.imageshow.PrimaryImage;
+ 
+ /**
+  * PlaitOS: the Tools tab, a grid of every tool in three groups, the way Snapseed lists its tools.
+  * Adjust: Tune image (all the sliders in one tool), Curves, Auto color, Black and white.
+- * Shape: Crop, Rotate, Straighten, Mirror. Create: Markup, Frames, Effects, Tiny planet (photo
+- * spheres only). Tiles are tonal tiles with Material Symbols, like the rest of PlaitOS.
++ * Shape: Rotate, Straighten, Mirror, Tiny planet (photo spheres only). Create: Looks, Frames, Effects,
++ * Export (a menu). Crop and Markup are in the bottom bar instead. Tiles are tonal tiles with Material
++ * Symbols, like the rest of PlaitOS.
+  */
+ public class PlaitToolsPanel extends Fragment {
+     private static final int COLUMNS = 4;
+@@ -45,27 +45,29 @@ public class PlaitToolsPanel extends Fragment {
+ 
+         addGroup(root, R.string.plait_editor_group_adjust, new Tile[] {
+                 new Tile(R.drawable.ps_tune, getString(R.string.plait_editor_tune_image),
+-                        activity::plaitOpenTune),
++                        v -> activity.plaitOpenTune()),
+                 tool(activity, "CURVES", R.drawable.ps_curves),
+                 tool(activity, "WBALANCE", R.drawable.ps_auto_color, R.string.plait_editor_auto_color),
+                 tool(activity, "BWFILTER", R.drawable.ps_black_white, R.string.plait_editor_black_white),
+         });
++        Tile tinyPlanet = PrimaryImage.getImage().hasTinyPlanet()
++                ? tool(activity, "TINYPLANET", R.drawable.ps_browser) : null;
+         addGroup(root, R.string.plait_editor_group_shape, new Tile[] {
+-                tool(activity, "CROP", R.drawable.ps_crop),
+                 tool(activity, "ROTATION", R.drawable.ps_crop_rotate),
+                 tool(activity, "STRAIGHTEN", R.drawable.ps_ruler),
+                 tool(activity, "MIRROR", R.drawable.ps_mirror),
++                tinyPlanet,
+         });
+-        Tile tinyPlanet = PrimaryImage.getImage().hasTinyPlanet()
+-                ? tool(activity, "TINYPLANET", R.drawable.ps_browser) : null;
+         addGroup(root, R.string.plait_editor_group_create, new Tile[] {
+-                new Tile(R.drawable.ps_markup, getString(R.string.plait_gallery_markup),
+-                        () -> activity.showRepresentation(new FilterDrawRepresentation())),
++                new Tile(R.drawable.ps_looks, getString(R.string.plait_editor_looks),
++                        v -> mainPanel(activity, MainPanel.LOOKS)),
+                 new Tile(R.drawable.ps_frames, getString(R.string.plait_editor_frames),
+-                        () -> mainPanel(activity, MainPanel.BORDERS)),
++                        v -> mainPanel(activity, MainPanel.BORDERS)),
+                 new Tile(R.drawable.ps_effects, getString(R.string.plait_editor_effects),
+-                        () -> mainPanel(activity, MainPanel.EFFECTS)),
+-                tinyPlanet,
++                        v -> mainPanel(activity, MainPanel.EFFECTS)),
++                // Export is a menu: it opens from its tile
++                new Tile(R.drawable.ps_export, getString(R.string.plait_editor_export),
++                        activity::plaitShowExportMenu),
+         });
+         return root;
+     }
+@@ -85,7 +87,7 @@ public class PlaitToolsPanel extends Fragment {
+         FilterRepresentation rep = activity.plaitFindTool(name);
+         if (rep == null) return null;
+         return new Tile(icon, label != 0 ? getString(label) : rep.getName(),
+-                () -> activity.showRepresentation(rep));
++                v -> activity.showRepresentation(rep));
+     }
+ 
+     private void addGroup(LinearLayout root, int title, Tile[] tiles) {
+@@ -118,7 +120,7 @@ public class PlaitToolsPanel extends Fragment {
+         cell.setGravity(Gravity.CENTER_HORIZONTAL);
+         cell.setPadding(0, dp(4), 0, dp(4));
+         cell.setContentDescription(tile.label);
+-        cell.setOnClickListener(v -> tile.action.run());
++        cell.setOnClickListener(tile.action);
+ 
+         FrameLayout square = new FrameLayout(context);
+         square.setBackgroundResource(R.drawable.plait_editor_tile_bg);
+@@ -149,9 +151,9 @@ public class PlaitToolsPanel extends Fragment {
+     private static final class Tile {
+         final int icon;
+         final CharSequence label;
+-        final Runnable action;
++        final View.OnClickListener action;
+ 
+-        Tile(int icon, CharSequence label, Runnable action) {
++        Tile(int icon, CharSequence label, View.OnClickListener action) {
+             this.icon = icon;
+             this.label = label;
+             this.action = action;
+diff --git a/src/com/android/gallery3d/filtershow/imageshow/PrimaryImage.java b/src/com/android/gallery3d/filtershow/imageshow/PrimaryImage.java
+index 33e82b0..5c3265b 100644
+--- a/src/com/android/gallery3d/filtershow/imageshow/PrimaryImage.java
++++ b/src/com/android/gallery3d/filtershow/imageshow/PrimaryImage.java
+@@ -831,6 +831,7 @@ public class PrimaryImage implements RenderingRequestCaller {
+     }
+ 
+     public boolean hasTinyPlanet() {
+-        return mPreset.contains(FilterRepresentation.TYPE_TINYPLANET);
++        // PlaitOS: the editor opens on the Tools grid, which asks this before the photo (and its preset) has loaded
++        return mPreset != null && mPreset.contains(FilterRepresentation.TYPE_TINYPLANET);
+     }
+ }
+-- 
+2.56.1
+

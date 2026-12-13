@@ -1,6 +1,10 @@
 package app.plait.backup
 
+import java.io.File
+import java.util.concurrent.FutureTask
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.TimeoutException
+import kotlin.concurrent.thread
 
 /**
  * Runs a script as root through Magisk's su (dev backend only; PlaitOS has no su).
@@ -18,26 +22,41 @@ object RootShell {
 
     fun run(script: String, timeoutMinutes: Long = 30): Result = runFor(script, timeoutMinutes * 60_000)
 
-    private fun runFor(script: String, timeoutMs: Long): Result = try {
-        val p = ProcessBuilder(SU).start()
-        // The script goes in on stdin, so nothing in it is ever re-parsed by su's own argument handling
-        p.outputStream.bufferedWriter().use { it.write(script); it.write("\nexit \$?\n") }
-        // Both pipes are read on their own threads, so the timeout applies even when su never answers
-        var out = ""
-        var err = ""
-        val readers = listOf(
-            Thread { out = p.inputStream.bufferedReader().readText() },
-            Thread { err = p.errorStream.bufferedReader().readText() },
-        ).onEach { it.start() }
-        if (!p.waitFor(timeoutMs, TimeUnit.MILLISECONDS)) {
-            p.destroyForcibly()
-            Result(-2, out, "timed out")
-        } else {
-            readers.forEach { it.join() }
-            Result(p.exitValue(), out, err)
+    private fun runFor(script: String, timeoutMs: Long): Result =
+        runProcess(ProcessBuilder(SU), script, timeoutMs)
+
+    internal fun runProcess(builder: ProcessBuilder, script: String, timeoutMs: Long): Result {
+        return try {
+            val p = builder.start()
+            val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(timeoutMs)
+            fun remaining() = (deadline - System.nanoTime()).coerceAtLeast(0)
+            fun <T> worker(name: String, action: () -> T): FutureTask<T> =
+                FutureTask(action).also { task -> thread(name = name, isDaemon = true) { task.run() } }
+
+            try {
+                val stdout = worker("PlaitRootOutput") { p.inputStream.bufferedReader().use { it.readText() } }
+                val stderr = worker("PlaitRootError") { p.errorStream.bufferedReader().use { it.readText() } }
+                val writer = worker("PlaitRootInput") {
+                    // Passing the script on stdin keeps su from interpreting it as command-line arguments.
+                    p.outputStream.bufferedWriter().use { it.write(script); it.write("\nexit \$?\n") }
+                }
+                if (!p.waitFor(remaining(), TimeUnit.NANOSECONDS)) throw TimeoutException()
+                val out = stdout.get(remaining(), TimeUnit.NANOSECONDS)
+                val err = stderr.get(remaining(), TimeUnit.NANOSECONDS)
+                // If the shell failed before reading stdin, its exit status and stderr explain why.
+                if (p.exitValue() == 0) writer.get(remaining(), TimeUnit.NANOSECONDS)
+                Result(p.exitValue(), out, err)
+            } finally {
+                if (p.isAlive) p.destroyForcibly()
+            }
+        } catch (_: TimeoutException) {
+            Result(-2, "", "timed out")
+        } catch (e: InterruptedException) {
+            Thread.currentThread().interrupt()
+            Result(-1, "", e.message ?: e.toString())
+        } catch (e: Exception) {
+            Result(-1, "", e.cause?.message ?: e.message ?: e.toString())
         }
-    } catch (e: Exception) {
-        Result(-1, "", e.message ?: e.toString())
     }
 
     /** [s] as one single-quoted shell word, whatever it contains. */
@@ -48,9 +67,10 @@ object RootShell {
      * in a shell command.
      */
     fun <T> readFile(path: String, consume: (java.io.InputStream) -> T): T {
-        val p = ProcessBuilder(SU + listOf("-c", "cat ${quote(path)} 2>/dev/null")).start()
-        p.outputStream.close()
+        val p = ProcessBuilder(SU + listOf("-c", "cat ${quote(path)}"))
+            .redirectError(File("/dev/null")).start()
         try {
+            p.outputStream.close()
             val result = p.inputStream.use(consume)
             check(p.waitFor() == 0) { "could not read $path" }
             return result
@@ -61,7 +81,8 @@ object RootShell {
 
     /** Streams [produce]'s output into a file as root (created 0600). Same rule for [path] as [readFile]. */
     fun writeFile(path: String, produce: (java.io.OutputStream) -> Unit) {
-        val p = ProcessBuilder(SU + listOf("-c", "umask 077; cat > ${quote(path)} 2>/dev/null")).start()
+        val p = ProcessBuilder(SU + listOf("-c", "umask 077; cat > ${quote(path)}"))
+            .redirectOutput(File("/dev/null")).redirectError(File("/dev/null")).start()
         try {
             p.outputStream.use(produce)
             check(p.waitFor() == 0) { "could not write $path" }

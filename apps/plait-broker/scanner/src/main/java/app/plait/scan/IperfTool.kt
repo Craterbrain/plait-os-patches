@@ -1,7 +1,6 @@
 package app.plait.scan
 
-import app.plait.design.PlaitTonalButton
-import app.plait.design.PlaitFilledButton
+import app.plait.design.*
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -11,7 +10,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -62,14 +60,14 @@ fun IperfTool(pad: PaddingValues) {
 
     LazyColumn(Modifier.padding(pad).fillMaxWidth(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            InfoCard {
+            PlaitTextCard {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     ToolField("iperf3 server", host, { host = it }, Modifier.weight(1f), placeholder = "192.168.1.50")
                     ToolField("Port", port, { port = it.filter(Char::isDigit).take(5) }, Modifier.width(96.dp), keyboard = androidx.compose.ui.text.input.KeyboardType.Number)
                 }
                 if (local.isNotEmpty()) {
                     Text("Found on your network (port 5201):", style = MaterialTheme.typography.labelMedium)
-                    Row { local.take(4).forEach { ip -> TextButton(onClick = { host = ip; port = "5201" }) { Text(ip) } } }
+                    Suggestions(local.take(4).map { ip -> ip to { host = ip; port = "5201" } })
                 }
                 Text("Direction", style = MaterialTheme.typography.labelMedium)
                 ChipRow(listOf(true, false), upload, { if (it) "Upload" else "Download" }) { upload = it }
@@ -85,7 +83,7 @@ fun IperfTool(pad: PaddingValues) {
         }
         if (live.isNotEmpty() || summary != null) {
             item {
-                InfoCard(if (running) "Right now" else "Speed each second") {
+                PlaitTextCard(if (running) "Right now" else "Speed each second") {
                     live.lastOrNull()?.let { Text("%.1f Mbit/s".format(it.mbps), style = MaterialTheme.typography.headlineSmall) }
                     Sparkline(live.map { it.mbps })
                     Text(live.joinToString("  ") { "%.0f".format(it.mbps) }, style = MaterialTheme.typography.bodySmall, fontFamily = FontFamily.Monospace)
@@ -94,7 +92,7 @@ fun IperfTool(pad: PaddingValues) {
         }
         summary?.let { s ->
             item {
-                InfoCard("Result") {
+                PlaitTextCard("Result") {
                     val main = if (s.upload) s.receiverMbps else s.receiverMbps
                     Text("%.1f Mbit/s %s".format(main, if (s.upload) "uploaded (as received by the server)" else "downloaded"), style = MaterialTheme.typography.titleMedium)
                     Text("%.1f Mbit/s as sent · %s moved in %.1f s · ${s.streams} stream${if (s.streams > 1) "s" else ""}".format(s.senderMbps, bytes(if (s.upload) s.receiverBytes else s.receiverBytes), s.seconds), style = MaterialTheme.typography.bodySmall)

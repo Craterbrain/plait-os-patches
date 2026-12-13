@@ -31,3 +31,8 @@ plugins {
 
 rootProject.name = "LoudnessBoost"
 include(":app")
+
+// The shared look (../plait-design): its half for apps built on Android views
+includeBuild("../plait-design") {
+    dependencySubstitution { substitute(module("app.plait:views")).using(project(":views")) }
+}

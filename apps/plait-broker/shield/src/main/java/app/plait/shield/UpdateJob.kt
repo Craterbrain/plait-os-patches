@@ -43,13 +43,12 @@ class UpdateJob : JobService() {
             return true
         }
         val ids = prefs.getStringSet(Updater.APPLIED_LISTS, null).orEmpty()
-        val lists = BLOCKLISTS.filter { it.id in ids }
-        if (lists.isEmpty()) return true
+        if (BLOCKLISTS.none { it.id in ids }) return true
         if (!waitForBroker()) {
             prefs.edit().putString(Updater.RESULT, "Broker was not reachable; trying again later").apply()
             return false
         }
-        Updater.apply(this, lists, prefs.getString(Updater.APPLIED_ALLOW, "").orEmpty(), force = false)
+        Updater.refreshApplied(this)
         return true
     }
 

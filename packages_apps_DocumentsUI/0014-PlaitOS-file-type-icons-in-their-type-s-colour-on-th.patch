@@ -9,6 +9,7 @@ audio teal, APKs lime and archives amber, with lighter tones in the dark theme, 
 type reads at a glance. The tile stays neutral grey; folders and unknown types keep their tints.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
 ---
  res/values-night/plait_type_colors.xml        | 17 +++++++++++
  res/values/plait_type_colors.xml              | 18 +++++++++++

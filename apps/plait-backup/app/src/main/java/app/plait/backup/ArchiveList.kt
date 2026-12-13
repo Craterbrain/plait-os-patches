@@ -9,6 +9,19 @@ object ArchiveList {
     /** What the phone knows about an app that is installed now. */
     class Installed(val system: Boolean, val installedAt: Long)
 
+    /**
+     * The backups the list shows for [where]: the phone's, the share's, or both, where a backup on both is listed once
+     * (the phone's copy, which is the one restored without copying first).
+     */
+    fun merge(phone: List<ArchiveApp>, share: List<ArchiveApp>, where: Where): List<ArchiveApp> = when (where) {
+        Where.PHONE -> phone
+        Where.SHARE -> share
+        Where.ALL -> {
+            val local = phone.mapTo(HashSet()) { it.packageName to it.userId }
+            phone + share.filter { (it.packageName to it.userId) !in local }
+        }
+    }
+
     fun visible(
         archives: List<ArchiveApp>,
         installed: Map<String, Installed>,

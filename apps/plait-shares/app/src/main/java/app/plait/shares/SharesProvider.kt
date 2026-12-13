@@ -20,9 +20,9 @@ import android.webkit.MimeTypeMap
 import java.io.FileNotFoundException
 
 /**
- * The saved shares (SMB and NFS) as storage roots, for Files and every app's file picker. A document id is
+ * The saved shares as storage roots, for Files and every app's file picker. A document id is
  * "<share id>/<path>" with "/" between folders ("ab12cd34/" is the share itself). Files are opened in place (a proxy
- * file descriptor reads and writes the server directly), not downloaded first.
+ * file descriptor reads and writes through the remote file system).
  */
 class SharesProvider : DocumentsProvider() {
 
@@ -67,7 +67,8 @@ class SharesProvider : DocumentsProvider() {
     private fun ref(documentId: String): Ref {
         val shareId = documentId.substringBefore('/')
         val share = ShareStore.get(context!!, shareId) ?: throw FileNotFoundException("No share $shareId")
-        return Ref(share, documentId.substringAfter('/', "").trim('/'))
+        val path = documentPath(documentId) ?: throw FileNotFoundException(documentId)
+        return Ref(share, path)
     }
 
     // ------------------------------------------------------------------ listing
@@ -78,6 +79,7 @@ class SharesProvider : DocumentsProvider() {
         val entry = try {
             ref.fs.stat(ref.path)
         } catch (e: Exception) {
+            Log.w(TAG, "stat ${ref.id}", e)
             throw FileNotFoundException(ref.fs.describe(e))
         }
         addRow(cursor, ref, if (ref.path.isEmpty()) ref.share.title else entry.name, entry)
@@ -88,7 +90,9 @@ class SharesProvider : DocumentsProvider() {
         val cursor = MatrixCursor(projection ?: docColumns)
         val parent = ref(parentDocumentId)
         try {
-            for (e in parent.fs.list(parent.path)) addRow(cursor, parent.child(e.name), e.name, e)
+            for (e in parent.fs.list(parent.path)) {
+                if (validDocumentName(e.name)) addRow(cursor, parent.child(e.name), e.name, e)
+            }
         } catch (e: Exception) {
             Log.w(TAG, "list ${parent.id}", e)
             // Files shows this in place of the list
@@ -120,10 +124,8 @@ class SharesProvider : DocumentsProvider() {
         return MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext) ?: "application/octet-stream"
     }
 
-    override fun isChildDocument(parentDocumentId: String, documentId: String): Boolean {
-        val p = parentDocumentId.trimEnd('/')
-        return documentId.startsWith("$p/") && documentId != parentDocumentId
-    }
+    override fun isChildDocument(parentDocumentId: String, documentId: String) =
+        isDocumentDescendant(parentDocumentId, documentId)
 
     // ------------------------------------------------------------------ open in place
 
@@ -136,17 +138,27 @@ class SharesProvider : DocumentsProvider() {
         // not truncating would leave the old file's tail after a shorter save
         val writeOnly = writing && (pfdMode and ParcelFileDescriptor.MODE_READ_ONLY) == 0 && (pfdMode and ParcelFileDescriptor.MODE_APPEND) == 0
         val truncate = (pfdMode and ParcelFileDescriptor.MODE_TRUNCATE) != 0 || writeOnly
+        signal?.throwIfCanceled()
+        if (ref.path.isEmpty()) throw FileNotFoundException(documentId)
         val file = try {
             ref.fs.open(ref.path, writing, truncate)
         } catch (e: Exception) {
             throw FileNotFoundException(ref.fs.describe(e))
         }
         // One thread per open file: reads of two files don't wait on each other
-        val thread = HandlerThread("share:${ref.name}").apply { start() }
-        val storage = context!!.getSystemService(StorageManager::class.java)
-        return storage.openProxyFileDescriptor(pfdMode, RemoteFileCallback(file, writing, thread) {
-            if (writing) notifyChildren(ref.parentId)
-        }, Handler(thread.looper))
+        val thread = HandlerThread("share:${ref.name}")
+        try {
+            signal?.throwIfCanceled()
+            thread.start()
+            val storage = context!!.getSystemService(StorageManager::class.java)
+            return storage.openProxyFileDescriptor(pfdMode, RemoteFileCallback(file, writing, thread) {
+                if (writing) notifyChildren(ref.parentId)
+            }, Handler(thread.looper))
+        } catch (e: Exception) {
+            runCatching { file.close() }
+            thread.quitSafely()
+            throw e
+        }
     }
 
     private class RemoteFileCallback(
@@ -179,9 +191,14 @@ class SharesProvider : DocumentsProvider() {
         override fun onFsync() { io { file.flush() } }
 
         override fun onRelease() {
-            runCatching { file.close() }
-            thread.quitSafely()
-            onClosed()
+            try {
+                file.close()
+            } catch (e: Exception) {
+                Log.w(TAG, "io", e)
+            } finally {
+                thread.quitSafely()
+                onClosed()
+            }
         }
 
         private fun <T> io(block: () -> T): T = try {
@@ -211,6 +228,7 @@ class SharesProvider : DocumentsProvider() {
     /** "name", else "name (1).ext", "name (2).ext"… */
     private fun freeName(parent: Ref, wanted: String): String {
         val clean = wanted.replace(Regex("[\\\\/:*?\"<>|]"), "_").trim().ifEmpty { "Untitled" }
+        require(validDocumentName(clean))
         if (!parent.fs.exists(parent.child(clean).path)) return clean
         val base = clean.substringBeforeLast('.', clean)
         val ext = clean.substringAfterLast('.', "").let { if (it.isEmpty() || it == clean) "" else ".$it" }
@@ -218,7 +236,7 @@ class SharesProvider : DocumentsProvider() {
             val candidate = "$base ($i)$ext"
             if (!parent.fs.exists(parent.child(candidate).path)) return candidate
         }
-        return clean
+        throw java.io.IOException("Something by that name is already there.")
     }
 
     override fun deleteDocument(documentId: String) {
@@ -234,6 +252,7 @@ class SharesProvider : DocumentsProvider() {
 
     override fun renameDocument(documentId: String, displayName: String): String {
         val ref = ref(documentId)
+        require(validDocumentName(displayName))
         val target = Ref(ref.share, ref.parentPath).child(displayName)
         move(ref, target)
         notifyChildren(ref.parentId)
@@ -242,6 +261,8 @@ class SharesProvider : DocumentsProvider() {
 
     override fun moveDocument(sourceDocumentId: String, sourceParentDocumentId: String, targetParentDocumentId: String): String {
         val ref = ref(sourceDocumentId)
+        val sourceParent = ref(sourceParentDocumentId)
+        require(sourceParent.share.id == ref.share.id && sourceParent.path == ref.parentPath)
         val targetParent = ref(targetParentDocumentId)
         // Between shares Files copies and deletes instead
         if (targetParent.share.id != ref.share.id) throw UnsupportedOperationException("Move between shares")
@@ -253,6 +274,7 @@ class SharesProvider : DocumentsProvider() {
     }
 
     private fun move(from: Ref, to: Ref) {
+        require(from.path.isNotEmpty() && to.path.isNotEmpty())
         try {
             from.fs.rename(from.path, to.path)
         } catch (e: Exception) {
@@ -266,4 +288,20 @@ class SharesProvider : DocumentsProvider() {
     }
 
     private companion object { const val TAG = "PlaitShares" }
+}
+
+internal fun validDocumentName(name: String): Boolean =
+    name.isNotEmpty() && name != "." && name != ".." &&
+        name.none { it == '/' || it == '\\' || it.code == 0 || it == '\r' || it == '\n' }
+
+internal fun documentPath(id: String): String? {
+    val path = id.substringAfter('/', "").trimEnd('/')
+    return path.takeIf { it.isEmpty() || it.split('/').all(::validDocumentName) }
+}
+
+internal fun isDocumentDescendant(parentId: String, childId: String): Boolean {
+    if (parentId.substringBefore('/') != childId.substringBefore('/')) return false
+    val parent = documentPath(parentId) ?: return false
+    val child = documentPath(childId) ?: return false
+    return child.isNotEmpty() && (parent.isEmpty() || child.startsWith("$parent/"))
 }

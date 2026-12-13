@@ -14,23 +14,26 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.plait.design.PlaitActionChip
 import app.plait.design.PlaitFilledButton
 import app.plait.design.PlaitFilterChip
+import app.plait.design.PlaitMenu
+import app.plait.design.PlaitMenuItem
 import app.plait.design.PlaitSheet
 import app.plait.design.PlaitSwitch
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
+import app.plait.design.PlaitTextField
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Calendar
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 data class EditorRequest(val date: LocalDate, val event: CalendarEvent? = null)
 
@@ -103,7 +106,7 @@ fun EventEditor(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(if (event == null) "New event" else "Edit event", style = MaterialTheme.typography.headlineSmall)
-            OutlinedTextField(title, { title = it }, Modifier.fillMaxWidth(), label = { Text("Title") }, singleLine = true)
+            PlaitTextField(title, { title = it }, "Title")
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text("All day", Modifier.align(androidx.compose.ui.Alignment.CenterVertically))
                 PlaitSwitch(allDay, { checked ->
@@ -133,12 +136,12 @@ fun EventEditor(
                 Text("Calendar", style = MaterialTheme.typography.labelLarge)
                 Box {
                     PlaitActionChip(destination?.title ?: if (available) "On this device" else "Choose calendar", { menu = true })
-                    DropdownMenu(menu, { menu = false }) {
+                    PlaitMenu(menu, { menu = false }) {
                         if (writableSources.none { it.local }) {
-                            DropdownMenuItem(text = { Text("On this device") }, onClick = { sourceId = -1; menu = false })
+                            PlaitMenuItem("On this device", onClick = { sourceId = -1; menu = false })
                         }
                         writableSources.forEach { source ->
-                            DropdownMenuItem(text = { Text(source.title) }, onClick = { sourceId = source.id; menu = false })
+                            PlaitMenuItem(source.title, onClick = { sourceId = source.id; menu = false })
                         }
                     }
                 }
@@ -147,8 +150,8 @@ fun EventEditor(
             ColorPicker(color, calendarColor = destination?.color ?: sources.firstOrNull { it.local }?.color ?: 0xff637da8.toInt()) { color = it }
             Text("Notify me", style = MaterialTheme.typography.labelLarge)
             ReminderPicker(reminders, allDay) { reminderText = it.sorted().joinToString(",") }
-            OutlinedTextField(location, { location = it }, Modifier.fillMaxWidth(), label = { Text("Location") }, singleLine = true)
-            OutlinedTextField(notes, { notes = it }, Modifier.fillMaxWidth(), label = { Text("Notes") }, maxLines = 4)
+            PlaitTextField(location, { location = it }, "Location")
+            PlaitTextField(notes, { notes = it }, "Notes", singleLine = false, maxLines = 4)
             PlaitFilledButton({ onSave(draft) }, Modifier.fillMaxWidth(), enabled = !busy && title.isNotBlank() && valid && available && remindersLoaded) { Text("Save event") }
         }
     }

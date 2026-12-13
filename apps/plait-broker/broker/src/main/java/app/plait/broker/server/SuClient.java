@@ -5,7 +5,6 @@ import android.net.LocalSocketAddress;
 
 import java.io.DataInputStream;
 import java.io.EOFException;
-import java.io.InputStream;
 import java.io.OutputStream;
 
 /**

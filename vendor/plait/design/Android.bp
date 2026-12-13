@@ -1,0 +1,50 @@
+// The shared PlaitOS look, copied from ~/Projects/plait-design by scripts/stage-design.sh: change it there.
+
+// Colours, sizes and drawables only. SettingsLib links this, so it is in every app and APEX that links SettingsLib.
+android_library {
+    name: "plait-design-res",
+    sdk_version: "current",
+    min_sdk_version: "23",
+    manifest: "manifest-res/AndroidManifest.xml",
+    resource_dirs: ["views/res"],
+    apex_available: [
+        "//apex_available:platform",
+        "//apex_available:anyapex",
+    ],
+}
+
+// The design guide's icons (ps_*), tinted with the theme's icon colour, for the system's own apps.
+android_library {
+    name: "plait-design-icons",
+    sdk_version: "current",
+    min_sdk_version: "23",
+    manifest: "icons/AndroidManifest.xml",
+    resource_dirs: ["icons/res"],
+}
+
+// The parts (with the same resources, under the package its code expects), for apps built on Android views (Phone and the other AOSP forks).
+android_library {
+    name: "plait-design-views",
+    sdk_version: "current",
+    min_sdk_version: "24",
+    manifest: "AndroidManifest.xml",
+    srcs: ["views/java/**/*.java"],
+    resource_dirs: ["views/res"],
+}
+
+// The Compose half, for the AOSP apps built on Compose (Files).
+android_library {
+    name: "plait-design-compose",
+    sdk_version: "current",
+    min_sdk_version: "30",
+    manifest: "compose/AndroidManifest.xml",
+    srcs: ["compose/java/**/*.kt"],
+    resource_dirs: ["compose/res"],
+    static_libs: [
+        "androidx.compose.foundation_foundation",
+        "androidx.compose.material3_material3",
+        "androidx.compose.runtime_runtime",
+        "androidx.compose.ui_ui",
+        "androidx.core_core-ktx",
+    ],
+}

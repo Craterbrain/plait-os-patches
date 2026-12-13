@@ -224,10 +224,14 @@ object Discovery {
 
     private fun fetchUpnp(location: String): Upnp? = runCatching {
         val c = URL(location).openConnection() as HttpURLConnection
-        c.connectTimeout = 1200; c.readTimeout = 1500; c.instanceFollowRedirects = false
-        val xml = c.inputStream.use { it.readUpTo(32 * 1024) }.toString(Charsets.UTF_8)
-        fun tag(t: String) = Regex("<$t>([^<]*)</$t>").find(xml)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
-        Upnp(tag("friendlyName"), tag("manufacturer"), tag("modelName"), tag("modelNumber"), tag("deviceType"))
+        try {
+            c.connectTimeout = 1200; c.readTimeout = 1500; c.instanceFollowRedirects = false
+            val xml = c.inputStream.use { it.readUpTo(32 * 1024) }.toString(Charsets.UTF_8)
+            fun tag(t: String) = Regex("<$t>([^<]*)</$t>").find(xml)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() }
+            Upnp(tag("friendlyName"), tag("manufacturer"), tag("modelName"), tag("modelNumber"), tag("deviceType"))
+        } finally {
+            c.disconnect()
+        }
     }.getOrNull()
 
     // ---------------------------------------------------------------- web pages
@@ -243,14 +247,18 @@ object Discovery {
 
     private fun grab(ip: String, port: Int): Http? = runCatching {
         val c = URL("http://$ip:$port/").openConnection() as HttpURLConnection
-        c.connectTimeout = 1000; c.readTimeout = 1500; c.instanceFollowRedirects = false
-        c.setRequestProperty("User-Agent", "PlaitScan")
-        c.responseCode
-        val body = (c.errorStream ?: c.inputStream).use { it.readUpTo(8192) }.toString(Charsets.UTF_8)
-        Http(
-            port, c.getHeaderField("Server"),
-            Regex("<title[^>]*>([^<]*)</title>", RegexOption.IGNORE_CASE).find(body)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() },
-            c.getHeaderField("WWW-Authenticate")?.let { Regex("realm=\"([^\"]*)\"", RegexOption.IGNORE_CASE).find(it)?.groupValues?.get(1) },
-        )
+        try {
+            c.connectTimeout = 1000; c.readTimeout = 1500; c.instanceFollowRedirects = false
+            c.setRequestProperty("User-Agent", "PlaitScan")
+            c.responseCode
+            val body = (c.errorStream ?: c.inputStream).use { it.readUpTo(8192) }.toString(Charsets.UTF_8)
+            Http(
+                port, c.getHeaderField("Server"),
+                Regex("<title[^>]*>([^<]*)</title>", RegexOption.IGNORE_CASE).find(body)?.groupValues?.get(1)?.trim()?.takeIf { it.isNotEmpty() },
+                c.getHeaderField("WWW-Authenticate")?.let { Regex("realm=\"([^\"]*)\"", RegexOption.IGNORE_CASE).find(it)?.groupValues?.get(1) },
+            )
+        } finally {
+            c.disconnect()
+        }
     }.getOrNull()
 }

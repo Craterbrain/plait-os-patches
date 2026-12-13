@@ -45,4 +45,16 @@ class ArchiveListTest {
         assertEquals(listOf("com.c"), v(query = "COM.C"))
         assertEquals(listOf(Personal.SMS.target), v(query = Personal.SMS.label.take(3)))
     }
+
+    @Test
+    fun sizeSortUsesLongValuesAndSearchIgnoresOuterWhitespace() {
+        val archives = listOf(a("com.b", Long.MAX_VALUE), a("com.a", 1L shl 32), a("com.c"))
+        fun sorted(query: String, ascending: Boolean) = ArchiveList.visible(
+            archives, emptyMap(), label, query, true, true, true, AppSort.DATA_SIZE, ascending,
+        ).map { it.packageName }
+
+        assertEquals(listOf("com.c", "com.a", "com.b"), sorted("  COM.  ", true))
+        assertEquals(listOf("com.b", "com.a", "com.c"), sorted("", false))
+        assertEquals(emptyList<String>(), sorted("missing", true))
+    }
 }

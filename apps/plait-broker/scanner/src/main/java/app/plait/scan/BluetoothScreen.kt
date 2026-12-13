@@ -1,23 +1,17 @@
 package app.plait.scan
 
-import app.plait.design.PlaitTonalButton
-import app.plait.design.PlaitFilledButton
-import app.plait.design.PlaitCard
-import app.plait.design.PlaitIcon
+import app.plait.design.*
 import android.Manifest
 import android.bluetooth.BluetoothAdapter
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.os.Build
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -26,22 +20,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.clickable
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -49,9 +34,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -109,8 +92,7 @@ private fun addressType(address: String, vendor: String?): String {
 fun BluetoothPage(scanner: BtScanner) {
     val ctx = LocalContext.current
     val perms = remember {
-        if (Build.VERSION.SDK_INT >= 31) arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
-        else arrayOf(Manifest.permission.ACCESS_FINE_LOCATION)
+        arrayOf(Manifest.permission.BLUETOOTH_SCAN, Manifest.permission.BLUETOOTH_CONNECT)
     }
     fun granted() = perms.all { ctx.checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
     var ok by remember { mutableStateOf(granted()) }
@@ -129,9 +111,9 @@ fun BluetoothPage(scanner: BtScanner) {
     val page = scanner.devices.firstOrNull { it.address == selected }
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(if (phone) "Phone's Bluetooth" else page?.let { it.name ?: it.hintName ?: it.identity?.model ?: it.address } ?: "Bluetooth") },
-                navigationIcon = { if (page != null || phone) IconButton(onClick = { if (phone) phone = false else selected = null }) { PlaitIcon(PlaitIcon.Back, "Back") } },
+            PlaitAppBar(
+                if (phone) "Phone's Bluetooth" else page?.let { it.name ?: it.hintName ?: it.identity?.model ?: it.address } ?: "Bluetooth",
+                onBack = if (page != null || phone) ({ if (phone) phone = false else selected = null }) else null,
             )
         },
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0),
@@ -170,8 +152,8 @@ fun BluetoothPage(scanner: BtScanner) {
                                 scanner.scanning -> PlaitTonalButton(onClick = { scanner.stop() }) { Text("Stop") }
                                 else -> PlaitFilledButton(onClick = { scanner.start() }) { Text("Scan") }
                             }
-                            if (scanner.devices.isNotEmpty()) TextButton(onClick = { scanner.clear() }) { Text("Clear") }
-                            TextButton(onClick = { phone = true }) { Text("Phone details") }
+                            if (scanner.devices.isNotEmpty()) PlaitTonalButton(onClick = { scanner.clear() }) { Text("Clear") }
+                            PlaitTonalButton(onClick = { phone = true }) { Text("Phone details") }
                         }
                         Text(
                             "Bluetooth Low Energy and classic devices. Randomized addresses can make a device appear more than once.",
@@ -182,14 +164,14 @@ fun BluetoothPage(scanner: BtScanner) {
             }
             val devices = scanner.devices
             itemsIndexed(devices, key = { _, d -> d.address }) { i, d ->
-                BtRow(d, scanner, first = i == 0, last = i == devices.lastIndex) { selected = d.address }
+                BtRow(d, scanner, i, devices.lastIndex) { selected = d.address }
             }
         }
     }
 }
 
 @Composable
-private fun BtRow(d: BtDevice, scanner: BtScanner, first: Boolean, last: Boolean, onOpen: () -> Unit) {
+private fun BtRow(d: BtDevice, scanner: BtScanner, index: Int, lastIndex: Int, onOpen: () -> Unit) {
     val id = d.identity
     val kind = id?.kind ?: BtKind.UNKNOWN
     val nums = scanner.numbers()
@@ -197,18 +179,9 @@ private fun BtRow(d: BtDevice, scanner: BtScanner, first: Boolean, last: Boolean
     val title = (d.name ?: d.hintName)?.takeIf { it.isNotBlank() } ?: id?.model ?: company ?: "Unknown device"
     val sub = listOfNotNull(kind.label.takeIf { id != null && id.confidence > 0 && kind != BtKind.UNKNOWN }, id?.model?.takeIf { it != title })
     val colors = MaterialTheme.colorScheme
-    val iconBackground = if (d.nearby) colors.primaryContainer else colors.surfaceContainerHighest
-    val iconTint = if (d.nearby) colors.onPrimaryContainer else colors.onSurfaceVariant
-    val corner = 14.dp
-    val shape = RoundedCornerShape(topStart = if (first) corner else 0.dp, topEnd = if (first) corner else 0.dp,
-        bottomStart = if (last) corner else 0.dp, bottomEnd = if (last) corner else 0.dp)
-    Column(Modifier.fillMaxWidth().clip(shape).background(colors.surfaceContainer).clickable(onClick = onOpen)) {
-        if (!first) HorizontalDivider(Modifier.padding(start = 68.dp), color = colors.outlineVariant.copy(alpha = 0.5f))
-        Row(Modifier.padding(14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
-            // A tonal tile like every system icon; dimmed when the device is no longer nearby (a state)
-            Box(Modifier.size(40.dp).background(iconBackground, RoundedCornerShape(12.dp)), contentAlignment = Alignment.Center) {
-                PlaitIcon(kind.icon(), kind.label, Modifier.size(22.dp), iconTint)
-            }
+    PlaitGroupedRow(index, lastIndex) {
+        Row(Modifier.fillMaxWidth().clickable(onClick = onOpen).padding(14.dp), horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            TonalTile(kind.icon(), active = d.nearby) // dimmed when the device is no longer nearby (a state)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 if (sub.isNotEmpty()) Text(sub.joinToString(" · "), style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -240,34 +213,23 @@ private fun BtDevicePage(d: BtDevice, scanner: BtScanner, pad: PaddingValues) {
     val kind = id?.kind ?: BtKind.UNKNOWN
     LazyColumn(Modifier.padding(pad).fillMaxWidth(), contentPadding = PaddingValues(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         item {
-            PlaitCard(Modifier.fillMaxWidth()) {
-                Row(Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(56.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-                        PlaitIcon(kind.icon(), kind.label, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(30.dp))
-                    }
-                    Column {
-                        Text(listOfNotNull(kind.label, id?.model).joinToString(" · "), style = MaterialTheme.typography.titleMedium)
-                        val c = id?.confidence ?: 0
-                        Text("Confidence " + "●".repeat(c) + "○".repeat(3 - c), style = MaterialTheme.typography.bodySmall)
-                    }
-                }
-            }
+            KindCard(kind.icon(), kind.label, id?.model, id?.confidence ?: 0)
         }
         item {
             PlaitCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    BtFact("Address", d.address)
-                    BtFact("Address type", addressType(d.address, scanner.vendor(d.address).takeIf { d.classic || !d.le || d.paired }))
-                    BtFact("Signal", if (d.nearby) "${d.rssi} dBm · ${signal(d.rssi)}" else "not nearby")
-                    d.txPower?.let { BtFact("Transmit power", "$it dBm") }
-                    BtFact("Radio", listOfNotNull(if (d.le) "Low Energy" else null, if (d.classic) "Classic" else null).joinToString(" + ").ifEmpty { "paired only" })
-                    if (d.le) BtFact("Connectable", if (d.connectable) "yes" else "no")
-                    if (d.paired) BtFact("Paired", "yes")
-                    BtFact("Heard", "${d.sightings} times")
-                    TextButton(onClick = {
+                    PlaitFact("Address", d.address)
+                    PlaitFact("Address type", addressType(d.address, scanner.vendor(d.address).takeIf { d.classic || !d.le || d.paired }))
+                    PlaitFact("Signal", if (d.nearby) "${d.rssi} dBm · ${signal(d.rssi)}" else "not nearby")
+                    d.txPower?.let { PlaitFact("Transmit power", "$it dBm") }
+                    PlaitFact("Radio", listOfNotNull(if (d.le) "Low Energy" else null, if (d.classic) "Classic" else null).joinToString(" + ").ifEmpty { "paired only" })
+                    if (d.le) PlaitFact("Connectable", if (d.connectable) "yes" else "no")
+                    if (d.paired) PlaitFact("Paired", "yes")
+                    PlaitFact("Heard", "${d.sightings} times")
+                    PlaitActionChip("Copy address", {
                         ctx.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("address", d.address))
                         Toast.makeText(ctx, "Copied ${d.address}", Toast.LENGTH_SHORT).show()
-                    }) { Text("Copy address") }
+                    })
                 }
             }
         }
@@ -284,13 +246,13 @@ private fun BtDevicePage(d: BtDevice, scanner: BtScanner, pad: PaddingValues) {
             PlaitCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text("What it advertises", style = MaterialTheme.typography.titleSmall)
-                    d.name?.let { BtFact("Name", it) }
-                    d.appearance?.let { BtFact("Appearance", (nums?.appearance(it) ?: "") + " (0x%04x)".format(it)) }
-                    d.manufacturer.forEach { (c, p) -> BtFact(nums?.company(c) ?: "Company 0x%04x".format(c), p.hex(" ").ifEmpty { "(no data)" }) }
-                    d.services16.forEach { BtFact("Service", (nums?.service(it) ?: "") + " (0x%04x)".format(it)) }
-                    d.services128.forEach { BtFact("Service", it) }
-                    d.serviceData.forEach { (u, p) -> BtFact("Data for 0x%04x".format(u), p.hex(" ").ifEmpty { "(none)" }) }
-                    d.flags?.let { BtFact("Flags", "0x%02x".format(it)) }
+                    d.name?.let { PlaitFact("Name", it) }
+                    d.appearance?.let { PlaitFact("Appearance", (nums?.appearance(it) ?: "") + " (0x%04x)".format(it)) }
+                    d.manufacturer.forEach { (c, p) -> PlaitFact(nums?.company(c) ?: "Company 0x%04x".format(c), p.hex(" ").ifEmpty { "(no data)" }) }
+                    d.services16.forEach { PlaitFact("Service", (nums?.service(it) ?: "") + " (0x%04x)".format(it)) }
+                    d.services128.forEach { PlaitFact("Service", it) }
+                    d.serviceData.forEach { (u, p) -> PlaitFact("Data for 0x%04x".format(u), p.hex(" ").ifEmpty { "(none)" }) }
+                    d.flags?.let { PlaitFact("Flags", "0x%02x".format(it)) }
                 }
             }
         }
@@ -302,13 +264,5 @@ private fun BtDevicePage(d: BtDevice, scanner: BtScanner, pad: PaddingValues) {
                 }
             }
         }
-    }
-}
-
-@Composable
-internal fun BtFact(label: String, value: String) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.width(110.dp))
-        Text(value, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace, modifier = Modifier.weight(1f))
     }
 }

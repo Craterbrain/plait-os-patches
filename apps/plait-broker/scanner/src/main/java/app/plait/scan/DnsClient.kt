@@ -40,7 +40,7 @@ object Dns {
 
     fun query(name: String, type: Int, server: String, port: Int = 53, timeoutMs: Int = 3000, recurse: Boolean = true, dnssec: Boolean = false): Answer {
         val id = SecureRandom().nextInt(0x10000)
-        val q = buildQuery(id, name.trim().trimEnd('.'), type, recurse, dnssec)
+        val q = buildQuery(id, name.trim(), type, recurse, dnssec)
         val addr = InetAddress.getByName(server)
         val t0 = System.nanoTime()
         var tcp = false
@@ -82,9 +82,14 @@ object Dns {
         val o = ByteArrayOutputStream()
         fun u16(v: Int) { o.write(v shr 8 and 0xff); o.write(v and 0xff) }
         u16(id); u16(if (recurse) 0x0100 else 0); u16(1); u16(0); u16(0); u16(1)
-        if (name.isNotEmpty()) for (label in name.split('.')) {
+        val nameStart = o.size()
+        val labels = name.removeSuffix(".")
+        if (labels.isNotEmpty()) for (label in labels.split('.')) {
             val b = label.toByteArray(Charsets.UTF_8)
+            if (b.isEmpty()) throw DnsException("a label is empty")
             if (b.size > 63) throw DnsException("a label is longer than 63 bytes")
+            val wireLength = o.size() - nameStart + 1 + b.size + 1 // label length byte and root terminator
+            if (wireLength > 255) throw DnsException("the name is longer than 255 wire bytes")
             o.write(b.size); o.write(b)
         }
         o.write(0); u16(type); u16(1)
@@ -100,7 +105,6 @@ object Dns {
         val flags = u16(2)
         val rcode = flags and 0xF
         val qd = u16(4); val an = u16(6); val ns = u16(8); val ar = u16(10)
-        val names = HashMap<Int, String>()
         fun name(start: Int): Pair<String, Int> {
             val labels = ArrayList<String>(); var p = start; var end = -1; var hops = 0
             while (true) {
@@ -108,17 +112,28 @@ object Dns {
                 val l = d[p].toInt() and 0xff
                 when {
                     l == 0 -> { if (end < 0) end = p + 1; break }
-                    l and 0xC0 == 0xC0 -> { if (end < 0) end = p + 2; p = (l and 0x3F shl 8) or (d[p + 1].toInt() and 0xff); if (++hops > 30) throw DnsException("name loop") }
+                    l and 0xC0 == 0xC0 -> {
+                        if (p + 1 >= d.size) throw DnsException("malformed name")
+                        if (end < 0) end = p + 2
+                        p = (l and 0x3F shl 8) or (d[p + 1].toInt() and 0xff)
+                        if (++hops > 30) throw DnsException("name loop")
+                    }
+                    l > 63 || l > d.size - p - 1 -> throw DnsException("malformed name")
                     else -> { labels += String(d, p + 1, l, Charsets.UTF_8); p += 1 + l }
                 }
             }
             return (if (labels.isEmpty()) "." else labels.joinToString(".")) to end
         }
         var p = 12
-        repeat(qd) { p = name(p).second + 4 }
+        repeat(qd) {
+            p = name(p).second + 4
+            if (p > d.size) throw DnsException("incomplete question")
+        }
         fun record(): Record? {
             val (owner, after) = name(p)
+            if (d.size - after < 10) throw DnsException("incomplete record")
             val type = u16(after); val ttl = u32(after + 4); val len = u16(after + 8); val rd = after + 10
+            if (len > d.size - rd) throw DnsException("incomplete record data")
             p = rd + len
             if (type == 41) return null // the EDNS pseudo-record is not an answer
             return Record(owner, type, ttl, rdata(d, rd, len, type, ::name))

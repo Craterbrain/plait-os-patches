@@ -1,0 +1,326 @@
+From 14a1b7388a3a5660a6eb19053794340b6e6fded3 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Tue, 8 Dec 2026 12:40:58 -0600
+Subject: [PATCH 3/4] plait-tunnels: second review pass (Codex)
+
+DNS routes of a wanted tunnel stay while it is down or failing (the resolver binds
+to its interface, so the names fail closed instead of reaching the public resolver);
+only turning it off releases them. Stale endpoints are refreshed per peer, judged by
+that peer's own handshake, updating only its endpoint (WGPEER_F_UPDATE_ONLY), off the
+control loop. A failure to add the shared bypass/end rule marks every tunnel failed.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
+---
+ cmd/plait-tunnels/conf_test.go |  20 ++++--
+ cmd/plait-tunnels/main.go      |  40 +++++++-----
+ cmd/plait-tunnels/wg.go        | 111 +++++++++++++++++++++++++--------
+ 3 files changed, 122 insertions(+), 49 deletions(-)
+
+diff --git a/cmd/plait-tunnels/conf_test.go b/cmd/plait-tunnels/conf_test.go
+index 5ea547772..4104a25dd 100644
+--- a/cmd/plait-tunnels/conf_test.go
++++ b/cmd/plait-tunnels/conf_test.go
+@@ -66,21 +66,29 @@ func TestRangesAndDNSRoutes(t *testing.T) {
+ 			t.Errorf("accepted %q", bad)
+ 		}
+ 	}
+-	// A DNS server the tunnel does not route is dropped: its queries would leave in the clear
++	// Every DNS route names the tunnel's interface; the resolver binds to it, so even a server the
++	// tunnel does not route can only fail (WireGuard has no peer for it), never leave in the clear
+ 	c, err := parseConfig("x", base+"DNS = 10.66.0.1, 8.8.8.8, lab.home.arpa\n"+peer)
+ 	if err != nil {
+ 		t.Fatal(err)
+ 	}
+-	got := wireGuardDNS([]*wgConfig{c}, map[string]error{})
+-	want := "lab.home.arpa %" + c.ifname + " 10.66.0.1\n"
++	// kept even when the tunnel failed: its names must not fall back to the public resolver
++	got := wireGuardDNS([]*wgConfig{c}, map[string]error{"x": errFake})
++	want := "lab.home.arpa %" + c.ifname + " 10.66.0.1 8.8.8.8\n"
+ 	if got != want {
+ 		t.Errorf("dns routes %q, want %q", got, want)
+ 	}
+-	c2, _ := parseConfig("y", base+"DNS = 8.8.8.8, lab.home.arpa\n"+peer)
+-	if got := wireGuardDNS([]*wgConfig{c2}, map[string]error{}); got != "" {
+-		t.Errorf("unrouted server kept: %q", got)
++	c2, _ := parseConfig("y", base+"DNS = 10.66.0.1\n"+peer)
++	if got := wireGuardDNS([]*wgConfig{c2}, nil); got != "" {
++		t.Errorf("servers without domains took over DNS: %q", got)
+ 	}
+ 	if !c.hasNamedEndpoint() == true && c.peers[0].endpoint != "" {
+ 		t.Error("hasNamedEndpoint")
+ 	}
+ }
++
++var errFake = &parseErr{}
++
++type parseErr struct{}
++
++func (*parseErr) Error() string { return "down" }
+diff --git a/cmd/plait-tunnels/main.go b/cmd/plait-tunnels/main.go
+index cbf57621a..0d53594b8 100644
+--- a/cmd/plait-tunnels/main.go
++++ b/cmd/plait-tunnels/main.go
+@@ -32,6 +32,7 @@
+ 	"sort"
+ 	"strings"
+ 	"sync"
++	"sync/atomic"
+ 	"syscall"
+ 	"time"
+ 
+@@ -92,6 +93,7 @@ type daemon struct {
+ 	tsNext    time.Time // after a crash, tailscaled starts again no sooner than this
+ 	retryAt   time.Time // a tunnel failed (often: no network yet to look up its endpoint)
+ 	resolveAt time.Time // next check for tunnels whose endpoint name may point elsewhere now
++	resolving atomic.Bool
+ 	wg        *wgState
+ }
+ 
+@@ -117,10 +119,16 @@ func (d *daemon) run() {
+ 		if len(d.wg.up) > 0 && time.Now().After(d.resolveAt) {
+ 			d.resolveAt = time.Now().Add(time.Minute)
+ 			d.mu.Lock()
+-			stale := d.wg.staleEndpoints(d.status.WireGuard, 3*time.Minute)
++			stale := d.wg.staleEndpoints(3 * time.Minute)
+ 			d.mu.Unlock()
+-			for _, name := range stale {
+-				d.wg.reresolve(name)
++			if len(stale) > 0 && d.resolving.CompareAndSwap(false, true) {
++				// Lookups can take seconds each: never on the loop that applies the user's changes
++				go func() {
++					defer d.resolving.Store(false)
++					for _, p := range stale {
++						p.refresh()
++					}
++				}()
+ 			}
+ 		}
+ 		if len(d.wg.up) > 0 && time.Since(lastStatus) > 5*time.Second {
+@@ -217,20 +225,16 @@ func validName(n string) bool {
+ 
+ // wireGuardDNS: split DNS only. A tunnel's DNS servers answer for its search domains (the
+ // non-address entries of DNS=); a tunnel that lists servers but no domains does not take over
+-// the phone's DNS. Only servers the tunnel routes are used, and each route names the tunnel's
+-// interface: the resolver sends those queries on it and nowhere else, so a private name never
+-// goes out in the clear.
+-func wireGuardDNS(tunnels []*wgConfig, results map[string]error) string {
++// the phone's DNS. Each route names the tunnel's interface: the resolver sends those queries on
++// it and nowhere else. Routes stay while the tunnel is wanted, even when it is down or failing:
++// then the lookup fails (no interface, or a server WireGuard has no peer for) instead of the name
++// going to the public resolver. Only turning the tunnel off releases its names.
++func wireGuardDNS(tunnels []*wgConfig, _ map[string]error) string {
+ 	var sb strings.Builder
+ 	for _, c := range tunnels {
+-		if results[c.name] != nil {
+-			continue
+-		}
+ 		var ns []string
+ 		for _, a := range c.dnsServers {
+-			if c.routes.contains(a) {
+-				ns = append(ns, a.String())
+-			}
++			ns = append(ns, a.String())
+ 		}
+ 		if len(ns) == 0 {
+ 			continue
+@@ -324,8 +328,8 @@ func (d *daemon) superviseTailscale(want bool) {
+ 				d.tsBackoff = min(max(2*d.tsBackoff, 5*time.Second), 5*time.Minute)
+ 			}
+ 			d.tsNext = time.Now().Add(d.tsBackoff)
+-			// its names must not outlive it (the resolver would send them to a dead tunnel)
+-			writeAtomically(path("dns", "tailscale"), nil, 0o644)
++			// Its DNS routes stay while Tailscale is wanted: with tailscale0 gone, tailnet names fail
++			// rather than reaching the public resolver. Turning Tailscale off clears them.
+ 			d.status.Tailscale.Running = false
+ 			if err != nil {
+ 				d.status.Tailscale.Error = "tailscaled exited: " + err.Error()
+@@ -361,8 +365,10 @@ func (d *daemon) superviseTailscale(want bool) {
+ // DNS routes. tailscaled cleans up its own on start.
+ func (d *daemon) cleanupStale() {
+ 	d.wg.apply(nil)
+-	writeAtomically(path("dns", "wireguard"), nil, 0o644)
+-	writeAtomically(path("dns", "tailscale"), nil, 0o644)
++	// Names of tunnels still wanted stay routed (failing closed) until they are up again
++	if !readDesired().Tailscale {
++		writeAtomically(path("dns", "tailscale"), nil, 0o644)
++	}
+ }
+ 
+ func (d *daemon) writeStatus() {
+diff --git a/cmd/plait-tunnels/wg.go b/cmd/plait-tunnels/wg.go
+index b7d776a5d..15932dd54 100644
+--- a/cmd/plait-tunnels/wg.go
++++ b/cmd/plait-tunnels/wg.go
+@@ -49,11 +49,14 @@
+ )
+ 
+ type wgState struct {
+-	up     map[string]*wgConfig // name → what is configured now
+-	tables map[string]int       // name → its routing table, kept while it is up
++	up        map[string]*wgConfig           // name → what is configured now
++	tables    map[string]int                 // name → its routing table, kept while it is up
++	handshake map[string]map[[32]byte]int64 // name → peer → newest handshake (unix ms), from refreshCounters
+ }
+ 
+-func newWGState() *wgState { return &wgState{up: map[string]*wgConfig{}, tables: map[string]int{}} }
++func newWGState() *wgState {
++	return &wgState{up: map[string]*wgConfig{}, tables: map[string]int{}, handshake: map[string]map[[32]byte]int64{}}
++}
+ 
+ // apply makes the kernel match tunnels: interfaces created, updated or removed, then the rules
+ // and routes brought to what the tunnels that are up need.
+@@ -263,8 +266,18 @@ func (s *wgState) syncRouting(results map[string]error) {
+ 			}
+ 			rr := r
+ 			if err := netlink.RuleAdd(&rr); err != nil && !errors.Is(err, unix.EEXIST) {
+-				if owner := ruleOwner[k]; owner != "" && results[owner] == nil {
+-					results[owner] = fmt.Errorf("rule %s: %w", k.dst, err)
++				if owner := ruleOwner[k]; owner != "" {
++					if results[owner] == nil {
++						results[owner] = fmt.Errorf("rule %s: %w", k.dst, err)
++					}
++				} else {
++					// the shared bypass or end rule: without it WireGuard's own packets could loop, so
++					// no tunnel counts as up
++					for _, name := range names {
++						if results[name] == nil {
++							results[name] = fmt.Errorf("routing rule %d: %w", k.priority, err)
++						}
++					}
+ 				}
+ 			}
+ 		}
+@@ -293,32 +306,69 @@ func (s *wgState) syncRouting(results map[string]error) {
+ 	}
+ }
+ 
+-// staleEndpoints: tunnels up with a host name endpoint and no handshake for [age]. Their name
+-// may point somewhere else now (a server that moved, a different answer on this network).
+-func (s *wgState) staleEndpoints(st map[string]*tunnelStatus, age time.Duration) []string {
+-	var out []string
++// stalePeer is one peer whose endpoint is a host name and that has had no handshake for a while.
++type stalePeer struct {
++	tunnel   string
++	ifname   string
++	key      [32]byte
++	endpoint string
++}
++
++// staleEndpoints: peers, each judged by its own handshake, whose endpoint is a host name that may
++// point somewhere else now (a server that moved, a different answer on this network).
++func (s *wgState) staleEndpoints(age time.Duration) []stalePeer {
++	var out []stalePeer
+ 	for name, c := range s.up {
+-		if !c.hasNamedEndpoint() {
+-			continue
+-		}
+-		ts := st[name]
+-		if ts == nil || !ts.Up {
+-			continue
+-		}
+-		if ts.Handshake == 0 || time.Since(time.UnixMilli(ts.Handshake)) > age {
+-			out = append(out, name)
++		for _, p := range c.peers {
++			host, _, err := net.SplitHostPort(p.endpoint)
++			if err != nil {
++				continue
++			}
++			if _, err := netip.ParseAddr(host); err == nil {
++				continue // a literal address: nothing to look up
++			}
++			hs := s.handshake[name][p.publicKey]
++			if hs == 0 || time.Since(time.UnixMilli(hs)) > age {
++				out = append(out, stalePeer{tunnel: name, ifname: c.ifname, key: p.publicKey, endpoint: p.endpoint})
++			}
+ 		}
+ 	}
+ 	return out
+ }
+ 
+-// reresolve looks up a tunnel's endpoint names again and gives WireGuard the new addresses,
+-// without touching the interface or routes.
+-func (s *wgState) reresolve(name string) {
+-	if c := s.up[name]; c != nil {
+-		if err := configureDevice(c); err != nil {
+-			log.Printf("%s: %v", name, err)
+-		}
++// refresh looks the peer's endpoint up again and updates only that peer's endpoint: the
++// interface, the routes and every other peer (and its session) stay as they are.
++func (p stalePeer) refresh() {
++	sa, err := resolveEndpoint(p.endpoint)
++	if err != nil {
++		log.Printf("%s: %v", p.tunnel, err)
++		return
++	}
++	conn, fam, err := wgConn()
++	if err != nil {
++		return
++	}
++	defer conn.Close()
++	ae := mnl.NewAttributeEncoder()
++	ae.String(unix.WGDEVICE_A_IFNAME, p.ifname)
++	ae.Nested(unix.WGDEVICE_A_PEERS, func(pe *mnl.AttributeEncoder) error {
++		pe.Nested(0, func(e *mnl.AttributeEncoder) error {
++			e.Bytes(unix.WGPEER_A_PUBLIC_KEY, p.key[:])
++			e.Uint32(unix.WGPEER_A_FLAGS, unix.WGPEER_F_UPDATE_ONLY)
++			e.Bytes(unix.WGPEER_A_ENDPOINT, sa)
++			return nil
++		})
++		return nil
++	})
++	data, err := ae.Encode()
++	if err != nil {
++		return
++	}
++	if _, err := conn.Execute(genetlink.Message{
++		Header: genetlink.Header{Command: unix.WG_CMD_SET_DEVICE, Version: fam.Version},
++		Data:   data,
++	}, fam.ID, mnl.Request|mnl.Acknowledge); err != nil {
++		log.Printf("%s: updating an endpoint: %v", p.tunnel, err)
+ 	}
+ }
+ 
+@@ -486,6 +536,7 @@ func (s *wgState) refreshCounters(st map[string]*tunnelStatus) {
+ 			continue
+ 		}
+ 		var rx, tx, hs int64
++		shakes := map[[32]byte]int64{}
+ 		for _, m := range msgs {
+ 			ad, err := mnl.NewAttributeDecoder(m.Data)
+ 			if err != nil {
+@@ -498,8 +549,13 @@ func (s *wgState) refreshCounters(st map[string]*tunnelStatus) {
+ 				ad.Nested(func(peers *mnl.AttributeDecoder) error {
+ 					for peers.Next() {
+ 						peers.Nested(func(p *mnl.AttributeDecoder) error {
++							var key [32]byte
++							var peerHs int64
++							defer func() { shakes[key] = peerHs }()
+ 							for p.Next() {
+ 								switch p.Type() {
++								case unix.WGPEER_A_PUBLIC_KEY:
++									copy(key[:], p.Bytes())
+ 								case unix.WGPEER_A_RX_BYTES:
+ 									rx += int64(p.Uint64())
+ 								case unix.WGPEER_A_TX_BYTES:
+@@ -509,7 +565,9 @@ func (s *wgState) refreshCounters(st map[string]*tunnelStatus) {
+ 									if len(b) >= 16 {
+ 										sec := int64(binary.NativeEndian.Uint64(b[0:]))
+ 										nsec := int64(binary.NativeEndian.Uint64(b[8:]))
+-										if ms := sec*1000 + nsec/1e6; ms > hs {
++										ms := sec*1000 + nsec/1e6
++										peerHs = ms
++										if ms > hs {
+ 											hs = ms
+ 										}
+ 									}
+@@ -523,5 +581,6 @@ func (s *wgState) refreshCounters(st map[string]*tunnelStatus) {
+ 			}
+ 		}
+ 		ts.Rx, ts.Tx, ts.Handshake = rx, tx, hs
++		s.handshake[name] = shakes
+ 	}
+ }
+-- 
+2.56.1
+

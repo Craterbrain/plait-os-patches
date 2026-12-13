@@ -1,0 +1,27 @@
+# The resources each app shows as its icon (application android:icon and android:roundIcon; no launcher entry has its
+# own other than these). Read from build 202612111815's manifests. If an app's update renames one, its old icon is back.
+com.android.dialer mipmap/ic_launcher mipmap/ic_launcher_round
+com.android.messaging mipmap/ic_launcher
+com.android.contacts mipmap/ic_launcher mipmap/ic_launcher_round
+app.grapheneos.camera mipmap/ic_launcher
+com.android.gallery3d mipmap/ic_launcher mipmap/ic_launcher_round
+app.vanadium.browser drawable/ic_launcher drawable/ic_launcher_round
+com.android.documentsui mipmap/ic_launcher
+com.android.settings mipmap/ic_launcher mipmap/ic_launcher_round
+com.android.deskclock mipmap/ic_launcher mipmap/ic_launcher_round
+app.plait.calendar drawable/calendar_icon
+com.android.calculator2 mipmap/ic_launcher mipmap/ic_launcher_round
+app.grapheneos.apps mipmap/ic_launcher
+app.attestation.auditor mipmap/ic_launcher
+app.grapheneos.pdfviewer mipmap/ic_launcher
+app.plait.backup mipmap/ic_launcher
+app.plait.broker mipmap/ic_launcher mipmap/ic_launcher_round
+app.plait.shield mipmap/ic_launcher mipmap/ic_launcher_round
+app.plait.scan mipmap/ic_launcher
+app.plait.shares drawable/ic_shares
+app.loudness mipmap/ic_launcher
+at.bitfire.davdroid mipmap/ic_launcher
+org.localsend.localsend_app mipmap/ic_launcher
+com.android.privatespace mipmap/ic_app_icon
+com.android.stk drawable/ic_launcher_sim_toolkit
+vibes.launcher.angel mipmap/ic_launcher mipmap/ic_launcher_round

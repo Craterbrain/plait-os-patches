@@ -51,4 +51,25 @@ class GrantTokenTest {
         assertFalse(g.allows(GrantToken.SCOPE_BACKUP, "com.example", now = 2_000L))
         assertTrue(grant(exp = GrantToken.STANDING).allows(GrantToken.SCOPE_BACKUP, "anything", now = Long.MAX_VALUE))
     }
+
+    @Test
+    fun payloadUsesStableFieldAndSetOrdering() {
+        val token = grant(targets = linkedSetOf("org.example", "com.example")).copy(
+            scopes = linkedSetOf(GrantToken.SCOPE_RESTORE, GrantToken.SCOPE_BACKUP),
+            expiresAt = Long.MAX_VALUE,
+        )
+        val expected = """
+            cert=${"ab".repeat(32)}
+            exp=${Long.MAX_VALUE}
+            iat=1000
+            id=g-1
+            pkg=app.plait.backup
+            scopes=backup.apps,restore.apps
+            targets=com.example,org.example
+            uid=10123
+            v=1
+        """.trimIndent()
+        assertEquals(expected, token.payload())
+        assertEquals(token, GrantToken.parse(expected))
+    }
 }

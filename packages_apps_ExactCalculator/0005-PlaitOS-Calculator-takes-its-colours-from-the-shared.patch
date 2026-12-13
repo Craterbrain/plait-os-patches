@@ -1,0 +1,220 @@
+From 8860fb952e4fd1eaaba49d98ef0284e4708205e4 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Fri, 11 Dec 2026 11:18:51 -0600
+Subject: [PATCH] PlaitOS: Calculator takes its colours from the shared
+ plait-design library
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
+---
+ Android.bp                       |  1 +
+ AndroidManifest.xml              |  2 +-
+ res/values-night/color.xml       | 60 --------------------------------
+ res/values-night/plait_bools.xml |  4 ---
+ res/values/color.xml             | 38 ++++++++++----------
+ res/values/plait_bools.xml       |  5 ---
+ res/values/themes.xml            |  5 ++-
+ 7 files changed, 22 insertions(+), 93 deletions(-)
+ delete mode 100644 res/values-night/color.xml
+ delete mode 100644 res/values-night/plait_bools.xml
+ delete mode 100644 res/values/plait_bools.xml
+
+diff --git a/Android.bp b/Android.bp
+index 49323c4..1664c5a 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -19,5 +19,6 @@ android_app {
+         "androidx.gridlayout_gridlayout",
+         "androidx.recyclerview_recyclerview",
+         "androidx.viewpager_viewpager",
++        "plait-design-res",
+     ],
+ }
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index 5aecff4..5822556 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -18,7 +18,7 @@
+ <manifest
+     xmlns:android="http://schemas.android.com/apk/res/android"
+     package="com.android.calculator2"
+-    android:versionCode="41">
++    android:versionCode="42">
+     <!-- PlaitOS: above the platform's default (37), so the restyle can be installed as an
+          update of the ROM's copy; raise it again for the next app-only update -->
+ 
+diff --git a/res/values-night/color.xml b/res/values-night/color.xml
+deleted file mode 100644
+index 9d7b0b0..0000000
+--- a/res/values-night/color.xml
++++ /dev/null
+@@ -1,60 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!--
+-  Copyright (C) 2014 The Android Open Source Project
+-
+-  Licensed under the Apache License, Version 2.0 (the "License");
+-  you may not use this file except in compliance with the License.
+-  You may obtain a copy of the License at
+-
+-    http://www.apache.org/licenses/LICENSE-2.0
+-
+-  Unless required by applicable law or agreed to in writing, software
+-  distributed under the License is distributed on an "AS IS" BASIS,
+-  WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+-  See the License for the specific language governing permissions and
+-  limitations under the License.
+-  -->
+-
+-<!-- PlaitOS: the PlaitOS look (dark). Every color comes from the wallpaper's Material You palettes
+-     (system_accent1 = primary, accent2 = secondary, neutral1/2 = surfaces), like the other PlaitOS apps;
+-     the light twin is in values/color.xml. -->
+-<resources>
+-
+-    <!-- Accent: history labels, cursor and selection. -->
+-    <color name="calculator_accent_color">@android:color/system_accent1_200</color>
+-
+-    <!-- Fills the display when it is cleared (primary container). -->
+-    <color name="calculator_primary_color">@android:color/system_accent1_700</color>
+-
+-    <!-- Status bar: the same surface as the display. -->
+-    <color name="calculator_statusbar_color">@android:color/system_neutral1_900</color>
+-
+-    <!-- Error (Material 3 error). -->
+-    <color name="calculator_error_color">#F2B8B5</color>
+-
+-    <!-- Display (surface). -->
+-    <color name="display_background_color">@android:color/system_neutral1_900</color>
+-    <color name="display_formula_text_color">@android:color/system_neutral1_100</color>
+-    <color name="display_result_text_color">@android:color/system_neutral2_200</color>
+-    <color name="display_result_exponent_text_color">@android:color/system_neutral2_500</color>
+-
+-    <!-- Numbers: a tonal surface one step from the display. -->
+-    <color name="pad_numeric_background_color">@android:color/system_neutral2_800</color>
+-    <color name="pad_button_text_color">@android:color/system_neutral1_100</color>
+-
+-    <!-- Operators: secondary container. -->
+-    <color name="pad_operator_background_color">@android:color/system_accent2_700</color>
+-    <color name="pad_operator_text_color">@android:color/system_accent2_100</color>
+-
+-    <!-- Functions (the pad that slides in): primary container, the one accent. -->
+-    <color name="pad_advanced_background_color">@android:color/system_accent1_700</color>
+-    <color name="pad_button_advanced_text_color">@android:color/system_accent1_100</color>
+-
+-    <!-- Ripples. -->
+-    <color name="pad_button_ripple_color">#33FFFFFF</color>
+-    <color name="pad_button_advanced_ripple_color">#33FFFFFF</color>
+-
+-    <!-- Empty history. -->
+-    <color name="empty_history_color">@android:color/system_neutral1_800</color>
+-
+-</resources>
+diff --git a/res/values-night/plait_bools.xml b/res/values-night/plait_bools.xml
+deleted file mode 100644
+index b4cdc67..0000000
+--- a/res/values-night/plait_bools.xml
++++ /dev/null
+@@ -1,4 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<resources>
+-    <bool name="plait_light_bars">false</bool>
+-</resources>
+diff --git a/res/values/color.xml b/res/values/color.xml
+index ba84cf5..50490dc 100644
+--- a/res/values/color.xml
++++ b/res/values/color.xml
+@@ -15,46 +15,44 @@
+   limitations under the License.
+   -->
+ 
+-<!-- PlaitOS: the PlaitOS look (light). Every color comes from the wallpaper's Material You palettes
+-     (system_accent1 = primary, accent2 = secondary, neutral1/2 = surfaces), like the other PlaitOS apps;
+-     the dark one is in values-night/color.xml. -->
++<!-- PlaitOS: which of plait-design's colour roles each part takes; light and dark come with the roles. -->
+ <resources>
+ 
+     <!-- Accent: history labels, cursor and selection. -->
+-    <color name="calculator_accent_color">@android:color/system_accent1_600</color>
++    <color name="calculator_accent_color">@color/plait_primary</color>
+ 
+     <!-- Fills the display when it is cleared (primary container). -->
+-    <color name="calculator_primary_color">@android:color/system_accent1_100</color>
++    <color name="calculator_primary_color">@color/plait_primary_container</color>
+ 
+     <!-- Status bar: the same surface as the display. -->
+-    <color name="calculator_statusbar_color">@android:color/system_neutral1_10</color>
++    <color name="calculator_statusbar_color">@color/plait_surface</color>
+ 
+     <!-- Error (Material 3 error). -->
+-    <color name="calculator_error_color">#B3261E</color>
++    <color name="calculator_error_color">@color/plait_error</color>
+ 
+     <!-- Display (surface). -->
+-    <color name="display_background_color">@android:color/system_neutral1_10</color>
+-    <color name="display_formula_text_color">@android:color/system_neutral1_900</color>
+-    <color name="display_result_text_color">@android:color/system_neutral2_700</color>
+-    <color name="display_result_exponent_text_color">@android:color/system_neutral2_400</color>
++    <color name="display_background_color">@color/plait_surface</color>
++    <color name="display_formula_text_color">@color/plait_on_surface</color>
++    <color name="display_result_text_color">@color/plait_on_surface_variant</color>
++    <color name="display_result_exponent_text_color">@color/plait_on_surface_variant</color>
+ 
+     <!-- Numbers: a tonal surface one step from the display. -->
+-    <color name="pad_numeric_background_color">@android:color/system_neutral2_100</color>
+-    <color name="pad_button_text_color">@android:color/system_neutral1_900</color>
++    <color name="pad_numeric_background_color">@color/plait_surface_container</color>
++    <color name="pad_button_text_color">@color/plait_on_surface</color>
+ 
+     <!-- Operators: secondary container. -->
+-    <color name="pad_operator_background_color">@android:color/system_accent2_100</color>
+-    <color name="pad_operator_text_color">@android:color/system_accent2_900</color>
++    <color name="pad_operator_background_color">@color/plait_secondary_container</color>
++    <color name="pad_operator_text_color">@color/plait_on_secondary_container</color>
+ 
+     <!-- Functions (the pad that slides in): primary container, the one accent. -->
+-    <color name="pad_advanced_background_color">@android:color/system_accent1_100</color>
+-    <color name="pad_button_advanced_text_color">@android:color/system_accent1_900</color>
++    <color name="pad_advanced_background_color">@color/plait_primary_container</color>
++    <color name="pad_button_advanced_text_color">@color/plait_on_primary_container</color>
+ 
+     <!-- Ripples. -->
+-    <color name="pad_button_ripple_color">#1F000000</color>
+-    <color name="pad_button_advanced_ripple_color">#1F000000</color>
++    <color name="pad_button_ripple_color">@color/plait_hairline</color>
++    <color name="pad_button_advanced_ripple_color">@color/plait_hairline</color>
+ 
+     <!-- Empty history. -->
+-    <color name="empty_history_color">@android:color/system_neutral1_50</color>
++    <color name="empty_history_color">@color/plait_surface_container_low</color>
+ 
+ </resources>
+diff --git a/res/values/plait_bools.xml b/res/values/plait_bools.xml
+deleted file mode 100644
+index 5d87d9b..0000000
+--- a/res/values/plait_bools.xml
++++ /dev/null
+@@ -1,5 +0,0 @@
+-<?xml version="1.0" encoding="utf-8"?>
+-<!-- PlaitOS: dark status and navigation bar icons on the light theme (values-night has false) -->
+-<resources>
+-    <bool name="plait_light_bars">true</bool>
+-</resources>
+diff --git a/res/values/themes.xml b/res/values/themes.xml
+index 5363ebb..c46c305 100644
+--- a/res/values/themes.xml
++++ b/res/values/themes.xml
+@@ -17,9 +17,8 @@
+ 
+ <resources>
+ 
+-    <!-- PlaitOS: follows the system's dark theme (dark is the PlaitOS default), colors from the
+-         wallpaper (values/color.xml, values-night/color.xml) -->
+-    <style name="Theme" parent="@android:style/Theme.DeviceDefault.DayNight">
++    <!-- PlaitOS: the shared theme (plait-design), so dialogs, menus and bars match the other apps -->
++    <style name="Theme" parent="@style/PlaitTheme">
+         <item name="android:colorPrimary">@color/display_background_color</item>
+         <item name="android:colorAccent">@color/calculator_accent_color</item>
+         <item name="android:colorControlActivated">@color/calculator_accent_color</item>
+-- 
+2.56.1
+

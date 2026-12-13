@@ -1,0 +1,13 @@
+// plait-capture: reads packets for Scan's packet capture and streams them to Plait Broker. See plait-capture.c.
+cc_binary {
+    name: "plait-capture",
+    srcs: ["plait-capture.c"],
+    shared_libs: ["libcutils"],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Werror",
+    ],
+    system_ext_specific: true,
+    init_rc: ["plait_capture.rc"],
+}

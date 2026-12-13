@@ -9,10 +9,10 @@ android {
 
   defaultConfig {
     applicationId = "app.plait.design.sample"
-    minSdk = 31
+    minSdk = 34
     targetSdk = 35
-    versionCode = 1
-    versionName = "0.1"
+    versionCode = 2
+    versionName = "0.2"
   }
 
   buildFeatures { compose = true }
@@ -20,5 +20,6 @@ android {
 
 dependencies {
   implementation(project(":design"))
+  implementation(project(":views"))
   implementation(libs.androidx.activity.compose)
 }

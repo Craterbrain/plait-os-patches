@@ -1,7 +1,5 @@
 package app.plait.broker
 
-import app.plait.design.PlaitSwitch
-import app.plait.design.PlaitFilledButton
 import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
@@ -22,12 +20,9 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,6 +37,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
 import app.plait.broker.server.CapGroups
+import app.plait.design.PlaitCard
+import app.plait.design.PlaitFilledButton
+import app.plait.design.PlaitMessageDialog
+import app.plait.design.PlaitSwitch
+import app.plait.design.PlaitTextButton
 
 /**
  * An app that was already allowed, and has since updated what it declares, starts this with startActivityForResult to
@@ -132,12 +132,7 @@ class RedeclareActivity : ComponentActivity() {
     private fun Content(pkg: String) {
         when (val s = screen) {
             Screen.Loading -> {}
-            is Screen.Message -> AlertDialog(
-                onDismissRequest = { reply(statusOnly ?: "later", 0, 0) },
-                title = { Text("Broker") },
-                text = { Text(s.text) },
-                confirmButton = { TextButton(onClick = { reply(statusOnly ?: "later", 0, 0) }) { Text("OK") } },
-            )
+            is Screen.Message -> PlaitMessageDialog(s.text, { reply(statusOnly ?: "later", 0, 0) }, title = "Broker")
             is Screen.Review -> Review(s, pkg)
         }
     }
@@ -164,7 +159,7 @@ class RedeclareActivity : ComponentActivity() {
                 }
                 itemsIndexed(r.items) { i, d ->
                     val on = i !in off
-                    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainer) {
+                    PlaitCard {
                         Row(
                             Modifier.fillMaxWidth().clickable { off = if (on) off + i else off - i }.padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 14.dp),
                             verticalAlignment = Alignment.CenterVertically
@@ -188,7 +183,7 @@ class RedeclareActivity : ComponentActivity() {
                         )
                         Spacer(Modifier.size(12.dp))
                         PlaitFilledButton(onClick = { apply(r, chosen) }, modifier = Modifier.fillMaxWidth()) { Text(if (chosen.isEmpty()) "Allow none of them" else "Authorize") }
-                        TextButton(onClick = { reply("later", 0, 0) }) { Text("Not now") }
+                        PlaitTextButton("Not now", { reply("later", 0, 0) })
                     }
                 }
             }

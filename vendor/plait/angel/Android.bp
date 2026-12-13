@@ -2,7 +2,8 @@
 // option beside Launcher3 (Launcher3 stays the default home app; pick Angel in Settings > Apps > Default apps).
 //
 // A system app, so its android:persistent keeps it running by itself and it skips the "locked in memory" notification.
-// Not privileged: it asks for no privileged permission. Signed by the ROM build like every other app: the build signs it
+// Privileged for one permission, READ_WALLPAPER_INTERNAL (its allowlist is beside it): text that follows the
+// wallpaper's light and dark parts reads the wallpaper, which other apps can only do with all-files access. Signed by the ROM build like every other app: the build signs it
 // with the dev cert and the release step swaps that for the PlaitOS release key. One set of keys for the whole system,
 // nothing separate to explain. The cost: Angel's own releases (signed with the Angel key) will not install over this
 // copy, so an update of Angel means a new ROM build.
@@ -10,8 +11,17 @@ android_app_import {
     name: "AngelLauncher",
     apk: "AngelLauncher.apk",
     default_dev_cert: true,
+    privileged: true,
     system_ext_specific: true,
     dex_preopt: {
         enabled: false,
     },
+}
+
+prebuilt_etc {
+    name: "privapp-permissions-vibes.launcher.angel",
+    src: "privapp-permissions-vibes.launcher.angel.xml",
+    sub_dir: "permissions",
+    system_ext_specific: true,
+    filename_from_src: true,
 }

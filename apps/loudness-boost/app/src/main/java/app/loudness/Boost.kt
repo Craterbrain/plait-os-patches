@@ -1,12 +1,17 @@
 package app.loudness
 
 import android.content.Context
+import android.media.audiofx.AudioEffect
 import android.media.audiofx.DynamicsProcessing
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import kotlin.math.sqrt
 
 /**
- * The loudness chain: a 15-band EQ, a gain, then a limiter so the gain cannot clip. With the EQ
+ * The loudness chain: a 15-band EQ, gain, and a limiter to reduce clipping. With the EQ
  * on, the gain is folded into the band gains (one stage); with it off, it moves to the input gain.
  * Runs in Android's own DynamicsProcessing effect inside the audio HAL; this app only configures it.
  */
@@ -52,63 +57,134 @@ object Boost {
 
     private const val PREFS = "boost"
 
-    fun load(context: Context): Settings {
-        val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        val bands = p.getString("bands", null)?.split(';')?.mapNotNull { it.toFloatOrNull() }
-            ?.takeIf { it.size == CENTERS.size }?.toFloatArray() ?: FloatArray(CENTERS.size)
+    private val main by lazy { Handler(Looper.getMainLooper()) }
+    private val worker by lazy {
+        Handler(HandlerThread(TAG).apply { start() }.looper)
+    }
+    private val pendingSave = Any()
+
+    // The current settings and screen observers belong to the main thread.
+    private var started = false
+    private var current: Settings? = null
+    private val observers = mutableSetOf<(Settings) -> Unit>()
+
+    fun start(context: Context) {
+        if (started) return
+        started = true
+        val app = context.applicationContext
+        worker.post {
+            val settings = readSettings(app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).all)
+            main.post { publish(settings) }
+            applySettings(settings)
+        }
+    }
+
+    fun observe(observer: (Settings) -> Unit) {
+        observers.add(observer)
+        current?.let(observer)
+    }
+
+    fun stopObserving(observer: (Settings) -> Unit) {
+        observers.remove(observer)
+    }
+
+    internal fun readSettings(values: Map<String, *>): Settings {
+        val gainDb = (values["gain_db"] as? Float)?.takeIf { it.isFinite() } ?: 0f
         return Settings(
-            processing = p.getBoolean("processing", true),
-            eqOn = p.getBoolean("eq_on", true),
-            gainOn = p.getBoolean("gain_on", true),
-            gainDb = p.getFloat("gain_db", 0f).coerceIn(0f, MAX_GAIN_DB),
-            bands = bands,
-            preset = p.getString("preset", "Flat") ?: "Flat"
+            processing = values["processing"] as? Boolean ?: true,
+            eqOn = values["eq_on"] as? Boolean ?: true,
+            gainOn = values["gain_on"] as? Boolean ?: true,
+            gainDb = gainDb.coerceIn(0f, MAX_GAIN_DB),
+            bands = loadBands(values["bands"] as? String),
+            preset = values["preset"] as? String ?: "Flat"
         )
     }
 
-    fun save(context: Context, s: Settings) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putBoolean("processing", s.processing)
-            .putBoolean("eq_on", s.eqOn)
-            .putBoolean("gain_on", s.gainOn)
-            .putFloat("gain_db", s.gainDb.coerceIn(0f, MAX_GAIN_DB))
-            .putString("bands", s.bands.joinToString(";"))
-            .putString("preset", s.preset)
-            .apply()
+    private fun loadBands(saved: String?): FloatArray {
+        val values = saved?.split(';')
+        val bands = FloatArray(CENTERS.size)
+        if (values?.size == bands.size) {
+            for (i in bands.indices) {
+                bands[i] = values[i].toFloatOrNull()?.takeIf { it.isFinite() }
+                    ?.coerceIn(-BAND_RANGE_DB, BAND_RANGE_DB) ?: 0f
+            }
+        }
+        return bands
     }
 
-    // ---- effect ----
+    internal fun encodeBands(bands: FloatArray): String = bands.joinToString(";")
 
+    fun save(context: Context, settings: Settings) {
+        val app = context.applicationContext
+        // A drag can produce changes faster than disk and the audio service can handle them.
+        // Each write contains the entire snapshot, so only the newest pending write is needed.
+        worker.removeCallbacksAndMessages(pendingSave)
+        worker.postAtTime({
+            val saved = app.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putBoolean("processing", settings.processing)
+                .putBoolean("eq_on", settings.eqOn)
+                .putBoolean("gain_on", settings.gainOn)
+                .putFloat("gain_db", settings.gainDb)
+                .putString("bands", encodeBands(settings.bands))
+                .putString("preset", settings.preset)
+                .commit()
+            if (!saved) Log.e(TAG, "Could not save audio settings")
+            applySettings(settings)
+        }, pendingSave, SystemClock.uptimeMillis())
+        publish(settings)
+    }
+
+    private fun publish(settings: Settings) {
+        current = settings
+        for (observer in observers.toList()) observer(settings)
+    }
+
+    // Effect ownership and callbacks stay on the worker for the life of the process.
     private var effect: DynamicsProcessing? = null
+    private var requestedSettings: Settings? = null
 
-    /**
-     * Applies the saved settings: attaches the effect (or updates it), or releases it when
-     * processing is off so it costs nothing. The effect lives as long as this process; the Magisk
-     * module installs the app as a persistent system app so Android never kills it.
-     */
-    @Synchronized
-    fun ensure(context: Context) {
-        val s = load(context)
+    private fun applySettings(settings: Settings) {
+        requestedSettings = settings
         try {
-            if (!s.processing) {
-                effect?.release()
-                effect = null
+            if (!settings.processing) {
+                releaseEffect()
                 Log.i(TAG, "Processing off")
                 return
             }
-            val dp = effect?.takeIf { it.hasControl() } ?: run {
-                effect?.release()
-                create().also { effect = it }
+            val dp = effect ?: create().also { created ->
+                effect = created
+                created.setControlStatusListener { source, hasControl ->
+                    if (hasControl && source === effect) requestedSettings?.let(::applySettings)
+                }
             }
-            apply(dp, s)
-            Log.i(TAG, "Processing on, gain ${if (s.gainOn) "+${s.gainDb} dB" else "off"}, EQ ${if (s.eqOn) s.preset else "off"}")
-        } catch (e: Exception) {
-            Log.e(TAG, "Could not attach DynamicsProcessing to the output mix", e)
+            if (!dp.hasControl()) return
+            apply(dp, settings)
+            Log.i(TAG, "Processing on, gain ${if (settings.gainOn) "+${settings.gainDb} dB" else "off"}, EQ ${if (settings.eqOn) settings.preset else "off"}")
+        } catch (e: RuntimeException) {
+            Log.e(TAG, "Could not configure DynamicsProcessing on the output mix", e)
+            // Keep listening if another client took control during configuration.
+            if (runCatching { effect?.hasControl() }.getOrNull() != false) {
+                try {
+                    releaseEffect()
+                } catch (releaseError: RuntimeException) {
+                    Log.e(TAG, "Could not release DynamicsProcessing", releaseError)
+                }
+            }
+        }
+    }
+
+    private fun releaseEffect() {
+        val previous = effect ?: return
+        effect = null
+        try {
+            previous.setControlStatusListener(null)
+        } finally {
+            previous.release()
         }
     }
 
     /** DynamicsProcessing bands are defined by their upper cutoff; use the midpoint to the next centre. */
-    private fun cutoffHz(i: Int): Float =
+    internal fun cutoffHz(i: Int): Float =
         if (i == CENTERS.lastIndex) 20000f else sqrt(CENTERS[i] * CENTERS[i + 1])
 
     private fun create(): DynamicsProcessing {
@@ -138,6 +214,7 @@ object Boost {
                 LIMITER_ATTACK_MS, LIMITER_RELEASE_MS, LIMITER_RATIO, LIMITER_THRESHOLD_DB, 0f
             )
         )
-        dp.enabled = true
+        val status = dp.setEnabled(true)
+        check(status == AudioEffect.SUCCESS) { "Could not enable DynamicsProcessing (status $status)" }
     }
 }

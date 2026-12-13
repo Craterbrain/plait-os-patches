@@ -5,11 +5,16 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.io.File
 import java.util.Base64
 
 class AppMetaTest {
+    @get:Rule
+    val temp = TemporaryFolder(File("/tmp"))
+
     private val png = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4, 5, 6, 7, 8)
 
     @Test
@@ -24,6 +29,16 @@ class AppMetaTest {
     }
 
     @Test
+    fun labelLimitDoesNotSplitASupplementaryCharacter() {
+        val rocket = "🚀"
+        val fits = "a".repeat(AppMeta.MAX_LABEL_CHARS - 2) + rocket
+        assertEquals(fits, AppMeta.parseLabel(fits + "more"))
+
+        val prefix = "a".repeat(AppMeta.MAX_LABEL_CHARS - 1)
+        assertEquals(prefix, AppMeta.parseLabel(prefix + rocket + "more"))
+    }
+
+    @Test
     fun onlySmallPngsAreIcons() {
         assertTrue(AppMeta.looksLikeIcon(png))
         assertFalse(AppMeta.looksLikeIcon(null))
@@ -35,7 +50,7 @@ class AppMetaTest {
     /** Runs the listing script against a real folder with a real shell, then parses what it printed. */
     @Test
     fun theListingScriptFindsNamesAndIcons() {
-        val root = File("build/archives-test").apply { deleteRecursively(); mkdirs() }
+        val root = temp.newFolder()
         fun archive(pkg: String, label: String?, icon: ByteArray?) {
             val d = File(root, "apps/$pkg/user_0").apply { mkdirs() }
             File(d, "apk.tar.zst.enc").writeBytes(ByteArray(2048))
@@ -73,5 +88,19 @@ class AppMetaTest {
         val list = DevRootBackend.parseList(out)
         assertEquals(listOf("ok.app.pkg"), list.map { it.packageName })
         assertNull(list.single().iconPng)
+    }
+
+    @Test
+    fun missingAndOversizedMetadataDoNotBreakListing() {
+        val dir = java.nio.file.Files.createTempDirectory("plait-metadata").toFile()
+        try {
+            val file = File(dir, "icon.png")
+            assertNull(AppMeta.readBounded(file, 8))
+            file.writeBytes(png)
+            assertNull(AppMeta.readBounded(file, png.size - 1))
+            assertArrayEquals(png, AppMeta.readBounded(file, png.size))
+        } finally {
+            dir.deleteRecursively()
+        }
     }
 }

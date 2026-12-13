@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:title="Display &amp; touch">
+  <com.android.settingslib.widget.MainSwitchPreference android:key="main" android:title="Use this feature" android:defaultValue="true"/>
+  <com.android.settingslib.widget.ActionButtonsPreference android:key="actions"/>
+  <PreferenceCategory android:title="Brightness">
+    <Preference android:key="level" android:icon="@drawable/ps_brightness" android:title="Brightness level" android:summary="48%"/>
+    <SwitchPreferenceCompat android:icon="@drawable/ps_tune" android:title="Adaptive brightness" android:summary="On" android:defaultValue="true"/>
+    <SwitchPreferenceCompat android:icon="@drawable/ps_dark" android:title="Dark theme"/>
+  </PreferenceCategory>
+  <PreferenceCategory android:title="No icons">
+    <Preference android:title="Screen timeout" android:summary="After 30 seconds"/>
+    <ListPreference android:key="dialog" android:title="Choose one (dialog)" android:entries="@array/choices" android:entryValues="@array/choices" android:dialogTitle="Choose one"/>
+    <EditTextPreference android:title="Name (dialog)" android:dialogTitle="Device name" android:key="name"/>
+    <Preference android:title="Disabled row" android:summary="Not available" android:enabled="false"/>
+  </PreferenceCategory>
+  <Preference android:icon="@drawable/ps_info" android:title="A row on its own"/>
+  <com.android.settingslib.widget.ButtonPreference android:title="Filled button"/>
+  <com.android.settingslib.widget.ButtonPreference android:title="Tonal button" app:buttonPreferenceType="tonal"/>
+  <com.android.settingslib.widget.ButtonPreference android:title="Outline, extra" app:buttonPreferenceType="outline" app:buttonPreferenceSize="extra"/>
+  <com.android.settingslib.widget.BannerMessagePreference android:key="banner" android:title="A problem" android:summary="What happened, and what to do about it."/>
+  <com.android.settingslib.widget.StatusBannerPreference android:key="status" android:title="Looks good" android:summary="No problems found" app:iconLevel="low"/>
+  <com.android.settingslib.widget.CardPreference android:title="A suggestion" android:summary="Something worth trying"/>
+  <com.android.settingslib.widget.SettingsSpinnerPreference android:key="spinner"/>
+  <com.android.settingslib.widget.UsageProgressBarPreference android:key="usage" android:title="Storage"/>
+  <com.android.settingslib.widget.SliderPreference android:key="slider" android:title="A slider" android:max="10" android:defaultValue="4"/>
+  <com.android.settingslib.widget.FooterPreference android:title="A footer that explains the page in a sentence or two."/>
+</PreferenceScreen>

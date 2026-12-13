@@ -1,0 +1,80 @@
+From 709aa6dadfcf9fd06364b970b2ab5150e9fc1899 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 00:07:13 -0600
+Subject: [PATCH] PlaitOS: custom color sliders keep a 12 dp track, no gap at
+ the thumb
+
+A new track drawable per move was laid out at the bar's full height (thin before the first touch, thick after);
+the tracks are now made once and recolored. The split track's gap showed the dark dialog. versionCode 40078.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
+---
+ AndroidManifest.xml                           |  2 +-
+ .../filtershow/editors/EditorDraw.java        | 20 +++++++++++++------
+ 2 files changed, 15 insertions(+), 7 deletions(-)
+
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index fd7c282..ec9fbc4 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -1,6 +1,6 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ 
+-<manifest android:versionCode="40077"
++<manifest android:versionCode="40078"
+         android:versionName="1.1.40068"
+         xmlns:android="http://schemas.android.com/apk/res/android"
+         package="com.android.gallery3d">
+diff --git a/src/com/android/gallery3d/filtershow/editors/EditorDraw.java b/src/com/android/gallery3d/filtershow/editors/EditorDraw.java
+index ce2edeb..336d116 100644
+--- a/src/com/android/gallery3d/filtershow/editors/EditorDraw.java
++++ b/src/com/android/gallery3d/filtershow/editors/EditorDraw.java
+@@ -327,6 +327,9 @@ public class EditorDraw extends Editor {
+                 R.string.plait_markup_brightness};
+         int[] max = {360, 100, 100};
+         SeekBar[] bars = new SeekBar[3];
++        // Each track is made once at a fixed 12 dp and recolored in place: a new drawable on every move was laid
++        // out at the bar's full 48 dp (thin before the first touch, thick after)
++        GradientDrawable[] tracks = new GradientDrawable[3];
+         Runnable refresh = () -> {
+             int color = Color.HSVToColor(hsv);
+             GradientDrawable fill = rounded(color, 12);
+@@ -336,16 +339,18 @@ public class EditorDraw extends Editor {
+             float[] gray = {hsv[0], 0f, hsv[2]};
+             float[] dark = {hsv[0], hsv[1], 0f};
+             float[] bright = {hsv[0], hsv[1], 1f};
+-            int[][] tracks = {
++            int[][] colors = {
+                     {0xffff0000, 0xffffff00, 0xff00ff00, 0xff00ffff, 0xff0000ff, 0xffff00ff, 0xffff0000},
+                     {Color.HSVToColor(gray), Color.HSVToColor(new float[] {hsv[0], 1f, hsv[2]})},
+                     {Color.HSVToColor(dark), Color.HSVToColor(bright)}};
+             for (int i = 0; i < 3; i++) {
+-                GradientDrawable track = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+-                        tracks[i]);
+-                track.setCornerRadius(dp(6));
+-                track.setSize(0, dp(12));
+-                bars[i].setProgressDrawable(track);
++                if (tracks[i] == null) {
++                    tracks[i] = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, colors[i]);
++                    tracks[i].setCornerRadius(dp(6));
++                    bars[i].setProgressDrawable(tracks[i]);
++                } else {
++                    tracks[i].setColors(colors[i]);
++                }
+             }
+         };
+         for (int i = 0; i < 3; i++) {
+@@ -355,6 +360,9 @@ public class EditorDraw extends Editor {
+             body.addView(label);
+             SeekBar bar = new SeekBar(mContext);
+             bar.setMax(max[i]);
++            bar.setMinHeight(dp(12));
++            bar.setMaxHeight(dp(12));
++            bar.setSplitTrack(false); // no gap around the thumb (it showed the dialog's dark surface)
+             bar.setProgress(Math.round(channel == 0 ? hsv[0] : hsv[channel] * 100));
+             bar.setThumbTintList(ColorStateList.valueOf(mContext.getColor(R.color.plait_editor_accent)));
+             bar.setContentDescription(mContext.getText(labels[i]));
+-- 
+2.56.1
+

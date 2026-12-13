@@ -1,6 +1,9 @@
 package app.plait.backup
 
 import android.content.Context
+import androidx.core.content.edit
+import java.io.DataInputStream
+import java.io.EOFException
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import java.security.KeyStore
@@ -26,25 +29,30 @@ object KeyRing {
     fun hasPassphrase(context: Context) = prefs(context).contains("wrapped")
 
     /** Derives and stores a new current key (slow: PBKDF2). Older archives keep working with their own passphrase. */
+    @Synchronized
     fun setPassphrase(context: Context, passphrase: CharArray) {
         val key = ArchiveCrypto.derive(passphrase)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, wrapKey()) }
-        prefs(context).edit()
-            .putString("salt", b64(key.salt)).putInt("iterations", key.iterations)
-            .putString("iv", b64(cipher.iv)).putString("wrapped", b64(cipher.doFinal(key.bytes)))
-            .apply()
+        prefs(context).edit {
+            putString("salt", b64(key.salt))
+            putInt("iterations", key.iterations)
+            putString("iv", b64(cipher.iv))
+            putString("wrapped", b64(cipher.doFinal(key.bytes)))
+        }
         current = key
         session[b64(key.salt)] = key
     }
 
+    @Synchronized
     fun forget(context: Context) {
-        prefs(context).edit().clear().apply()
+        prefs(context).edit { clear() }
         current = null
         session.clear()
-        extra.use(null)
+        useExtraPassphrase(null)
     }
 
     /** The key new backups are encrypted with, or null if no passphrase is set. */
+    @Synchronized
     fun currentKey(context: Context): ArchiveCrypto.Key? {
         current?.let { return it }
         val p = prefs(context)
@@ -69,7 +77,11 @@ object KeyRing {
         return java.security.MessageDigest.isEqual(candidate.bytes, key.bytes)
     }
 
-    fun useExtraPassphrase(passphrase: CharArray?) = extra.use(passphrase)
+    @Synchronized
+    fun useExtraPassphrase(passphrase: CharArray?) {
+        recoveryFailedFor = null
+        extra.use(passphrase)
+    }
 
     /** A short fingerprint of a key for the log (a hash of it, 4 bytes: it identifies a key without being one). */
     fun fingerprint(key: ArchiveCrypto.Key) =
@@ -86,7 +98,12 @@ object KeyRing {
     fun recoverTyped(sample: java.io.File): String? {
         val typed = extra.typed()?.concatToString() ?: return null
         if (recoveryFailedFor == typed) return null
-        val header = sample.inputStream().use { it.readNBytes(ArchiveCrypto.headerSize()) }
+        val header = ByteArray(ArchiveCrypto.headerSize())
+        try {
+            DataInputStream(sample.inputStream()).use { it.readFully(header) }
+        } catch (_: EOFException) {
+            return null
+        }
         val (salt, iterations) = ArchiveCrypto.readParams(header) ?: return null
         val hit = PassphraseVariants.find(typed) { variant ->
             sample.inputStream().use { ArchiveCrypto.opensFirstChunk(it, ArchiveCrypto.derive(variant.toCharArray(), salt, iterations)) }
@@ -108,7 +125,7 @@ object KeyRing {
             android.util.Log.w("PlaitKeyRing", "the stored key could not be opened", e)
             throw KeystoreProblem("the key stored on this phone could not be opened (${e.javaClass.simpleName}: ${e.message})", e)
         }
-        val fromSession = session[b64(salt)]
+        val fromSession = session[b64(salt)]?.takeIf { it.iterations == iterations }
         android.util.Log.i("PlaitKeyRing", "key for salt ${b64(salt).take(6)}: " + when {
             fromSession != null -> "the stored key (salt matches)"
             extra.hasPassphrase() -> "derived from the typed older passphrase"

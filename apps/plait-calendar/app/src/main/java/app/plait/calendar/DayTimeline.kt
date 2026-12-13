@@ -3,7 +3,6 @@ package app.plait.calendar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -16,6 +15,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.plait.design.PlaitDivider
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
@@ -99,9 +99,9 @@ fun DayTimeline(
             Text(
                 hourLabel.format(LocalTime.of(hour, 0)),
                 Modifier.offset(y = y).width(gutter - 6.dp).padding(start = 8.dp),
-                style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant, maxLines = 1,
+                style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant, maxLines = 1,
             )
-            HorizontalDivider(Modifier.offset(x = gutter, y = y).width(maxWidth - gutter), color = colors.outlineVariant.copy(alpha = 0.4f))
+            PlaitDivider(Modifier.offset(x = gutter, y = y).width(maxWidth - gutter))
         }
         val area = maxWidth - gutter
         placed.forEach { p ->
@@ -124,7 +124,7 @@ fun DayTimeline(
                         maxLines = if (height >= 40.dp) 2 else 1, overflow = TextOverflow.Ellipsis)
                     if (height >= 44.dp) Text(
                         listOfNotNull(time, names[p.event.sourceId].takeIf { p.lanes == 1 }).joinToString(" · "),
-                        style = MaterialTheme.typography.labelSmall, color = colors.onSurfaceVariant,
+                        style = MaterialTheme.typography.labelMedium, color = colors.onSurfaceVariant,
                         maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }

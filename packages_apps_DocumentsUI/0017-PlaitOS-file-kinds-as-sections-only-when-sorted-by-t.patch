@@ -8,6 +8,7 @@ Documents...) and only then by name. Now those sections appear only for Sort by 
 sort shows Folders, then one Files list in that order alone (groupsByType, FileGroup.FILES).
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
 ---
  res/values/plait_files.xml                    |  1 +
  .../dirlist/DirectoryAddonsAdapter.java       |  3 ++-

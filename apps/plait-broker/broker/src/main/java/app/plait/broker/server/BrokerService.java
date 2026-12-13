@@ -465,6 +465,8 @@ public class BrokerService extends IShizukuService.Stub {
         final long generation = revocationGeneration(uid);
         if (c != null && !policy.isAllowed(uid)) return finished(c, 126, "", "Broker access was revoked");
         if (c != null && cmd != null && cmd.length > 0 && cmd[0].equals("plait-overlay")) return overlayCommand(c, uid, cmd);
+        if (c != null && cmd != null && cmd.length > 0 && cmd[0].equals("plait-tunnels")) return tunnelsCommand(c, uid, cmd);
+        if (c != null && cmd != null && cmd.length > 0 && cmd[0].equals("plait-capture")) return captureCommand(c, uid, cmd);
         // What is checked is exactly what runs: sh -c is unwrapped, the program resolved on the system partitions
         Exec.Command command;
         try {
@@ -565,6 +567,65 @@ public class BrokerService extends IShizukuService.Stub {
             return holdProcess(p, c, uid, generation);
         } catch (IOException e) {
             return finished(c, 1, "", "plait-overlay: " + e.getMessage() + "\n");
+        }
+    }
+
+    /**
+     * {@code plait-tunnels ...}: the system tunnels (Tailscale and WireGuard, vendor/plait/tunnels), asked once per app.
+     * See Tunnels.
+     */
+    private IRemoteProcess tunnelsCommand(Client c, int uid, String[] cmd) {
+        final long generation = revocationGeneration(uid);
+        String shown = Tunnels.describe(cmd);
+        if (!Tunnels.available()) {
+            policy.log(uid, c.packageName, "tunnels", shown, "refused: not on this system");
+            return finished(c, 1, "", "plait-tunnels: this system has no tunnel daemon (needs PlaitOS)\n");
+        }
+        // Only reading which tunnels are up: its own read-only key, unless the app already runs the tunnels
+        boolean statusOnly = cmd.length == 2 && cmd[1].equals("status")
+                && !Boolean.TRUE.equals(policy.decision(uid, Policy.CAP_ASK, "tunnels"));
+        String refusal = statusOnly
+                ? decide(c, uid, Classifier.Decision.ask("tunnel status", "see which system tunnels are on"), new ArrayList<>())
+                : decide(c, uid, Classifier.Decision.ask("tunnels",
+                        "run Tailscale and WireGuard tunnels for the whole phone"), new ArrayList<>());
+        if (refusal != null) {
+            policy.log(uid, c.packageName, "tunnels", shown, "refused: " + refusal);
+            return finished(c, 126, "", "plait-broker: " + refusal + "\n");
+        }
+        if (generation != revocationGeneration(uid) || !policy.isAllowed(uid)) {
+            return finished(c, 126, "", "Broker access was revoked");
+        }
+        // status is polled while Shield is open: not worth a log line each time
+        if (cmd.length < 2 || !cmd[1].equals("status")) policy.log(uid, c.packageName, "tunnels", shown, "allowed");
+        if (statusOnly) return finished(c, 0, Tunnels.summary(), "");
+        try {
+            return holdProcess(Tunnels.run(cmd), c, uid, generation);
+        } catch (IOException e) {
+            return finished(c, 1, "", "plait-tunnels: " + e.getMessage() + "\n");
+        }
+    }
+
+    /** {@code plait-capture ...}: a packet capture, for PlaitOS's own apps only. See Capture. */
+    private IRemoteProcess captureCommand(Client c, int uid, String[] cmd) {
+        final long generation = revocationGeneration(uid);
+        String request = Capture.request(cmd);
+        String shown = request != null ? cmd[1] : "?";
+        String refusal = request == null ? Capture.USAGE
+                : !plaitApps.contains(c.packageName, UserHandleCompat.getUserId(uid)) ? "packet capture is only for PlaitOS apps"
+                : !Capture.available() ? "this system has no packet capture (it comes with a newer PlaitOS)"
+                : decide(c, uid, Classifier.Decision.ask("capture", "capture the phone's network traffic, every app's included"), new ArrayList<>());
+        if (refusal == null && (generation != revocationGeneration(uid) || !policy.isAllowed(uid))) refusal = "Broker access was revoked";
+        if (refusal != null) {
+            policy.log(uid, c.packageName, "capture", shown, "refused: " + refusal);
+            return finished(c, 126, "", "plait-broker: " + refusal + "\n");
+        }
+        try {
+            Process p = Capture.start(request);
+            policy.log(uid, c.packageName, "capture", shown, "started");
+            return holdProcess(p, c, uid, generation);
+        } catch (IOException e) {
+            policy.log(uid, c.packageName, "capture", shown, "failed: " + e.getMessage());
+            return finished(c, 1, "", "plait-capture: " + e.getMessage() + "\n");
         }
     }
 
@@ -1221,6 +1282,14 @@ public class BrokerService extends IShizukuService.Stub {
         }
         if (host == null || host.isEmpty() || port < 1 || port > 65535) {
             reply.writeException(new IllegalArgumentException("Bad address " + target));
+            return;
+        }
+        // An asked-once function like the others (PlaitOS apps get it without asking), so it is listed and can be switched off
+        String refusal = decide(c, uid, Classifier.Decision.ask("reserved ports",
+                "connect to NFS servers from a reserved port"), new ArrayList<>());
+        if (refusal != null) {
+            policy.log(uid, pkg, "reserved port", target, "refused: " + refusal);
+            reply.writeException(new SecurityException(refusal));
             return;
         }
         try (ParcelFileDescriptor pfd = ReservedPorts.connect(host, port, 10_000)) {

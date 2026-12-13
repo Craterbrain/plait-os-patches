@@ -6,6 +6,7 @@ import android.provider.DocumentsContract
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.core.content.edit
 import org.json.JSONArray
 import org.json.JSONObject
 import java.security.KeyStore
@@ -46,7 +47,6 @@ data class Server(
         protocol == Protocol.WEBDAV && !tls -> 80
         else -> protocol.defaultPort
     }
-    val smbPort get() = if (port > 0) port else 445
     /** "nas.local" or "192.168.1.251:4450" */
     val address get() = if (port > 0 && port != protocol.defaultPort) "$host:$port" else host
 
@@ -55,19 +55,26 @@ data class Server(
         fun parseAddress(text: String): Pair<String, Int>? {
             var t = text.trim().removePrefix("smb://").removePrefix("\\\\").removePrefix("//")
             t = t.substringBefore('/').substringBefore('\\')
-            if (t.isBlank() || t.contains(' ')) return null
+            if (t.isBlank() || t.any { it.isWhitespace() || it.isISOControl() }) return null
             // [v6]:port, v6 alone, or host:port
             if (t.startsWith("[")) {
-                val host = t.substringAfter('[').substringBefore(']')
-                val port = t.substringAfter("]:", "").toIntOrNull() ?: 0
-                return host to port
+                val end = t.indexOf(']')
+                if (end <= 1) return null
+                val host = t.substring(1, end)
+                val rest = t.substring(end + 1)
+                if (':' !in host) return null
+                if (rest.isEmpty()) return host to 0
+                if (!rest.startsWith(':')) return null
+                return host to (parsePort(rest.drop(1)) ?: return null)
             }
             if (t.count { it == ':' } == 1) {
-                val port = t.substringAfter(':').toIntOrNull() ?: return null
-                return t.substringBefore(':') to port
+                val host = t.substringBefore(':').takeIf { it.isNotEmpty() } ?: return null
+                return host to (parsePort(t.substringAfter(':')) ?: return null)
             }
             return t to 0
         }
+
+        private fun parsePort(text: String) = text.toIntOrNull()?.takeIf { it in 1..65535 }
     }
 }
 
@@ -98,6 +105,7 @@ object ShareStore {
     private const val KEY_ALIAS = "plait-shares-passwords"
 
     @Volatile private var cache: List<Share>? = null
+    private val unreadablePasswords = mutableMapOf<String, String>()
 
     fun all(context: Context): List<Share> = cache ?: synchronized(this) {
         cache ?: load(context).also { cache = it }
@@ -108,30 +116,44 @@ object ShareStore {
     fun newId() = UUID.randomUUID().toString().substring(0, 8)
 
     /** Adds or replaces (by id), keeping the order shares were added in. */
-    fun save(context: Context, share: Share) = update(context) { list ->
-        val i = list.indexOfFirst { it.id == share.id }
-        if (i >= 0) list.toMutableList().also { it[i] = share } else list + share
+    fun save(context: Context, share: Share) = save(context, listOf(share))
+
+    fun save(context: Context, shares: List<Share>) = update(context) { list ->
+        list.associateByTo(LinkedHashMap()) { it.id }.apply {
+            shares.forEach { put(it.id, it) }
+        }.values.toList()
     }
 
     fun remove(context: Context, id: String) = update(context) { list -> list.filterNot { it.id == id } }
 
     private fun update(context: Context, change: (List<Share>) -> List<Share>) = synchronized(this) {
-        val next = change(all(context))
+        val previous = all(context)
+        val next = change(previous)
         val json = JSONArray()
+        val oldShares = previous.associateBy { it.id }
+        val retainedPasswords = mutableMapOf<String, String>()
         next.forEach { s ->
+            val password = s.server.login.password
+            val retained = unreadablePasswords[s.id]?.takeIf {
+                password.isEmpty() && oldShares[s.id]?.server?.login == s.server.login
+            }
+            if (retained != null) retainedPasswords[s.id] = retained
             json.put(JSONObject()
                 .put("id", s.id).put("host", s.server.host).put("port", s.server.port)
                 .put("user", s.server.login.user).put("domain", s.server.login.domain)
-                .put("password", if (s.server.login.password.isEmpty()) "" else encrypt(s.server.login.password))
+                .put("password", retained ?: if (password.isEmpty()) "" else encrypt(password))
                 .put("share", s.name).put("label", s.label)
                 .put("protocol", s.server.protocol.name).put("mountPort", s.server.mountPort)
                 .put("uid", s.server.login.uid).put("gid", s.server.login.gid)
                 .put("tls", s.server.tls).put("hostKey", s.server.hostKey))
         }
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("shares", json.toString()).apply()
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit {
+            putString("shares", json.toString())
+        }
+        unreadablePasswords.clear()
+        unreadablePasswords.putAll(retainedPasswords)
         cache = next
-        Smb.forget()
-        Remotes.forget()
+        Remotes.retire(previous.filter { it !in next })
         // Files shows the new list of roots
         context.contentResolver.notifyChange(DocumentsContract.buildRootsUri(AUTHORITY), null)
     }
@@ -142,9 +164,17 @@ object ShareStore {
             val json = JSONArray(text)
             List(json.length()) { i ->
                 val o = json.getJSONObject(i)
-                val password = o.optString("password").let { if (it.isEmpty()) "" else runCatching { decrypt(it) }.getOrDefault("") }
+                val id = o.getString("id")
+                val sealed = o.optString("password")
+                val password = if (sealed.isEmpty()) "" else try {
+                    decrypt(sealed)
+                } catch (e: Exception) {
+                    unreadablePasswords[id] = sealed
+                    android.util.Log.w("PlaitShares", "Could not read saved credentials")
+                    ""
+                }
                 Share(
-                    o.getString("id"),
+                    id,
                     Server(o.getString("host"), o.optInt("port"),
                         Login(o.optString("user"), password, o.optString("domain"), o.optInt("uid", 1000), o.optInt("gid", 1000)),
                         runCatching { Protocol.valueOf(o.optString("protocol", "SMB")) }.getOrDefault(Protocol.SMB),
@@ -152,7 +182,10 @@ object ShareStore {
                     o.getString("share"), o.optString("label"),
                 )
             }
-        }.getOrDefault(emptyList())
+        }.getOrElse {
+            android.util.Log.w("PlaitShares", "Could not read saved shares")
+            emptyList()
+        }
     }
 
     /** Files opens a share's root with this. */
@@ -160,9 +193,10 @@ object ShareStore {
 
     // ------------------------------------------------------------------ passwords
 
-    private fun key(): SecretKey {
+    private fun key(create: Boolean): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (store.getEntry(KEY_ALIAS, null) as? KeyStore.SecretKeyEntry)?.let { return it.secretKey }
+        if (!create) throw java.security.KeyStoreException("Password key unavailable")
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
         generator.init(KeyGenParameterSpec.Builder(KEY_ALIAS, KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
@@ -172,7 +206,7 @@ object ShareStore {
     }
 
     private fun encrypt(plain: String): String {
-        val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key()) }
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding").apply { init(Cipher.ENCRYPT_MODE, key(create = true)) }
         val sealed = cipher.iv + cipher.doFinal(plain.toByteArray())
         return Base64.encodeToString(sealed, Base64.NO_WRAP)
     }
@@ -180,7 +214,7 @@ object ShareStore {
     private fun decrypt(text: String): String {
         val sealed = Base64.decode(text, Base64.NO_WRAP)
         val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, sealed, 0, 12))
+        cipher.init(Cipher.DECRYPT_MODE, key(create = false), GCMParameterSpec(128, sealed, 0, 12))
         return String(cipher.doFinal(sealed, 12, sealed.size - 12))
     }
 }

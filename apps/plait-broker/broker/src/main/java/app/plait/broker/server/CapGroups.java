@@ -40,9 +40,13 @@ public final class CapGroups {
         if (key.equals("su")) return "Use su (Plait's stand-in for root)";
         if (key.equals("hosts")) return "Replace the hosts file (DNS blocklist)";
         if (key.equals("private dns")) return "Change the DNS provider every app uses";
+        if (key.equals("tunnels")) return "Run Tailscale and WireGuard tunnels for the whole phone";
+        if (key.equals("tunnel status")) return "See which Tailscale and WireGuard tunnels are on";
+        if (key.equals("capture")) return "Capture the phone's network traffic, every app's included";
         if (key.equals("processes")) return "See which apps and processes are running";
         if (key.equals("connections")) return "See every app's network connections";
         if (key.equals("dmesg")) return "Read the kernel log";
+        if (key.equals("reserved ports")) return "Connect to NFS servers from a reserved port";
         if (w.length == 4 && w[0].equals("settings") && w[1].equals("put")) return "Change the " + w[2] + " setting " + w[3];
         if (w.length == 2 && w[0].equals("dumpsys")) return "Read the state of " + w[1];
         if (w.length == 2 && w[0].equals("uninstall")) return "Uninstall " + w[1] + " (which it installed)";

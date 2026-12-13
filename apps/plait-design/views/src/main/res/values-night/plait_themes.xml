@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A theme for apps built on Android views: the platform's own widgets, dialogs and menus in plait-design's colours -->
+<resources>
+  <style name="PlaitTheme" parent="android:Theme.DeviceDefault">
+    <item name="android:colorBackground">@color/plait_surface</item>
+    <item name="android:windowBackground">@color/plait_surface</item>
+    <item name="android:colorBackgroundFloating">@color/plait_surface_container</item>
+    <item name="android:colorPrimary">@color/plait_primary</item>
+    <item name="android:colorAccent">@color/plait_primary</item>
+    <item name="android:colorError">@color/plait_error</item>
+    <item name="android:textColorPrimary">@color/plait_on_surface</item>
+    <item name="android:textColorSecondary">@color/plait_on_surface_variant</item>
+    <item name="android:textColorHint">@color/plait_on_surface_variant</item>
+    <item name="android:statusBarColor">@color/plait_surface</item>
+    <item name="android:navigationBarColor">@color/plait_surface_container_low</item>
+    <item name="android:alertDialogTheme">@style/PlaitDialog</item>
+    <item name="android:popupMenuStyle">@style/PlaitMenu</item>
+    <item name="android:contextPopupMenuStyle">@style/PlaitMenu</item>
+    <item name="android:actionOverflowMenuStyle">@style/PlaitMenu</item>
+    <item name="android:windowLightStatusBar">false</item>
+    <item name="android:windowLightNavigationBar">false</item>
+  </style>
+  <style name="PlaitTheme.NoActionBar" parent="android:Theme.DeviceDefault.NoActionBar">
+    <item name="android:colorBackground">@color/plait_surface</item>
+    <item name="android:windowBackground">@color/plait_surface</item>
+    <item name="android:colorBackgroundFloating">@color/plait_surface_container</item>
+    <item name="android:colorPrimary">@color/plait_primary</item>
+    <item name="android:colorAccent">@color/plait_primary</item>
+    <item name="android:colorError">@color/plait_error</item>
+    <item name="android:textColorPrimary">@color/plait_on_surface</item>
+    <item name="android:textColorSecondary">@color/plait_on_surface_variant</item>
+    <item name="android:textColorHint">@color/plait_on_surface_variant</item>
+    <item name="android:statusBarColor">@color/plait_surface</item>
+    <item name="android:navigationBarColor">@color/plait_surface_container_low</item>
+    <item name="android:alertDialogTheme">@style/PlaitDialog</item>
+    <item name="android:popupMenuStyle">@style/PlaitMenu</item>
+    <item name="android:contextPopupMenuStyle">@style/PlaitMenu</item>
+    <item name="android:actionOverflowMenuStyle">@style/PlaitMenu</item>
+    <item name="android:windowLightStatusBar">false</item>
+    <item name="android:windowLightNavigationBar">false</item>
+  </style>
+  <style name="PlaitDialog" parent="android:Theme.DeviceDefault.Dialog.Alert">
+    <item name="android:windowBackground">@drawable/plait_dialog</item>
+    <item name="android:buttonBarButtonStyle">@style/PlaitDialogButton</item>
+    <item name="android:colorBackgroundFloating">@color/plait_surface_container_high</item>
+    <item name="android:colorAccent">@color/plait_primary</item>
+    <item name="android:textColorPrimary">@color/plait_on_surface</item>
+    <item name="android:textColorSecondary">@color/plait_on_surface_variant</item>
+    <item name="android:textColorHint">@color/plait_on_surface_variant</item>
+  </style>
+  <style name="PlaitDialogButton" parent="android:Widget.Material.Button.Borderless.Colored">
+    <item name="android:textAllCaps">false</item>
+    <item name="android:minWidth">64dp</item>
+  </style>
+  <style name="PlaitMenu" parent="android:Widget.DeviceDefault.PopupMenu">
+    <item name="android:popupBackground">@drawable/plait_menu</item>
+  </style>
+</resources>

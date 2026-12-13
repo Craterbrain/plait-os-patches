@@ -4,6 +4,7 @@ Date: Thu, 3 Dec 2026 20:31:22 -0600
 Subject: [PATCH] PlaitOS: drop GrapheneOS from the PlaitOS reset message
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
 ---
  res/values/plait_strings.xml | 2 +-
  1 file changed, 1 insertion(+), 1 deletion(-)

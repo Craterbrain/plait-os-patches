@@ -4,16 +4,20 @@ import android.app.Application
 import android.content.Context
 import android.content.pm.ApplicationInfo
 import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Process
 import android.os.StatFs
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -26,7 +30,12 @@ enum class Flow(val verb: String, val title: String) {
     BACKUP("Backing up", "Backup"), RESTORE("Restoring", "Restore"),
     /** Deleting backups: picked from the same list as Restore, but with its own selection and no setup step. */
     DELETE("Deleting", "Delete"),
+    /** Copying backups from the phone to the network share ([ShareTarget]). No grant: only the archive files move. */
+    COPY("Copying to the share", "Copy to share"),
 }
+
+/** Where the Backups list looks: everywhere, only the phone, or only the network share. */
+enum class Where { ALL, PHONE, SHARE }
 
 enum class ItemState { WAITING, RUNNING, DONE, FAILED }
 
@@ -43,15 +52,35 @@ class JobItem(val packageName: String, val label: String) {
     var state by mutableStateOf(ItemState.WAITING)
 }
 
-data class HistoryEntry(val at: Long, val flow: Flow, val ok: Int, val total: Int, val apps: List<String>)
+data class HistoryEntry(val at: Long, val flow: Flow, val ok: Int, val total: Int, val apps: List<String>) {
+    companion object {
+        internal fun encode(entries: List<HistoryEntry>): String = entries.joinToString("\n") {
+            "${it.at}|${it.flow.name}|${it.ok}|${it.total}|${it.apps.joinToString(",")}"
+        }
+
+        internal fun decode(text: String): List<HistoryEntry> =
+            text.lines().mapNotNull { line ->
+                val f = line.split('|')
+                if (f.size < 5) return@mapNotNull null
+                // An entry type this version does not know (written by a newer one) is skipped, not a crash
+                val flow = runCatching { Flow.valueOf(f[1]) }.getOrNull() ?: return@mapNotNull null
+                val at = f[0].toLongOrNull() ?: return@mapNotNull null
+                val ok = f[2].toIntOrNull() ?: return@mapNotNull null
+                val total = f[3].toIntOrNull() ?: return@mapNotNull null
+                HistoryEntry(at, flow, ok, total, f[4].split(',').filter { it.isNotEmpty() })
+            }
+    }
+}
 
 class BackupViewModel(app: Application) : AndroidViewModel(app) {
     private val ctx get() = getApplication<Application>()
     val userId = Process.myUserHandle().hashCode() // UserHandle.getIdentifier() is hidden; hashCode returns it
 
     // The archive folder chosen in Settings, read before the backend exists
-    private val folderLoaded = BackupFolder.load(app)
-    private val installerLoaded = InstallerSetting.load(app)
+    init {
+        BackupFolder.load(app)
+        InstallerSetting.load(app)
+    }
 
     // The PlaitOS system service when the ROM has it; the root dev backend on the rooted phone
     val backend: Backend = SystemBackend.create(app)
@@ -93,7 +122,7 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
     /** The list a flow's selection screen works on. */
     fun selection(flow: Flow) = when (flow) {
         Flow.BACKUP -> selectedApps
-        Flow.RESTORE -> selectedArchives
+        Flow.RESTORE, Flow.COPY -> selectedArchives
         Flow.DELETE -> selectedForDelete
     }
 
@@ -101,18 +130,24 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
      * Deletes the backups in [selectedForDelete] (this user's), then reloads the list. Calls [done] with what to tell the
      * person. Deleted backups are dropped from both selections so failed deletions can be retried.
      */
+    val archiveOperationBusy: Boolean get() = running || deleting || importing || ScheduledRun.running
+
     fun deleteSelected(done: (String) -> Unit) {
-        if (deleting || running) return
+        if (archiveOperationBusy) return
         val pkgs = selectedForDelete.toList()
         if (pkgs.isEmpty()) return
         deleting = true
         viewModelScope.launch {
             val message = try {
+                archiveRefresh?.join()
                 val problems = mutableListOf<String>()
+                val onShareToo = shareArchives.filter { it.userId == userId }.mapTo(HashSet()) { it.packageName }
                 val gone = withContext(Dispatchers.IO) {
                     pkgs.filter { pkg ->
                         try {
-                            backend.deleteArchive(pkg, userId) { problems += it }
+                            val local = archive(pkg) == null || backend.deleteArchive(pkg, userId) { problems += it }
+                            val remote = pkg !in onShareToo || deleteFromShare(pkg, problems)
+                            local && remote
                         } catch (cancelled: CancellationException) {
                             throw cancelled
                         } catch (failure: Exception) {
@@ -125,6 +160,7 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
                 selectedForDelete.removeAll(gone)
                 selectedArchives.removeAll(gone)
                 archives = archives.filterNot { it.userId == userId && it.packageName in gone }
+                shareArchives = shareArchives.filterNot { it.userId == userId && it.packageName in gone }
                 val refreshed = try {
                     archives = withContext(Dispatchers.IO) { backend.listArchives() }
                     true
@@ -171,35 +207,73 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
         if (passphraseChecking || pass.isEmpty()) return
         passphraseChecking = true
         passphraseCheck = null
-        viewModelScope.launch {
-            passphraseCheck = withContext(Dispatchers.Default) {
-                val chars = pass.toCharArray()
-                try { KeyRing.checkPassphrase(ctx, chars) } finally { chars.fill('\u0000') }
+        passphraseCheckJob = viewModelScope.launch {
+            try {
+                passphraseCheck = withContext(Dispatchers.Default) {
+                    val chars = pass.toCharArray()
+                    try { KeyRing.checkPassphrase(ctx, chars) } finally { chars.fill('\u0000') }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                android.util.Log.w("PlaitBackup", "Could not check the passphrase", e)
+            } finally {
+                if (kotlin.coroutines.coroutineContext[Job]?.isActive == true) passphraseChecking = false
             }
-            passphraseChecking = false
         }
     }
 
-    fun clearPassphraseCheck() { passphraseCheck = null }
+    private var passphraseCheckJob: Job? = null
+
+    fun clearPassphraseCheck() {
+        passphraseCheckJob?.cancel()
+        passphraseChecking = false
+        passphraseCheck = null
+    }
 
     fun setPassphrase(pass: String) {
+        if (passphraseBusy) return
+        clearPassphraseCheck()
         passphraseBusy = true
         viewModelScope.launch {
-            withContext(Dispatchers.Default) { KeyRing.setPassphrase(ctx, pass.toCharArray()) }
-            hasPassphrase = true
-            passphraseBusy = false
+            try {
+                withContext(Dispatchers.Default) {
+                    val chars = pass.toCharArray()
+                    try { KeyRing.setPassphrase(ctx, chars) } finally { chars.fill('\u0000') }
+                }
+                hasPassphrase = true
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                android.util.Log.w("PlaitBackup", "Could not set the passphrase", e)
+            } finally {
+                passphraseBusy = false
+            }
         }
     }
 
     fun forgetPassphrase() {
-        KeyRing.forget(ctx)
-        hasPassphrase = false
+        if (passphraseBusy || archiveOperationBusy) return
+        passphraseBusy = true
+        clearPassphraseCheck()
+        viewModelScope.launch {
+            try {
+                withContext(Dispatchers.IO) { KeyRing.forget(ctx) }
+                hasPassphrase = false
+            } finally {
+                passphraseBusy = false
+            }
+        }
     }
     var selectionBytes by mutableStateOf<Long?>(null)
 
     // The running (or last) job
     var jobFlow by mutableStateOf(Flow.BACKUP)
-    var running by mutableStateOf(false)
+    private var runningState by mutableStateOf(false)
+    /** A backup, restore or copy is running from the screens ([AppJobs] tells a scheduled run to wait). */
+    var running: Boolean
+        get() = runningState
+        set(value) { runningState = value; AppJobs.busy = value }
     var phase by mutableStateOf("")
     var phaseDetail by mutableStateOf("")
     val jobItems = mutableStateListOf<JobItem>()
@@ -207,23 +281,37 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
 
     var history by mutableStateOf(loadHistory())
 
-    init {
-        refresh()
-    }
+    private var archiveRefresh: Job? = null
 
     fun refresh() {
+        history = loadHistory()   // a scheduled run may have added to it
         // The app list never waits on root: su can sit on Magisk for a while
         viewModelScope.launch { apps = withContext(Dispatchers.IO) { loadApps() } }
-        viewModelScope.launch {
+        if (archiveOperationBusy) return
+        archiveRefresh?.cancel()
+        archiveRefresh = viewModelScope.launch {
             backendProblem = if (backend.needsRoot) "Waiting for root…" else "Checking the backup service…"
-            backendProblem = withContext(Dispatchers.IO) { backend.unavailableReason() }
-            archives = if (backendProblem == null) withContext(Dispatchers.IO) { backend.listArchives() } else emptyList()
+            try {
+                backendProblem = withContext(Dispatchers.IO) { backend.unavailableReason() }
+                archives = if (backendProblem == null) withContext(Dispatchers.IO) { backend.listArchives() } else emptyList()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                android.util.Log.w("PlaitBackup", "Could not refresh backups", e)
+                backendProblem = "The backup service is not ready"
+            }
         }
     }
 
     private fun loadApps(): List<InstalledApp> {
         val pm = ctx.packageManager
-        return pm.getInstalledPackages(PackageManager.PackageInfoFlags.of(0))
+        val packages = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            pm.getInstalledPackages(PackageManager.PackageInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            pm.getInstalledPackages(0)
+        }
+        return packages
             .mapNotNull { pi -> pi.applicationInfo?.let { pi to it } }
             .filter { (_, it) -> it.packageName != ctx.packageName }
             .map { (pi, it) ->
@@ -233,10 +321,15 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
             .sortedBy { it.label.lowercase() }
     }
 
-    fun archive(pkg: String) = archives.firstOrNull { it.packageName == pkg }
+    /** This user's backup of [pkg] on the phone. */
+    fun archive(pkg: String) = archives.firstOrNull { it.packageName == pkg && it.userId == userId }
+    /** This user's backup of [pkg] on the network share. */
+    fun shareArchive(pkg: String) = shareArchives.firstOrNull { it.packageName == pkg && it.userId == userId }
+    /** The backup of [pkg] wherever it is: the phone's copy first. */
+    fun anyArchive(pkg: String) = archive(pkg) ?: shareArchive(pkg)
 
     /** The name to show: installed first, then the one saved with the archive, then the package name. */
-    fun label(pkg: String) = Personal.of(pkg)?.label ?: apps.firstOrNull { it.packageName == pkg }?.label ?: archive(pkg)?.label ?: pkg
+    fun label(pkg: String) = Personal.of(pkg)?.label ?: apps.firstOrNull { it.packageName == pkg }?.label ?: anyArchive(pkg)?.label ?: pkg
     fun appInfo(pkg: String) = apps.firstOrNull { it.packageName == pkg }
 
     /** True when the Backup list is the phone data one (Call log, texts, ...), false for the apps one. */
@@ -251,7 +344,7 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
 
     fun visibleApps(): List<InstalledApp> {
         val q = query.trim().lowercase()
-        val backedUp = archives.mapTo(HashSet()) { it.packageName }
+        val backedUp = archives.filter { it.userId == userId }.mapTo(HashSet()) { it.packageName }
         val list = apps.filter { showSystem || !it.system }
             .filter { if (it.packageName in backedUp) showWithBackup else showWithoutBackup }
             .filter { q.isEmpty() || q in it.label.lowercase() || q in it.packageName.lowercase() }
@@ -270,37 +363,42 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
 
     /** Each app's size for sorting: storage stats with usage access, else its APKs (the same order of magnitude for most apps). */
     private fun measureAllApps() {
+        val installed = apps
         viewModelScope.launch {
             val sizes = withContext(Dispatchers.IO) {
-                apps.associate { a -> a.packageName to (measureWithStorageStats(listOf(a.packageName)) ?: measureApks(listOf(a.packageName))) }
+                installed.associate { a -> a.packageName to (measureWithStorageStats(listOf(a.packageName)) ?: measureApks(listOf(a.packageName))) }
             }
             dataSizes.putAll(sizes)
         }
     }
 
+    /** Which copies the Backups list shows (the chip row). */
+    var where by mutableStateOf(Where.ALL)
+
     /** The restore list (see [ArchiveList]): phone data first, then the apps, filtered and sorted by the same sheet as Backup. */
-    fun visibleArchives(flow: Flow): List<ArchiveApp> = ArchiveList.visible(
-        if (flow == Flow.DELETE) archives.filter { it.userId == userId } else archives,
+    fun visibleArchives(): List<ArchiveApp> = ArchiveList.visible(
+        ArchiveList.merge(archives.filter { it.userId == userId }, shareArchives.filter { it.userId == userId }, where),
         apps.associate { it.packageName to ArchiveList.Installed(it.system, it.installedAt) }, ::label, query,
         showSystem, showInstalled, showNotInstalled, sort, sortAscending,
     )
 
-    fun hasArchive(pkg: String) = archives.any { it.packageName == pkg }
-
     /** Chooses where archives go and are restored from (null: the default); the reason it was refused, or null. */
-    fun chooseFolder(path: String?): String? {
-        if (running) return "Wait for the running backup or restore to finish"
+    suspend fun chooseFolder(path: String?): String? {
+        if (archiveOperationBusy) return "Wait for the running backup or restore to finish"
         if (path != null) {
             BackupFolder.validate(path)?.let { return it }
             // The PlaitOS backend writes archives itself; the root backend creates the folder as root
-            if (backend is SystemBackend) BackupFolder.checkWritable(path)?.let { return it }
+            if (backend is SystemBackend) {
+                withContext(Dispatchers.IO) { BackupFolder.checkWritable(path) }?.let { return it }
+                if (archiveOperationBusy) return "Wait for the running backup or restore to finish"
+            }
         }
         BackupFolder.set(ctx, path)?.let { return it }
         backupDir = BackupFolder.userPath
         selectedArchives.clear()
-        viewModelScope.launch {
-            archives = if (backendProblem == null) withContext(Dispatchers.IO) { backend.listArchives() } else emptyList()
-        }
+        selectedForDelete.clear()
+        archives = emptyList()
+        refresh()
         return null
     }
 
@@ -316,36 +414,61 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
      * show up in Restore like any other phone data. Each kind replaces the archive of that kind in the folder.
      */
     fun importSmsBackupFiles(uris: List<android.net.Uri>) {
-        if (running || importing || uris.isEmpty()) return
+        if (archiveOperationBusy || uris.isEmpty()) return
         importing = true
         importLog.clear()
         viewModelScope.launch {
-            withContext(Dispatchers.IO) {
-                fun parser(uri: android.net.Uri) = android.util.Xml.newPullParser().also {
-                    it.setInput(ctx.contentResolver.openInputStream(uri) ?: error("cannot open the file"), null)
-                }
-                for (uri in uris) {
-                    val name = uri.lastPathSegment?.substringAfterLast('/') ?: "file"
-                    try {
-                        val kind = parser(uri).let { SmsBackupXml.sniff(it) }
-                        when (kind) {
-                            SmsBackupXml.Kind.CALLS -> {
-                                val p = parser(uri); SmsBackupXml.sniff(p)
-                                backend.importPersonal(Personal.CALL_LOG, userId, { SmsBackupXml.calls(p) }, ::importNote)
+            try {
+                archiveRefresh?.join()
+                withContext(Dispatchers.IO) {
+                    for (uri in uris) {
+                        ensureActive()
+                        val name = uri.lastPathSegment?.substringAfterLast('/') ?: "file"
+                        try {
+                            when (readSmsBackupXml(uri, SmsBackupXml::sniff)) {
+                                SmsBackupXml.Kind.CALLS -> backend.importPersonal(
+                                    Personal.CALL_LOG, userId,
+                                    { readSmsBackupXml(uri) { parser ->
+                                        SmsBackupXml.sniff(parser)
+                                        SmsBackupXml.calls(parser)
+                                    } },
+                                    ::importNote,
+                                )
+                                SmsBackupXml.Kind.MESSAGES -> for (kind in listOf(Personal.SMS, Personal.MMS)) {
+                                    ensureActive()
+                                    backend.importPersonal(kind, userId, { attachment ->
+                                        readSmsBackupXml(uri) { parser ->
+                                            SmsBackupXml.sniff(parser)
+                                            SmsBackupXml.messages(parser, kind == Personal.MMS, attachment)
+                                        }
+                                    }, ::importNote)
+                                }
+                                null -> importNote("$name: not an SMS Backup & Restore call log or message file")
                             }
-                            SmsBackupXml.Kind.MESSAGES -> for (k in listOf(Personal.SMS, Personal.MMS)) {
-                                val p = parser(uri); SmsBackupXml.sniff(p)
-                                backend.importPersonal(k, userId, { att -> SmsBackupXml.messages(p, k == Personal.MMS, att) }, ::importNote)
-                            }
-                            null -> importNote("$name: not an SMS Backup & Restore call log or message file")
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (e: Exception) {
+                            importNote("$name: ${e.message ?: e.javaClass.simpleName}")
                         }
-                    } catch (e: Exception) {
-                        importNote("$name: ${e.message ?: e.javaClass.simpleName}")
                     }
                 }
+                archives = if (backendProblem == null) withContext(Dispatchers.IO) { backend.listArchives() } else emptyList()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                importNote(e.message ?: e.javaClass.simpleName)
+            } finally {
+                importing = false
             }
-            archives = if (backendProblem == null) withContext(Dispatchers.IO) { backend.listArchives() } else emptyList()
-            importing = false
+        }
+    }
+
+    private fun <T> readSmsBackupXml(uri: android.net.Uri, read: (org.xmlpull.v1.XmlPullParser) -> T): T {
+        val stream = ctx.contentResolver.openInputStream(uri) ?: error("cannot open the file")
+        return stream.use {
+            val parser = android.util.Xml.newPullParser()
+            parser.setInput(it, null)
+            read(parser)
         }
     }
 
@@ -363,19 +486,25 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
     /** True when [selectionBytes] only counts part of the data (APKs; app data could not be measured). */
     var selectionIsMinimum by mutableStateOf(false)
 
+    private var measurementJob: Job? = null
+
     /** Size of what the selection will back up (or restore), from storage stats on both backends. */
     fun measureSelection(flow: Flow) {
+        measurementJob?.cancel()
         selectionBytes = null
-        viewModelScope.launch {
-            selectionBytes = withContext(Dispatchers.IO) {
-                if (flow == Flow.RESTORE) {
-                    archives.filter { it.packageName in selectedArchives }.sumOf { it.sizeBytes }
-                } else {
-                    val pkgs = selectedApps.filter { Layout.isSafePackage(it) }
-                    selectionIsMinimum = false
-                    measureWithStorageStats(pkgs) ?: measureAsRoot(pkgs) ?: measureApks(pkgs).also { selectionIsMinimum = true }
-                }
+        if (flow == Flow.RESTORE) {
+            selectionIsMinimum = false
+            selectionBytes = selectedArchives.sumOf { anyArchive(it)?.sizeBytes ?: 0L }
+            return
+        }
+        val packages = selectedApps.filter(Layout::isSafePackage)
+        measurementJob = viewModelScope.launch {
+            val measuredBytes = withContext(Dispatchers.IO) {
+                measureWithStorageStats(packages) ?: measureAsRoot(packages)
             }
+            val bytes = measuredBytes ?: withContext(Dispatchers.IO) { measureApks(packages) }
+            selectionIsMinimum = measuredBytes == null
+            selectionBytes = bytes
         }
     }
 
@@ -425,14 +554,14 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
 
     // ---- jobs ----
 
-    fun startJob(flow: Flow, grant: String) {
-        if (running) return
+    fun startJob(flow: Flow, grant: String): Boolean {
+        if (archiveOperationBusy) return false
         val pkgs = if (flow == Flow.BACKUP) selectedApps.toList() else selectedArchives.toList()
-        if (pkgs.isEmpty()) return
+        if (pkgs.isEmpty()) return false
         jobFlow = flow
-        KeyRing.useExtraPassphrase(olderPassphrase.takeIf { it.isNotEmpty() }?.toCharArray())
+        val extraPassphrase = olderPassphrase.takeIf { flow == Flow.RESTORE && it.isNotEmpty() }?.toCharArray()
         // For the log only, and no content: the length and kinds of characters of what was typed, to tell a keyboard that altered it
-        olderPassphrase.takeIf { it.isNotEmpty() }?.let { t ->
+        olderPassphrase.takeIf { flow == Flow.RESTORE && it.isNotEmpty() }?.let { t ->
             android.util.Log.i("PlaitKeyRing", "older passphrase typed: length ${t.length}, letters ${t.count { it.isLetter() }}, digits " +
                 "${t.count { it.isDigit() }}, spaces ${t.count { it == ' ' }}, other ${t.count { !it.isLetterOrDigit() && it != ' ' }}, " +
                 "non-ASCII ${t.count { it.code > 127 }}, first is upper case ${t.first().isUpperCase()}, ends with space ${t.last() == ' '}")
@@ -445,40 +574,92 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
         phaseDetail = "Necessary preparations"
         viewModelScope.launch {
             var ok = 0
-            jobItems.forEachIndexed { i, item ->
-                phase = flow.verb
-                phaseDetail = "${i + 1} of ${jobItems.size}: ${item.label}"
-                item.state = ItemState.RUNNING
-                val parts = jobParts(flow, item.packageName)
-                val personal = Personal.of(item.packageName)
-                val success = withContext(Dispatchers.IO) {
-                    when {
-                        personal != null && flow == Flow.BACKUP -> backend.backupPersonal(grant, personal, userId, ::addLog)
-                        personal != null -> backend.restorePersonal(grant, personal, userId, trustForeign, ::addLog)
-                        flow == Flow.BACKUP -> backend.backupApp(grant, item.packageName, userId, parts, ::addLog)
-                        else -> backend.restoreApp(grant, item.packageName, userId, parts, trustForeign, ::addLog)
+            var notCopied = 0
+            KeyRing.useExtraPassphrase(extraPassphrase)
+            try {
+                archiveRefresh?.join()
+                jobItems.forEachIndexed { i, item ->
+                    phase = flow.verb
+                    phaseDetail = "${i + 1} of ${jobItems.size}: ${item.label}"
+                    item.state = ItemState.RUNNING
+                    val parts = jobParts(flow, item.packageName)
+                    val personal = Personal.of(item.packageName)
+                    val trust = trustForeign
+                    // A backup only on the share comes to the phone first; the backend restores from the phone's folder
+                    if (flow == Flow.RESTORE && archive(item.packageName) == null && shareArchive(item.packageName) != null) {
+                        phaseDetail = "${i + 1} of ${jobItems.size}: copying ${item.label} from the share"
+                        val copied = try {
+                            withContext(Dispatchers.IO) { copyFromShare(item.packageName) }
+                            true
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (e: Exception) {
+                            addLog("Failed (${item.packageName}): could not copy it from the share: ${e.message}")
+                            false
+                        }
+                        if (!copied) {
+                            item.state = ItemState.FAILED
+                            return@forEachIndexed
+                        }
                     }
+                    val success = try {
+                        withContext(Dispatchers.IO) {
+                            when {
+                                personal != null && flow == Flow.BACKUP -> backend.backupPersonal(grant, personal, userId, ::addLog)
+                                personal != null -> backend.restorePersonal(grant, personal, userId, trust, ::addLog)
+                                flow == Flow.BACKUP -> backend.backupApp(grant, item.packageName, userId, parts, ::addLog)
+                                else -> backend.restoreApp(grant, item.packageName, userId, parts, trust, ::addLog)
+                            }
+                        }
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (e: Exception) {
+                        addLog("Failed (${item.packageName}): ${e.message}")
+                        false
+                    }
+                    if (success && flow == Flow.BACKUP && shareSet && shareCopyAfterBackup) {
+                        phaseDetail = "${i + 1} of ${jobItems.size}: copying ${item.label} to the share"
+                        try {
+                            withContext(Dispatchers.IO) { copyToShare(item.packageName) }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (e: Exception) {
+                            notCopied++
+                            addLog("${item.packageName}: backed up on the phone, but not copied to the share: ${e.message}")
+                        }
+                    }
+                    item.state = if (success) ItemState.DONE else ItemState.FAILED
+                    if (success) ok++
                 }
-                item.state = if (success) ItemState.DONE else ItemState.FAILED
-                if (success) ok++
+                phase = if (ok == jobItems.size && notCopied == 0) "Finished" else "Finished with errors"
+                phaseDetail = "$ok of ${jobItems.size} succeeded" + if (notCopied > 0) ", $notCopied not copied to the share" else ""
+                recordHistory(HistoryEntry(System.currentTimeMillis(), flow, ok, jobItems.size, pkgs))
+                if (flow == Flow.BACKUP && ok > 0) {
+                    ctx.prefs().edit { putLong("last_backup", System.currentTimeMillis()) }
+                }
+                archives = withContext(Dispatchers.IO) { backend.listArchives() }
+                if (shareSet) refreshShare()
+                // Restores install or reinstall apps: the installed list (and its icons) is out of date
+                apps = withContext(Dispatchers.IO) { loadApps() }
+                if (resetSelection) (if (flow == Flow.BACKUP) selectedApps else selectedArchives).clear()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                addLog(e.message ?: e.javaClass.simpleName)
+            } finally {
+                KeyRing.useExtraPassphrase(null)
+                extraPassphrase?.fill('\u0000')
+                running = false
             }
-            phase = if (ok == jobItems.size) "Finished" else "Finished with errors"
-            phaseDetail = "$ok of ${jobItems.size} succeeded"
-            recordHistory(HistoryEntry(System.currentTimeMillis(), flow, ok, jobItems.size, pkgs))
-            if (flow == Flow.BACKUP && ok > 0) ctx.prefs().edit().putLong("last_backup", System.currentTimeMillis()).apply()
-            archives = withContext(Dispatchers.IO) { backend.listArchives() }
-            // Restores install or reinstall apps: the installed list (and its icons) is out of date
-            apps = withContext(Dispatchers.IO) { loadApps() }
-            if (resetSelection) (if (flow == Flow.BACKUP) selectedApps else selectedArchives).clear()
-            running = false
         }
+        return true
     }
 
     private fun jobParts(flow: Flow, pkg: String): Set<Part> {
         val wanted = parts intersect mode(pkg).parts
         if (flow == Flow.BACKUP) return wanted
         // Only restore what this archive actually has
-        return wanted intersect (archives.firstOrNull { it.packageName == pkg }?.parts ?: emptySet())
+        return wanted intersect (anyArchive(pkg)?.parts ?: emptySet())
     }
 
     private fun addLog(line: String) {
@@ -490,19 +671,187 @@ class BackupViewModel(app: Application) : AndroidViewModel(app) {
     fun lastBackup(): Long = ctx.prefs().getLong("last_backup", 0L)
 
     private fun loadHistory(): List<HistoryEntry> =
-        ctx.prefs().getString("history", "").orEmpty().lines().mapNotNull { line ->
-            val f = line.split('|')
-            if (f.size < 5) return@mapNotNull null
-            // An entry type this version does not know (written by a newer one) is skipped, not a crash
-            val flow = runCatching { Flow.valueOf(f[1]) }.getOrNull() ?: return@mapNotNull null
-            HistoryEntry(f[0].toLong(), flow, f[2].toInt(), f[3].toInt(), f[4].split(',').filter { it.isNotEmpty() })
-        }
+        HistoryEntry.decode(ctx.prefs().getString("history", "").orEmpty())
 
     private fun recordHistory(e: HistoryEntry) {
         history = (listOf(e) + history).take(100)
-        ctx.prefs().edit().putString("history", history.joinToString("\n") {
-            "${it.at}|${it.flow.name}|${it.ok}|${it.total}|${it.apps.joinToString(",")}"
-        }).apply()
+        ctx.prefs().edit { putString("history", HistoryEntry.encode(history)) }
+    }
+
+    // ---- network share ----
+
+    private val share = ShareTarget(app)
+    /** True when a share folder is set up. */
+    var shareSet by mutableStateOf(share.tree != null)
+        private set
+    var shareLabel by mutableStateOf(share.label)
+        private set
+    var shareCopyAfterBackup by mutableStateOf(share.copyAfterBackup)
+        private set
+    /** The backups on the share, as last listed. */
+    var shareArchives by mutableStateOf<List<ArchiveApp>>(emptyList())
+        private set
+    /** Why the share can't be used right now, or null. */
+    var shareProblem by mutableStateOf<String?>(null)
+        private set
+    var shareLoading by mutableStateOf(false)
+        private set
+    private var shareRefresh: Job? = null
+
+    /** Lists the backups on the share again (in the background; the list keeps the last answer meanwhile). */
+    fun refreshShare() {
+        if (!shareSet) { shareArchives = emptyList(); shareProblem = null; return }
+        shareRefresh?.cancel()
+        shareRefresh = viewModelScope.launch {
+            shareLoading = true
+            try {
+                val problem = withContext(Dispatchers.IO) { share.problem() }
+                shareProblem = problem
+                if (problem == null) shareArchives = withContext(Dispatchers.IO) { share.listArchives() }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: Exception) {
+                android.util.Log.w("PlaitBackup", "Could not list the share", e)
+                shareProblem = e.message ?: "The share did not answer"
+            } finally {
+                shareLoading = false
+            }
+        }
+    }
+
+    /**
+     * Uses the folder the picker returned as the share. Off the main thread: the share answers over the network, and
+     * Android carries the caller's thread policy into the provider. [done] gets the reason it failed, or null.
+     */
+    fun chooseShare(uri: android.net.Uri, done: (String?) -> Unit) {
+        if (archiveOperationBusy) return done("Wait for the running backup or restore to finish")
+        viewModelScope.launch {
+            val problem = try {
+                withContext(Dispatchers.IO) { share.choose(uri) }
+                null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (e: SecurityException) {
+                "Android did not keep access to that folder"
+            }
+            if (problem == null) {
+                shareSet = true
+                shareLabel = share.label
+                refreshShare()
+            }
+            done(problem)
+        }
+    }
+
+    fun forgetShare() {
+        if (archiveOperationBusy) return
+        share.forget()
+        shareSet = false
+        shareLabel = null
+        shareArchives = emptyList()
+        shareProblem = null
+        if (where == Where.SHARE) where = Where.ALL
+    }
+
+    fun chooseCopyAfterBackup(value: Boolean) {
+        share.copyAfterBackup = value
+        shareCopyAfterBackup = value
+    }
+
+    private fun localDir(relative: String) = java.io.File(BackupFolder.userPath, relative)
+
+    private fun copyToShare(pkg: String) {
+        val rel = Layout.archiveRelative(pkg, userId) ?: error("not a backup")
+        share.upload(rel, localDir(rel))
+    }
+
+    private fun copyFromShare(pkg: String) {
+        val rel = Layout.archiveRelative(pkg, userId) ?: error("not a backup")
+        localDir(rel).parentFile?.mkdirs()
+        share.download(rel, localDir(rel))
+    }
+
+    private fun deleteFromShare(pkg: String, problems: MutableList<String>): Boolean {
+        val rel = Layout.archiveRelative(pkg, userId) ?: return false
+        return try {
+            share.delete(rel)
+        } catch (e: Exception) {
+            problems += "Could not delete the share's copy of $pkg: ${e.message}"
+            false
+        }
+    }
+
+    /** Copies the selected backups that are on the phone to the share, as a job on the Processing screen. */
+    fun startCopy(): Boolean {
+        if (archiveOperationBusy || !shareSet) return false
+        val pkgs = selectedArchives.filter { archive(it) != null }
+        if (pkgs.isEmpty()) return false
+        jobFlow = Flow.COPY
+        running = true
+        log.clear()
+        jobItems.clear()
+        jobItems.addAll(pkgs.map { JobItem(it, label(it)) })
+        phase = Flow.COPY.verb
+        phaseDetail = ""
+        viewModelScope.launch {
+            var ok = 0
+            try {
+                jobItems.forEachIndexed { i, item ->
+                    phaseDetail = "${i + 1} of ${jobItems.size}: ${item.label}"
+                    item.state = ItemState.RUNNING
+                    val success = try {
+                        withContext(Dispatchers.IO) { copyToShare(item.packageName) }
+                        true
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (e: Exception) {
+                        addLog("Failed (${item.packageName}): ${e.message}")
+                        false
+                    }
+                    item.state = if (success) ItemState.DONE else ItemState.FAILED
+                    if (success) ok++
+                }
+                phase = if (ok == jobItems.size) "Finished" else "Finished with errors"
+                phaseDetail = "$ok of ${jobItems.size} copied"
+                recordHistory(HistoryEntry(System.currentTimeMillis(), Flow.COPY, ok, jobItems.size, pkgs))
+                refreshShare()
+            } finally {
+                running = false
+            }
+        }
+        return true
+    }
+
+    // ---- schedule ----
+
+    var schedule by mutableStateOf(BackupSchedule.load(app))
+        private set
+
+    fun chooseSchedule(s: BackupSchedule.Settings) {
+        BackupSchedule.save(ctx, s)
+        schedule = s
+    }
+
+    fun nextScheduledRun(): Long? = BackupSchedule.nextRunMillis(ctx)
+    fun lastScheduledResult(): Pair<Long, String>? = BackupSchedule.lastResult(ctx)
+
+    // ---- home ----
+
+    /**
+     * What "Back up now" on Home backs up: every app that already has a backup on the phone or the share and is still
+     * installed, and the phone data when the backend can do it. Nothing to go on yet: empty, and Home sends you to Apps.
+     */
+    fun everythingAgain(): List<String> {
+        val installed = apps.mapTo(HashSet()) { it.packageName }
+        val backedUp = (archives + shareArchives).filter { it.userId == userId && Personal.of(it.packageName) == null }
+            .map { it.packageName }.filter { it in installed }.distinct()
+        val personal = if (backend.supportsPersonal && backedUp.isNotEmpty()) Personal.entries.map { it.target } else emptyList()
+        return backedUp + personal
+    }
+
+    init {
+        refresh()
+        refreshShare()
     }
 
     private fun Context.prefs() = getSharedPreferences("app", Context.MODE_PRIVATE)

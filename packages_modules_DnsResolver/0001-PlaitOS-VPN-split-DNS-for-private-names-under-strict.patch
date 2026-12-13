@@ -1,0 +1,448 @@
+From fd781f355280ccb2cc3e921bc716f1e34763a541 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Mon, 7 Dec 2026 12:21:16 -0600
+Subject: [PATCH] PlaitOS: VPN split DNS for private names under strict Private
+ DNS
+
+In strict Private DNS mode every query goes to the DoT/DoH provider, so names a VPN
+publishes for itself (Tailscale MagicDNS: <tailnet>.ts.net at 100.100.100.100) fail.
+For a query on a VPN network whose name is inside one of that VPN's declared search
+domains, use the VPN's own nameservers on the VPN network (inside the tunnel) instead.
+
+By default only private namespaces qualify (*.ts.net when a tailnet is declared,
+home.arpa, internal), so a VPN cannot claim a public name and escape the user's
+Private DNS choice. device_config netd_native vpn_split_dns: 0 off, 1 default,
+2 every declared search domain.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
+---
+ Android.bp          |   2 +
+ Experiments.h       |   3 ++
+ VpnSplitDns.cpp     | 110 ++++++++++++++++++++++++++++++++++++++++++
+ VpnSplitDns.h       |  65 +++++++++++++++++++++++++
+ VpnSplitDnsTest.cpp | 115 ++++++++++++++++++++++++++++++++++++++++++++
+ res_cache.cpp       |  10 ++++
+ res_send.cpp        |  19 ++++++++
+ resolv_cache.h      |   3 ++
+ 8 files changed, 327 insertions(+)
+ create mode 100644 VpnSplitDns.cpp
+ create mode 100644 VpnSplitDns.h
+ create mode 100644 VpnSplitDnsTest.cpp
+
+diff --git a/Android.bp b/Android.bp
+index 6ad4fa4..78cb7ed 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -272,6 +272,7 @@ cc_library {
+         "res_send.cpp",
+         "res_stats.cpp",
+         "util.cpp",
++        "VpnSplitDns.cpp",
+         "Dns64Configuration.cpp",
+         "DnsProxyListener.cpp",
+         "DnsQueryLog.cpp",
+@@ -417,5 +418,6 @@ filegroup {
+         "ExperimentsTest.cpp",
+         "OperationLimiterTest.cpp",
+         "PrivateDnsConfigurationTest.cpp",
++        "VpnSplitDnsTest.cpp",
+     ],
+ }
+diff --git a/Experiments.h b/Experiments.h
+index 04d8a36..b911b23 100644
+--- a/Experiments.h
++++ b/Experiments.h
+@@ -72,6 +72,9 @@ class Experiments {
+             "retransmission_time_interval",
+             "retry_count",
+             "sort_nameservers",
++            // PlaitOS: VPN split DNS (VpnSplitDns.h). 0 off, 1 private namespaces (default),
++            // 2 every search domain the VPN declares.
++            "vpn_split_dns",
+     };
+     // This value is used in updateInternal as the default value if any flags can't be found.
+     static constexpr int kFlagIntDefault = INT_MIN;
+diff --git a/VpnSplitDns.cpp b/VpnSplitDns.cpp
+new file mode 100644
+index 0000000..d9b7b48
+--- /dev/null
++++ b/VpnSplitDns.cpp
+@@ -0,0 +1,110 @@
++/*
++ * Copyright (C) 2026 PlaitOS
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++#include "VpnSplitDns.h"
++
++#include <cctype>
++
++namespace android::net {
++
++namespace {
++
++constexpr size_t kHeaderSize = 12;
++constexpr size_t kMaxName = 253;
++constexpr std::string_view kTailscaleSuffix = "ts.net";
++constexpr std::string_view kPrivateSuffixes[] = {"home.arpa", "internal"};
++
++std::string normalize(std::string_view domain) {
++    while (!domain.empty() && domain.back() == '.') domain.remove_suffix(1);
++    while (!domain.empty() && domain.front() == '.') domain.remove_prefix(1);
++    std::string out(domain);
++    for (char& c : out) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
++    return out;
++}
++
++bool within(std::string_view name, std::string_view domain) {
++    if (domain.empty() || name.size() < domain.size()) return false;
++    if (name == domain) return true;
++    return name.size() > domain.size() && name.ends_with(domain) &&
++           name[name.size() - domain.size() - 1] == '.';
++}
++
++bool privateNamespace(std::string_view domain) {
++    if (within(domain, kTailscaleSuffix) && domain != kTailscaleSuffix) return true;
++    for (const auto suffix : kPrivateSuffixes) {
++        if (within(domain, suffix)) return true;
++    }
++    return false;
++}
++
++}  // namespace
++
++VpnSplitDnsMode vpnSplitDnsMode(int flag) {
++    switch (flag) {
++        case 0:
++            return VpnSplitDnsMode::kOff;
++        case 2:
++            return VpnSplitDnsMode::kAllDeclared;
++        default:
++            return VpnSplitDnsMode::kPrivateOnly;
++    }
++}
++
++std::optional<std::string> vpnSplitDnsQuestionName(std::span<const uint8_t> query) {
++    if (query.size() < kHeaderSize) return std::nullopt;
++    // QR must be 0 (a query) and QDCOUNT exactly 1.
++    if (query[2] & 0x80) return std::nullopt;
++    if (query[4] != 0 || query[5] != 1) return std::nullopt;
++    std::string name;
++    size_t pos = kHeaderSize;
++    while (true) {
++        if (pos >= query.size()) return std::nullopt;
++        const uint8_t length = query[pos++];
++        if (length == 0) break;
++        if (length > 63) return std::nullopt;  // compression pointers and reserved label types
++        if (pos + length > query.size()) return std::nullopt;
++        if (!name.empty()) name.push_back('.');
++        for (size_t i = 0; i < length; i++) {
++            const char c = static_cast<char>(query[pos + i]);
++            if (c == '.' || c == '\0') return std::nullopt;  // never let a label fake a boundary
++            name.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
++        }
++        pos += length;
++        if (name.size() > kMaxName) return std::nullopt;
++    }
++    if (name.empty()) return std::nullopt;  // the root
++    // QTYPE and QCLASS must follow.
++    if (pos + 4 > query.size()) return std::nullopt;
++    return name;
++}
++
++bool vpnSplitDnsMatches(std::string_view name, const std::vector<std::string>& searchDomains,
++                        VpnSplitDnsMode mode) {
++    if (mode == VpnSplitDnsMode::kOff || name.empty()) return false;
++    bool tailscale = false;
++    for (const auto& raw : searchDomains) {
++        const std::string domain = normalize(raw);
++        // A bare top-level label ("net", "com") would hand most of the Internet to the VPN.
++        // "internal" is the one single-label private suffix.
++        if (domain.find('.') == std::string::npos && domain != "internal") continue;
++        if (mode == VpnSplitDnsMode::kPrivateOnly && !privateNamespace(domain)) continue;
++        if (within(name, domain)) return true;
++        if (domain != kTailscaleSuffix && within(domain, kTailscaleSuffix)) tailscale = true;
++    }
++    return tailscale && name != kTailscaleSuffix && within(name, kTailscaleSuffix);
++}
++
++}  // namespace android::net
+diff --git a/VpnSplitDns.h b/VpnSplitDns.h
+new file mode 100644
+index 0000000..966b9a1
+--- /dev/null
++++ b/VpnSplitDns.h
+@@ -0,0 +1,65 @@
++/*
++ * Copyright (C) 2026 PlaitOS
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++#pragma once
++
++#include <cstdint>
++#include <optional>
++#include <span>
++#include <string>
++#include <string_view>
++#include <vector>
++
++namespace android::net {
++
++// PlaitOS: VPN split DNS.
++//
++// In Private DNS strict mode every query on a network goes to the configured DoT/DoH provider,
++// with no cleartext fallback. A VPN that publishes its own names (Tailscale MagicDNS publishes
++// "<tailnet>.ts.net" and answers at 100.100.100.100) declares those suffixes as the VPN
++// network's search domains, but the public provider cannot answer for them, so they fail.
++//
++// For a query on a VPN network whose name is inside one of that VPN's own search domains, the
++// resolver may instead ask the VPN's own nameservers. Those queries are sent on the VPN network,
++// so they stay inside the tunnel; every other name keeps using Private DNS as before.
++
++// Extracts the question name of a DNS query in wire format, lowercased, without the trailing
++// dot. Returns nullopt for anything that is not a well-formed single-question query (including
++// compression pointers, which queries do not use).
++std::optional<std::string> vpnSplitDnsQuestionName(std::span<const uint8_t> query);
++
++enum class VpnSplitDnsMode {
++    // The "vpn_split_dns" experiment flag (device_config netd_native vpn_split_dns).
++    kOff = 0,
++    // Default: only names the VPN declared that sit in namespaces no public owner can hold, so a
++    // VPN app cannot use a search domain to take over a public name (for example a bank's) and
++    // escape the user's strict Private DNS choice. These are: "*.ts.net" (Tailscale MagicDNS),
++    // "home.arpa" (RFC 8375) and "internal" (reserved by ICANN for private use).
++    kPrivateOnly = 1,
++    // Opt-in: any search domain the VPN declared (for example a tailnet's split DNS domain).
++    kAllDeclared = 2,
++};
++
++VpnSplitDnsMode vpnSplitDnsMode(int flag);
++
++// True if |name| (lowercase, no trailing dot) should be resolved by the VPN's own nameservers:
++// it is one of |searchDomains| or a subdomain of one, and the mode allows that domain. A search
++// domain under "ts.net" also covers every other "*.ts.net" name, so links to tailnets shared
++// with this device resolve too.
++bool vpnSplitDnsMatches(std::string_view name, const std::vector<std::string>& searchDomains,
++                        VpnSplitDnsMode mode = VpnSplitDnsMode::kPrivateOnly);
++
++}  // namespace android::net
+diff --git a/VpnSplitDnsTest.cpp b/VpnSplitDnsTest.cpp
+new file mode 100644
+index 0000000..d99e8d2
+--- /dev/null
++++ b/VpnSplitDnsTest.cpp
+@@ -0,0 +1,115 @@
++/*
++ * Copyright (C) 2026 PlaitOS
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++#include "VpnSplitDns.h"
++
++#include <gtest/gtest.h>
++
++#include <string>
++#include <vector>
++
++namespace android::net {
++
++namespace {
++
++std::vector<uint8_t> query(const std::string& name, uint16_t qdcount = 1, bool response = false) {
++    std::vector<uint8_t> out = {0x12, 0x34, static_cast<uint8_t>(response ? 0x81 : 0x01), 0x00,
++                                static_cast<uint8_t>(qdcount >> 8), static_cast<uint8_t>(qdcount),
++                                0, 0, 0, 0, 0, 0};
++    size_t start = 0;
++    while (start <= name.size()) {
++        const size_t dot = name.find('.', start);
++        const size_t end = dot == std::string::npos ? name.size() : dot;
++        if (end > start) {
++            out.push_back(static_cast<uint8_t>(end - start));
++            out.insert(out.end(), name.begin() + start, name.begin() + end);
++        }
++        if (dot == std::string::npos) break;
++        start = dot + 1;
++    }
++    out.push_back(0);
++    out.insert(out.end(), {0x00, 0x01, 0x00, 0x01});  // A, IN
++    return out;
++}
++
++const std::vector<std::string> kTailnet = {"tail1234.ts.net"};
++
++}  // namespace
++
++TEST(VpnSplitDnsTest, ParsesTheQuestionName) {
++    EXPECT_EQ("audiobooks.tail1234.ts.net",
++              vpnSplitDnsQuestionName(query("AudioBooks.Tail1234.TS.net")).value());
++}
++
++TEST(VpnSplitDnsTest, RejectsMalformedQueries) {
++    EXPECT_FALSE(vpnSplitDnsQuestionName(std::vector<uint8_t>(5)).has_value());
++    EXPECT_FALSE(vpnSplitDnsQuestionName(query("a.ts.net", 2)).has_value());
++    EXPECT_FALSE(vpnSplitDnsQuestionName(query("a.ts.net", 1, true)).has_value());
++    auto truncated = query("audiobooks.tail1234.ts.net");
++    truncated.resize(truncated.size() - 6);
++    EXPECT_FALSE(vpnSplitDnsQuestionName(truncated).has_value());
++    auto pointer = query("x");
++    pointer[12] = 0xc0;  // compression pointer instead of a label
++    EXPECT_FALSE(vpnSplitDnsQuestionName(pointer).has_value());
++    auto embeddedDot = query("abc.ts.net");
++    embeddedDot[14] = '.';  // a label containing a dot must not fake a boundary
++    EXPECT_FALSE(vpnSplitDnsQuestionName(embeddedDot).has_value());
++    EXPECT_FALSE(vpnSplitDnsQuestionName(query("")).has_value());
++}
++
++TEST(VpnSplitDnsTest, MatchesTheTailnetAndOtherTailnets) {
++    EXPECT_TRUE(vpnSplitDnsMatches("audiobooks.tail1234.ts.net", kTailnet));
++    EXPECT_TRUE(vpnSplitDnsMatches("tail1234.ts.net", kTailnet));
++    EXPECT_TRUE(vpnSplitDnsMatches("shared.othertail.ts.net", kTailnet));
++    EXPECT_TRUE(vpnSplitDnsMatches("audiobooks.tail1234.ts.net", {"Tail1234.TS.NET."}));
++}
++
++TEST(VpnSplitDnsTest, DoesNotMatchOutsideTheDeclaredDomains) {
++    EXPECT_FALSE(vpnSplitDnsMatches("example.com", kTailnet));
++    EXPECT_FALSE(vpnSplitDnsMatches("ts.net", kTailnet));
++    EXPECT_FALSE(vpnSplitDnsMatches("evilts.net", kTailnet));
++    EXPECT_FALSE(vpnSplitDnsMatches("tail1234.ts.net.evil.com", kTailnet));
++    EXPECT_FALSE(vpnSplitDnsMatches("audiobooks.tail1234.ts.net", {}));
++    // *.ts.net is only covered when the VPN actually declared a tailnet.
++    EXPECT_FALSE(vpnSplitDnsMatches("shared.othertail.ts.net", {"home.arpa"}));
++}
++
++TEST(VpnSplitDnsTest, PrivateOnlyIgnoresPublicSearchDomains) {
++    // A VPN must not take a public name away from the user's strict Private DNS choice.
++    EXPECT_FALSE(vpnSplitDnsMatches("login.bank.com", {"bank.com"}));
++    EXPECT_FALSE(vpnSplitDnsMatches("anything.com", {"com"}));
++    EXPECT_FALSE(vpnSplitDnsMatches("anything.net", {"ts.net"}));  // bare ts.net is not a tailnet
++    EXPECT_TRUE(vpnSplitDnsMatches("nas.home.arpa", {"home.arpa"}));
++    EXPECT_TRUE(vpnSplitDnsMatches("nas.corp.internal", {"internal"}));
++}
++
++TEST(VpnSplitDnsTest, AllDeclaredIsOptIn) {
++    EXPECT_TRUE(vpnSplitDnsMatches("music.home.example.com", {"home.example.com"},
++                                   VpnSplitDnsMode::kAllDeclared));
++    EXPECT_FALSE(vpnSplitDnsMatches("music.home.example.com", {"home.example.com"}));
++    // Even when opted in, a bare top-level label is never honoured.
++    EXPECT_FALSE(vpnSplitDnsMatches("anything.com", {"com"}, VpnSplitDnsMode::kAllDeclared));
++    EXPECT_FALSE(vpnSplitDnsMatches("audiobooks.tail1234.ts.net", kTailnet, VpnSplitDnsMode::kOff));
++}
++
++TEST(VpnSplitDnsTest, ModeFromFlag) {
++    EXPECT_EQ(VpnSplitDnsMode::kOff, vpnSplitDnsMode(0));
++    EXPECT_EQ(VpnSplitDnsMode::kPrivateOnly, vpnSplitDnsMode(1));
++    EXPECT_EQ(VpnSplitDnsMode::kAllDeclared, vpnSplitDnsMode(2));
++    EXPECT_EQ(VpnSplitDnsMode::kPrivateOnly, vpnSplitDnsMode(INT32_MIN));  // flag unset
++}
++
++}  // namespace android::net
+diff --git a/res_cache.cpp b/res_cache.cpp
+index 85a01eb..1e7cbd6 100644
+--- a/res_cache.cpp
++++ b/res_cache.cpp
+@@ -1568,6 +1568,16 @@ bool is_mdns_supported_transport_types(const std::vector<int32_t>& transportType
+     return true;
+ }
+ 
++bool resolv_is_vpn_network(unsigned netid) {
++    std::lock_guard guard(cache_mutex);
++    NetConfig* netconfig = find_netconfig_locked(netid);
++    if (netconfig == nullptr) return false;
++    for (const auto& tp : netconfig->transportTypes) {
++        if (tp == IDnsResolver::TRANSPORT_VPN) return true;
++    }
++    return false;
++}
++
+ bool is_mdns_supported_network(unsigned netid) {
+     std::lock_guard guard(cache_mutex);
+     NetConfig* netconfig = find_netconfig_locked(netid);
+diff --git a/res_send.cpp b/res_send.cpp
+index 4a479ed..9b76024 100644
+--- a/res_send.cpp
++++ b/res_send.cpp
+@@ -108,6 +108,7 @@
+ #include "DnsTlsTransport.h"
+ #include "Experiments.h"
+ #include "PrivateDnsConfiguration.h"
++#include "VpnSplitDns.h"
+ #include "netd_resolv/resolv.h"
+ #include "private/android_filesystem_config.h"
+ 
+@@ -1402,6 +1403,24 @@ static int res_private_dns_send(ResState* statp, const Slice query, const Slice
+     PrivateDnsStatus privateDnsStatus = privateDnsConfiguration.getStatus(netId);
+     statp->event->set_private_dns_modes(convertEnumType(privateDnsStatus.mode));
+ 
++    // PlaitOS: VPN split DNS. A name inside the VPN's own (private) search domains goes to the
++    // VPN's own nameservers on the VPN network, in the tunnel, instead of the Private DNS
++    // provider, which cannot know it. Everything else is unchanged.
++    if (privateDnsStatus.mode != PrivateDnsMode::OFF && resolv_is_vpn_network(netId)) {
++        using android::net::VpnSplitDnsMode;
++        const VpnSplitDnsMode splitMode = android::net::vpnSplitDnsMode(
++                Experiments::getInstance()->getFlag("vpn_split_dns", 1));
++        if (splitMode != VpnSplitDnsMode::kOff) {
++            const auto name = android::net::vpnSplitDnsQuestionName(
++                    std::span<const uint8_t>(query.base(), query.size()));
++            if (name && android::net::vpnSplitDnsMatches(*name, statp->search_domains, splitMode)) {
++                LOG(INFO) << __func__ << ": VPN split DNS: using the VPN's nameservers";
++                *fallback = true;
++                return -1;
++            }
++        }
++    }
++
+     ssize_t result = -1;
+     switch (privateDnsStatus.mode) {
+         case PrivateDnsMode::OFF: {
+diff --git a/resolv_cache.h b/resolv_cache.h
+index e6574a0..f7e5819 100644
+--- a/resolv_cache.h
++++ b/resolv_cache.h
+@@ -103,6 +103,9 @@ bool is_mdns_supported_transport_types(const std::vector<int32_t>& transportType
+ // Return true if the network can support mdns resolution.
+ bool is_mdns_supported_network(unsigned netid);
+ 
++// PlaitOS: true if the network is a VPN (TRANSPORT_VPN), for VPN split DNS (VpnSplitDns.h).
++bool resolv_is_vpn_network(unsigned netid);
++
+ // Return true if the cache is existent in the given network, false otherwise.
+ bool has_named_cache(unsigned netid);
+ 
+-- 
+2.56.1
+

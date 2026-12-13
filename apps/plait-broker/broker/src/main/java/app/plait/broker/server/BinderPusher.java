@@ -5,7 +5,6 @@ import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
 import android.os.Binder;
 import android.os.Bundle;
-import android.os.IBinder;
 import android.os.RemoteException;
 import android.content.IContentProvider;
 
@@ -21,7 +20,6 @@ import rikka.hidden.compat.adapter.ProcessObserverAdapter;
 import rikka.hidden.compat.adapter.UidObserverAdapter;
 import rikka.shizuku.server.api.IContentProviderUtils;
 import rikka.shizuku.server.util.Logger;
-import rikka.shizuku.ShizukuApiConstants;
 import moe.shizuku.api.BinderContainer;
 
 /**
