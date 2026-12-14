@@ -25,6 +25,9 @@ The apps built into the ROM; `build-apps.sh` builds them into `vendor/plait` (th
 | Plait Messages | `apps/plait-messaging` (a patch series on [GrapheneOS Messaging](https://github.com/GrapheneOS/Messaging), tag `18`) |
 | Plait Broker, Plait Shield, Plait Scan | `apps/plait-broker` (modules `broker`, `shield`, `scanner`) |
 | System tunnels (Tailscale and WireGuard for the whole phone, driven by Shield) | `apps/plait-tailscale` (a patch series on [Tailscale](https://github.com/tailscale/tailscale), commit `6dce0b211`; builds `tailscaled` and `plait-tunnels`) |
+| Plait Music, Plait Listen (books and podcasts), Battery Lab (not built into the ROM) | `apps/plait-music`, `apps/plait-listen`, `apps/plait-battery-lab` |
+
+`plait-os/` is the maintainer's own tooling (ROM, OTA and app staging scripts, design docs, branding). Its paths are for the maintainer's machine; to build PlaitOS yourself, follow [BUILD.md](BUILD.md).
 
 Clone with `git clone --recurse-submodules`.
 
