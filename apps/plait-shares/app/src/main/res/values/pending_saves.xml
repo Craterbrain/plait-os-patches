@@ -1,0 +1,8 @@
+<resources>
+    <string name="pending_saves_channel">Pending saves</string>
+    <string name="pending_save_title">Couldn’t save %1$s to %2$s</string>
+    <string name="pending_save_kept">A private copy is saved on this device.</string>
+    <string name="pending_save_retry_failed">Retry failed. Your copy is still saved.</string>
+    <string name="pending_save_retry">Retry</string>
+    <string name="pending_save_discard">Discard</string>
+</resources>

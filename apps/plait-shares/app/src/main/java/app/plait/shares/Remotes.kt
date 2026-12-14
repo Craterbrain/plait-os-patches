@@ -17,6 +17,7 @@ import com.hierynomus.mssmb2.SMB2CreateOptions
 import com.hierynomus.mssmb2.SMB2ShareAccess
 import java.io.Closeable
 import java.io.FileInputStream
+import java.io.File
 import java.io.FileOutputStream
 import java.util.EnumSet
 
@@ -60,8 +61,18 @@ object Remotes {
         Thread(r, "shares-idle").apply { isDaemon = true }
     }.also { it.scheduleWithFixedDelay({ runCatching { sweep() } }, 15, 15, java.util.concurrent.TimeUnit.SECONDS) }
 
+    fun of(share: Share): RemoteFs = pooled(share)
+
+    internal fun openForProvider(
+        share: Share,
+        path: String,
+        write: Boolean,
+        truncate: Boolean,
+        retainFailedSave: (File) -> Unit,
+    ): RemoteFile = pooled(share).open(path, write, truncate, retainFailedSave)
+
     @Synchronized
-    fun of(share: Share): RemoteFs = open.getOrPut(share) {
+    private fun pooled(share: Share): IdleFs = open.getOrPut(share) {
         IdleFs(share) {
             when (share.server.protocol) {
                 Protocol.SMB -> SmbFs(share)
@@ -158,9 +169,18 @@ internal class IdleFs(
     override fun describe(e: Throwable) = describeRemoteError(e, share.server)
 
     /** An open file counts as in use until it is closed. */
-    override fun open(path: String, write: Boolean, truncate: Boolean): RemoteFile {
+    override fun open(path: String, write: Boolean, truncate: Boolean): RemoteFile =
+        open(path, write, truncate, null)
+
+    internal fun open(
+        path: String,
+        write: Boolean,
+        truncate: Boolean,
+        retainFailedSave: ((File) -> Unit)?,
+    ): RemoteFile {
         val fs = enter()
         val file = try { fs.open(path, write, truncate) } catch (e: Throwable) { exit(); throw e }
+        if (file is WholeFileUpload) file.retainFailedSave = retainFailedSave
         return object : RemoteFile by file {
             private var closed = false
             @Synchronized

@@ -1325,8 +1325,7 @@ public class BrokerService extends IShizukuService.Stub {
             case TX_DUMP:
                 data.enforceInterface(ShizukuApiConstants.BINDER_DESCRIPTOR);
                 requireManager("dump");
-                int dumpUser = UserHandleCompat.getUserId(Binder.getCallingUid());
-                policy.pruneScoped(target -> PackageManagerApis.getApplicationInfoNoThrow(target, 0, dumpUser) != null);
+                policy.pruneScoped((userId, target) -> PackageManagerApis.getApplicationInfoNoThrow(target, 0, userId) != null);
                 reply.writeNoException();
                 reply.writeString(policy.dumpJson(HostsFile.active(), HostsFile.entries()));
                 return true;

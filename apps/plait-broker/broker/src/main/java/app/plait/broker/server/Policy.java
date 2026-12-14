@@ -18,6 +18,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.function.BiPredicate;
 import java.util.function.UnaryOperator;
 
 import rikka.hidden.compat.PackageManagerApis;
@@ -385,13 +386,18 @@ public class Policy {
     }
 
     /** Drops switched-off, never-used scoped entries whose target app is no longer installed. */
-    public synchronized void pruneScoped(java.util.function.Predicate<String> installed) {
+    public synchronized void pruneScoped(BiPredicate<Integer, String> installed) {
+        if (pruneScopedEntries(data.entries, installed)) save();
+    }
+
+    static boolean pruneScopedEntries(List<Entry> entries, BiPredicate<Integer, String> installed) {
         boolean changed = false;
-        for (Entry e : data.entries) {
+        for (Entry e : entries) {
+            int userId = UserHandleCompat.getUserId(e.uid);
             changed |= e.caps.removeIf(c -> c.type.equals(CAP_SCOPED) && !c.allowed && c.uses == 0
-                    && !installed.test(c.key.substring(c.key.indexOf(' ') + 1)));
+                    && !installed.test(userId, c.key.substring(c.key.indexOf(' ') + 1)));
         }
-        if (changed) save();
+        return changed;
     }
 
     /** Rewrites the keys of one capability type (e.g. binder codes to method names), merging any that become equal. */

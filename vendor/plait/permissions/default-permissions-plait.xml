@@ -3,9 +3,13 @@
   PlaitOS: runtime permissions granted to its own system apps by default.
   Files (DocumentsUI) reads the media index for Home's Photos: where each album is (its folder path), how many
   photos it has, and which folders hold only scattered single photos (gathered into Other).
+  Network shares posts failed-save recovery notifications for writes from Files, even before Shares is opened.
 -->
 <exceptions>
     <exception package="com.android.documentsui">
         <permission name="android.permission.READ_MEDIA_IMAGES" fixed="false" />
+    </exception>
+    <exception package="app.plait.shares">
+        <permission name="android.permission.POST_NOTIFICATIONS" fixed="false" />
     </exception>
 </exceptions>

@@ -63,7 +63,14 @@ class Dissection(private val b: ByteArray, link: Int, private val detail: Boolea
     private fun u16(o: Int) = u8(o) shl 8 or u8(o + 1)
     private fun u32(o: Int) = u16(o).toLong() shl 16 or u16(o + 2).toLong()
     private fun hex(o: Int, n: Int) = (0 until n).joinToString("") { "%02x".format(u8(o + it)) }
-    private fun mac(o: Int) = (0 until 6).joinToString(":") { "%02x".format(u8(o + it)) }
+    private fun mac(o: Int) = buildString(17) {
+        for (i in 0 until 6) {
+            val byte = u8(o + i)
+            if (i != 0) append(':')
+            append(HEX_DIGITS[byte ushr 4])
+            append(HEX_DIGITS[byte and 0xf])
+        }
+    }
     private fun ip4(o: Int) = "${u8(o)}.${u8(o + 1)}.${u8(o + 2)}.${u8(o + 3)}"
     private fun ip6(o: Int) = ip6Text(IntArray(8) { u16(o + it * 2) })
 
@@ -550,6 +557,7 @@ class Dissection(private val b: ByteArray, link: Int, private val detail: Boolea
     }
 
     companion object {
+        private const val HEX_DIGITS = "0123456789abcdef"
         const val FIN = 1
         const val SYN = 2
         const val RST = 4

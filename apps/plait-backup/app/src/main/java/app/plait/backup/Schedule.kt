@@ -73,12 +73,12 @@ object BackupSchedule {
     /** The first time on or after [now] (exclusive) that matches the schedule. Pure, so it is unit-tested. */
     fun nextRun(now: ZonedDateTime, s: Settings): ZonedDateTime {
         val time = LocalTime.of(s.hour, s.minute)
-        var candidate = now.with(time).withSecond(0).withNano(0)
-        if (s.weekday != null) {
-            candidate = candidate.with(TemporalAdjusters.nextOrSame(s.weekday))
-            if (!candidate.isAfter(now)) candidate = candidate.plusWeeks(1)
-        } else if (!candidate.isAfter(now)) candidate = candidate.plusDays(1)
-        return candidate
+        val today = now.toLocalDate()
+        val date = s.weekday?.let { today.with(TemporalAdjusters.nextOrSame(it)) } ?: today
+        val candidate = ZonedDateTime.ofLocal(date.atTime(time), now.zone, now.offset)
+        if (candidate.isAfter(now)) return candidate
+        val nextDate = if (s.weekday == null) date.plusDays(1) else date.plusWeeks(1)
+        return ZonedDateTime.ofLocal(nextDate.atTime(time), now.zone, now.offset)
     }
 
     fun nextRunMillis(context: Context, now: Long = System.currentTimeMillis()): Long? {

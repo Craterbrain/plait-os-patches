@@ -10,12 +10,20 @@ import java.util.concurrent.Executors
 
 /** Samples the service player, including playback started or skipped from system controls. */
 internal class PlaybackHistory(
-    context: Context,
     private val player: Player,
-    private val handler: Handler,
-    private val onPlay: (String, Long) -> Unit = { _, _ -> },
+    private val postDelayed: (Runnable, Long) -> Unit,
+    private val removeCallbacks: (Runnable) -> Unit,
+    private val saveHistory: (String, HistoryEvent, Long) -> Unit,
+    private val onPlay: (String, Long) -> Unit,
 ) : Player.Listener {
-    private val database = ListenDatabase.get(context)
+    constructor(
+        context: Context,
+        player: Player,
+        handler: Handler,
+        onPlay: (String, Long) -> Unit = { _, _ -> },
+    ) : this(player, { tick, delay -> handler.postDelayed(tick, delay) }, handler::removeCallbacks,
+        historyWriter(context), onPlay)
+
     private var trackId: String? = null
     private var listening = TrackListening()
     private var duration = 0L
@@ -40,14 +48,20 @@ internal class PlaybackHistory(
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
         val manual = reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK ||
             reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED
+        trackChanged(mediaItem?.takeIf { !it.isSpoken }?.mediaId, manual)
+    }
+
+    internal fun trackChanged(id: String?, manual: Boolean) {
         record(listening.leave(departurePosition, manual))
-        trackId = mediaItem?.takeIf { !it.isSpoken }?.mediaId
+        trackId = id
         resetListening()
     }
 
     private var departurePosition = 0L
 
-    override fun onEvents(player: Player, events: Player.Events) {
+    override fun onEvents(player: Player, events: Player.Events) = updatePlayback()
+
+    internal fun updatePlayback() {
         if (player.duration > 0) duration = player.duration
         if (!needsAnchor) sample(player.currentPosition)
         position = player.currentPosition
@@ -75,13 +89,13 @@ internal class PlaybackHistory(
     }
 
     private fun schedule() {
-        handler.removeCallbacks(tick)
-        if (player.isPlaying) handler.postDelayed(tick, 1_000)
+        removeCallbacks(tick)
+        if (trackId != null && player.isPlaying) postDelayed(tick, 1_000)
     }
 
     fun close() {
         if (!needsAnchor) sample(player.currentPosition)
-        handler.removeCallbacks(tick)
+        removeCallbacks(tick)
         player.removeListener(this)
     }
 
@@ -89,17 +103,23 @@ internal class PlaybackHistory(
         val id = trackId ?: return
         if (event == null) return
         if (event == HistoryEvent.Play) onPlay(id, playbackPosition)
-        val at = System.currentTimeMillis()
-        writer.execute {
-            try {
-                database.recordHistory(id, event, at)
-            } catch (e: SQLiteException) {
-                Log.e("PlaybackHistory", "Could not save listening history", e)
-            }
-        }
+        saveHistory(id, event, System.currentTimeMillis())
     }
 
     private companion object {
         val writer = Executors.newSingleThreadExecutor()
+
+        fun historyWriter(context: Context): (String, HistoryEvent, Long) -> Unit {
+            val database = ListenDatabase.get(context)
+            return { id, event, at ->
+                writer.execute {
+                    try {
+                        database.recordHistory(id, event, at)
+                    } catch (e: SQLiteException) {
+                        Log.e("PlaybackHistory", "Could not save listening history", e)
+                    }
+                }
+            }
+        }
     }
 }

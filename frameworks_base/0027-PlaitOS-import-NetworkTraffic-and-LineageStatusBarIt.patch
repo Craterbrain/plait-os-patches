@@ -22,14 +22,14 @@ Co-authored-by: althafvly <althafvly@gmail.com>
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01WNZzm3ssZ7eH5QDg4P9AiP
 ---
- .../stat_sys_network_traffic_down.xml         |  22 +
- .../drawable/stat_sys_network_traffic_up.xml  |  22 +
- .../stat_sys_network_traffic_updown.xml       |  22 +
- .../SystemUI/res/values/lineage_dimens.xml    |   4 +
- .../SystemUI/res/values/plait_strings.xml     |   8 +
- .../statusbar/LineageStatusBarItem.java       |  47 ++
- .../systemui/statusbar/NetworkTraffic.java    | 558 ++++++++++++++++++
- 7 files changed, 683 insertions(+)
+ .../res/drawable/stat_sys_network_traffic_down.xml |  22 +
+ .../res/drawable/stat_sys_network_traffic_up.xml   |  22 +
+ .../drawable/stat_sys_network_traffic_updown.xml   |  22 +
+ packages/SystemUI/res/values/lineage_dimens.xml    |   4 +
+ packages/SystemUI/res/values/plait_strings.xml     |   8 +
+ .../systemui/statusbar/LineageStatusBarItem.java   |  47 ++
+ .../android/systemui/statusbar/NetworkTraffic.java | 564 +++++++++++++++++++++
+ 7 files changed, 689 insertions(+)
  create mode 100644 packages/SystemUI/res/drawable/stat_sys_network_traffic_down.xml
  create mode 100644 packages/SystemUI/res/drawable/stat_sys_network_traffic_up.xml
  create mode 100644 packages/SystemUI/res/drawable/stat_sys_network_traffic_updown.xml
@@ -205,10 +205,10 @@ index 000000000..4b021c7ce
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/NetworkTraffic.java b/packages/SystemUI/src/com/android/systemui/statusbar/NetworkTraffic.java
 new file mode 100644
-index 000000000..0134a3d55
+index 000000000..42e3b3b4f
 --- /dev/null
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/NetworkTraffic.java
-@@ -0,0 +1,558 @@
+@@ -0,0 +1,564 @@
 +/*
 + * SPDX-FileCopyrightText: The LineageOS Project
 + * SPDX-License-Identifier: Apache-2.0
@@ -319,11 +319,19 @@ index 000000000..0134a3d55
 +    private ConnectivityManager.NetworkCallback mDefaultNetworkCallback;
 +
 +    private final HashMap<Network, LinkProperties> mLinkPropertiesMap = new HashMap<>();
++    private String[] mInterfaces = new String[0];
 +    // Used to indicate that the set of sources contributing
 +    // to current stats have changed.
 +    private boolean mNetworksChanged = true;
 +
 +    private LineageStatusBarItem.Manager mManager;
++
++    private void updateInterfaces() {
++        mInterfaces = mLinkPropertiesMap.values().stream()
++                .map(link -> link.getInterfaceName()).filter(iface -> iface != null)
++                .flatMap(iface -> Stream.of(iface, CLAT_PREFIX + iface))
++                .toArray(String[]::new);
++    }
 +
 +    public NetworkTraffic(Context context) {
 +        this(context, null);
@@ -359,11 +367,13 @@ index 000000000..0134a3d55
 +                    case MESSAGE_TYPE_ADD_NETWORK:
 +                        final LinkPropertiesHolder lph = (LinkPropertiesHolder) msg.obj;
 +                        mLinkPropertiesMap.put(lph.getNetwork(), lph.getLinkProperties());
++                        updateInterfaces();
 +                        mNetworksChanged = true;
 +                        break;
 +
 +                    case MESSAGE_TYPE_REMOVE_NETWORK:
 +                        mLinkPropertiesMap.remove((Network) msg.obj);
++                        updateInterfaces();
 +                        mNetworksChanged = true;
 +                        break;
 +                }
@@ -380,11 +390,7 @@ index 000000000..0134a3d55
 +                long rxBytes = 0;
 +                // Add interface stats, including stats from Clat's IPv4 interface
 +                // (for applicable IPv6 networks). Stats are 0 if it doesn't exist.
-+                final String[] ifaces = mLinkPropertiesMap.values().stream()
-+                        .map(link -> link.getInterfaceName()).filter(iface -> iface != null)
-+                        .flatMap(iface -> Stream.of(iface, CLAT_PREFIX + iface))
-+                        .toArray(String[]::new);
-+                for (String iface : ifaces) {
++                for (String iface : mInterfaces) {
 +                    final long ifaceTxBytes = TrafficStats.getTxBytes(iface);
 +                    final long ifaceRxBytes = TrafficStats.getRxBytes(iface);
 +                    if (DEBUG) {

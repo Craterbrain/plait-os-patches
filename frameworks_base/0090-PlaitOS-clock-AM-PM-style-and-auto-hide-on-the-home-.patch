@@ -10,9 +10,9 @@ plait_status_bar_clock_auto_hide).
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01WNZzm3UdaCB3bu67ZPQkVe
 ---
- .../ui/binder/HomeStatusBarViewBinder.kt      | 56 ++++++++++++++++++-
- .../systemui/statusbar/policy/Clock.java      | 29 +++++++++-
- 2 files changed, 82 insertions(+), 3 deletions(-)
+ .../shared/ui/binder/HomeStatusBarViewBinder.kt    | 56 +++++++++++++++++++++-
+ .../android/systemui/statusbar/policy/Clock.java   | 30 +++++++++++-
+ 2 files changed, 83 insertions(+), 3 deletions(-)
 
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/binder/HomeStatusBarViewBinder.kt b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/binder/HomeStatusBarViewBinder.kt
 index d153fd009..1eccbacbe 100644
@@ -151,10 +151,18 @@ index d153fd009..1eccbacbe 100644
          private const val CLOCK_POSITION_CENTER = 1
          private const val CLOCK_POSITION_LEFT = 2
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java b/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java
-index 5395d08ee..2709a2c94 100644
+index 5395d08ee..acda285ad 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java
-@@ -93,7 +93,26 @@ public class Clock extends TextView implements
+@@ -29,6 +29,7 @@ import android.icu.lang.UCharacter;
+ import android.icu.text.DateTimePatternGenerator;
+ import android.os.Bundle;
+ import android.os.Handler;
++import android.os.Looper;
+ import android.os.Parcelable;
+ import android.os.SystemClock;
+ import android.os.UserHandle;
+@@ -93,7 +94,26 @@ public class Clock extends TextView implements
      private static final int AM_PM_STYLE_SMALL   = 1;
      private static final int AM_PM_STYLE_GONE    = 2;
  
@@ -164,14 +172,14 @@ index 5395d08ee..2709a2c94 100644
 +    private int mAmPmStyle;
 +    private int mDefaultAmPmStyle;
 +    private final android.database.ContentObserver mAmPmObserver =
-+            new android.database.ContentObserver(null) {
++            new android.database.ContentObserver(new Handler(Looper.getMainLooper())) {
 +                @Override
 +                public void onChange(boolean selfChange) {
 +                    mAmPmStyle = readAmPmStyle();
 +                    // Force the formats to be rebuilt
 +                    mContentDescriptionFormatString = "";
 +                    mDateTimePatternGenerator = null;
-+                    post(() -> updateClock());
++                    updateClock();
 +                }
 +            };
 +
@@ -182,7 +190,7 @@ index 5395d08ee..2709a2c94 100644
      private boolean mShowSeconds;
      private Handler mSecondsHandler;
  
-@@ -129,7 +148,8 @@ public class Clock extends TextView implements
+@@ -129,7 +149,8 @@ public class Clock extends TextView implements
                  R.styleable.Clock,
                  0, 0);
          try {
@@ -192,7 +200,7 @@ index 5395d08ee..2709a2c94 100644
              mNonAdaptedColor = getCurrentTextColor();
          } finally {
              a.recycle();
-@@ -191,6 +211,10 @@ public class Clock extends TextView implements
+@@ -191,6 +212,10 @@ public class Clock extends TextView implements
                      Dependency.get(Dependency.TIME_TICK_HANDLER), UserHandle.ALL);
              Dependency.get(TunerService.class).addTunable(this, CLOCK_SECONDS,
                      StatusBarIconController.ICON_HIDE_LIST);
@@ -203,7 +211,7 @@ index 5395d08ee..2709a2c94 100644
              mUserTracker.addCallback(mUserChangedCallback, mContext.getMainExecutor());
              mCurrentUserId = mUserTracker.getUserId();
          }
-@@ -221,6 +245,7 @@ public class Clock extends TextView implements
+@@ -221,6 +246,7 @@ public class Clock extends TextView implements
              mAttached = false;
              Dependency.get(TunerService.class).removeTunable(this);
              mUserTracker.removeCallback(mUserChangedCallback);

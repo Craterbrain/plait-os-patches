@@ -87,13 +87,14 @@ internal class StreamingReader(private val openAt: (Long) -> Transfer) : Closeab
  * first write; writes go to a local scratch copy (filled from the server first unless truncated), uploaded on
  * flush or close.
  */
-private class WholeFileUpload(
+internal class WholeFileUpload(
     initialSize: Long,
     private val truncate: Boolean,
     private val reader: StreamingReader,
     private val download: (File) -> Unit,
     private val upload: (File) -> Unit,
 ) : RemoteFile {
+    internal var retainFailedSave: ((File) -> Unit)? = null
     private var scratch: File? = null
     private var raf: RandomAccessFile? = null
     private var dirty = truncate
@@ -118,7 +119,7 @@ private class WholeFileUpload(
 
     @Synchronized
     override fun read(offset: Long, dest: ByteArray, destOffset: Int, length: Int): Int {
-        val r = raf ?: return reader.read(offset, dest, destOffset, length)
+        val r = raf ?: return if (truncate) 0 else reader.read(offset, dest, destOffset, length)
         r.seek(offset)
         return r.read(dest, destOffset, length).coerceAtLeast(0)
     }
@@ -144,14 +145,27 @@ private class WholeFileUpload(
 
     @Synchronized
     override fun close() {
+        var deleteScratch = true
         try {
             flush()
+        } catch (failure: Exception) {
+            val pending = retainFailedSave
+            val copy = scratch
+            if (pending != null && copy != null) {
+                deleteScratch = false
+                try {
+                    pending(copy)
+                } catch (recoveryFailure: Exception) {
+                    failure.addSuppressed(recoveryFailure)
+                }
+            }
+            throw failure
         } finally {
             reader.close()
             try {
                 raf?.close()
             } finally {
-                scratch?.delete()
+                if (deleteScratch) scratch?.delete()
             }
         }
     }
@@ -465,7 +479,11 @@ private class FtpFs(private val share: Share) : RemoteFs, Closeable {
         }
         return WholeFileUpload(size, truncate, reader,
             download = { f -> if (existing != null) run { c -> f.outputStream().use { out -> ok(c, c.retrieveFile(full(path), out)) } } },
-            upload = { f -> run { c -> f.inputStream().use { input -> ok(c, c.storeFile(full(path), input)) } } })
+            upload = { file -> upload(path, file) })
+    }
+
+    fun upload(path: String, file: File) {
+        run { client -> file.inputStream().use { input -> ok(client, client.storeFile(full(path), input)) } }
     }
 
     override fun exists(path: String) = path.isEmpty() || try {
@@ -641,8 +659,12 @@ private class DavFs(private val share: Share) : RemoteFs {
         return WholeFileUpload(size, truncate, reader,
             download = { f -> if (existing != null) Dav.check(Dav.http.newCall(Dav.request(server, full(path)).get().build()).execute())
                 .use { r -> f.outputStream().use { r.body!!.byteStream().copyTo(it) } } },
-            upload = { f -> Dav.check(Dav.http.newCall(Dav.request(server, full(path))
-                .put(f.asRequestBody("application/octet-stream".toMediaType())).build()).execute()).close() })
+            upload = { file -> upload(path, file) })
+    }
+
+    fun upload(path: String, file: File) {
+        Dav.check(Dav.http.newCall(Dav.request(server, full(path))
+            .put(file.asRequestBody("application/octet-stream".toMediaType())).build()).execute()).close()
     }
 
     override fun exists(path: String) = path.isEmpty() || try { stat(path); true } catch (e: Dav.DavFailed) {
@@ -717,4 +739,13 @@ internal fun protocolFs(share: Share): RemoteFs = when (share.server.protocol) {
 internal fun probeFolder(share: Share) {
     val fs = protocolFs(share)
     (fs as? Closeable).use { fs.list("") }
+}
+
+
+internal fun retryPendingUpload(share: Share, path: String, file: File) {
+    when (share.server.protocol) {
+        Protocol.FTP -> FtpFs(share).use { it.upload(path, file) }
+        Protocol.WEBDAV -> DavFs(share).upload(path, file)
+        else -> throw IOException("This share no longer supports the pending upload")
+    }
 }

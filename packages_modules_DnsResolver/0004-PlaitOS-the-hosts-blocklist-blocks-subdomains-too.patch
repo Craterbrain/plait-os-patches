@@ -14,11 +14,11 @@ queries get NXDOMAIN in res_nsend before the cache, for getaddrinfo and raw
 queries alike; the network stack is exempt.
 ---
  Android.bp         |   2 +
- HostsBlock.cpp     | 233 +++++++++++++++++++++++++++++++++++++++++++++
- HostsBlock.h       |  58 +++++++++++
- HostsBlockTest.cpp | 112 ++++++++++++++++++++++
+ HostsBlock.cpp     | 245 +++++++++++++++++++++++++++++++++++++++++++++++++++++
+ HostsBlock.h       |  92 ++++++++++++++++++++
+ HostsBlockTest.cpp | 176 ++++++++++++++++++++++++++++++++++++++
  res_send.cpp       |  13 +++
- 5 files changed, 418 insertions(+)
+ 5 files changed, 528 insertions(+)
  create mode 100644 HostsBlock.cpp
  create mode 100644 HostsBlock.h
  create mode 100644 HostsBlockTest.cpp
@@ -44,10 +44,10 @@ index 28e4bda..55b18f9 100644
  }
 diff --git a/HostsBlock.cpp b/HostsBlock.cpp
 new file mode 100644
-index 0000000..fb796fe
+index 0000000..fcd347f
 --- /dev/null
 +++ b/HostsBlock.cpp
-@@ -0,0 +1,233 @@
+@@ -0,0 +1,245 @@
 +/*
 + * Copyright (C) 2026 PlaitOS
 + *
@@ -70,13 +70,14 @@ index 0000000..fb796fe
 +
 +#include <arpa/nameser.h>
 +#include <sys/stat.h>
++#include <time.h>
 +
 +#include <algorithm>
 +#include <cctype>
 +#include <cstring>
 +#include <memory>
-+#include <mutex>
 +#include <string>
++#include <utility>
 +
 +#include <android-base/file.h>
 +#include <android-base/logging.h>
@@ -141,40 +142,16 @@ index 0000000..fb796fe
 +    return std::binary_search(v.begin(), v.end(), h);
 +}
 +
-+struct FileStamp {
-+    dev_t dev = 0;
-+    ino_t ino = 0;
-+    off_t size = -1;
-+    timespec mtime{};
-+    bool operator==(const FileStamp& o) const {
-+        return dev == o.dev && ino == o.ino && size == o.size && mtime.tv_sec == o.mtime.tv_sec &&
-+               mtime.tv_nsec == o.mtime.tv_nsec;
-+    }
-+};
-+
-+FileStamp stampOf(const char* path) {
++HostsBlockCache::FileStamp stampOf(const char* path) {
 +    struct stat st;
 +    if (stat(path, &st) != 0) return {};
 +    return {st.st_dev, st.st_ino, st.st_size, st.st_mtim};
 +}
 +
-+std::mutex gMutex;
-+FileStamp gStamp;
-+std::shared_ptr<const HostsBlockList> gList;
-+
-+std::shared_ptr<const HostsBlockList> currentList() {
-+    std::lock_guard guard(gMutex);
-+    const FileStamp now = stampOf(kHostsFile);
-+    if (!(now == gStamp) || gList == nullptr) {
-+        gStamp = now;
-+        std::string content;
-+        auto list = std::make_shared<HostsBlockList>();
-+        if (base::ReadFileToString(kHostsFile, &content)) *list = parseHostsBlockList(content);
-+        LOG(INFO) << "hosts blocklist: " << list->blocked.size() << " domains, "
-+                  << list->allowed.size() << " never blocked";
-+        gList = std::move(list);
-+    }
-+    return gList;
++std::optional<int64_t> bootTimeNanos() {
++    timespec ts{};
++    if (clock_gettime(CLOCK_BOOTTIME, &ts) != 0) return std::nullopt;
++    return static_cast<int64_t>(ts.tv_sec) * 1'000'000'000 + ts.tv_nsec;
 +}
 +
 +// The end of the question (header + QNAME + QTYPE + QCLASS), or 0 when it is malformed.
@@ -193,6 +170,37 @@ index 0000000..fb796fe
 +}
 +
 +}  // namespace
++
++bool HostsBlockCache::FileStamp::operator==(const FileStamp& o) const {
++    return dev == o.dev && ino == o.ino && size == o.size && mtime.tv_sec == o.mtime.tv_sec &&
++           mtime.tv_nsec == o.mtime.tv_nsec;
++}
++
++HostsBlockCache::HostsBlockCache(Clock clock, Stat stat, Read read)
++    : mClock(std::move(clock)), mStat(std::move(stat)), mRead(std::move(read)) {}
++
++std::shared_ptr<const HostsBlockList> HostsBlockCache::currentList() {
++    std::lock_guard guard(mMutex);
++    constexpr int64_t kRevalidateNanos = 250'000'000;
++    const auto probeStart = mClock();
++    if (mList && probeStart && mLastProbe && *probeStart >= *mLastProbe &&
++        *probeStart - *mLastProbe < kRevalidateNanos) {
++        return mList;
++    }
++    // Timestamp the start of stat, not the end of the potentially slower reload.
++    mLastProbe = probeStart;
++    const FileStamp stamp = mStat();
++    if (!mList || !(stamp == mStamp)) {
++        mStamp = stamp;
++        std::string content;
++        auto list = std::make_shared<HostsBlockList>();
++        if (mRead(&content)) *list = parseHostsBlockList(content);
++        LOG(INFO) << "hosts blocklist: " << list->blocked.size() << " domains, "
++                  << list->allowed.size() << " never blocked";
++        mList = std::move(list);
++    }
++    return mList;
++}
 +
 +HostsBlockList parseHostsBlockList(std::string_view content) {
 +    HostsBlockList list;
@@ -265,7 +273,11 @@ index 0000000..fb796fe
 +        if (name.size() > NS_MAXDNAME) return false;
 +    }
 +    if (name.empty()) return false;
-+    const auto list = currentList();
++    static HostsBlockCache cache(bootTimeNanos, [] { return stampOf(kHostsFile); },
++                                 [](std::string* content) {
++                                     return base::ReadFileToString(kHostsFile, content);
++                                 });
++    const auto list = cache.currentList();
 +    return hostsBlocked(*list, name);
 +}
 +
@@ -283,10 +295,10 @@ index 0000000..fb796fe
 +}  // namespace android::net
 diff --git a/HostsBlock.h b/HostsBlock.h
 new file mode 100644
-index 0000000..a98d838
+index 0000000..bb6fe1d
 --- /dev/null
 +++ b/HostsBlock.h
-@@ -0,0 +1,58 @@
+@@ -0,0 +1,92 @@
 +/*
 + * Copyright (C) 2026 PlaitOS
 + *
@@ -305,7 +317,14 @@ index 0000000..a98d838
 +
 +#pragma once
 +
++#include <sys/stat.h>
++
 +#include <cstdint>
++#include <functional>
++#include <memory>
++#include <mutex>
++#include <optional>
++#include <string>
 +#include <span>
 +#include <string_view>
 +#include <vector>
@@ -331,6 +350,33 @@ index 0000000..a98d838
 +    std::vector<uint64_t> allowed;  // sorted hashes of the never-block names
 +};
 +
++// A query-driven snapshot. The injected clock returns CLOCK_BOOTTIME nanoseconds.
++class HostsBlockCache {
++  public:
++    struct FileStamp {
++        dev_t dev = 0;
++        ino_t ino = 0;
++        off_t size = -1;
++        timespec mtime{};
++        bool operator==(const FileStamp& other) const;
++    };
++    using Clock = std::function<std::optional<int64_t>()>;
++    using Stat = std::function<FileStamp()>;
++    using Read = std::function<bool(std::string*)>;
++
++    HostsBlockCache(Clock clock, Stat stat, Read read);
++    std::shared_ptr<const HostsBlockList> currentList();
++
++  private:
++    Clock mClock;
++    Stat mStat;
++    Read mRead;
++    std::mutex mMutex;
++    std::optional<int64_t> mLastProbe;
++    FileStamp mStamp;
++    std::shared_ptr<const HostsBlockList> mList;
++};
++
 +// Parses a hosts file's content.
 +HostsBlockList parseHostsBlockList(std::string_view content);
 +
@@ -347,10 +393,10 @@ index 0000000..a98d838
 +}  // namespace android::net
 diff --git a/HostsBlockTest.cpp b/HostsBlockTest.cpp
 new file mode 100644
-index 0000000..67cd83c
+index 0000000..83cb36a
 --- /dev/null
 +++ b/HostsBlockTest.cpp
-@@ -0,0 +1,112 @@
+@@ -0,0 +1,176 @@
 +/*
 + * Copyright (C) 2026 PlaitOS
 + *
@@ -404,6 +450,70 @@ index 0000000..67cd83c
 +}
 +
 +}  // namespace
++
++TEST(HostsBlockTest, RevalidatesAtTheDeadlineFromProbeStart) {
++    int64_t now = 0;
++    int probes = 0;
++    HostsBlockCache::FileStamp stamp{1, 2, 50, {1, 0}};
++    std::string content = kHosts;
++    HostsBlockCache cache(
++            [&] { return now; },
++            [&] {
++                ++probes;
++                now += 25'000'000;
++                return stamp;
++            },
++            [&](std::string* out) {
++                *out = content;
++                return true;
++            });
++
++    const auto first = cache.currentList();
++    EXPECT_TRUE(hostsBlocked(*first, "vid.applovin.com"));
++    EXPECT_FALSE(hostsBlocked(*first, "safe.applovin.com"));
++    now = 100'000'000;
++    EXPECT_EQ(first, cache.currentList());
++    EXPECT_EQ(1, probes);
++
++    ++stamp.ino;
++    content = "0.0.0.0 changed.example\n";
++    now = 249'999'999;
++    EXPECT_EQ(first, cache.currentList());
++    EXPECT_EQ(1, probes);
++    now = 250'000'000;
++    const auto changed = cache.currentList();
++    EXPECT_NE(first, changed);
++    EXPECT_EQ(2, probes);
++    EXPECT_FALSE(hostsBlocked(*changed, "vid.applovin.com"));
++    EXPECT_TRUE(hostsBlocked(*changed, "x.changed.example"));
++}
++
++TEST(HostsBlockTest, RevalidatesAFileThatAppearsAfterAMissingProbe) {
++    int64_t now = 0;
++    int probes = 0;
++    bool present = false;
++    HostsBlockCache cache(
++            [&] { return now; },
++            [&] {
++                ++probes;
++                return present ? HostsBlockCache::FileStamp{1, 2, 50, {1, 0}}
++                               : HostsBlockCache::FileStamp{};
++            },
++            [&](std::string* out) {
++                if (!present) return false;
++                *out = kHosts;
++                return true;
++            });
++
++    EXPECT_FALSE(hostsBlocked(*cache.currentList(), "vid.applovin.com"));
++    present = true;
++    now = 1;
++    EXPECT_FALSE(hostsBlocked(*cache.currentList(), "vid.applovin.com"));
++    EXPECT_EQ(1, probes);
++    now = 300'000'000;
++    EXPECT_TRUE(hostsBlocked(*cache.currentList(), "vid.applovin.com"));
++    EXPECT_EQ(2, probes);
++}
 +
 +TEST(HostsBlockTest, BlocksSubdomains) {
 +    const auto list = parseHostsBlockList(kHosts);

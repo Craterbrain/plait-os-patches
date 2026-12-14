@@ -1,5 +1,10 @@
 package app.plait.shares
 
+import android.Manifest.permission.POST_NOTIFICATIONS
+import android.content.pm.PackageManager.PERMISSION_GRANTED
+import android.os.Build
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.os.Bundle
@@ -55,10 +60,32 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 class MainActivity : ComponentActivity() {
+    private val notifications = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) restorePendingSaves()
+    }
+
+    private fun restorePendingSaves() {
+        lifecycleScope.launch(Dispatchers.IO) { PendingSaveNotifications.restore(applicationContext) }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent { PlaitTheme { SharesScreen() } }
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(POST_NOTIFICATIONS) != PERMISSION_GRANTED) {
+            val prefs = getPreferences(MODE_PRIVATE)
+            if (!prefs.getBoolean("askedPendingSaveNotifications", false)) {
+                prefs.edit().putBoolean("askedPendingSaveNotifications", true).apply()
+                notifications.launch(POST_NOTIFICATIONS)
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (Build.VERSION.SDK_INT < 33 || checkSelfPermission(POST_NOTIFICATIONS) == PERMISSION_GRANTED) {
+            restorePendingSaves()
+        }
     }
 }
 

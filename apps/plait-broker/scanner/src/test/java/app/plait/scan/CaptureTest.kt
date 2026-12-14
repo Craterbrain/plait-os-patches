@@ -74,6 +74,22 @@ class CaptureTest {
         assertEquals("2001:db8::1", Dissection(v6, 101).src)
     }
 
+    @Test fun macFormattingMatchesTheOldFormatterForEveryByteAndShortHeaders() {
+        for (value in 0..255) {
+            val frame = ByteArray(14) { (value + it).toByte() }
+            val decoded = Dissection(frame, 1)
+            assertEquals(frame.take(6).joinToString(":") { "%02x".format(it) }, decoded.dstMac)
+            assertEquals(frame.drop(6).take(6).joinToString(":") { "%02x".format(it) }, decoded.srcMac)
+        }
+        for (size in 0..11) {
+            val decoded = Dissection(ByteArray(size), 1)
+            assertEquals("Cut short", decoded.info)
+            assertNull(decoded.srcMac)
+            if (size < 6) assertNull(decoded.dstMac)
+            else assertEquals("00:00:00:00:00:00", decoded.dstMac)
+        }
+    }
+
     @Test fun ipv6Text() {
         fun t(vararg w: Int) = Dissection.ip6Text(w)
         assertEquals("::", t(0, 0, 0, 0, 0, 0, 0, 0))
@@ -148,6 +164,7 @@ class CaptureTest {
 
         val file = folder.newFile()
         val capture = Capture(file, "Replay", live = false)
+        assertFalse(capture.hasUnownedFlows())
         try {
             capture.read(ByteArrayInputStream(out.toByteArray()), Long.MAX_VALUE, Int.MAX_VALUE)
         } finally {
@@ -169,6 +186,9 @@ class CaptureTest {
         }
         assertEquals(packets.size, capture.count)
         assertArrayEquals(out.toByteArray(), file.readBytes())
+        assertTrue(capture.hasUnownedFlows())
+        capture.flows().forEach { it.uid = 10100 }
+        assertFalse(capture.hasUnownedFlows())
     }
 
     @Test fun wiresharkFiles() {

@@ -31,4 +31,18 @@ class ScheduleTest {
         val s = BackupSchedule.Settings(enabled = true, hour = 2, minute = 30)
         assertEquals(at(2026, 3, 8, 3, 30), BackupSchedule.nextRun(at(2026, 3, 7, 23, 0), s))
     }
+
+    @Test fun dailyAfterShiftedGapReturnsToTheConfiguredTime() {
+        val s = BackupSchedule.Settings(enabled = true, hour = 2, minute = 30)
+        assertEquals(at(2026, 3, 9, 2, 30), BackupSchedule.nextRun(at(2026, 3, 8, 3, 45), s))
+    }
+
+    @Test fun weeklyResolvesTheWallTimeOnTheSelectedDate() {
+        val sunday = BackupSchedule.Settings(enabled = true, hour = 2, minute = 30, weekday = DayOfWeek.SUNDAY)
+        assertEquals(at(2026, 3, 8, 3, 30), BackupSchedule.nextRun(at(2026, 3, 7, 23, 0), sunday))
+        assertEquals(at(2026, 3, 15, 2, 30), BackupSchedule.nextRun(at(2026, 3, 8, 3, 45), sunday))
+        assertEquals(at(2026, 3, 9, 2, 30),
+            BackupSchedule.nextRun(at(2026, 3, 8, 1, 0), sunday.copy(weekday = DayOfWeek.MONDAY)))
+    }
+
 }

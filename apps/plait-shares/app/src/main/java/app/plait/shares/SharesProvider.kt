@@ -141,7 +141,10 @@ class SharesProvider : DocumentsProvider() {
         signal?.throwIfCanceled()
         if (ref.path.isEmpty()) throw FileNotFoundException(documentId)
         val file = try {
-            ref.fs.open(ref.path, writing, truncate)
+            val app = context!!.applicationContext
+            Remotes.openForProvider(ref.share, ref.path, writing, truncate) { scratch ->
+                PendingSaveNotifications.retain(app, ref.share, ref.path, ref.name, scratch)
+            }
         } catch (e: Exception) {
             throw FileNotFoundException(ref.fs.describe(e))
         }

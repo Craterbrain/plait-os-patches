@@ -68,6 +68,7 @@ class Capture(val file: File, val title: String, val live: Boolean) : FilterCont
 
     fun packet(i: Int): Packet = synchronized(packets) { packets[i] }
     fun flows(): List<Flow> = synchronized(flowList) { flowList.toList() }
+    internal fun hasUnownedFlows(): Boolean = synchronized(flowList) { flowList.any { it.uid < 0 } }
     val startMicros get() = if (count > 0) packet(0).micros else 0L
 
     /** The device on the local network that has this address, if the last scan found it. */
@@ -349,11 +350,13 @@ object CaptureSession {
     private suspend fun nameApps(ctx: Context, c: Capture) {
         var first = true
         while (true) {
-            val r = runCatching { readConnections(withApps = first) }.getOrNull()
-            if (r == null || r.error != null) return
-            if (first) c.labels = Apps(ctx, r.owners)::label
-            first = false
-            c.owners(r.conns)
+            if (first || c.hasUnownedFlows()) {
+                val r = runCatching { readConnections(withApps = first) }.getOrNull()
+                if (r == null || r.error != null) return
+                if (first) c.labels = Apps(ctx, r.owners)::label
+                first = false
+                c.owners(r.conns)
+            }
             delay(3000)
         }
     }
