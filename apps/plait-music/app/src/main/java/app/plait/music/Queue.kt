@@ -1,5 +1,8 @@
 package app.plait.music
 
+import app.plait.design.PlaitReorderHandle
+import app.plait.design.rememberReorderState
+import app.plait.design.reorderRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -153,7 +156,7 @@ internal fun QueueSheet(
                             IconButton({ queue.upcoming.firstOrNull { it.uid == entry.uid }?.let { player.removeMediaItem(it.index) } }) {
                                 PlaitIcon(PlaitIcon.Close, "Remove from queue", tint = colors.onSurfaceVariant)
                             }
-                            if (!shuffle) DragHandle(
+                            if (!shuffle) PlaitReorderHandle(
                                 reorder, entry.uid,
                                 moveUp = if (position > 0) ({ move(position, position - 1) }) else null,
                                 moveDown = if (position < upcoming.lastIndex) ({ move(position, position + 1) }) else null,

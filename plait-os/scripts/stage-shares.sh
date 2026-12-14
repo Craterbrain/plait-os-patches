@@ -4,5 +4,6 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 source_dir="${PLAIT_SHARES_SRC:-$HOME/Projects/plait-shares}"
 (cd "$source_dir" && ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}" ./gradlew :app:assembleRelease)
-install -m 644 "$source_dir/app/build/outputs/apk/release/app-release-unsigned.apk" \
+app_apk=$(bash "$here/scripts/release-apk.sh" "$source_dir/app/build/outputs/apk/release" app.plait.shares)
+install -m 644 "$app_apk" \
     "$here/rom-overlay/vendor/plait/shares/PlaitShares.apk"

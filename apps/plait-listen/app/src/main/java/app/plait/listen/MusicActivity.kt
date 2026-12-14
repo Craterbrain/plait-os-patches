@@ -1,5 +1,9 @@
 package app.plait.listen
 
+import app.plait.design.PlaitReorderHandle
+import app.plait.design.ReorderState
+import app.plait.design.rememberReorderState
+import app.plait.design.reorderRow
 import android.Manifest
 import android.content.ComponentName
 import android.content.Context
@@ -288,39 +292,10 @@ private fun MusicScreen() {
     var showYtdlnisNotice by rememberSaveable { mutableStateOf(false) }
     var waitingVideos by remember { mutableStateOf(YtdlnisSettings.waiting(context)) }
     var waitingScan by remember { mutableIntStateOf(0) }
-    val ytdlnisInstalled = remember(context, interactive) {
-        try {
-            context.packageManager.getPackageInfo(YTDLNIS_PACKAGE, 0)
-            true
-        } catch (_: android.content.pm.PackageManager.NameNotFoundException) {
-            false
-        }
-    }
     val lookupEpisode = (menuEpisodeId ?: rareEpisodeId)?.let { podcastCatalog?.episode(it) }
         ?: pageEpisode.takeIf { screen == Screen.PodcastEpisode }
     val lookupShow = lookupEpisode?.let { podcastCatalog?.show(it.showId) }
-    val youtubeChannel = remember(lookupShow?.id, channelRevision) {
-        lookupShow?.takeUnless { it.localOnly || it.serverName != null }?.let { ytdlnisPrefs.getString("channel:${it.id}", null) }
-    }
-    val channelVideos = remember { mutableMapOf<String, Pair<Long, List<YouTubeVideo>>>() }
-    val matchKey = youtubeChannel to lookupEpisode?.id
-    val matchedVideos by produceState<Pair<Pair<String?, Long?>, List<YouTubeVideo>>?>(null, matchKey, ytdlnisInstalled) {
-        value = null
-        val channel = youtubeChannel ?: return@produceState
-        val episode = lookupEpisode ?: return@produceState
-        if (!ytdlnisInstalled || episode.published == null) return@produceState
-        try {
-            val now = SystemClock.elapsedRealtime()
-            val videos = channelVideos[channel]?.takeIf { now - it.first < 15 * 60_000 }?.second
-                ?: youtubeVideos(channel).also { channelVideos[channel] = now to it }
-            value = matchKey to matchYouTubeVideos(episode.title, lookupShow?.title.orEmpty(), episode.number, episode.published, videos)
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            // A failed channel feed never interrupts listening or downloads from the podcast feed.
-        }
-    }
-    val youtubeMatches = matchedVideos?.takeIf { it.first == matchKey && ytdlnisInstalled }?.second.orEmpty()
+    val youtubeMatches = rememberYouTubeMatches(context, interactive, lookupEpisode, lookupShow, ytdlnisPrefs, channelRevision)
     LaunchedEffect(foreground, waitingVideos) {
         if (!foreground || waitingVideos.isEmpty()) return@LaunchedEffect
         while (true) {
@@ -337,21 +312,11 @@ private fun MusicScreen() {
             }
         }
     }
-    val chaptersToLoad = if (screen == Screen.PodcastEpisode) pageEpisode else null
-    val notesToLoad = notesEpisodeId?.let { podcastCatalog?.episode(it) }
-    for (episode in listOfNotNull(chaptersToLoad, notesToLoad).distinctBy { it.id }) {
-        key(episode.id) {
-            LaunchedEffect(episode.chapterKey) {
-                try {
-                    podcasts.loadChapters(episode.id)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    android.util.Log.w("PodcastChapters", "Could not load episode chapters")
-                }
-            }
-        }
-    }
+    LoadEpisodeChapters(
+        podcasts,
+        selected = pageEpisode.takeIf { screen == Screen.PodcastEpisode },
+        notes = notesEpisodeId?.let { podcastCatalog?.episode(it) },
+    )
     var importOpmlRunning by remember { mutableStateOf(false) }
     var section by rememberSaveable { mutableStateOf(LibrarySection.Music) }
     var musicView by rememberSaveable { mutableStateOf(MusicView.Songs) }
@@ -2484,50 +2449,15 @@ private fun MusicScreen() {
         player?.setPlaybackSpeed(speed)
     }
     if (nowOptions && current != null) {
-        PlaitScrollSheet({ nowOptions = false }, title = "Playback options") {
-            SettingsGroup(sidePadding = 0.dp) {
-                if (!current.isSpoken && !current.smartQueue && player != null) {
-                    row {
-                        SettingsRow("Shuffle", icon = PlaitIcon.Shuffle, value = if (current.shuffle) "On" else "Off",
-                            onClick = { player.shuffleModeEnabled = !current.shuffle; nowOptions = false })
-                    }
-                    row {
-                        val repeat = when (current.repeat) {
-                            Player.REPEAT_MODE_ONE -> "One"
-                            Player.REPEAT_MODE_ALL -> "All"
-                            else -> "Off"
-                        }
-                        SettingsRow("Repeat", icon = PlaitIcon.Repeat, value = repeat, onClick = {
-                            player.repeatMode = when (current.repeat) {
-                                Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ALL
-                                Player.REPEAT_MODE_ALL -> Player.REPEAT_MODE_ONE
-                                else -> Player.REPEAT_MODE_OFF
-                            }
-                            nowOptions = false
-                        })
-                    }
-                }
-                currentTrack?.let { song ->
-                    val file = AudioSaveTarget(song.fingerprint, song.metadata.copy(title = song.title))
-                    row { SettingsRow("Track info", icon = PlaitIcon.Info, onClick = { nowOptions = false; infoTrack = song }) }
-                    if (song.remoteMusic == null) row {
-                        SettingsRow("Find details", icon = PlaitIcon.Search, onClick = { nowOptions = false; detailsTarget = DetailsTarget.song(song) })
-                    }
-                    if (file.canSave && !savingFiles) row {
-                        SettingsRow("Save to file", icon = PlaitIcon.Edit, onClick = {
-                            nowOptions = false
-                            requestFileSave(AudioSaveRequest(AudioSaveAction.Save, listOf(file)))
-                        })
-                    }
-                }
-                currentBook?.let { book -> row {
-                    SettingsRow("Book options", icon = PlaitIcon.Book, onClick = { nowOptions = false; menuBookId = book.id })
-                } }
-                currentEpisode?.let { episode -> row {
-                    SettingsRow("Episode options", icon = PlaitIcon.Podcasts, onClick = { nowOptions = false; rareEpisodeId = episode.id })
-                } }
-            }
-        }
+        PlaybackOptionsSheet(
+            current, player, currentTrack, currentBook, currentEpisode, savingFiles,
+            dismiss = { nowOptions = false },
+            showTrack = { infoTrack = it },
+            findDetails = { detailsTarget = DetailsTarget.song(it) },
+            requestFileSave = { requestFileSave(it) },
+            showBook = { menuBookId = it.id },
+            showEpisode = { rareEpisodeId = it.id },
+        )
     }
     if (showQueue && player != null) {
         QueueSheet(player, current, podcastCatalog, onDismiss = { showQueue = false }) { ids ->
@@ -3078,18 +3008,15 @@ private fun MusicScreen() {
             }
         }
     }
-    if (sourcePicker) PlaitScrollSheet({ sourcePicker = false }, title = "Source") {
+    if (sourcePicker) {
         val choosingMusic = searchSourceMusic ?: (section == LibrarySection.Music)
-        val selected = if (choosingMusic) musicSource else bookSource
-        val sources = listOf(null to "All", "device" to "This device") +
-            serverView.servers.filter { it.type.music == choosingMusic }.map { it.id to it.name }
-        SettingsGroup(sidePadding = 0.dp) {
-            sources.forEach { (id, name) -> row {
-                SettingsRow(name, icon = if (id == selected) PlaitIcon.Check else null, onClick = {
-                    if (choosingMusic) musicSource = id else bookSource = id
-                    sourcePicker = false
-                })
-            } }
+        SourcePickerSheet(
+            selected = if (choosingMusic) musicSource else bookSource,
+            servers = serverView.servers.filter { it.type.music == choosingMusic }.map { it.id to it.name },
+            dismiss = { sourcePicker = false },
+        ) { id ->
+            if (choosingMusic) musicSource = id else bookSource = id
+            sourcePicker = false
         }
     }
     if (showAddServer) AbsSignInSheet(abs, serverView.servers.firstOrNull { it.id == serverSignInId },
@@ -3360,7 +3287,7 @@ private fun LazyListScope.trackItems(
                 ),
                 trailing = if (reorder != null) {
                     {
-                        DragHandle(
+                        PlaitReorderHandle(
                             reorder, rowKey,
                             moveUp = if (index > 0) ({ move(index, index - 1) }) else null,
                             moveDown = if (index < tracks.lastIndex) ({ move(index, index + 1) }) else null,

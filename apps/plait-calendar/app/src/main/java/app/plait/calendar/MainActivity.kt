@@ -458,44 +458,11 @@ private fun CalendarScreen(
                     }
                     item(key = "day:$day") {
                         Box(Modifier.clip(MaterialTheme.shapes.large).flashOver(flashing == day, flash.value)) {
-                        // Agenda: all-day events as rows, the rest on the day's timeline (bars from start to end)
-                        // Week and agenda: all-day events as rows, the rest on the day's timeline (bars from start to end)
-                        val timeline = view != CalendarView.MONTH
-                        val rows = if (timeline) onDay.filter { it.allDay } else onDay
-                        val timed = if (timeline) onDay.filter { !it.allDay } else emptyList()
-                        if (onDay.isEmpty()) CalendarCard { Text("No events", style = MaterialTheme.typography.bodyMedium) }
-                        else if (!open) FoldedDay(onDay, context) { folded = folded + (day to false) }
-                        else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        if (rows.isNotEmpty()) SettingsGroup(sidePadding = 0.dp) {
-                            rows.forEach { event ->
-                                val time = if (event.allDay) "All day" else {
-                                    val clock = android.text.format.DateFormat.getTimeFormat(context)
-                                    val start = if (day == event.firstDay) clock.format(java.util.Date(event.start)) else "Continues"
-                                    val end = if (day == event.lastDay) clock.format(java.util.Date(event.end)) else ""
-                                    if (end.isBlank()) start else "$start – $end"
-                                }
-                                row {
-                                    ListRow(
-                                        title = event.title,
-                                        subtitle = listOfNotNull(time, names[event.sourceId], event.location.takeIf(String::isNotBlank)).joinToString(" · "),
-                                        onClick = { detail = event },
-                                        lead = {
-                                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                                Box(Modifier.width(4.dp).height(40.dp)
-                                                    .background(androidx.compose.ui.graphics.Color(event.color), MaterialTheme.shapes.extraSmall))
-                                                TonalTile(if (event.allDay) PlaitIcon.Calendar else PlaitIcon.Clock)
-                                            }
-                                        },
-                                    )
-                                }
-                            }
-                        }
-                        if (timed.isNotEmpty()) PlaitCard(Modifier.fillMaxWidth()) {
-                            Box(Modifier.padding(vertical = 10.dp)) {
-                                DayTimeline(timed, day, zone, names, open = { detail = it })
-                            }
-                        }
-                        }
+                            CalendarDay(
+                                onDay, day, zone, names, view != CalendarView.MONTH, open,
+                                unfold = { folded = folded + (day to false) },
+                                openEvent = { detail = it },
+                            )
                         }
                     }
                 }
@@ -558,6 +525,59 @@ private fun CalendarScreen(
     )
     accountMessage?.let { message ->
         PlaitMessageDialog(message, dismissAccountMessage, title = "Accounts")
+    }
+}
+
+@Composable
+private fun CalendarDay(
+    events: List<CalendarEvent>,
+    day: LocalDate,
+    zone: ZoneId,
+    names: Map<Long, String>,
+    timeline: Boolean,
+    open: Boolean,
+    unfold: () -> Unit,
+    openEvent: (CalendarEvent) -> Unit,
+) {
+    val context = LocalContext.current
+    val rows = if (timeline) events.filter { it.allDay } else events
+    val timed = if (timeline) events.filter { !it.allDay } else emptyList()
+    if (events.isEmpty()) {
+        CalendarCard { Text("No events", style = MaterialTheme.typography.bodyMedium) }
+    } else if (!open) {
+        FoldedDay(events, context, unfold)
+    } else {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            if (rows.isNotEmpty()) SettingsGroup(sidePadding = 0.dp) {
+                rows.forEach { event ->
+                    val time = if (event.allDay) "All day" else {
+                        val clock = android.text.format.DateFormat.getTimeFormat(context)
+                        val start = if (day == event.firstDay) clock.format(java.util.Date(event.start)) else "Continues"
+                        val end = if (day == event.lastDay) clock.format(java.util.Date(event.end)) else ""
+                        if (end.isBlank()) start else "$start – $end"
+                    }
+                    row {
+                        ListRow(
+                            title = event.title,
+                            subtitle = listOfNotNull(time, names[event.sourceId], event.location.takeIf(String::isNotBlank)).joinToString(" · "),
+                            onClick = { openEvent(event) },
+                            lead = {
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                    Box(Modifier.width(4.dp).height(40.dp)
+                                        .background(androidx.compose.ui.graphics.Color(event.color), MaterialTheme.shapes.extraSmall))
+                                    TonalTile(if (event.allDay) PlaitIcon.Calendar else PlaitIcon.Clock)
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+            if (timed.isNotEmpty()) PlaitCard(Modifier.fillMaxWidth()) {
+                Box(Modifier.padding(vertical = 10.dp)) {
+                    DayTimeline(timed, day, zone, names, open = openEvent)
+                }
+            }
+        }
     }
 }
 

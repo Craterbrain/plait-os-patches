@@ -5,5 +5,6 @@ set -euo pipefail
 here="$(cd "$(dirname "$0")/.." && pwd)"
 app="${PLAIT_BACKUP_SRC:-$HOME/Projects/plait-backup}"
 ( cd "$app" && ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}" ./gradlew -q assembleRelease -PplaitRom=true )
-cp "$app/app/build/outputs/apk/release/app-release.apk" "$here/rom-overlay/vendor/plait/backup/PlaitBackup.apk"
+app_apk=$(bash "$here/scripts/release-apk.sh" "$app/app/build/outputs/apk/release" app.plait.backup)
+cp "$app_apk" "$here/rom-overlay/vendor/plait/backup/PlaitBackup.apk"
 echo "staged PlaitBackup.apk"

@@ -13,7 +13,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -26,7 +25,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import rikka.shizuku.Shizuku
 
 private sealed interface DumpState {
     data object Loading : DumpState
@@ -40,17 +38,10 @@ private sealed interface DumpState {
  */
 @Composable
 fun PhoneBluetoothPage(scanner: BtScanner, pad: PaddingValues) {
-    var broker by remember { mutableStateOf(Broker.state()) }
+    val broker by rememberBrokerState()
     var reload by remember { mutableIntStateOf(0) }
     var state by remember { mutableStateOf<DumpState>(DumpState.Loading) }
 
-    DisposableEffect(Unit) {
-        val up = Shizuku.OnBinderReceivedListener { broker = Broker.state() }
-        val answer = Shizuku.OnRequestPermissionResultListener { _, _ -> broker = Broker.state() }
-        Shizuku.addBinderReceivedListenerSticky(up)
-        Shizuku.addRequestPermissionResultListener(answer)
-        onDispose { Shizuku.removeBinderReceivedListener(up); Shizuku.removeRequestPermissionResultListener(answer) }
-    }
     LaunchedEffect(broker, reload) {
         if (broker != Broker.State.READY) return@LaunchedEffect
         state = DumpState.Loading

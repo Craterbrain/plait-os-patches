@@ -68,7 +68,7 @@ for r in "${ALL[@]}"; do
   git -C "$d" status --short
   ((dry)) && continue
   git -C "$d" add -A
-  big=$(git -C "$d" diff --cached --name-only -z | xargs -0 -r -I{} find "$d/{}" -maxdepth 0 -type f -size +${MAX_MB}M 2>/dev/null)
+  big=$(git -C "$d" diff --cached --name-only -z --diff-filter=d | xargs -0 -r -I{} find "$d/{}" -maxdepth 0 -type f -size +${MAX_MB}M 2>/dev/null || true)
   [[ -z "$big" ]] || { git -C "$d" reset -q; die "$r: files over ${MAX_MB} MB would be committed: $big"; }
   git -C "$d" commit -q -m "$msg$trailer"
   git -C "$d" log --oneline -1
@@ -160,7 +160,7 @@ if [[ -s "$DENY" ]]; then
 else
   echo "WARNING: no $DENY, so private strings were not checked"
 fi
-big=$(cd "$PUB" && xargs -r -d '\n' -I{} find {} -maxdepth 0 -type f -size +${MAX_MB}M <<<"$files" 2>/dev/null)
+big=$(cd "$PUB" && xargs -r -d '\n' -I{} find {} -maxdepth 0 -type f -size +${MAX_MB}M <<<"$files" 2>/dev/null || true)
 [[ -z "$big" ]] || { git -C "$PUB" reset -q; die "files over ${MAX_MB} MB: $big"; }
 
 say "plait-os-patches"

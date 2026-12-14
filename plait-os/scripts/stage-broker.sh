@@ -7,9 +7,12 @@ src="$here/links/plait-broker"
 out="$here/rom-overlay/vendor/plait/broker"
 
 (cd "$src" && ./gradlew -q :broker:assembleRelease :shield:assembleRelease :scanner:assembleRelease && ./gradlew -q --stop)
-cp -v "$src/broker/build/outputs/apk/release/broker-release.apk" "$out/PlaitBroker.apk"
+broker_apk=$(bash "$here/scripts/release-apk.sh" "$src/broker/build/outputs/apk/release" app.plait.broker)
+cp -v "$broker_apk" "$out/PlaitBroker.apk"
 cp -v "$src/system/bin/plait-broker" "$out/plait-broker"
 cp -v "$src/system/etc/init/plait_broker.rc" "$out/plait_broker.rc"
-cp -v "$src/shield/build/outputs/apk/release/shield-release.apk" "$here/rom-overlay/vendor/plait/shield/PlaitShield.apk"
+shield_apk=$(bash "$here/scripts/release-apk.sh" "$src/shield/build/outputs/apk/release" app.plait.shield)
+cp -v "$shield_apk" "$here/rom-overlay/vendor/plait/shield/PlaitShield.apk"
 mkdir -p "$here/rom-overlay/vendor/plait/scan"
-cp -v "$src/scanner/build/outputs/apk/release/scanner-release.apk" "$here/rom-overlay/vendor/plait/scan/PlaitScan.apk"
+scanner_apk=$(bash "$here/scripts/release-apk.sh" "$src/scanner/build/outputs/apk/release" app.plait.scan)
+cp -v "$scanner_apk" "$here/rom-overlay/vendor/plait/scan/PlaitScan.apk"

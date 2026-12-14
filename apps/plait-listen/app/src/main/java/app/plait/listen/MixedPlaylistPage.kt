@@ -1,5 +1,8 @@
 package app.plait.listen
 
+import app.plait.design.PlaitReorderHandle
+import app.plait.design.rememberReorderState
+import app.plait.design.reorderRow
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -52,7 +55,7 @@ internal fun MixedPlaylistPage(
                         Row {
                             item.episodeId?.let { id -> ActionTile(PlaitIcon.MoreVert, "Episode options") { episodeOptions(id) } }
                             ActionTile(PlaitIcon.Close, "Remove from playlist") { remove(position) }
-                            DragHandle(reorder, "row:$position",
+                            PlaitReorderHandle(reorder, "row:$position",
                                 moveUp = if (index > 0) ({ move(index, index - 1) }) else null,
                                 moveDown = if (index < entries.lastIndex) ({ move(index, index + 1) }) else null)
                         }

@@ -1,4 +1,4 @@
-package app.plait.music
+package app.plait.design
 
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.padding
@@ -22,13 +22,12 @@ import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
-import app.plait.design.PlaitIcon
 
 /**
  * Drag to reorder rows of a LazyColumn by a handle. [onMove] gets LazyColumn indices (headers included) and must
  * move the item at once, so the dragged row's key lands where the finger is; [movable] says which keys take part.
  */
-internal class ReorderState(
+class ReorderState internal constructor(
     private val list: LazyListState,
     private val movable: (Any) -> Boolean,
     /** Keys that are positions (a playlist may hold a song twice): the dragged row takes its new place's key. */
@@ -37,18 +36,18 @@ internal class ReorderState(
 ) {
     var dragging by mutableStateOf<Any?>(null)
         private set
-    var offset by mutableFloatStateOf(0f)
+    internal var offset by mutableFloatStateOf(0f)
         private set
 
     private var gestureKey: Any? = null
 
-    fun start(key: Any) {
+    internal fun start(key: Any) {
         gestureKey = key
         dragging = key
         offset = 0f
     }
 
-    fun drag(dy: Float) {
+    internal fun drag(dy: Float) {
         offset += dy
         val items = list.layoutInfo.visibleItemsInfo
         val current = items.firstOrNull { it.key == dragging } ?: return
@@ -61,7 +60,7 @@ internal class ReorderState(
         if (positionalKeys) dragging = target.key
     }
 
-    fun endGesture(key: Any) {
+    internal fun endGesture(key: Any) {
         if (gestureKey != key) return
         gestureKey = null
         dragging = null
@@ -69,8 +68,9 @@ internal class ReorderState(
     }
 }
 
+/** Remembers reorder state for [list] and whether its row keys are positional. */
 @Composable
-internal fun rememberReorderState(
+fun rememberReorderState(
     list: LazyListState,
     movable: (Any) -> Boolean,
     positionalKeys: Boolean = false,
@@ -82,7 +82,7 @@ internal fun rememberReorderState(
 }
 
 /** Lifts the row that is being dragged above the others and keeps it under the finger. */
-internal fun Modifier.reorderRow(state: ReorderState, key: Any): Modifier {
+fun Modifier.reorderRow(state: ReorderState, key: Any): Modifier {
     val lifted = state.dragging == key
     return this.zIndex(if (lifted) 1f else 0f).graphicsLayer {
         translationY = if (lifted) state.offset else 0f
@@ -92,9 +92,9 @@ internal fun Modifier.reorderRow(state: ReorderState, key: Any): Modifier {
 
 /** The handle: drag it to move the row; screen readers get "Move up" and "Move down" instead. */
 @Composable
-internal fun DragHandle(state: ReorderState, key: Any, moveUp: (() -> Unit)?, moveDown: (() -> Unit)?) {
+fun PlaitReorderHandle(state: ReorderState, key: Any, moveUp: (() -> Unit)?, moveDown: (() -> Unit)?) {
     val haptics = LocalHapticFeedback.current
-    app.plait.design.PlaitIcon(
+    PlaitIcon(
         PlaitIcon.DragHandle, "Drag to reorder",
         Modifier.size(40.dp)
             .pointerInput(key, state) {

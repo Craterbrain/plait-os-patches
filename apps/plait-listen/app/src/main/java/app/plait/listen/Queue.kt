@@ -1,5 +1,8 @@
 package app.plait.listen
 
+import app.plait.design.PlaitReorderHandle
+import app.plait.design.rememberReorderState
+import app.plait.design.reorderRow
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -115,7 +118,7 @@ internal fun QueueSheet(
                     trailing = {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             PlaitIconButton(PlaitIcon.Close, "Remove from queue", { player.removeMediaItem(playerIndex(position)) })
-                            if (!shuffle) DragHandle(
+                            if (!shuffle) PlaitReorderHandle(
                                 reorder, entry.uid,
                                 moveUp = if (position > 0) ({ move(position, position - 1) }) else null,
                                 moveDown = if (position < upcoming.lastIndex) ({ move(position, position + 1) }) else null,

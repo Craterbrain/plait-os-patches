@@ -1,3 +1,5 @@
+import com.android.build.api.variant.HostTestBuilder
+
 plugins {
   alias(libs.plugins.android.application)
 }
@@ -32,20 +34,30 @@ android {
   }
 }
 
+androidComponents {
+  beforeVariants(selector().withBuildType("release")) { variant ->
+    variant.hostTests.getValue(HostTestBuilder.UNIT_TEST_TYPE).enable = true
+  }
+}
+
 dependencies {
   implementation("app.plait:views")
 }
 
-// Run the JVM regression checks using the Android unit-test classpath and the existing dependencies.
-val runSettingsTests by tasks.registering(JavaExec::class) {
-    group = "verification"
-    mainClass = "app.loudness.SettingsTest"
-    val unitTest = tasks.named<Test>("testDebugUnitTest").get()
-    classpath(unitTest.testClassesDirs, unitTest.classpath)
+// Run the dependency-free checks on each variant's Android unit-test classpath.
+for (variant in listOf("Debug", "Release")) {
+    val settingsTests = tasks.register<JavaExec>("run${variant}SettingsTests") {
+        group = "verification"
+        mainClass = "app.loudness.SettingsTest"
+        val unitTest = tasks.named<Test>("test${variant}UnitTest").get()
+        classpath(unitTest.testClassesDirs, unitTest.classpath)
+    }
+    tasks.withType<Test>().configureEach {
+        if (name == "test${variant}UnitTest") dependsOn(settingsTests)
+    }
 }
 
 tasks.withType<Test>().configureEach {
     exclude("**/SettingsTest*.class")
     failOnNoDiscoveredTests = false
-    if (name == "testDebugUnitTest") dependsOn(runSettingsTests)
 }

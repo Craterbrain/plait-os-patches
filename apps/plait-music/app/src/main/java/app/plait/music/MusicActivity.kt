@@ -1,5 +1,9 @@
 package app.plait.music
 
+import app.plait.design.PlaitReorderHandle
+import app.plait.design.ReorderState
+import app.plait.design.rememberReorderState
+import app.plait.design.reorderRow
 import android.Manifest
 import android.content.ComponentName
 import android.content.Context
@@ -1204,7 +1208,7 @@ private fun LazyListScope.trackItems(
                 ),
                 trailing = if (reorder != null) {
                     {
-                        DragHandle(
+                        PlaitReorderHandle(
                             reorder, rowKey,
                             moveUp = if (index > 0) ({ move(index, index - 1) }) else null,
                             moveDown = if (index < tracks.lastIndex) ({ move(index, index + 1) }) else null,

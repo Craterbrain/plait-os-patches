@@ -379,23 +379,12 @@ private fun AddShareSheet(onDismiss: () -> Unit, add: suspend (List<Share>) -> U
                         else -> LoginFields(useAccount, { useAccount = it }, login) { login = it }
                     }
                 }
-                Step.Pick -> {
-                    Text(if (nfs) "Tick the exports to add to Files." else "Tick the shares to add to Files.",
-                        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    SettingsGroup(sidePadding = 0.dp) {
-                        offered.forEach { s ->
-                            row {
-                                SettingsRow(s.name, subtitle = s.note.ifBlank { null }, icon = PlaitIcon.Folder,
-                                    onClick = { picked = if (s.name in picked) picked - s.name else picked + s.name },
-                                    chevron = false, trailing = {
-                                        PlaitCheckbox(s.name in picked, { on -> picked = if (on) picked + s.name else picked - s.name })
-                                    })
-                            }
-                        }
-                    }
-                    PlaitButton(if (nfs) "Type an export's path instead" else "Type a share's name instead",
-                        { step = Step.Type }, kind = ButtonKind.Text)
-                }
+                Step.Pick -> PickShares(
+                    nfs, offered, picked,
+                    toggle = { name -> picked = if (name in picked) picked - name else picked + name },
+                    choose = { name, on -> picked = if (on) picked + name else picked - name },
+                    typeName = { step = Step.Type },
+                )
                 Step.Type -> {
                     Text(when {
                         pathBased -> "Signed in. Which folder should Files open? (Its subfolders come with it.)"
@@ -448,6 +437,32 @@ private fun AddShareSheet(onDismiss: () -> Unit, add: suspend (List<Share>) -> U
             }
         }
     }
+}
+
+@Composable
+private fun PickShares(
+    nfs: Boolean,
+    offered: List<Offer>,
+    picked: Set<String>,
+    toggle: (String) -> Unit,
+    choose: (String, Boolean) -> Unit,
+    typeName: () -> Unit,
+) {
+    Text(if (nfs) "Tick the exports to add to Files." else "Tick the shares to add to Files.",
+        style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    SettingsGroup(sidePadding = 0.dp) {
+        offered.forEach { s ->
+            row {
+                SettingsRow(s.name, subtitle = s.note.ifBlank { null }, icon = PlaitIcon.Folder,
+                    onClick = { toggle(s.name) },
+                    chevron = false, trailing = {
+                        PlaitCheckbox(s.name in picked, { on -> choose(s.name, on) })
+                    })
+            }
+        }
+    }
+    PlaitButton(if (nfs) "Type an export's path instead" else "Type a share's name instead",
+        typeName, kind = ButtonKind.Text)
 }
 
 @Composable
