@@ -43,6 +43,24 @@ class MergeTest {
         assertEquals(names, lines.flatMap(Merge::names).toSet())
     }
 
+    @Test fun mergePreservesNameOrderWithEmptyExactAndAncestorAllowLists() {
+        val first = fetched("first", "# ignored.example\n0.0.0.0 ADS.example a.keep.example keep.example\ninvalid name\n")
+        val second = fetched("second", "ads.example.\nx.a.keep.example\nnotkeep.example\n")
+        val inputs = listOf(first, second)
+        for (allow in listOf(emptySet(), HashSet<String>(), setOf("a.keep.example"), setOf("keep.example"))) {
+            // Reference: walk the allow-list suffixes for every parsed name before inserting it.
+            val expected = HashSet<String>(inputs.sumOf { it.list.approxEntries } * 4 / 3)
+            for (input in inputs) {
+                input.file.forEachLine { line ->
+                    Merge.names(line).forEach { name ->
+                        if (!Merge.allowed(name, allow)) expected.add(name)
+                    }
+                }
+            }
+            assertEquals(expected.toList(), Merge.merge(inputs, allow).toList())
+        }
+    }
+
     @Test fun cacheSignatureIsIndependentOfListAndAllowSetOrder() {
         val a = fetched("a", "ads.example")
         val b = fetched("b", "tracker.example")

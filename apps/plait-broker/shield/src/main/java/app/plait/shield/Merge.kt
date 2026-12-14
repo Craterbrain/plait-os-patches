@@ -40,10 +40,11 @@ object Merge {
 
     /** Merges the (cached) list files into one set of names, minus [allow] and its subdomains. */
     fun merge(fetched: List<ListCache.Fetched>, allow: Set<String>): Set<String> {
+        val none = allow.isEmpty()
         val all = HashSet<String>(fetched.sumOf { it.list.approxEntries } * 4 / 3)
         for (f in fetched) {
             BufferedReader(InputStreamReader(f.file.inputStream(), Charsets.UTF_8), 64 * 1024).useLines { lines ->
-                lines.forEach { line -> names(line).forEach { if (!allowed(it, allow)) all.add(it) } }
+                lines.forEach { line -> names(line).forEach { if (none || !allowed(it, allow)) all.add(it) } }
             }
         }
         return all

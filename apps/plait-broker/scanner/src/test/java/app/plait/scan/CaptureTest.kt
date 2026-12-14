@@ -1,17 +1,23 @@
 package app.plait.scan
 
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.util.Random
 
 class CaptureTest {
+    @get:Rule val folder = TemporaryFolder()
+
     private fun hex(s: String) = s.filterNot { it.isWhitespace() }.chunked(2).map { it.toInt(16).toByte() }.toByteArray()
     private fun str(s: String) = s.toByteArray().joinToString("") { "%02x".format(it) }
     private fun be16(n: Int) = "%04x".format(n)
@@ -122,6 +128,47 @@ class CaptureTest {
         for (bad in listOf("error: no such interface\n", "hello world, not a capture")) {
             try { PcapReader(ByteArrayInputStream(bad.toByteArray())); fail() } catch (e: IOException) { assertTrue(e.message!!, e.message!! == "no such interface" || "not a packet capture" in e.message!!) }
         }
+    }
+
+    @Test fun replayPreservesFlowDirectionIdentityAndPacketBytes() {
+        val packets = listOf(
+            ip(17, udp(50000, 6000, "aabb")),
+            ip(17, udp(50000, 6000, "ccdd")),
+            ip(17, udp(6000, 50000, "eeff"), src = "c0a80101", dst = "c0a80105"),
+            ip(17, udp(50001, 6000, "1122")),
+            ip(17, udp(50000, 50000, "3344"), dst = "c0a80105"),
+            ip(17, udp(50000, 50000, "5566"), dst = "c0a80105"),
+            ip(1, "0800000000010001"),
+        )
+        val out = ByteArrayOutputStream()
+        val writer = PcapWriter(out, 101)
+        packets.forEachIndexed { i, bytes ->
+            writer.packet(RawPacket(i.toLong(), bytes.size, bytes, 101))
+        }
+
+        val file = folder.newFile()
+        val capture = Capture(file, "Replay", live = false)
+        try {
+            capture.read(ByteArrayInputStream(out.toByteArray()), Long.MAX_VALUE, Int.MAX_VALUE)
+        } finally {
+            capture.finish(null)
+        }
+
+        val (first, separate, self) = capture.flows()
+        assertEquals(3, capture.flows().size)
+        assertEquals(listOf(3, 1, 2), capture.flows().map { it.packets })
+        assertEquals(listOf("192.168.1.5", 50000, "192.168.1.1", 6000), listOf(first.a, first.aPort, first.b, first.bPort))
+        assertEquals(50001, separate.aPort)
+        assertEquals(self.a, self.b)
+        assertEquals(self.aPort, self.bPort)
+        listOf(first, first, first, separate, self, self, null).forEachIndexed { i, flow ->
+            val packet = capture.packet(i)
+            assertSame(flow, packet.flow)
+            assertEquals(i + 1, packet.number)
+            assertArrayEquals(packets[i], capture.bytes(packet))
+        }
+        assertEquals(packets.size, capture.count)
+        assertArrayEquals(out.toByteArray(), file.readBytes())
     }
 
     @Test fun wiresharkFiles() {

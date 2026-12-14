@@ -169,8 +169,8 @@ class Capture(val file: File, val title: String, val live: Boolean) : FilterCont
         var problem = d.problem
         val flow = d.transport?.let { t ->
             val a = listOf<Any>(t, d.src, d.srcPort, d.dst, d.dstPort)
-            val b = listOf<Any>(t, d.dst, d.dstPort, d.src, d.srcPort)
-            flowByKey[a] ?: flowByKey[b] ?: Flow(t, d.src, d.srcPort, d.dst, d.dstPort).also { f ->
+            // The reply direction's key is built only when the sender's direction is not known yet
+            flowByKey[a] ?: flowByKey[listOf<Any>(t, d.dst, d.dstPort, d.src, d.srcPort)] ?: Flow(t, d.src, d.srcPort, d.dst, d.dstPort).also { f ->
                 flowByKey[a] = f
                 synchronized(flowList) { flowList += f }
             }
