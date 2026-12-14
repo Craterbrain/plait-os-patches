@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<opml version="2.0">
+  <head><title>Subscriptions</title></head>
+  <body>
+    <outline text="Audio">
+      <outline text="First &amp; second" type="rss" xmlUrl="https://example.test/feed?first=1&amp;second=2"/>
+      <outline text="Duplicated" type="rss" xmlUrl="https://example.test/feed?first=1&amp;second=2"/>
+    </outline>
+    <outline title="Other title" xmlUrl="http://other.example.test/rss.xml"/>
+    <outline text="Invalid" xmlUrl="file:///local.xml"/>
+    <outline text="Not a feed" htmlUrl="https://example.test"/>
+  </body>
+</opml>

@@ -7,6 +7,8 @@ import java.io.OutputStream
 /**
  * Merges the chosen blocklists into one hosts file: every name once, as `0.0.0.0 name`, minus the
  * names you never want blocked (and their subdomains). Accepts hosts files and plain domain lists.
+ * PlaitOS's resolver blocks each name's subdomains too (the lists mean whole domains), so the never-block
+ * names are written as well, as `# plait-allow name` comments: they stay open under a blocked parent.
  */
 object Merge {
     private val LOCAL = setOf("localhost", "localhost.localdomain", "local", "ip6-localhost", "ip6-loopback",
@@ -47,9 +49,13 @@ object Merge {
         return all
     }
 
-    fun write(names: Set<String>, lists: List<Blocklist>, out: OutputStream) {
+    fun write(names: Set<String>, lists: List<Blocklist>, allow: Set<String>, out: OutputStream) {
         val w = out.bufferedWriter(Charsets.UTF_8)
         w.write("# Shield: ${lists.joinToString { it.name }}\n")
+        for (a in allow.sorted()) {
+            val name = a.trimEnd('.')
+            if (isName(name)) w.write("# plait-allow $name\n")
+        }
         for (n in names) {
             w.write("0.0.0.0 ")
             w.write(n)

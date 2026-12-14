@@ -1,0 +1,54 @@
+{
+  "id": "cccc61ce-a7c8-46c8-9986-93aacf3b1f7a",
+  "libraryId": "747609c3-75fc-4fdf-843a-f41c6c053025",
+  "mediaType": "podcast",
+  "media": {
+    "metadata": {
+      "title": "Fixture",
+      "author": null,
+      "description": null,
+      "releaseDate": null,
+      "genres": [],
+      "feedUrl": null,
+      "imageUrl": null,
+      "itunesPageUrl": null,
+      "itunesId": null,
+      "itunesArtistId": null,
+      "explicit": false,
+      "language": null,
+      "type": "episodic",
+      "titleIgnorePrefix": "Fixture"
+    },
+    "coverPath": null,
+    "tracks": [],
+    "chapters": null,
+    "episodes": [
+      {
+        "id": "f2bceec8-51a9-4be8-a7c8-8f047b4c5975",
+        "title": "Episode 1",
+        "publishedAt": null,
+        "description": null,
+        "chapters": [],
+        "audioTrack": {
+          "contentUrl": "/api/items/cccc61ce-a7c8-46c8-9986-93aacf3b1f7a/file/380354",
+          "startOffset": 0,
+          "duration": 8,
+          "mimeType": "audio/mpeg"
+        }
+      },
+      {
+        "id": "0b672727-2c50-4485-a1c5-13d451ff96cb",
+        "title": "Episode 2",
+        "publishedAt": null,
+        "description": null,
+        "chapters": [],
+        "audioTrack": {
+          "contentUrl": "/api/items/cccc61ce-a7c8-46c8-9986-93aacf3b1f7a/file/380356",
+          "startOffset": 0,
+          "duration": 8,
+          "mimeType": "audio/mpeg"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="m-silver" gradientUnits="userSpaceOnUse" x1="-240" y1="-240" x2="240" y2="240">
+      <stop offset="0" stop-color="#f4f7fb"/><stop offset="0.55" stop-color="#b9c3d2"/><stop offset="1" stop-color="#7d899c"/>
+    </linearGradient>
+    <linearGradient id="m-amber" gradientUnits="userSpaceOnUse" x1="0" y1="-240" x2="0" y2="240">
+      <stop offset="0" stop-color="#ffc21a"/><stop offset="1" stop-color="#ff7a00"/>
+    </linearGradient>
+    <linearGradient id="m-rim" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e8edf5"/><stop offset="1" stop-color="#5f6b80"/>
+    </linearGradient>
+    <linearGradient id="m-sheen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="m-sheen-v" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#ffffff" stop-opacity="0.35"/><stop offset="0.5" stop-color="#ffffff" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="m-clip"><polygon points="0.0,-226.0 195.7,-113.0 195.7,113.0 0.0,226.0 -195.7,113.0 -195.7,-113.0"/></clipPath>
+  </defs>
+  <rect width="1024" height="1024" rx="120" fill="#0a0d14"/>
+  <g transform="translate(512 410) scale(1)">
+  <polygon points="0.0,-240.0 207.8,-120.0 207.8,120.0 0.0,240.0 -207.8,120.0 -207.8,-120.0" fill="#0e1524"/>
+  <g clip-path="url(#m-clip)">
+    <rect x="-240.0" y="-137.0" width="480.0" height="46" fill="url(#m-silver)"/>
+    <rect x="-240.0" y="-137.0" width="480.0" height="46" fill="url(#m-sheen)"/>
+    <rect x="-240.0" y="-61.0" width="480.0" height="46" fill="url(#m-silver)"/>
+    <rect x="-240.0" y="-61.0" width="480.0" height="46" fill="url(#m-sheen)"/>
+    <rect x="-240.0" y="15.0" width="480.0" height="46" fill="url(#m-silver)"/>
+    <rect x="-240.0" y="15.0" width="480.0" height="46" fill="url(#m-sheen)"/>
+    <rect x="-240.0" y="91.0" width="480.0" height="46" fill="url(#m-silver)"/>
+    <rect x="-240.0" y="91.0" width="480.0" height="46" fill="url(#m-sheen)"/>
+    <rect x="-66.0" y="-137.0" width="5.0" height="46" fill="#0e1524"/>
+    <rect x="-15.0" y="-137.0" width="5.0" height="46" fill="#0e1524"/>
+    <rect x="86.0" y="-137.0" width="5.0" height="46" fill="#0e1524"/>
+    <rect x="137.0" y="-137.0" width="5.0" height="46" fill="#0e1524"/>
+    <rect x="-142.0" y="-61.0" width="5.0" height="46" fill="#0e1524"/>
+    <rect x="-91.0" y="-61.0" width="5.0" height="46" fill="#0e1524"/>
+    <rect x="10.0" y="-61.0" width="5.0" height="46" fill="#0e1524"/>
+    <rect x="61.0" y="-61.0" width="5.0" height="46" fill="#0e1524"/>
+    <rect x="-66.0" y="15.0" width="5.0" height="46" fill="#0e1524"/>
+    <rect x="-15.0" y="15.0" width="5.0" height="46" fill="#0e1524"/>
+    <rect x="86.0" y="15.0" width="5.0" height="46" fill="#0e1524"/>
+    <rect x="137.0" y="15.0" width="5.0" height="46" fill="#0e1524"/>
+    <rect x="-142.0" y="91.0" width="5.0" height="46" fill="#0e1524"/>
+    <rect x="-91.0" y="91.0" width="5.0" height="46" fill="#0e1524"/>
+    <rect x="10.0" y="91.0" width="5.0" height="46" fill="#0e1524"/>
+    <rect x="61.0" y="91.0" width="5.0" height="46" fill="#0e1524"/>
+    <rect x="-137.0" y="-240.0" width="46" height="480.0" fill="url(#m-amber)"/>
+    <rect x="-137.0" y="-240.0" width="46" height="480.0" fill="url(#m-sheen-v)"/>
+    <rect x="-61.0" y="-240.0" width="46" height="480.0" fill="url(#m-amber)"/>
+    <rect x="-61.0" y="-240.0" width="46" height="480.0" fill="url(#m-sheen-v)"/>
+    <rect x="15.0" y="-240.0" width="46" height="480.0" fill="url(#m-amber)"/>
+    <rect x="15.0" y="-240.0" width="46" height="480.0" fill="url(#m-sheen-v)"/>
+    <rect x="91.0" y="-240.0" width="46" height="480.0" fill="url(#m-amber)"/>
+    <rect x="91.0" y="-240.0" width="46" height="480.0" fill="url(#m-sheen-v)"/>
+    <rect x="-137.0" y="-142.0" width="46" height="5.0" fill="#0e1524"/>
+    <rect x="-137.0" y="-91.0" width="46" height="5.0" fill="#0e1524"/>
+    <rect x="-137.0" y="-137.0" width="46" height="46.0" fill="url(#m-silver)"/>
+    <rect x="-137.0" y="-137.0" width="46" height="46.0" fill="url(#m-sheen)"/>
+    <rect x="15.0" y="-142.0" width="46" height="5.0" fill="#0e1524"/>
+    <rect x="15.0" y="-91.0" width="46" height="5.0" fill="#0e1524"/>
+    <rect x="15.0" y="-137.0" width="46" height="46.0" fill="url(#m-silver)"/>
+    <rect x="15.0" y="-137.0" width="46" height="46.0" fill="url(#m-sheen)"/>
+    <rect x="-61.0" y="-66.0" width="46" height="5.0" fill="#0e1524"/>
+    <rect x="-61.0" y="-15.0" width="46" height="5.0" fill="#0e1524"/>
+    <rect x="-61.0" y="-61.0" width="46" height="46.0" fill="url(#m-silver)"/>
+    <rect x="-61.0" y="-61.0" width="46" height="46.0" fill="url(#m-sheen)"/>
+    <rect x="91.0" y="-66.0" width="46" height="5.0" fill="#0e1524"/>
+    <rect x="91.0" y="-15.0" width="46" height="5.0" fill="#0e1524"/>
+    <rect x="91.0" y="-61.0" width="46" height="46.0" fill="url(#m-silver)"/>
+    <rect x="91.0" y="-61.0" width="46" height="46.0" fill="url(#m-sheen)"/>
+    <rect x="-137.0" y="10.0" width="46" height="5.0" fill="#0e1524"/>
+    <rect x="-137.0" y="61.0" width="46" height="5.0" fill="#0e1524"/>
+    <rect x="-137.0" y="15.0" width="46" height="46.0" fill="url(#m-silver)"/>
+    <rect x="-137.0" y="15.0" width="46" height="46.0" fill="url(#m-sheen)"/>
+    <rect x="15.0" y="10.0" width="46" height="5.0" fill="#0e1524"/>
+    <rect x="15.0" y="61.0" width="46" height="5.0" fill="#0e1524"/>
+    <rect x="15.0" y="15.0" width="46" height="46.0" fill="url(#m-silver)"/>
+    <rect x="15.0" y="15.0" width="46" height="46.0" fill="url(#m-sheen)"/>
+    <rect x="-61.0" y="86.0" width="46" height="5.0" fill="#0e1524"/>
+    <rect x="-61.0" y="137.0" width="46" height="5.0" fill="#0e1524"/>
+    <rect x="-61.0" y="91.0" width="46" height="46.0" fill="url(#m-silver)"/>
+    <rect x="-61.0" y="91.0" width="46" height="46.0" fill="url(#m-sheen)"/>
+    <rect x="91.0" y="86.0" width="46" height="5.0" fill="#0e1524"/>
+    <rect x="91.0" y="137.0" width="46" height="5.0" fill="#0e1524"/>
+    <rect x="91.0" y="91.0" width="46" height="46.0" fill="url(#m-silver)"/>
+    <rect x="91.0" y="91.0" width="46" height="46.0" fill="url(#m-sheen)"/>
+  </g>
+  <polygon points="0.0,-240.0 207.8,-120.0 207.8,120.0 0.0,240.0 -207.8,120.0 -207.8,-120.0" fill="none" stroke="url(#m-rim)" stroke-width="7" stroke-linejoin="round"/>
+  </g>
+  <text x="512" y="790" text-anchor="middle" font-family="Sora" font-weight="600" font-size="92" letter-spacing="5.5"
+        ><tspan fill="#f4f7fb">PLAIT</tspan><tspan fill="#ffb000">OS</tspan></text>
+  <text x="512" y="852" text-anchor="middle" font-family="Sora" font-weight="400" font-size="22" letter-spacing="5.5" fill="#7f8aa0">CARBON BASKETWEAVE LATTICE</text>
+</svg>

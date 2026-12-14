@@ -189,6 +189,8 @@ object PlaitIcon {
     @get:DrawableRes val Watch: Int get() = R.drawable.ps_watch
     @get:DrawableRes val Pin: Int get() = R.drawable.ps_pin
     @get:DrawableRes val Splitscreen: Int get() = R.drawable.ps_splitscreen
+    @get:DrawableRes val ScreenshotFrame: Int get() = R.drawable.ps_screenshot_frame
+    @get:DrawableRes val PushPin: Int get() = R.drawable.ps_push_pin
     @get:DrawableRes val ClearNight: Int get() = R.drawable.ps_clear_night
     @get:DrawableRes val Fog: Int get() = R.drawable.ps_fog
     @get:DrawableRes val PartlyCloudyNight: Int get() = R.drawable.ps_partly_cloudy_night

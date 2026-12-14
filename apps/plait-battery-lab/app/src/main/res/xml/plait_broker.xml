@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Everything Battery Lab uses through Plait Broker. Allowing it switches on exactly these; writing a setting is
+     still asked once per setting (the broker's Ask tier), and device_config stays behind Gated functions. -->
+<plait-broker>
+    <command rule="settings get global *" reason="Show the current value of each global setting it can change" />
+    <command rule="settings get system *" reason="Show the current refresh rate and screen timeout" />
+    <command rule="settings get secure *" reason="Show whether Always-on display is on" />
+    <command rule="settings put global *" reason="Switch the scanning, mobile data and Battery Saver items you pick" />
+    <command rule="settings put system *" reason="Switch the refresh rate and screen timeout items you pick" />
+    <command rule="cmd power set-mode *" reason="Turn Battery Saver on or off" />
+    <command rule="cmd uimode night ..." reason="Read and switch dark theme" />
+    <command rule="cmd device_config get device_idle *" reason="Show the current Doze timings" />
+    <command rule="cmd device_config put device_idle * *" reason="Try shorter Doze timings (Gated in the broker)" />
+    <command rule="cmd device_config delete device_idle *" reason="Put the Doze timings back" />
+    <command rule="dumpsys batterystats -c --charged" reason="Count how often Wi-Fi and the modem wake the phone (asked once)" />
+    <command rule="setprop persist.plait.sched *" reason="Switch the CASS scheduler and the CPU governor" />
+    <command rule="setprop persist.plait.eco *" reason="Keep apps off the big core and background work on the little cores (Eco mode)" />
+    <command rule="cat ..." reason="Show the kernel's current values for the ROM-level items (read only)" />
+    <command rule="getprop *" reason="Show build properties for the ROM-level items (read only)" />
+</plait-broker>

@@ -54,7 +54,8 @@ object Updater {
             val cache = cache(context)
             val fetched = lists.map { cache.fetch(it, progress) }
             val allow = parseAllow(allowText)
-            val signature = ListCache.signature(fetched, allow)
+            // "+allow": files written before the never-block names went in as comments get rewritten once
+            val signature = ListCache.signature(fetched, allow) + "+allow"
             val notes = fetched.mapNotNull { it.note }.joinToString("") { "\n$it" }
             val now = System.currentTimeMillis()
 
@@ -67,7 +68,7 @@ object Updater {
             progress("Merging…")
             val names = Merge.merge(fetched, allow)
             progress("Writing ${"%,d".format(names.size)} names…")
-            val r = Broker.run("dd", "of=/system/etc/hosts") { out -> Merge.write(names, lists, out) }
+            val r = Broker.run("dd", "of=/system/etc/hosts") { out -> Merge.write(names, lists, allow, out) }
             if (!r.ok) throw IOException("Not written: ${r.err.removePrefix("plait-broker: ")}")
 
             val ids = lists.map { it.id }.toSet()
@@ -97,7 +98,7 @@ object Updater {
 
     /** Empties the hosts file's blocklist and stops the daily update's writes. The saved lists stay for a quick re-apply. */
     fun turnOff(context: Context): String = synchronized(lock) {
-        val r = Broker.run("dd", "of=/system/etc/hosts") { out -> Merge.write(emptySet(), emptyList(), out) }
+        val r = Broker.run("dd", "of=/system/etc/hosts") { out -> Merge.write(emptySet(), emptyList(), emptySet(), out) }
         if (!r.ok) throw IOException("Not written: ${r.err.removePrefix("plait-broker: ")}")
         prefs(context).edit().putBoolean(ACTIVE, false).remove(WRITTEN).remove(RESULT).apply()
         "Blocklist turned off"

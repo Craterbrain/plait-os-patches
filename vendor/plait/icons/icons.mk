@@ -15,7 +15,6 @@ PRODUCT_PACKAGES += \
     PlaitIcon_app_attestation_auditor \
     PlaitIcon_app_grapheneos_pdfviewer \
     PlaitIcon_app_plait_backup \
-    PlaitIcon_app_plait_broker \
     PlaitIcon_app_plait_shield \
     PlaitIcon_app_plait_scan \
     PlaitIcon_app_plait_shares \
@@ -24,5 +23,4 @@ PRODUCT_PACKAGES += \
     PlaitIcon_org_localsend_localsend_app \
     PlaitIcon_com_android_privatespace \
     PlaitIcon_com_android_stk \
-    PlaitIcon_vibes_launcher_angel \
 

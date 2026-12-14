@@ -10,8 +10,8 @@ android {
         applicationId = "app.plait.shield"
         minSdk = 31
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.3"
+        versionCode = 14
+        versionName = "1.4"
     }
     packaging {
         // Only WireGuard's config parser and key generation are used; the tunnels themselves run in the system

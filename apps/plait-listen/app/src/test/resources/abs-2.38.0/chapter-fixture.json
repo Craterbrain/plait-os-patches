@@ -1,0 +1,59 @@
+{
+  "id": "3ddb159d-1860-4a6a-b25a-24692c2b9fc9",
+  "libraryId": "59a386a2-314e-4d53-8536-1f8bb4ffe8bb",
+  "mediaType": "book",
+  "media": {
+    "metadata": {
+      "title": "Chapter Fixture",
+      "subtitle": null,
+      "authors": [
+        {
+          "id": "0c610995-f269-4924-839f-4f00b2f974e2",
+          "name": "Fixture"
+        }
+      ],
+      "narrators": [],
+      "series": [],
+      "genres": [],
+      "publishedYear": null,
+      "publishedDate": null,
+      "publisher": null,
+      "description": null,
+      "isbn": null,
+      "asin": null,
+      "language": null,
+      "explicit": false,
+      "abridged": false,
+      "titleIgnorePrefix": "Chapter Fixture",
+      "authorName": "Fixture",
+      "authorNameLF": "Fixture",
+      "narratorName": "",
+      "seriesName": "",
+      "descriptionPlain": null
+    },
+    "coverPath": null,
+    "tracks": [
+      {
+        "contentUrl": "/api/items/3ddb159d-1860-4a6a-b25a-24692c2b9fc9/file/380352",
+        "startOffset": 0,
+        "duration": 8,
+        "mimeType": "audio/mp4"
+      }
+    ],
+    "chapters": [
+      {
+        "start": 0,
+        "end": 4,
+        "title": "First",
+        "id": 0
+      },
+      {
+        "start": 4,
+        "end": 8,
+        "title": "Second",
+        "id": 1
+      }
+    ],
+    "episodes": []
+  }
+}

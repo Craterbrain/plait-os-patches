@@ -1,0 +1,187 @@
+From 867787333e4146d39d895ab05c8364fd4fa1b587 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Sun, 13 Dec 2026 18:50:22 -0600
+Subject: [PATCH] PlaitOS: Recents page (compact recents and the buttons beside
+ the app icon)
+
+Settings > PlaitOS > Recents: "Compact recents" (Launcher3's two-row grid on a phone, on by
+default; off is the stock carousel) and the action of the button left and right of each card's
+app icon: None, App info, Split screen, Screenshot, Kill app or Pin (default Kill app / Split
+screen). Settings.System plait_recents_grid / _left_action / _right_action, read by Launcher3's
+PlaitRecents.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
+---
+ res/values/plait_arrays.xml                   | 12 ++++++
+ res/values/plait_strings.xml                  | 14 +++++++
+ res/xml/plait_recents.xml                     | 34 +++++++++++++++++
+ res/xml/plait_settings.xml                    |  6 +++
+ .../settings/plait/PlaitRecentsFragment.java  | 37 +++++++++++++++++++
+ .../android/settings/plait/PlaitSettings.kt   |  4 ++
+ 6 files changed, 107 insertions(+)
+ create mode 100644 res/xml/plait_recents.xml
+ create mode 100644 src/com/android/settings/plait/PlaitRecentsFragment.java
+
+diff --git a/res/values/plait_arrays.xml b/res/values/plait_arrays.xml
+index b524899..d80f389 100644
+--- a/res/values/plait_arrays.xml
++++ b/res/values/plait_arrays.xml
+@@ -242,4 +242,16 @@
+     <string-array name="plait_slim_recents_scale_values" translatable="false">
+         <item>85</item><item>100</item><item>115</item><item>130</item>
+     </string-array>
++    <!-- Recents: the buttons beside the app icon (PlaitRecents.Action in Launcher3) -->
++    <string-array name="plait_recents_action_entries" translatable="false">
++        <item>@string/plait_recents_action_none</item>
++        <item>@string/plait_recents_action_app_info</item>
++        <item>@string/plait_recents_action_split</item>
++        <item>@string/plait_recents_action_screenshot</item>
++        <item>@string/plait_recents_action_kill</item>
++        <item>@string/plait_recents_action_pin</item>
++    </string-array>
++    <string-array name="plait_recents_action_values" translatable="false">
++        <item>0</item><item>1</item><item>2</item><item>3</item><item>4</item><item>5</item>
++    </string-array>
+ </resources>
+diff --git a/res/values/plait_strings.xml b/res/values/plait_strings.xml
+index 2ce57c5..1f07d50 100644
+--- a/res/values/plait_strings.xml
++++ b/res/values/plait_strings.xml
+@@ -165,4 +165,18 @@
+     <!-- Mobile data during calls (SIM page) -->
+     <string name="plait_data_during_calls_title">Mobile data during calls</string>
+     <string name="plait_data_during_calls_summary">Use this SIM for mobile data while you\'re on a call with it, since the data SIM can\'t be used then</string>
++
++    <!-- Recents (Launcher3 Overview, see PlaitRecents there) -->
++    <string name="plait_tab_recents">Recents</string>
++    <string name="plait_recents_grid_title">Compact recents</string>
++    <string name="plait_recents_grid_summary">Two rows of small cards that scroll sideways, with Close all at the bottom. Off: one large card at a time</string>
++    <string name="plait_recents_left_title">Button left of the app icon</string>
++    <string name="plait_recents_right_title">Button right of the app icon</string>
++    <string name="plait_recents_help">Touch and hold an app\'s icon in Recents for all of its actions. Swipe a card up to close it.</string>
++    <string name="plait_recents_action_none">None</string>
++    <string name="plait_recents_action_app_info">App info</string>
++    <string name="plait_recents_action_split">Split screen</string>
++    <string name="plait_recents_action_screenshot">Screenshot</string>
++    <string name="plait_recents_action_kill">Kill app</string>
++    <string name="plait_recents_action_pin">Pin</string>
+ </resources>
+diff --git a/res/xml/plait_recents.xml b/res/xml/plait_recents.xml
+new file mode 100644
+index 0000000..a0612d2
+--- /dev/null
++++ b/res/xml/plait_recents.xml
+@@ -0,0 +1,34 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- SPDX-License-Identifier: Apache-2.0 (PlaitOS). Recents (Launcher3 Overview). Row keys are the settings they write. -->
++<PreferenceScreen
++    xmlns:android="http://schemas.android.com/apk/res/android"
++    xmlns:settings="http://schemas.android.com/apk/res-auto"
++    android:key="plait_recents_screen"
++    android:title="@string/plait_tab_recents">
++    <SwitchPreferenceCompat
++        android:key="plait_recents_grid"
++        android:icon="@drawable/ps_dashboard"
++        android:title="@string/plait_recents_grid_title"
++        android:summary="@string/plait_recents_grid_summary"
++        settings:controller="com.android.settings.plait.PlaitSwitchController" />
++    <ListPreference
++        android:key="plait_recents_left_action"
++        android:icon="@drawable/ps_touch_app"
++        android:title="@string/plait_recents_left_title"
++        android:entries="@array/plait_recents_action_entries"
++        android:entryValues="@array/plait_recents_action_values"
++        android:dependency="plait_recents_grid"
++        settings:controller="com.android.settings.plait.PlaitListController" />
++    <ListPreference
++        android:key="plait_recents_right_action"
++        android:icon="@drawable/ps_touch_app"
++        android:title="@string/plait_recents_right_title"
++        android:entries="@array/plait_recents_action_entries"
++        android:entryValues="@array/plait_recents_action_values"
++        android:dependency="plait_recents_grid"
++        settings:controller="com.android.settings.plait.PlaitListController" />
++    <com.android.settingslib.widget.FooterPreference
++        android:key="plait_recents_footer"
++        android:title="@string/plait_recents_help"
++        android:selectable="false" />
++</PreferenceScreen>
+diff --git a/res/xml/plait_settings.xml b/res/xml/plait_settings.xml
+index 993ed35..d6f1e86 100644
+--- a/res/xml/plait_settings.xml
++++ b/res/xml/plait_settings.xml
+@@ -17,6 +17,12 @@
+         android:title="@string/plait_tab_quick_settings"
+         android:fragment="com.android.settings.plait.PlaitQuickSettingsFragment" />
+ 
++    <Preference
++        android:key="plait_recents_page"
++        android:icon="@drawable/ps_dashboard"
++        android:title="@string/plait_tab_recents"
++        android:fragment="com.android.settings.plait.PlaitRecentsFragment" />
++
+     <Preference
+         android:key="plait_buttons"
+         android:icon="@drawable/ps_touch_app"
+diff --git a/src/com/android/settings/plait/PlaitRecentsFragment.java b/src/com/android/settings/plait/PlaitRecentsFragment.java
+new file mode 100644
+index 0000000..bc5c455
+--- /dev/null
++++ b/src/com/android/settings/plait/PlaitRecentsFragment.java
+@@ -0,0 +1,37 @@
++/*
++ * SPDX-FileCopyrightText: PlaitOS
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.settings.plait;
++
++import android.app.settings.SettingsEnums;
++
++import com.android.settings.R;
++import com.android.settings.dashboard.DashboardFragment;
++import com.android.settings.search.BaseSearchIndexProvider;
++import com.android.settingslib.search.SearchIndexable;
++
++/** Recents options (Launcher3 Overview: compact grid, the buttons beside the app icon). Rows and their controllers come from R.xml.plait_recents. */
++@SearchIndexable
++public class PlaitRecentsFragment extends DashboardFragment {
++    private static final String TAG = "PlaitRecentsFragment";
++
++    @Override
++    protected int getPreferenceScreenResId() {
++        return R.xml.plait_recents;
++    }
++
++    @Override
++    protected String getLogTag() {
++        return TAG;
++    }
++
++    @Override
++    public int getMetricsCategory() {
++        return SettingsEnums.PAGE_UNKNOWN;
++    }
++
++    public static final BaseSearchIndexProvider SEARCH_INDEX_DATA_PROVIDER =
++            new BaseSearchIndexProvider(R.xml.plait_recents);
++}
+diff --git a/src/com/android/settings/plait/PlaitSettings.kt b/src/com/android/settings/plait/PlaitSettings.kt
+index 828ed1b..5dfb8b5 100644
+--- a/src/com/android/settings/plait/PlaitSettings.kt
++++ b/src/com/android/settings/plait/PlaitSettings.kt
+@@ -45,6 +45,10 @@ object PlaitSettings {
+             "plait_home_double_tap_action" to Key(SYSTEM, 0),
+             "plait_back_long_press_action" to Key(SYSTEM, 0),
+             "plait_recents_long_press_action" to Key(SYSTEM, 0),
++            // Recents (Launcher3 Overview, see PlaitRecents there)
++            "plait_recents_grid" to Key(SYSTEM, 1),
++            "plait_recents_left_action" to Key(SYSTEM, 4),
++            "plait_recents_right_action" to Key(SYSTEM, 2),
+             // Slim Recents (Launcher3, see SlimSettings there)
+             "plait_slim_recents" to Key(SYSTEM, 0),
+             "plait_slim_recents_gravity" to Key(SYSTEM, 0),
+-- 
+2.56.1
+

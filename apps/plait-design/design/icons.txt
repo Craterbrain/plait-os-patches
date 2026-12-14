@@ -194,6 +194,8 @@ watch = watch
 # app coverage: recents
 pin = keep
 splitscreen = splitscreen
+screenshot_frame = screenshot_frame
+push_pin = push_pin
 # app coverage: weather
 clear_night = clear_night
 fog = foggy

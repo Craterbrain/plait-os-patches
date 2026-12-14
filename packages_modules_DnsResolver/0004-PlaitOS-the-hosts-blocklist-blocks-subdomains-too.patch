@@ -1,0 +1,499 @@
+From 35c842c5cf59062d71f57094c0ec2bd6d036b8b0 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Sun, 13 Dec 2026 22:34:42 -0600
+Subject: [PATCH] PlaitOS: the hosts blocklist blocks subdomains too
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
+
+Blocklists like HaGeZi's wildcard lists name whole domains (applovin.com), but
+/etc/hosts matches exact names only, so ad SDKs got through on subdomains
+(vid.applovin.com). Blocking hosts entries now cover every name under them;
+'# plait-allow name' comments keep a name and its subdomains open. Blocked
+queries get NXDOMAIN in res_nsend before the cache, for getaddrinfo and raw
+queries alike; the network stack is exempt.
+---
+ Android.bp         |   2 +
+ HostsBlock.cpp     | 233 +++++++++++++++++++++++++++++++++++++++++++++
+ HostsBlock.h       |  58 +++++++++++
+ HostsBlockTest.cpp | 112 ++++++++++++++++++++++
+ res_send.cpp       |  13 +++
+ 5 files changed, 418 insertions(+)
+ create mode 100644 HostsBlock.cpp
+ create mode 100644 HostsBlock.h
+ create mode 100644 HostsBlockTest.cpp
+
+diff --git a/Android.bp b/Android.bp
+index 28e4bda..55b18f9 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -274,6 +274,7 @@ cc_library {
+         "util.cpp",
+         "VpnSplitDns.cpp",
+         "SystemTunnelDns.cpp",
++        "HostsBlock.cpp",
+         "Dns64Configuration.cpp",
+         "DnsProxyListener.cpp",
+         "DnsQueryLog.cpp",
+@@ -421,5 +422,6 @@ filegroup {
+         "PrivateDnsConfigurationTest.cpp",
+         "VpnSplitDnsTest.cpp",
+         "SystemTunnelDnsTest.cpp",
++        "HostsBlockTest.cpp",
+     ],
+ }
+diff --git a/HostsBlock.cpp b/HostsBlock.cpp
+new file mode 100644
+index 0000000..fb796fe
+--- /dev/null
++++ b/HostsBlock.cpp
+@@ -0,0 +1,233 @@
++/*
++ * Copyright (C) 2026 PlaitOS
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++#define LOG_TAG "resolv"
++
++#include "HostsBlock.h"
++
++#include <arpa/nameser.h>
++#include <sys/stat.h>
++
++#include <algorithm>
++#include <cctype>
++#include <cstring>
++#include <memory>
++#include <mutex>
++#include <string>
++
++#include <android-base/file.h>
++#include <android-base/logging.h>
++
++namespace android::net {
++
++namespace {
++
++constexpr const char* kHostsFile = "/system/etc/hosts";
++constexpr std::string_view kAllowPrefix = "plait-allow";
++constexpr std::string_view kBlockingAddresses[] = {"0.0.0.0", "::", "127.0.0.1", "::1",
++                                                   "0:0:0:0:0:0:0:0", "0:0:0:0:0:0:0:1"};
++constexpr std::string_view kLocalNames[] = {"localhost", "localhost.localdomain", "local",
++                                            "ip6-localhost", "ip6-loopback", "broadcasthost"};
++
++// FNV-1a, 64 bits: 8 bytes a name instead of a string, so a list of a million names stays small
++// in netd. A collision (about one in 10^13 per lookup at a million names) would block one name.
++uint64_t hashName(std::string_view s) {
++    uint64_t h = 0xcbf29ce484222325ULL;
++    for (char c : s) {
++        h ^= static_cast<uint8_t>(c);
++        h *= 0x100000001b3ULL;
++    }
++    return h;
++}
++
++bool isSpace(char c) {
++    return c == ' ' || c == '\t' || c == '\r';
++}
++
++std::string_view nextField(std::string_view& rest) {
++    size_t i = 0;
++    while (i < rest.size() && isSpace(rest[i])) i++;
++    size_t j = i;
++    while (j < rest.size() && !isSpace(rest[j])) j++;
++    std::string_view field = rest.substr(i, j - i);
++    rest.remove_prefix(j);
++    return field;
++}
++
++// A name to store: lowercase, no trailing dot, no leading "*."; empty when it is not one.
++std::string normalizeName(std::string_view s) {
++    if (s.starts_with("*.")) s.remove_prefix(2);
++    while (!s.empty() && s.back() == '.') s.remove_suffix(1);
++    if (s.empty() || s.size() > NS_MAXDNAME) return {};
++    std::string out(s);
++    for (char& c : out) {
++        c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
++        if (!(std::isalnum(static_cast<unsigned char>(c)) || c == '-' || c == '_' || c == '.')) return {};
++    }
++    if (std::find(std::begin(kLocalNames), std::end(kLocalNames), out) != std::end(kLocalNames)) return {};
++    return out;
++}
++
++void sortUnique(std::vector<uint64_t>& v) {
++    std::sort(v.begin(), v.end());
++    v.erase(std::unique(v.begin(), v.end()), v.end());
++    v.shrink_to_fit();
++}
++
++bool contains(const std::vector<uint64_t>& v, uint64_t h) {
++    return std::binary_search(v.begin(), v.end(), h);
++}
++
++struct FileStamp {
++    dev_t dev = 0;
++    ino_t ino = 0;
++    off_t size = -1;
++    timespec mtime{};
++    bool operator==(const FileStamp& o) const {
++        return dev == o.dev && ino == o.ino && size == o.size && mtime.tv_sec == o.mtime.tv_sec &&
++               mtime.tv_nsec == o.mtime.tv_nsec;
++    }
++};
++
++FileStamp stampOf(const char* path) {
++    struct stat st;
++    if (stat(path, &st) != 0) return {};
++    return {st.st_dev, st.st_ino, st.st_size, st.st_mtim};
++}
++
++std::mutex gMutex;
++FileStamp gStamp;
++std::shared_ptr<const HostsBlockList> gList;
++
++std::shared_ptr<const HostsBlockList> currentList() {
++    std::lock_guard guard(gMutex);
++    const FileStamp now = stampOf(kHostsFile);
++    if (!(now == gStamp) || gList == nullptr) {
++        gStamp = now;
++        std::string content;
++        auto list = std::make_shared<HostsBlockList>();
++        if (base::ReadFileToString(kHostsFile, &content)) *list = parseHostsBlockList(content);
++        LOG(INFO) << "hosts blocklist: " << list->blocked.size() << " domains, "
++                  << list->allowed.size() << " never blocked";
++        gList = std::move(list);
++    }
++    return gList;
++}
++
++// The end of the question (header + QNAME + QTYPE + QCLASS), or 0 when it is malformed.
++size_t questionEnd(std::span<const uint8_t> query) {
++    if (query.size() < HFIXEDSZ) return 0;
++    size_t pos = HFIXEDSZ;
++    while (true) {
++        if (pos >= query.size()) return 0;
++        const uint8_t length = query[pos++];
++        if (length == 0) break;
++        if (length > 63) return 0;
++        pos += length;
++    }
++    pos += 4;
++    return pos <= query.size() ? pos : 0;
++}
++
++}  // namespace
++
++HostsBlockList parseHostsBlockList(std::string_view content) {
++    HostsBlockList list;
++    while (!content.empty()) {
++        const size_t nl = content.find('\n');
++        std::string_view line = content.substr(0, nl);
++        content.remove_prefix(nl == std::string_view::npos ? content.size() : nl + 1);
++
++        std::string_view rest = line;
++        std::string_view first = nextField(rest);
++        if (first.empty()) continue;
++        if (first[0] == '#') {
++            // "# plait-allow name" (also "#plait-allow name")
++            std::string_view tag = first.size() > 1 ? first.substr(1) : nextField(rest);
++            if (tag != kAllowPrefix) continue;
++            const std::string name = normalizeName(nextField(rest));
++            if (!name.empty()) list.allowed.push_back(hashName(name));
++            continue;
++        }
++        if (std::find(std::begin(kBlockingAddresses), std::end(kBlockingAddresses), first) ==
++            std::end(kBlockingAddresses)) {
++            continue;
++        }
++        while (true) {
++            std::string_view field = nextField(rest);
++            if (field.empty() || field[0] == '#') break;
++            const std::string name = normalizeName(field);
++            if (!name.empty()) list.blocked.push_back(hashName(name));
++        }
++    }
++    sortUnique(list.blocked);
++    sortUnique(list.allowed);
++    return list;
++}
++
++bool hostsBlocked(const HostsBlockList& list, std::string_view name) {
++    if (list.blocked.empty() || name.empty()) return false;
++    // From the name itself up to its last two labels; the most specific entry wins
++    std::string_view n = name;
++    while (true) {
++        const uint64_t h = hashName(n);
++        if (contains(list.allowed, h)) return false;
++        if (contains(list.blocked, h)) return true;
++        const size_t dot = n.find('.');
++        if (dot == std::string_view::npos) return false;
++        n.remove_prefix(dot + 1);
++        if (n.find('.') == std::string_view::npos) return false;  // a bare top-level label
++    }
++}
++
++bool hostsBlockedQuery(std::span<const uint8_t> query) {
++    if (query.size() < HFIXEDSZ) return false;
++    if (query[2] & 0x80) return false;                   // not a query
++    if (query[4] != 0 || query[5] != 1) return false;    // QDCOUNT must be 1
++    // The question name, lowercase, dotted
++    std::string name;
++    size_t pos = HFIXEDSZ;
++    while (true) {
++        if (pos >= query.size()) return false;
++        const uint8_t length = query[pos++];
++        if (length == 0) break;
++        if (length > 63 || pos + length > query.size()) return false;
++        if (!name.empty()) name.push_back('.');
++        for (size_t i = 0; i < length; i++) {
++            const char c = static_cast<char>(query[pos + i]);
++            if (c == '.' || c == '\0') return false;
++            name.push_back(static_cast<char>(std::tolower(static_cast<unsigned char>(c))));
++        }
++        pos += length;
++        if (name.size() > NS_MAXDNAME) return false;
++    }
++    if (name.empty()) return false;
++    const auto list = currentList();
++    return hostsBlocked(*list, name);
++}
++
++int hostsBlockedAnswer(std::span<const uint8_t> query, std::span<uint8_t> answer) {
++    const size_t end = questionEnd(query);
++    if (end == 0 || answer.size() < end) return -1;
++    std::memcpy(answer.data(), query.data(), end);
++    answer[2] = static_cast<uint8_t>((query[2] & 0x79) | 0x80);  // QR; keep opcode and RD; no AA/TC
++    answer[3] = static_cast<uint8_t>(0x80 | ns_r_nxdomain);      // RA, NXDOMAIN
++    // QDCOUNT stays 1; no answer, authority or additional records (the query's EDNS OPT is dropped)
++    for (int i = 6; i < HFIXEDSZ; i++) answer[i] = 0;
++    return static_cast<int>(end);
++}
++
++}  // namespace android::net
+diff --git a/HostsBlock.h b/HostsBlock.h
+new file mode 100644
+index 0000000..a98d838
+--- /dev/null
++++ b/HostsBlock.h
+@@ -0,0 +1,58 @@
++/*
++ * Copyright (C) 2026 PlaitOS
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++#pragma once
++
++#include <cstdint>
++#include <span>
++#include <string_view>
++#include <vector>
++
++namespace android::net {
++
++// PlaitOS: the DNS blocklist covers subdomains.
++//
++// An adblocker (Shield, through Plait Broker) writes its blocklist into /system/etc/hosts (the
++// /data/plait/hosts overlay). The hosts file matches exact names only, but the lists it is built
++// from block whole domains: "applovin.com" means vid.applovin.com and res2.applovin.com too. So
++// here every blocking entry (address 0.0.0.0, ::, 127.0.0.1 or ::1, not a localhost name) blocks
++// its name and every name under it, and a query for one gets NXDOMAIN before the cache, for
++// getaddrinfo and raw queries (android_res_nquery) alike, in every Private DNS mode.
++//
++// "Never block" names come as comment lines, "# plait-allow <name>": the name and everything
++// under it stay open even under a blocked parent. The most specific entry wins: with
++// "applovin.com" blocked and "safe.applovin.com" allowed, x.safe.applovin.com resolves and
++// ads.applovin.com does not. A bare top-level label ("com") never blocks anything below it.
++
++struct HostsBlockList {
++    std::vector<uint64_t> blocked;  // sorted hashes of the blocked names
++    std::vector<uint64_t> allowed;  // sorted hashes of the never-block names
++};
++
++// Parses a hosts file's content.
++HostsBlockList parseHostsBlockList(std::string_view content);
++
++// Whether |name| (lowercase, no trailing dot) or a domain above it is blocked and not allowed.
++bool hostsBlocked(const HostsBlockList& list, std::string_view name);
++
++// Whether the question of |query| is blocked by the current hosts file (re-read when it changes).
++bool hostsBlockedQuery(std::span<const uint8_t> query);
++
++// Writes NXDOMAIN for |query| into |answer| (header and question only). Returns its length, or
++// -1 when |query| is malformed or |answer| too small.
++int hostsBlockedAnswer(std::span<const uint8_t> query, std::span<uint8_t> answer);
++
++}  // namespace android::net
+diff --git a/HostsBlockTest.cpp b/HostsBlockTest.cpp
+new file mode 100644
+index 0000000..67cd83c
+--- /dev/null
++++ b/HostsBlockTest.cpp
+@@ -0,0 +1,112 @@
++/*
++ * Copyright (C) 2026 PlaitOS
++ *
++ * Licensed under the Apache License, Version 2.0 (the "License");
++ * you may not use this file except in compliance with the License.
++ * You may obtain a copy of the License at
++ *
++ *      http://www.apache.org/licenses/LICENSE-2.0
++ *
++ * Unless required by applicable law or agreed to in writing, software
++ * distributed under the License is distributed on an "AS IS" BASIS,
++ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
++ * See the License for the specific language governing permissions and
++ * limitations under the License.
++ */
++
++#include "HostsBlock.h"
++
++#include <vector>
++
++#include <gtest/gtest.h>
++
++namespace android::net {
++
++namespace {
++
++const char kHosts[] =
++        "127.0.0.1 localhost\n"
++        "::1 ip6-localhost\n"
++        "# Shield: HaGeZi Multi Normal\n"
++        "# plait-allow safe.applovin.com\n"
++        "#plait-allow open.example.org\n"
++        "0.0.0.0 applovin.com\n"
++        "0.0.0.0 Ads.Vungle.COM.   # a comment\n"
++        "127.0.0.1 tracker.example.net other.example.net\n"
++        "0.0.0.0 *.wild.example\n"
++        "0.0.0.0 example.org\n"
++        "0.0.0.0 com\n"                  // a bare label: never blocks what is under it
++        "192.168.1.5 nas.home.arpa\n";   // not a blocking address (Broker drops these anyway)
++
++std::vector<uint8_t> query(const std::vector<std::string>& labels, uint8_t flags = 0x01) {
++    std::vector<uint8_t> q = {0x12, 0x34, flags, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01};
++    for (const auto& l : labels) {
++        q.push_back(static_cast<uint8_t>(l.size()));
++        q.insert(q.end(), l.begin(), l.end());
++    }
++    q.insert(q.end(), {0x00, 0x00, 0x01, 0x00, 0x01});
++    // an EDNS OPT record in the additional section
++    q.insert(q.end(), {0x00, 0x00, 0x29, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00});
++    return q;
++}
++
++}  // namespace
++
++TEST(HostsBlockTest, BlocksSubdomains) {
++    const auto list = parseHostsBlockList(kHosts);
++    EXPECT_TRUE(hostsBlocked(list, "applovin.com"));
++    EXPECT_TRUE(hostsBlocked(list, "vid.applovin.com"));
++    EXPECT_TRUE(hostsBlocked(list, "a.b.c.applovin.com"));
++    EXPECT_TRUE(hostsBlocked(list, "adx.ads.vungle.com"));
++    EXPECT_FALSE(hostsBlocked(list, "vungle.com"));
++    EXPECT_TRUE(hostsBlocked(list, "x.tracker.example.net"));
++    EXPECT_TRUE(hostsBlocked(list, "other.example.net"));
++    EXPECT_TRUE(hostsBlocked(list, "a.wild.example"));
++    // a label boundary, not a string suffix
++    EXPECT_FALSE(hostsBlocked(list, "notapplovin.com"));
++    EXPECT_FALSE(hostsBlocked(list, "www.google.com"));
++    EXPECT_FALSE(hostsBlocked(list, "nas.home.arpa"));
++    EXPECT_FALSE(hostsBlocked(list, "localhost"));
++}
++
++TEST(HostsBlockTest, AllowWinsWhenMoreSpecific) {
++    const auto list = parseHostsBlockList(kHosts);
++    EXPECT_FALSE(hostsBlocked(list, "safe.applovin.com"));
++    EXPECT_FALSE(hostsBlocked(list, "x.safe.applovin.com"));
++    EXPECT_TRUE(hostsBlocked(list, "unsafe.applovin.com"));
++    EXPECT_FALSE(hostsBlocked(list, "open.example.org"));
++    EXPECT_TRUE(hostsBlocked(list, "www.example.org"));
++}
++
++TEST(HostsBlockTest, EmptyListBlocksNothing) {
++    const auto list = parseHostsBlockList("127.0.0.1 localhost\n::1 ip6-localhost\n");
++    EXPECT_TRUE(list.blocked.empty());
++    EXPECT_FALSE(hostsBlocked(list, "applovin.com"));
++}
++
++TEST(HostsBlockTest, AnswersNxdomain) {
++    const auto q = query({"vid", "applovin", "com"});
++    std::vector<uint8_t> ans(512, 0xff);
++    const int len = hostsBlockedAnswer(q, ans);
++    // header + question only: the OPT record is gone
++    ASSERT_EQ(static_cast<int>(q.size() - 11), len);
++    EXPECT_EQ(0x12, ans[0]);
++    EXPECT_EQ(0x34, ans[1]);
++    EXPECT_EQ(0x81, ans[2]);  // QR + RD
++    EXPECT_EQ(0x83, ans[3]);  // RA + NXDOMAIN
++    EXPECT_EQ(1, ans[5]);     // QDCOUNT
++    for (int i = 6; i < 12; i++) EXPECT_EQ(0, ans[i]);
++    for (int i = 12; i < len; i++) EXPECT_EQ(q[i], ans[i]);
++}
++
++TEST(HostsBlockTest, RefusesMalformed) {
++    std::vector<uint8_t> ans(512);
++    EXPECT_EQ(-1, hostsBlockedAnswer(std::vector<uint8_t>{0x12, 0x34}, ans));
++    auto q = query({"ads", "example", "org"});
++    q.resize(20);  // cut inside the name
++    EXPECT_EQ(-1, hostsBlockedAnswer(q, ans));
++    std::vector<uint8_t> tiny(8);
++    EXPECT_EQ(-1, hostsBlockedAnswer(query({"a", "org"}), tiny));
++}
++
++}  // namespace android::net
+diff --git a/res_send.cpp b/res_send.cpp
+index a543922..b386edf 100644
+--- a/res_send.cpp
++++ b/res_send.cpp
+@@ -108,6 +108,7 @@
+ #include "DnsTlsTransport.h"
+ #include "Experiments.h"
+ #include "PrivateDnsConfiguration.h"
++#include "HostsBlock.h"
+ #include "SystemTunnelDns.h"
+ #include "VpnSplitDns.h"
+ #include "netd_resolv/resolv.h"
+@@ -505,6 +506,18 @@ int res_nsend(ResState* statp, span<const uint8_t> msg, span<uint8_t> ans, int*
+         }
+     }
+ 
++    // PlaitOS: the hosts blocklist covers subdomains (see HostsBlock.h). Blocked names get NXDOMAIN
++    // here, before the cache and every transport, for raw queries as well as getaddrinfo. Not for
++    // the network stack: its validation and captive portal checks must see the real network.
++    if (statp->uid != AID_NETWORK_STACK && android::net::hostsBlockedQuery(msg)) {
++        const int resplen = android::net::hostsBlockedAnswer(msg, ans);
++        if (resplen > 0) {
++            *rcode = ns_r_nxdomain;
++            LOG(DEBUG) << __func__ << ": blocked by the hosts blocklist";
++            return resplen;
++        }
++    }
++
+     // PlaitOS: names of the system tunnels (Tailscale, WireGuard; see SystemTunnelDns.h) go to the
+     // tunnel's own nameservers on its interface, in every Private DNS mode, and nowhere else. Asked
+     // before the cache and never cached, so turning a tunnel on or off takes effect at once. A full
+-- 
+2.56.1
+

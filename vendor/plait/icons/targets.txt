@@ -15,7 +15,6 @@ app.grapheneos.apps mipmap/ic_launcher
 app.attestation.auditor mipmap/ic_launcher
 app.grapheneos.pdfviewer mipmap/ic_launcher
 app.plait.backup mipmap/ic_launcher
-app.plait.broker mipmap/ic_launcher mipmap/ic_launcher_round
 app.plait.shield mipmap/ic_launcher mipmap/ic_launcher_round
 app.plait.scan mipmap/ic_launcher
 app.plait.shares drawable/ic_shares
@@ -24,4 +23,3 @@ at.bitfire.davdroid mipmap/ic_launcher
 org.localsend.localsend_app mipmap/ic_launcher
 com.android.privatespace mipmap/ic_app_icon
 com.android.stk drawable/ic_launcher_sim_toolkit
-vibes.launcher.angel mipmap/ic_launcher mipmap/ic_launcher_round

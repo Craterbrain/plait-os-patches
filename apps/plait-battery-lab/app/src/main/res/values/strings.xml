@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- The Eco mode Quick Settings tile -->
+    <string name="eco_tile">Eco</string>
+    <string name="eco_tile_on">No big core · 60 Hz</string>
+    <string name="eco_tile_off">Off</string>
+    <string name="eco_tile_no_broker">Allow Battery Lab in Plait Broker</string>
+</resources>

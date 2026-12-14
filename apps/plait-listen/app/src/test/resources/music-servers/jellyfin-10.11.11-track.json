@@ -1,0 +1,38 @@
+{
+  "Id": "0b39c816fbf3fcc372d63f3f29c813db",
+  "Name": "Fixture 1",
+  "Type": "Audio",
+  "Artists": [
+    "Fixture Artist"
+  ],
+  "ArtistItems": [
+    {
+      "Name": "Fixture Artist",
+      "Id": "ed761ca3fc3b7d1f16f380ccc9df66c4"
+    }
+  ],
+  "Album": "Fixture Album",
+  "AlbumArtist": "Fixture Artist",
+  "AlbumId": "4d2684478dd08034216b022249c00140",
+  "Genres": null,
+  "RunTimeTicks": 140277550,
+  "IndexNumber": 1,
+  "ParentIndexNumber": null,
+  "ProductionYear": null,
+  "DateCreated": "2026-12-07T16:56:12.9054641Z",
+  "UserData": {
+    "PlaybackPositionTicks": 0,
+    "PlayCount": 0,
+    "IsFavorite": false,
+    "Played": false,
+    "Key": "1",
+    "ItemId": "0b39c816fbf3fcc372d63f3f29c813db"
+  },
+  "ImageTags": {},
+  "MediaSources": [
+    {
+      "Container": "mp3",
+      "Size": 112578
+    }
+  ]
+}

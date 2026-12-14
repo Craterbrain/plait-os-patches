@@ -1,0 +1,1270 @@
+From 2debf706ae7f7e9b8a81b5ac8710c75d2f7c5982 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Sun, 13 Dec 2026 18:50:14 -0600
+Subject: [PATCH] PlaitOS: compact recents (two-row grid on a phone)
+
+Overview on a phone is the tablet grid: two rows of small cards that scroll sideways, three
+columns on screen. Settings > PlaitOS > Recents turns it off (stock carousel) and chooses the
+buttons beside the app icon (Settings.System plait_recents_grid, _left_action, _right_action).
+
+- PlaitRecents: reads the settings; isGrid(dp) replaces the overview layout's large-screen
+  checks (task size, grid task, TaskViewSimulator, split-select timings, scroll); taskbar,
+  tutorial, unfold and desktop checks stay as they were. Turning the grid on or off restarts
+  the launcher process (every overview size depends on it).
+- Phone grid size: room above and below the grid (plait_overview_grid_*_margin); the large
+  tile sits at the grid's end so the newest column meets the screen edge.
+- Each card: PlaitTaskHeader at the top edge, the app icon (tap or touch and hold: the task
+  menu) between two buttons that run a task-menu entry (App info, Split screen, Screenshot,
+  Kill app, Pin, or none; default Kill app / Split screen). The app chip stays as the menu
+  anchor but is hidden (no drawing, touches or shadow); the header copies its fades.
+- Close all: a tonal pill in the actions row (thumb reach) instead of Screenshot, which is in
+  the menu; the end-of-list Clear all is hidden there.
+- Task menu: no Clear (swipe the card up, or Close all); new Kill app (force stop + remove the
+  task; Launcher3 already holds FORCE_STOP_PACKAGES). 150dp wide on the phone grid.
+- versionCode 3706, so a Launcher3 built on its own installs over the ROM's for testing.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
+---
+ quickstep/AndroidManifest.xml                 |   6 +-
+ .../plait_overview_close_all_background.xml   |  11 ++
+ .../drawable/plait_task_button_background.xml |  10 ++
+ .../res/layout/overview_actions_container.xml |  11 ++
+ quickstep/res/layout/plait_task_header.xml    |  41 +++++
+ quickstep/res/layout/task.xml                 |   2 +
+ quickstep/res/values/plait_recents.xml        |  21 +++
+ .../com/android/launcher3/dagger/Modules.kt   |   2 +
+ .../uioverrides/RecentsViewStateController.kt |   2 +-
+ .../uioverrides/states/OverviewState.java     |   2 +-
+ .../states/SplitScreenSelectState.java        |   2 +-
+ .../android/quickstep/AbsSwipeUpHandler.java  |   2 +-
+ .../quickstep/BaseContainerInterface.java     |  21 ++-
+ .../src/com/android/quickstep/PlaitRecents.kt | 120 +++++++++++++
+ .../quickstep/TaskShortcutFactory.java        |  53 ++++++
+ .../android/quickstep/TaskViewShortFactory.kt |   4 +-
+ .../com/android/quickstep/TaskViewUtils.java  |   4 +-
+ .../quickstep/TouchInteractionService.kt      |   1 +
+ .../quickstep/fallback/RecentsState.kt        |   2 +-
+ .../split/SplitAnimationController.kt         |   2 +-
+ .../AnimatorControllerWithResistance.java     |   2 +-
+ .../util/RecentsAtomicAnimationFactory.kt     |   2 +-
+ .../quickstep/util/TaskViewSimulator.java     |   4 +-
+ .../quickstep/views/DigitalWellBeingToast.kt  |   2 +-
+ .../quickstep/views/FloatingTaskView.java     |   2 +-
+ .../quickstep/views/IconAppChipView.kt        |  42 +++++
+ .../quickstep/views/OverviewActionsView.java  |  21 ++-
+ .../quickstep/views/PlaitTaskHeader.kt        | 160 ++++++++++++++++++
+ .../quickstep/views/RecentsDismissUtils.kt    |   7 +-
+ .../android/quickstep/views/RecentsView.java  |  25 ++-
+ .../quickstep/views/RecentsViewUtils.kt       |   7 +-
+ .../android/quickstep/views/TaskMenuView.kt   |   5 +-
+ .../com/android/quickstep/views/TaskView.kt   |  18 +-
+ 33 files changed, 574 insertions(+), 42 deletions(-)
+ create mode 100644 quickstep/res/drawable/plait_overview_close_all_background.xml
+ create mode 100644 quickstep/res/drawable/plait_task_button_background.xml
+ create mode 100644 quickstep/res/layout/plait_task_header.xml
+ create mode 100644 quickstep/res/values/plait_recents.xml
+ create mode 100644 quickstep/src/com/android/quickstep/PlaitRecents.kt
+ create mode 100644 quickstep/src/com/android/quickstep/views/PlaitTaskHeader.kt
+
+diff --git a/quickstep/AndroidManifest.xml b/quickstep/AndroidManifest.xml
+index a148007..50c31b5 100644
+--- a/quickstep/AndroidManifest.xml
++++ b/quickstep/AndroidManifest.xml
+@@ -18,9 +18,13 @@
+ */
+ -->
+ 
++<!-- PlaitOS: a version code of its own (platform 37, then PlaitOS's revision), so a Launcher3 built
++     on its own can be installed over the ROM's for testing (scripts/push-app.sh launcher). Raise it for
++     each pushed build; uninstall the pushed copy before an OTA (pm uninstall-system-updates). -->
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+      xmlns:tools="http://schemas.android.com/tools"
+-     package="com.android.launcher3">
++     package="com.android.launcher3"
++     android:versionCode="3706">
+ 
+     <uses-permission android:name="android.permission.BROADCAST_CLOSE_SYSTEM_DIALOGS" />
+     <uses-permission android:name="android.permission.CONTROL_REMOTE_APP_TRANSITION_ANIMATIONS"/>
+diff --git a/quickstep/res/drawable/plait_overview_close_all_background.xml b/quickstep/res/drawable/plait_overview_close_all_background.xml
+new file mode 100644
+index 0000000..9bc7683
+--- /dev/null
++++ b/quickstep/res/drawable/plait_overview_close_all_background.xml
+@@ -0,0 +1,11 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- SPDX-License-Identifier: Apache-2.0 (PlaitOS). Close all in the compact recents grid: a tonal pill. -->
++<ripple xmlns:android="http://schemas.android.com/apk/res/android"
++    android:color="?android:attr/colorControlHighlight">
++    <item>
++        <shape android:shape="rectangle">
++            <corners android:radius="@dimen/overview_actions_height" />
++            <solid android:color="@color/materialColorSecondaryContainer" />
++        </shape>
++    </item>
++</ripple>
+diff --git a/quickstep/res/drawable/plait_task_button_background.xml b/quickstep/res/drawable/plait_task_button_background.xml
+new file mode 100644
+index 0000000..eb613d0
+--- /dev/null
++++ b/quickstep/res/drawable/plait_task_button_background.xml
+@@ -0,0 +1,10 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- SPDX-License-Identifier: Apache-2.0 (PlaitOS). A button beside the app icon on a recents card: a tonal circle. -->
++<ripple xmlns:android="http://schemas.android.com/apk/res/android"
++    android:color="?android:attr/colorControlHighlight">
++    <item>
++        <shape android:shape="oval">
++            <solid android:color="@color/materialColorSecondaryContainer" />
++        </shape>
++    </item>
++</ripple>
+diff --git a/quickstep/res/layout/overview_actions_container.xml b/quickstep/res/layout/overview_actions_container.xml
+index ce54028..ead7834 100644
+--- a/quickstep/res/layout/overview_actions_container.xml
++++ b/quickstep/res/layout/overview_actions_container.xml
+@@ -45,6 +45,17 @@
+             android:text="@string/action_split"
+             android:visibility="gone" />
+ 
++        <!-- PlaitOS compact recents (phone grid): Close all, in thumb reach. -->
++        <Button
++            android:id="@+id/action_plait_close_all"
++            android:layout_width="wrap_content"
++            android:layout_height="match_parent"
++            android:minWidth="@dimen/plait_overview_close_all_width"
++            android:background="@drawable/plait_overview_close_all_background"
++            android:textColor="@color/materialColorOnSecondaryContainer"
++            android:text="@string/plait_recents_close_all"
++            android:visibility="gone" />
++
+     </LinearLayout>
+ 
+     <!-- Currently, the only "group action button" is this save app pair button. If more are added,
+diff --git a/quickstep/res/layout/plait_task_header.xml b/quickstep/res/layout/plait_task_header.xml
+new file mode 100644
+index 0000000..5c44178
+--- /dev/null
++++ b/quickstep/res/layout/plait_task_header.xml
+@@ -0,0 +1,41 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- SPDX-License-Identifier: Apache-2.0 (PlaitOS). Compact recents (phone grid): the app icon at the top of
++     the card, with an action button on each side (Settings > PlaitOS > Recents). Replaces the app chip there. -->
++<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
++    android:id="@+id/plait_task_header"
++    android:layout_width="wrap_content"
++    android:layout_height="wrap_content"
++    android:layout_gravity="top|center_horizontal"
++    android:gravity="center_vertical"
++    android:orientation="horizontal"
++    android:clipChildren="false"
++    android:visibility="gone">
++
++    <ImageButton
++        android:id="@+id/plait_task_left_button"
++        android:layout_width="@dimen/plait_task_button_size"
++        android:layout_height="@dimen/plait_task_button_size"
++        android:layout_marginEnd="@dimen/plait_task_button_gap"
++        android:background="@drawable/plait_task_button_background"
++        android:scaleType="center"
++        android:tint="@color/materialColorOnSecondaryContainer" />
++
++    <ImageView
++        android:id="@+id/plait_task_icon"
++        android:layout_width="@dimen/plait_task_icon_size"
++        android:layout_height="@dimen/plait_task_icon_size"
++        android:importantForAccessibility="yes"
++        android:focusable="true"
++        android:clickable="true"
++        android:longClickable="true"
++        android:scaleType="fitCenter" />
++
++    <ImageButton
++        android:id="@+id/plait_task_right_button"
++        android:layout_width="@dimen/plait_task_button_size"
++        android:layout_height="@dimen/plait_task_button_size"
++        android:layout_marginStart="@dimen/plait_task_button_gap"
++        android:background="@drawable/plait_task_button_background"
++        android:scaleType="center"
++        android:tint="@color/materialColorOnSecondaryContainer" />
++</LinearLayout>
+diff --git a/quickstep/res/layout/task.xml b/quickstep/res/layout/task.xml
+index fa1d9f0..d053dfa 100644
+--- a/quickstep/res/layout/task.xml
++++ b/quickstep/res/layout/task.xml
+@@ -37,6 +37,8 @@
+         android:id="@+id/icon"
+         layout="@layout/icon_app_chip_view" />
+ 
++    <include layout="@layout/plait_task_header" />
++
+     <include layout="@layout/task_dismiss_button" />
+ 
+     <ViewStub
+diff --git a/quickstep/res/values/plait_recents.xml b/quickstep/res/values/plait_recents.xml
+new file mode 100644
+index 0000000..caf0aa6
+--- /dev/null
++++ b/quickstep/res/values/plait_recents.xml
+@@ -0,0 +1,21 @@
++<?xml version="1.0" encoding="utf-8"?>
++<!-- SPDX-License-Identifier: Apache-2.0 (PlaitOS). Compact recents: Overview as a two-row grid on a phone. -->
++<resources>
++    <!-- The grid on a phone (sw600dp and up keep their own). Only the grid reads these. -->
++    <dimen name="overview_grid_side_margin">16dp</dimen>
++    <dimen name="overview_grid_row_spacing">20dp</dimen>
++    <!-- Room left above the grid and below it (above the Close all row), so about three columns show. -->
++    <dimen name="plait_overview_grid_top_margin">130dp</dimen>
++    <dimen name="plait_overview_grid_bottom_margin">110dp</dimen>
++    <dimen name="plait_overview_close_all_width">200dp</dimen>
++    <!-- The buttons beside the app icon above each card. -->
++    <dimen name="plait_task_icon_size">46dp</dimen>
++    <dimen name="plait_task_button_size">32dp</dimen>
++    <dimen name="plait_task_button_gap">8dp</dimen>
++    <!-- The task menu (touch and hold the icon) on the phone grid; stock is 216dp. -->
++    <dimen name="plait_task_menu_width">150dp</dimen>
++
++    <string name="plait_recents_close_all">Close all</string>
++    <string name="plait_recents_kill_app">Kill app</string>
++    <string name="plait_recents_app_killed"><xliff:g id="app" example="Clock" xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">%1$s</xliff:g> stopped</string>
++</resources>
+diff --git a/quickstep/src/com/android/launcher3/dagger/Modules.kt b/quickstep/src/com/android/launcher3/dagger/Modules.kt
+index 2d8c318..73e5cc3 100644
+--- a/quickstep/src/com/android/launcher3/dagger/Modules.kt
++++ b/quickstep/src/com/android/launcher3/dagger/Modules.kt
+@@ -346,6 +346,8 @@ object TaskOverlayModule {
+             wellbeingShortcutFactory,
+             TaskShortcutFactory.SAVE_APP_PAIR,
+             TaskShortcutFactory.SCREENSHOT,
++            // PlaitOS: Kill app (force stop), after Screenshot
++            TaskShortcutFactory.KILL_APP,
+             TaskShortcutFactory.MODAL,
+             TaskShortcutFactory.STORAGE_SCOPES,
+             TaskShortcutFactory.CONTACT_SCOPES,
+diff --git a/quickstep/src/com/android/launcher3/uioverrides/RecentsViewStateController.kt b/quickstep/src/com/android/launcher3/uioverrides/RecentsViewStateController.kt
+index ca47719..f914823 100644
+--- a/quickstep/src/com/android/launcher3/uioverrides/RecentsViewStateController.kt
++++ b/quickstep/src/com/android/launcher3/uioverrides/RecentsViewStateController.kt
+@@ -235,7 +235,7 @@ class RecentsViewStateController(private val launcher: QuickstepLauncher) :
+ 
+         val timings =
+             AnimUtils.getDeviceOverviewToSplitTimings(
+-                launcher.deviceProfile.getDeviceProperties().isLargeScreen
++                com.android.quickstep.PlaitRecents.isGrid(launcher.deviceProfile)
+             )
+         if (!goingToOverviewFromWorkspaceContextual) {
+             // This animation is already done for the contextual case, don't redo it
+diff --git a/quickstep/src/com/android/launcher3/uioverrides/states/OverviewState.java b/quickstep/src/com/android/launcher3/uioverrides/states/OverviewState.java
+index e890b5e..031afdc 100644
+--- a/quickstep/src/com/android/launcher3/uioverrides/states/OverviewState.java
++++ b/quickstep/src/com/android/launcher3/uioverrides/states/OverviewState.java
+@@ -174,7 +174,7 @@ public class OverviewState extends LauncherState {
+ 
+     @Override
+     public boolean displayOverviewTasksAsGrid(DeviceProfile deviceProfile) {
+-        return deviceProfile.getDeviceProperties().isLargeScreen();
++        return com.android.quickstep.PlaitRecents.isGrid(deviceProfile);
+     }
+ 
+     @Override
+diff --git a/quickstep/src/com/android/launcher3/uioverrides/states/SplitScreenSelectState.java b/quickstep/src/com/android/launcher3/uioverrides/states/SplitScreenSelectState.java
+index 492f1af..bef91eb 100644
+--- a/quickstep/src/com/android/launcher3/uioverrides/states/SplitScreenSelectState.java
++++ b/quickstep/src/com/android/launcher3/uioverrides/states/SplitScreenSelectState.java
+@@ -44,7 +44,7 @@ public class SplitScreenSelectState extends OverviewState {
+ 
+     @Override
+     public int getTransitionDuration(ActivityContext context, boolean isToState) {
+-        if (isToState && context.getDeviceProfile().getDeviceProperties().isLargeScreen()) {
++        if (isToState && com.android.quickstep.PlaitRecents.isGrid(context.getDeviceProfile())) {
+             return SplitAnimationTimings.TABLET_ENTER_DURATION;
+         } else if (isToState) {
+             return SplitAnimationTimings.PHONE_ENTER_DURATION;
+diff --git a/quickstep/src/com/android/quickstep/AbsSwipeUpHandler.java b/quickstep/src/com/android/quickstep/AbsSwipeUpHandler.java
+index afa87a5..1280d74 100644
+--- a/quickstep/src/com/android/quickstep/AbsSwipeUpHandler.java
++++ b/quickstep/src/com/android/quickstep/AbsSwipeUpHandler.java
+@@ -3134,7 +3134,7 @@ public abstract class AbsSwipeUpHandler<
+     // Scaling of RecentsView during quick switch based on amount of recents scroll
+     private float getScaleProgressDueToScroll() {
+         if (mContainer == null || mRecentsView == null
+-                || !mContainer.getDeviceProfile().getDeviceProperties().isLargeScreen()
++                || !PlaitRecents.isGrid(mContainer.getDeviceProfile())
+                 || !shouldLinkRecentsViewScroll()) {
+             return 0;
+         }
+diff --git a/quickstep/src/com/android/quickstep/BaseContainerInterface.java b/quickstep/src/com/android/quickstep/BaseContainerInterface.java
+index 37eac47..99cd028 100644
+--- a/quickstep/src/com/android/quickstep/BaseContainerInterface.java
++++ b/quickstep/src/com/android/quickstep/BaseContainerInterface.java
+@@ -385,7 +385,7 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
+ 
+     public final void calculateTaskSize(Context context, DeviceProfile dp, Rect outRect,
+             RecentsPagedOrientationHandler orientationHandler) {
+-        if (dp.getDeviceProperties().isLargeScreen()) {
++        if (PlaitRecents.isGrid(dp)) {
+             calculateLargeTileSize(context, dp, outRect);
+         } else {
+             Resources res = context.getResources();
+@@ -413,7 +413,15 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
+         float maxScale = res.getFloat(R.dimen.overview_max_scale);
+         Rect gridRect = new Rect();
+         calculateGridSize(dp, gridRect);
+-        calculateTaskSizeInternal(dp, gridRect, maxScale, Gravity.CENTER, outRect);
++        // PlaitOS compact recents: on a phone the large tile is narrower than the grid; the grid's
++        // newest column lines up with its edge, so put it at the grid's end (no empty strip there)
++        int gravity = Gravity.CENTER;
++        if (PlaitRecents.isPhoneGrid(dp)) {
++            boolean rtl = context.getResources().getConfiguration().getLayoutDirection()
++                    == android.view.View.LAYOUT_DIRECTION_RTL;
++            gravity = Gravity.CENTER_VERTICAL | (rtl ? Gravity.LEFT : Gravity.RIGHT);
++        }
++        calculateTaskSizeInternal(dp, gridRect, maxScale, gravity, outRect);
+     }
+ 
+     private void calculateTaskSizeInternal(Context context, DeviceProfile dp, int claimedSpaceAbove,
+@@ -501,6 +509,11 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
+         outRect.set(0, 0, dp.getDeviceProperties().getWidthPx(), dp.getDeviceProperties().getHeightPx());
+         outRect.inset(Math.max(insets.left, sideMargin), insets.top,
+                 Math.max(insets.right, sideMargin), Math.max(insets.bottom, bottomMargin));
++        if (PlaitRecents.isPhoneGrid(dp)) {
++            // PlaitOS compact recents: smaller cards, about three columns on a phone
++            outRect.top += PlaitRecents.gridTopMargin();
++            outRect.bottom -= PlaitRecents.gridBottomMargin();
++        }
+     }
+ 
+     /**
+@@ -532,7 +545,7 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
+             RecentsPagedOrientationHandler orientationHandler) {
+         calculateTaskSize(context, dp, outRect, orientationHandler);
+         int minimumHorizontalPadding = 0;
+-        if (!dp.getDeviceProperties().isLargeScreen()) {
++        if (!PlaitRecents.isGrid(dp)) {
+             float maxScale = context.getResources().getFloat(R.dimen.overview_modal_max_scale);
+             minimumHorizontalPadding =
+                     Math.round((dp.getDeviceProperties().getAvailableWidthPx() - outRect.width() * maxScale) / 2);
+@@ -541,7 +554,7 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
+                 context,
+                 dp,
+                 dp.getOverviewProfile().getTaskMarginPx(),
+-                getModalClaimedSpaceBelow(dp, outRect, dp.getDeviceProperties().isLargeScreen()),
++                getModalClaimedSpaceBelow(dp, outRect, PlaitRecents.isGrid(dp)),
+                 minimumHorizontalPadding,
+                 1f /*maxScale*/,
+                 Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM,
+diff --git a/quickstep/src/com/android/quickstep/PlaitRecents.kt b/quickstep/src/com/android/quickstep/PlaitRecents.kt
+new file mode 100644
+index 0000000..54a862e
+--- /dev/null
++++ b/quickstep/src/com/android/quickstep/PlaitRecents.kt
+@@ -0,0 +1,120 @@
++/*
++ * SPDX-FileCopyrightText: PlaitOS
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.quickstep
++
++import android.content.Context
++import android.database.ContentObserver
++import android.os.Handler
++import android.os.Looper
++import android.os.Process
++import android.provider.Settings
++import android.util.Log
++import com.android.launcher3.DeviceProfile
++import com.android.launcher3.R
++
++/**
++ * PlaitOS compact recents: on a phone, Overview shows the tablet grid (two rows of small cards that
++ * scroll sideways), with an action button on each side of the app icon above each card.
++ *
++ * The settings are written by Settings > PlaitOS > Recents (Settings.System):
++ * - [KEY_GRID]: 1 (default) compact grid, 0 the stock carousel.
++ * - [KEY_LEFT], [KEY_RIGHT]: the action of the button left / right of the icon, an [Action] value.
++ */
++object PlaitRecents {
++    private const val TAG = "PlaitRecents"
++    const val KEY_GRID = "plait_recents_grid"
++    const val KEY_LEFT = "plait_recents_left_action"
++    const val KEY_RIGHT = "plait_recents_right_action"
++
++    /** What a button beside the icon does: an entry of the task menu, by the value Settings stores. */
++    enum class Action(val value: Int) {
++        NONE(0),
++        APP_INFO(1),
++        SPLIT(2),
++        SCREENSHOT(3),
++        KILL(4),
++        PIN(5);
++
++        companion object {
++            fun of(value: Int) = entries.firstOrNull { it.value == value } ?: NONE
++        }
++    }
++
++    @Volatile private var context: Context? = null
++    @Volatile private var grid = true
++    @Volatile var leftAction = Action.KILL
++        private set
++    @Volatile var rightAction = Action.SPLIT
++        private set
++
++    /** Listeners for a change of the buttons (the task views update their buttons). */
++    private val buttonListeners = mutableListOf<Runnable>()
++
++    /** Reads the settings and follows them. Safe to call more than once (only the first call counts). */
++    @JvmStatic
++    fun init(context: Context) {
++        if (this.context != null) return
++        val app = context.applicationContext
++        synchronized(this) {
++            if (this.context != null) return
++            this.context = app
++            read(app)
++            val observer =
++                object : ContentObserver(Handler(Looper.getMainLooper())) {
++                    override fun onChange(selfChange: Boolean) {
++                        val wasGrid = grid
++                        read(app)
++                        if (wasGrid != grid) {
++                            // Every size in Overview was worked out for the old layout: start again with
++                            // the new one (the launcher process restarts at once, as home)
++                            Log.i(TAG, "compact recents ${if (grid) "on" else "off"}: restarting the launcher")
++                            Process.killProcess(Process.myPid())
++                        }
++                        synchronized(buttonListeners) { buttonListeners.toList() }.forEach { it.run() }
++                    }
++                }
++            val resolver = app.contentResolver
++            for (key in listOf(KEY_GRID, KEY_LEFT, KEY_RIGHT)) {
++                resolver.registerContentObserver(Settings.System.getUriFor(key), false, observer)
++            }
++        }
++    }
++
++    private fun read(context: Context) {
++        val resolver = context.contentResolver
++        grid = Settings.System.getInt(resolver, KEY_GRID, 1) != 0
++        leftAction = Action.of(Settings.System.getInt(resolver, KEY_LEFT, Action.KILL.value))
++        rightAction = Action.of(Settings.System.getInt(resolver, KEY_RIGHT, Action.SPLIT.value))
++    }
++
++    /** Whether Overview is a grid: always on a large screen, and on a phone unless compact recents is off. */
++    @JvmStatic
++    fun isGrid(dp: DeviceProfile): Boolean = dp.deviceProperties.isLargeScreen || grid
++
++    /** The PlaitOS phone grid (not a large screen): the icon has buttons beside it, Close all is at the bottom. */
++    @JvmStatic
++    fun isPhoneGrid(dp: DeviceProfile): Boolean = !dp.deviceProperties.isLargeScreen && grid
++
++    /** Room left above the phone grid, in pixels (0 before [init]). */
++    @JvmStatic
++    fun gridTopMargin(): Int =
++        context?.resources?.getDimensionPixelSize(R.dimen.plait_overview_grid_top_margin) ?: 0
++
++    /** Room left below the phone grid, above the Close all row, in pixels (0 before [init]). */
++    @JvmStatic
++    fun gridBottomMargin(): Int =
++        context?.resources?.getDimensionPixelSize(R.dimen.plait_overview_grid_bottom_margin) ?: 0
++
++    @JvmStatic
++    fun addButtonListener(listener: Runnable) {
++        synchronized(buttonListeners) { buttonListeners += listener }
++    }
++
++    @JvmStatic
++    fun removeButtonListener(listener: Runnable) {
++        synchronized(buttonListeners) { buttonListeners -= listener }
++    }
++}
+diff --git a/quickstep/src/com/android/quickstep/TaskShortcutFactory.java b/quickstep/src/com/android/quickstep/TaskShortcutFactory.java
+index 1f7db18..026f8e5 100644
+--- a/quickstep/src/com/android/quickstep/TaskShortcutFactory.java
++++ b/quickstep/src/com/android/quickstep/TaskShortcutFactory.java
+@@ -27,6 +27,7 @@ import android.app.ActivityOptions;
+ import android.graphics.Bitmap;
+ import android.graphics.Rect;
+ import android.os.Handler;
++import android.content.Context;
+ import android.os.Looper;
+ import android.os.RemoteException;
+ import android.provider.Settings;
+@@ -492,6 +493,58 @@ public interface TaskShortcutFactory {
+         }
+     };
+ 
++    /**
++     * PlaitOS: "Kill app" force-stops the task's app (its processes, alarms and jobs, as Settings'
++     * Force stop does) and removes the task from Overview.
++     */
++    TaskShortcutFactory KILL_APP = new TaskShortcutFactory() {
++        @Override
++        public List<SystemShortcut> getShortcuts(RecentsViewContainer container,
++                TaskContainer taskContainer) {
++            Task task = taskContainer.getTask();
++            String pkg = task.key.getPackageName();
++            if (pkg == null || pkg.equals(container.asContext().getPackageName())) {
++                return null;
++            }
++            return Collections.singletonList(
++                    new KillAppSystemShortcut(container, taskContainer));
++        }
++    };
++
++    class KillAppSystemShortcut extends SystemShortcut<RecentsViewContainer> {
++        private final TaskContainer mTaskContainer;
++
++        public KillAppSystemShortcut(RecentsViewContainer container,
++                TaskContainer taskContainer) {
++            super(R.drawable.ps_block, R.string.plait_recents_kill_app, container,
++                    taskContainer.getItemInfo(), taskContainer.getTaskView());
++            mTaskContainer = taskContainer;
++        }
++
++        @Override
++        public void onClick(View view) {
++            dismissTaskMenuView();
++            Task task = mTaskContainer.getTask();
++            String pkg = task.key.getPackageName();
++            Context context = mTarget.asContext();
++            try {
++                android.app.ActivityManager.getService().forceStopPackage(pkg, task.key.userId);
++            } catch (RemoteException | SecurityException e) {
++                Log.e("KillAppSystemShortcut", "could not stop " + pkg, e);
++                return;
++            }
++            CharSequence title = TaskUtils.INSTANCE.getTitle(context, task);
++            android.widget.Toast.makeText(context,
++                    context.getString(R.string.plait_recents_app_killed, title),
++                    android.widget.Toast.LENGTH_SHORT).show();
++            TaskView taskView = mTaskContainer.getTaskView();
++            RecentsView recentsView = taskView.getRecentsView();
++            if (recentsView != null) {
++                recentsView.dismissTaskView(taskView, /* removeTask= */ true);
++            }
++        }
++    }
++
+     TaskShortcutFactory SCREENSHOT = new TaskShortcutFactory() {
+         @Override
+         public List<SystemShortcut> getShortcuts(RecentsViewContainer container,
+diff --git a/quickstep/src/com/android/quickstep/TaskViewShortFactory.kt b/quickstep/src/com/android/quickstep/TaskViewShortFactory.kt
+index 1cd561f..7776e64 100644
+--- a/quickstep/src/com/android/quickstep/TaskViewShortFactory.kt
++++ b/quickstep/src/com/android/quickstep/TaskViewShortFactory.kt
+@@ -75,6 +75,7 @@ interface TaskViewShortFactory {
+                 .filter { taskView !is DesktopTaskView || it.showForDesktopTask() }
+                 .flatMap { it.getShortcuts(containerFromContext(taskView.context), taskView) }
+ 
++        @Suppress("unused")
+         private val REMOVE_TASK: TaskViewShortFactory =
+             object : TaskViewShortFactory {
+                 override fun getShortcuts(
+@@ -100,6 +101,7 @@ interface TaskViewShortFactory {
+                 override fun showForDesktopTask() = true
+             }
+ 
+-        private val TASK_VIEW_MENU_OPTIONS: Array<TaskViewShortFactory> = arrayOf(REMOVE_TASK)
++        // PlaitOS: no "Clear" in the task menu (swipe the card up, or Close all)
++        private val TASK_VIEW_MENU_OPTIONS: Array<TaskViewShortFactory> = emptyArray()
+     }
+ }
+diff --git a/quickstep/src/com/android/quickstep/TaskViewUtils.java b/quickstep/src/com/android/quickstep/TaskViewUtils.java
+index fb16a70..7a4dc6c 100644
+--- a/quickstep/src/com/android/quickstep/TaskViewUtils.java
++++ b/quickstep/src/com/android/quickstep/TaskViewUtils.java
+@@ -349,7 +349,7 @@ public final class TaskViewUtils {
+         }
+ 
+         int taskIndex = recentsView.indexOfChild(taskView);
+-        boolean parallaxCenterAndAdjacentTask = !dp.getDeviceProperties().isLargeScreen()
++        boolean parallaxCenterAndAdjacentTask = !PlaitRecents.isGrid(dp)
+                 && taskIndex != recentsView.getCurrentPage();
+         if (!skipViewChanges && parallaxCenterAndAdjacentTask && topMostSimulators != null) {
+             out.addFloat(taskView, VIEW_ALPHA, 1, 0, clampToProgress(LINEAR, 0.2f, 0.4f));
+@@ -848,7 +848,7 @@ public final class TaskViewUtils {
+         }
+         int scrollOffset = recentsView.getScrollOffset(
+                 recentsView.indexOfChild(taskView));
+-        int gridTranslationY = deviceProfile.getDeviceProperties().isLargeScreen()
++        int gridTranslationY = PlaitRecents.isGrid(deviceProfile)
+                 ? (int) taskView.getGridTranslationY() : 0;
+ 
+         for (RemoteTargetHandle handle : handleList) {
+diff --git a/quickstep/src/com/android/quickstep/TouchInteractionService.kt b/quickstep/src/com/android/quickstep/TouchInteractionService.kt
+index 256c991..6f857c3 100644
+--- a/quickstep/src/com/android/quickstep/TouchInteractionService.kt
++++ b/quickstep/src/com/android/quickstep/TouchInteractionService.kt
+@@ -34,6 +34,7 @@ class TouchInteractionService : Service() {
+ 
+     override fun onCreate() {
+         super.onCreate()
++        PlaitRecents.init(this)
+         component =
+             appComponent.sysUIConnectionComponentBuilder.setConnectionCleaner(cleanupTask).build()
+         appComponent.sysUIConnectionTracker.setActiveComponent(component)
+diff --git a/quickstep/src/com/android/quickstep/fallback/RecentsState.kt b/quickstep/src/com/android/quickstep/fallback/RecentsState.kt
+index 33d5f5c..b02a6df 100644
+--- a/quickstep/src/com/android/quickstep/fallback/RecentsState.kt
++++ b/quickstep/src/com/android/quickstep/fallback/RecentsState.kt
+@@ -100,7 +100,7 @@ open class RecentsState(@JvmField val ordinal: Int, private val mFlags: Int) :
+ 
+     /** For this state, whether tasks should layout as a grid rather than a list. */
+     override fun displayOverviewTasksAsGrid(deviceProfile: DeviceProfile) =
+-        hasFlag(FLAG_SHOW_AS_GRID) && deviceProfile.deviceProperties.isLargeScreen
++        hasFlag(FLAG_SHOW_AS_GRID) && com.android.quickstep.PlaitRecents.isGrid(deviceProfile)
+ 
+     override fun showTaskThumbnailSplash() = hasFlag(FLAG_TASK_THUMBNAIL_SPLASH)
+ 
+diff --git a/quickstep/src/com/android/quickstep/split/SplitAnimationController.kt b/quickstep/src/com/android/quickstep/split/SplitAnimationController.kt
+index e3b7f06..1f836ad 100644
+--- a/quickstep/src/com/android/quickstep/split/SplitAnimationController.kt
++++ b/quickstep/src/com/android/quickstep/split/SplitAnimationController.kt
+@@ -397,7 +397,7 @@ class SplitAnimationController(val splitSelectStateController: SplitSelectStateC
+         splitSelectStateController.splitInstructionsView = splitInstructionsView
+         val timings =
+             AnimUtils.getDeviceOverviewToSplitTimings(
+-                container.deviceProfile.deviceProperties.isLargeScreen
++                com.android.quickstep.PlaitRecents.isGrid(container.deviceProfile)
+             )
+         val anim = PendingAnimation(100 /*duration */)
+         splitInstructionsView.alpha = 0f
+diff --git a/quickstep/src/com/android/quickstep/util/AnimatorControllerWithResistance.java b/quickstep/src/com/android/quickstep/util/AnimatorControllerWithResistance.java
+index 8b0f497..4e0ce0d 100644
+--- a/quickstep/src/com/android/quickstep/util/AnimatorControllerWithResistance.java
++++ b/quickstep/src/com/android/quickstep/util/AnimatorControllerWithResistance.java
+@@ -317,7 +317,7 @@ public class AnimatorControllerWithResistance {
+             this.translationProperty = translationProperty;
+             if (resistanceParams != null) {
+                 this.resistanceParams = resistanceParams;
+-            } else if (dp.getDeviceProperties().isLargeScreen()) {
++            } else if (com.android.quickstep.PlaitRecents.isGrid(dp)) {
+                 this.resistanceParams = RecentsResistanceParams.FROM_APP_TABLET;
+             } else {
+                 this.resistanceParams = RecentsResistanceParams.FROM_APP;
+diff --git a/quickstep/src/com/android/quickstep/util/RecentsAtomicAnimationFactory.kt b/quickstep/src/com/android/quickstep/util/RecentsAtomicAnimationFactory.kt
+index c7cff3a..a95f4f8 100644
+--- a/quickstep/src/com/android/quickstep/util/RecentsAtomicAnimationFactory.kt
++++ b/quickstep/src/com/android/quickstep/util/RecentsAtomicAnimationFactory.kt
+@@ -246,7 +246,7 @@ open class RecentsAtomicAnimationFactory<CONTAINER, STATE_TYPE : BaseState<STATE
+             AllAppsSwipeController.applyNormalToAllAppsAnimConfig(config)
+         } else if (fromState == OVERVIEW && toState == OVERVIEW_SPLIT_SELECT) {
+             val timings =
+-                if (container.deviceProfile.deviceProperties.isLargeScreen)
++                if (com.android.quickstep.PlaitRecents.isGrid(container.deviceProfile))
+                     SplitAnimationTimings.TABLET_OVERVIEW_TO_SPLIT
+                 else SplitAnimationTimings.PHONE_OVERVIEW_TO_SPLIT
+             config.setInterpolator(
+diff --git a/quickstep/src/com/android/quickstep/util/TaskViewSimulator.java b/quickstep/src/com/android/quickstep/util/TaskViewSimulator.java
+index bb14b3d..00f2265 100644
+--- a/quickstep/src/com/android/quickstep/util/TaskViewSimulator.java
++++ b/quickstep/src/com/android/quickstep/util/TaskViewSimulator.java
+@@ -155,7 +155,7 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
+         mDp = dp;
+         mLayoutValid = false;
+         mOrientationState.setDeviceProfile(dp);
+-        mIsGridTask = dp.getDeviceProperties().isLargeScreen() && !mIsDesktopTask;
++        mIsGridTask = com.android.quickstep.PlaitRecents.isGrid(dp) && !mIsDesktopTask;
+         calculateTaskSize();
+     }
+ 
+@@ -318,7 +318,7 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
+     public void addAppToCarouselAnim(PendingAnimation pa, Interpolator interpolator,
+             boolean isHandlingAtomicEvent) {
+         pa.addFloat(fullScreenProgress, AnimatedFloat.VALUE, 1, 0, interpolator);
+-        if (mDp.getDeviceProperties().isLargeScreen() && !isHandlingAtomicEvent) {
++        if (com.android.quickstep.PlaitRecents.isGrid(mDp) && !isHandlingAtomicEvent) {
+             mIsAnimatingToCarousel = true;
+             carouselScale.value = mCarouselTaskSize.width() / (float) mFullTaskSize.width();
+         }
+diff --git a/quickstep/src/com/android/quickstep/views/DigitalWellBeingToast.kt b/quickstep/src/com/android/quickstep/views/DigitalWellBeingToast.kt
+index 9081aa6..e95326f 100644
+--- a/quickstep/src/com/android/quickstep/views/DigitalWellBeingToast.kt
++++ b/quickstep/src/com/android/quickstep/views/DigitalWellBeingToast.kt
+@@ -178,7 +178,7 @@ constructor(
+         val splitBounds = splitBounds
+         return when {
+             splitBounds == null ||
+-                !recentsViewContainer.deviceProfile.deviceProperties.isLargeScreen ||
++                !com.android.quickstep.PlaitRecents.isGrid(recentsViewContainer.deviceProfile) ||
+                 taskView.isLargeTile -> SplitBannerConfig.SPLIT_BANNER_FULLSCREEN
+             // For portrait grid only height of task changes, not width. So we keep the text the
+             // same
+diff --git a/quickstep/src/com/android/quickstep/views/FloatingTaskView.java b/quickstep/src/com/android/quickstep/views/FloatingTaskView.java
+index 9eb2372..87c6ae9 100644
+--- a/quickstep/src/com/android/quickstep/views/FloatingTaskView.java
++++ b/quickstep/src/com/android/quickstep/views/FloatingTaskView.java
+@@ -258,7 +258,7 @@ public class FloatingTaskView extends FrameLayout {
+      */
+     public void addStagingAnimation(PendingAnimation animation, RectF startingBounds,
+             Rect endBounds, boolean fadeWithThumbnail, boolean isStagedTask) {
+-        boolean isLargeScreen = mContainer.getDeviceProfile().getDeviceProperties().isLargeScreen();
++        boolean isLargeScreen = com.android.quickstep.PlaitRecents.isGrid(mContainer.getDeviceProfile());
+         boolean splittingFromOverview = fadeWithThumbnail;
+         SplitAnimationTimings timings;
+ 
+diff --git a/quickstep/src/com/android/quickstep/views/IconAppChipView.kt b/quickstep/src/com/android/quickstep/views/IconAppChipView.kt
+index af7efb4..e797f84 100644
+--- a/quickstep/src/com/android/quickstep/views/IconAppChipView.kt
++++ b/quickstep/src/com/android/quickstep/views/IconAppChipView.kt
+@@ -28,6 +28,7 @@ import android.text.TextUtils.TruncateAt
+ import android.util.AttributeSet
+ import android.view.Gravity
+ import android.view.KeyEvent
++import android.view.MotionEvent
+ import android.view.View
+ import android.view.ViewAnimationUtils
+ import android.view.ViewOutlineProvider
+@@ -233,11 +234,52 @@ constructor(
+         animateFocusBorder(isAppearing = gainFocus)
+     }
+ 
++    /**
++     * PlaitOS compact recents: the card's header (PlaitTaskHeader) shows the icon instead, so the chip is
++     * neither drawn nor touched, but keeps its alphas and its place as the task menu's anchor.
++     */
++    var plaitHidden = false
++        set(value) {
++            if (field == value) return
++            field = value
++            isFocusable = !value
++            // Its shadow is drawn from its outline even when the chip draws nothing: none while hidden
++            val shadow = if (value) android.graphics.Color.TRANSPARENT else android.graphics.Color.BLACK
++            outlineAmbientShadowColor = shadow
++            outlineSpotShadowColor = shadow
++            invalidate()
++        }
++
++    /** PlaitOS: told when the chip's alpha or visibility changes (the header copies it). */
++    var plaitAlphaListener: (() -> Unit)? = null
++
++    override fun setAlpha(alpha: Float) {
++        super.setAlpha(alpha)
++        plaitAlphaListener?.invoke()
++    }
++
++    override fun setVisibility(visibility: Int) {
++        super.setVisibility(visibility)
++        plaitAlphaListener?.invoke()
++    }
++
++    /** PlaitOS: the chip's fades except [contentAlpha] (the card's own alpha, which the header has already). */
++    val plaitOwnAlpha: Float
++        get() = colorTintAlpha * modalAlpha * flexSplitAlpha * settledProgressAlpha
++
+     override fun draw(canvas: Canvas) {
++        if (plaitHidden) return
+         super.draw(canvas)
+         focusBorderAnimator.drawBorder(canvas)
+     }
+ 
++    override fun dispatchDraw(canvas: Canvas) {
++        if (!plaitHidden) super.dispatchDraw(canvas)
++    }
++
++    override fun dispatchTouchEvent(event: MotionEvent): Boolean =
++        if (plaitHidden) false else super.dispatchTouchEvent(event)
++
+     override fun onFinishInflate() {
+         super.onFinishInflate()
+         iconView = findViewById(R.id.icon_view)
+diff --git a/quickstep/src/com/android/quickstep/views/OverviewActionsView.java b/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
+index 13c6ffe..9b9f8a7 100644
+--- a/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
++++ b/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
+@@ -149,6 +149,10 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+      * mActionButtons, since it is the sole button that appears for a grouped task.
+      */
+     private Button mSaveAppPairButton;
++    /** PlaitOS compact recents: Close all, shown instead of Screenshot on a phone grid. */
++    private Button mPlaitCloseAllButton;
++    @Nullable
++    private View.OnClickListener mPlaitCloseAllAction;
+ 
+     @ActionsHiddenFlags
+     private int mHiddenFlags;
+@@ -213,6 +217,13 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+         mSplitButton = findViewById(R.id.action_split);
+         mSplitButton.setOnClickListener(this);
+         mSaveAppPairButton.setOnClickListener(this);
++        mPlaitCloseAllButton = findViewById(R.id.action_plait_close_all);
++        mPlaitCloseAllButton.setOnClickListener(this);
++    }
++
++    /** PlaitOS compact recents: what Close all (in the actions row on a phone grid) does. */
++    public void setPlaitCloseAllAction(@Nullable View.OnClickListener action) {
++        mPlaitCloseAllAction = action;
+     }
+ 
+     /**
+@@ -226,10 +237,14 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+ 
+     @Override
+     public void onClick(View view) {
++        int id = view.getId();
++        if (id == R.id.action_plait_close_all) {
++            if (mPlaitCloseAllAction != null) mPlaitCloseAllAction.onClick(view);
++            return;
++        }
+         if (mCallbacks == null) {
+             return;
+         }
+-        int id = view.getId();
+         if (id == R.id.action_screenshot) {
+             mCallbacks.onScreenshot();
+         } else if (id == R.id.action_split) {
+@@ -303,6 +318,10 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+         // Update flags to see if split button should be hidden.
+         updateSplitButtonHiddenFlags(FLAG_SMALL_SCREEN_HIDE_SPLIT,
+                 !mDp.getDeviceProperties().isLargeScreen());
++        // PlaitOS compact recents: on a phone grid the row is Close all; Screenshot is in the task menu
++        boolean phoneGrid = com.android.quickstep.PlaitRecents.isPhoneGrid(mDp);
++        findViewById(R.id.action_screenshot).setVisibility(phoneGrid ? GONE : VISIBLE);
++        mPlaitCloseAllButton.setVisibility(phoneGrid ? VISIBLE : GONE);
+         updateActionButtonsVisibility();
+     }
+ 
+diff --git a/quickstep/src/com/android/quickstep/views/PlaitTaskHeader.kt b/quickstep/src/com/android/quickstep/views/PlaitTaskHeader.kt
+new file mode 100644
+index 0000000..1597f31
+--- /dev/null
++++ b/quickstep/src/com/android/quickstep/views/PlaitTaskHeader.kt
+@@ -0,0 +1,160 @@
++/*
++ * SPDX-FileCopyrightText: PlaitOS
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.quickstep.views
++
++import android.graphics.drawable.Drawable
++import android.view.View
++import android.widget.ImageButton
++import android.widget.ImageView
++import com.android.launcher3.R
++import com.android.launcher3.popup.SystemShortcut
++import com.android.quickstep.PlaitRecents
++import com.android.quickstep.PlaitRecents.Action
++import com.android.quickstep.TaskShortcutFactory
++
++/**
++ * PlaitOS compact recents: the top of a card in the phone grid. The app icon sits in the middle (tap or touch
++ * and hold: the task menu), with a button on each side that runs one of the task menu's entries, as chosen in
++ * Settings > PlaitOS > Recents. It stands in for the app chip, which stays (hidden) for its menu and animations:
++ * the header copies the chip's fades as they change, so it fades with it during gestures, split selection and tint.
++ */
++class PlaitTaskHeader(
++    private val taskView: TaskView,
++    private val header: View,
++    private val showMenu: (IconAppChipView) -> Boolean,
++    private val confirmSecondSplitSelectApp: () -> Boolean,
++) {
++    private val icon: ImageView = header.findViewById(R.id.plait_task_icon)
++    private val left: ImageButton = header.findViewById(R.id.plait_task_left_button)
++    private val right: ImageButton = header.findViewById(R.id.plait_task_right_button)
++    private var taskContainer: TaskContainer? = null
++    private val settingsChanged = Runnable { header.post { update() } }
++
++    /** Whether this card shows the header instead of the app chip: a single app, in the phone grid. */
++    val active: Boolean
++        get() {
++            if (taskView.type != TaskViewType.SINGLE) return false
++            val container: RecentsViewContainer =
++                RecentsViewContainer.containerFromContext(taskView.context)
++            return PlaitRecents.isPhoneGrid(container.deviceProfile)
++        }
++
++    init {
++        // Follow Settings while the card is on screen
++        header.addOnAttachStateChangeListener(
++            object : View.OnAttachStateChangeListener {
++                override fun onViewAttachedToWindow(v: View) {
++                    PlaitRecents.addButtonListener(settingsChanged)
++                    update()
++                }
++
++                override fun onViewDetachedFromWindow(v: View) =
++                    PlaitRecents.removeButtonListener(settingsChanged)
++            }
++        )
++    }
++
++    /** The task's icon is known (or gone: [drawable] null). */
++    fun bind(container: TaskContainer, drawable: Drawable?) {
++        if (taskContainer !== container) {
++            taskContainer?.iconView?.plaitAlphaListener = null
++            container.iconView.plaitAlphaListener = { syncAlpha() }
++        }
++        taskContainer = container
++        icon.setImageDrawable(drawable)
++        icon.contentDescription = container.iconView.contentDescription
++        if (drawable != null) {
++            icon.setOnClickListener {
++                if (!confirmSecondSplitSelectApp()) showMenu(container.iconView)
++            }
++            icon.setOnLongClickListener {
++                taskView.requestDisallowInterceptTouchEvent(true)
++                showMenu(container.iconView)
++            }
++        } else {
++            icon.setOnClickListener(null)
++            icon.setOnLongClickListener(null)
++        }
++        update()
++    }
++
++    /** Shows the header and hides the chip, or the other way round; sets up the two buttons. */
++    fun update() {
++        val container = taskContainer
++        val on = active && container != null
++        header.visibility = if (on) View.VISIBLE else View.GONE
++        container?.iconView?.plaitHidden = on
++        // The screenshot starts half the header's height down, so the header sits on the card's top edge
++        container?.taskContentView?.let { content ->
++            val params = content.layoutParams as? android.view.ViewGroup.MarginLayoutParams
++            val top = if (on) header.resources.getDimensionPixelSize(R.dimen.plait_task_icon_size) / 2 else 0
++            if (params != null && params.topMargin != top) {
++                params.topMargin = top
++                content.layoutParams = params
++            }
++        }
++        syncAlpha()
++        if (!on || container == null) return
++        setUp(left, PlaitRecents.leftAction, container)
++        setUp(right, PlaitRecents.rightAction, container)
++    }
++
++    /**
++     * The header fades as the chip does (gesture, split selection, tint, modal), called whenever the chip's
++     * alpha changes. Not the card's own alpha: the header is inside the card and has that already.
++     */
++    fun syncAlpha() {
++        val chip = taskContainer?.iconView ?: return
++        if (header.visibility == View.GONE) return
++        val alpha = chip.plaitOwnAlpha.coerceIn(0f, 1f)
++        if (header.alpha != alpha) header.alpha = alpha
++        val clickable = alpha >= 1f
++        header.isEnabled = clickable
++        left.isEnabled = clickable
++        right.isEnabled = clickable
++        icon.isEnabled = clickable
++    }
++
++    private fun setUp(button: ImageButton, action: Action, container: TaskContainer) {
++        val shortcut = if (action == Action.NONE) null else find(action, container)
++        if (shortcut == null) {
++            button.visibility = View.GONE
++            button.setOnClickListener(null)
++            return
++        }
++        button.visibility = View.VISIBLE
++        button.setImageResource(iconFor(action))
++        button.contentDescription = taskView.context.getString(shortcut.labelResId)
++        button.setOnClickListener { v ->
++            if (confirmSecondSplitSelectApp()) return@setOnClickListener
++            // Look it up again: what the task offers can change (another app closed, a real snapshot came)
++            find(action, container)?.onClick(v)
++        }
++    }
++
++    /** The task menu's entry for [action], if the task has it now. */
++    private fun find(action: Action, container: TaskContainer): SystemShortcut<*>? =
++        taskView.taskOverlayFactory.getEnabledShortcuts(taskView, container).firstOrNull {
++            when (action) {
++                Action.APP_INFO -> it is SystemShortcut.AppInfo<*>
++                Action.SPLIT -> it is TaskShortcutFactory.SplitSelectSystemShortcut
++                Action.SCREENSHOT -> it.labelResId == R.string.action_screenshot
++                Action.KILL -> it is TaskShortcutFactory.KillAppSystemShortcut
++                Action.PIN -> it is TaskShortcutFactory.PinSystemShortcut
++                Action.NONE -> false
++            }
++        }
++
++    private fun iconFor(action: Action): Int =
++        when (action) {
++            Action.APP_INFO -> R.drawable.ps_info
++            Action.SPLIT -> R.drawable.ps_splitscreen
++            Action.SCREENSHOT -> R.drawable.ps_screenshot_frame
++            Action.KILL -> R.drawable.ps_block
++            Action.PIN -> R.drawable.ps_push_pin
++            Action.NONE -> 0
++        }
++}
+diff --git a/quickstep/src/com/android/quickstep/views/RecentsDismissUtils.kt b/quickstep/src/com/android/quickstep/views/RecentsDismissUtils.kt
+index 266cdcc..0df55df 100644
+--- a/quickstep/src/com/android/quickstep/views/RecentsDismissUtils.kt
++++ b/quickstep/src/com/android/quickstep/views/RecentsDismissUtils.kt
+@@ -1176,10 +1176,9 @@ constructor(
+                 dispatchScrollChanged()
+                 if (
+                     isClearAllHidden &&
+-                        !(mContainer as ActivityContext)
+-                            .getDeviceProfile()
+-                            .deviceProperties
+-                            .isLargeScreen
++                        !com.android.quickstep.PlaitRecents.isGrid(
++                            (mContainer as ActivityContext).getDeviceProfile()
++                        )
+                 ) {
+                     actionsView.updateDisabledFlags(OverviewActionsView.DISABLED_SCROLLING, false)
+                 }
+diff --git a/quickstep/src/com/android/quickstep/views/RecentsView.java b/quickstep/src/com/android/quickstep/views/RecentsView.java
+index 4ca0a11..b27e7da 100644
+--- a/quickstep/src/com/android/quickstep/views/RecentsView.java
++++ b/quickstep/src/com/android/quickstep/views/RecentsView.java
+@@ -179,6 +179,7 @@ import com.android.launcher3.util.ViewPool;
+ import com.android.quickstep.BaseContainerInterface;
+ import com.android.quickstep.GestureState;
+ import com.android.quickstep.HighResLoadingState;
++import com.android.quickstep.PlaitRecents;
+ import com.android.quickstep.OverviewCommandHelper;
+ import com.android.quickstep.OverviewComponentObserver;
+ import com.android.quickstep.RecentsAnimationController;
+@@ -864,6 +865,7 @@ public abstract class RecentsView<
+ 
+     public RecentsView(Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
+         super(context, attrs, defStyleAttr);
++        PlaitRecents.init(context);
+         setEnableFreeScroll(true);
+ 
+         mContainer = RecentsViewContainer.containerFromContext(context);
+@@ -1041,6 +1043,8 @@ public abstract class RecentsView<
+         // OverviewActionsView related.
+         mIs3PLauncher = !mOverviewComponentObserver.isHomeAndOverviewSame();
+         mActionsView = actionsView;
++        // PlaitOS compact recents: the Close all pill does what the end-of-list Clear all does
++        mActionsView.setPlaitCloseAllAction(this::dismissAllTasks);
+         mActionsView.updateHiddenFlags(HIDDEN_NO_TASKS, !hasTaskViews());
+         // Update flags for 1p/3p launchers
+         mActionsView.updateFor3pLauncher(mIs3PLauncher);
+@@ -1560,7 +1564,7 @@ public abstract class RecentsView<
+     @Override
+     protected void onPageBeginTransition() {
+         super.onPageBeginTransition();
+-        if (!mContainer.getDeviceProfile().getDeviceProperties().isLargeScreen()) {
++        if (!PlaitRecents.isGrid(mContainer.getDeviceProfile())) {
+             mActionsView.updateDisabledFlags(OverviewActionsView.DISABLED_SCROLLING, true);
+         }
+         if (toRecentsState(getStateManager().getState()) == RecentsState.DEFAULT) {
+@@ -1572,7 +1576,7 @@ public abstract class RecentsView<
+     protected void onPageEndTransition() {
+         super.onPageEndTransition();
+         ActiveGestureProtoLogProxy.logOnPageEndTransition(getNextPage());
+-        if (!mContainer.getDeviceProfile().getDeviceProperties().isLargeScreen()) {
++        if (!PlaitRecents.isGrid(mContainer.getDeviceProfile())) {
+             mActionsView.updateDisabledFlags(OverviewActionsView.DISABLED_SCROLLING, false);
+         }
+         InteractionJankMonitorWrapper.end(Cuj.CUJ_RECENTS_SCROLLING);
+@@ -1581,7 +1585,7 @@ public abstract class RecentsView<
+     @Override
+     protected boolean isSignificantMove(float absoluteDelta, int pageOrientedSize) {
+         DeviceProfile deviceProfile = mContainer.getDeviceProfile();
+-        if (!deviceProfile.getDeviceProperties().isLargeScreen()) {
++        if (!PlaitRecents.isGrid(deviceProfile)) {
+             return super.isSignificantMove(absoluteDelta, pageOrientedSize);
+         }
+ 
+@@ -2140,8 +2144,11 @@ public abstract class RecentsView<
+         DeviceProfile dp = mContainer.getDeviceProfile();
+         setOverviewGridEnabled(
+                 getStateManager().getState().displayOverviewTasksAsGrid(dp));
++        // PlaitOS: on a phone the grid keeps the actions row, which holds Close all (the screenshot
++        // is in the task menu); the Clear all at the end of the list would be a second one
+         mActionsView.updateHiddenFlags(HIDDEN_ACTIONS_IN_MENU,
+                 dp.getDeviceProperties().isLargeScreen());
++        mClearAllButton.setVisibility(PlaitRecents.isPhoneGrid(dp) ? INVISIBLE : VISIBLE);
+         setPageSpacing(dp.getOverviewProfile().getPageSpacing());
+ 
+         // Propagate DeviceProfile change event.
+@@ -2290,7 +2297,7 @@ public abstract class RecentsView<
+      */
+     private float getTaskAlignmentTranslationY() {
+         DeviceProfile deviceProfile = mContainer.getDeviceProfile();
+-        if (deviceProfile.getDeviceProperties().isLargeScreen()) {
++        if (PlaitRecents.isGrid(deviceProfile)) {
+             return deviceProfile.getOverviewProfile().getRowSpacing();
+         }
+         return 0f;
+@@ -2393,7 +2400,7 @@ public abstract class RecentsView<
+ 
+     @Override
+     protected int getDestinationPage(int scaledScroll) {
+-        if (!mContainer.getDeviceProfile().getDeviceProperties().isLargeScreen()) {
++        if (!PlaitRecents.isGrid(mContainer.getDeviceProfile())) {
+             return super.getDestinationPage(scaledScroll);
+         }
+         if (!isPageScrollsInitialized()) {
+@@ -3297,7 +3304,7 @@ public abstract class RecentsView<
+                 mSplitPlaceholderInset, mContainer.getDeviceProfile(),
+                 mSplitSelectStateController.getActiveSplitStagePosition(), mTempRect);
+         SplitAnimationTimings timings = AnimUtils.getDeviceOverviewToSplitTimings(
+-                mContainer.getDeviceProfile().getDeviceProperties().isLargeScreen());
++                PlaitRecents.isGrid(mContainer.getDeviceProfile()));
+ 
+         RectF startingTaskRect = new RectF();
+         safeRemoveDragLayerView(mSplitSelectStateController.getFirstFloatingTaskView());
+@@ -4237,7 +4244,7 @@ public abstract class RecentsView<
+             return;
+         }
+         SplitAnimationTimings timings = AnimUtils.getDeviceOverviewToSplitTimings(
+-                mContainer.getDeviceProfile().getDeviceProperties().isLargeScreen());
++                PlaitRecents.isGrid(mContainer.getDeviceProfile()));
+         getTaskViews().forEachWithIndexInParent((index, taskView) -> {
+             if (taskView instanceof DesktopTaskView) {
+                 // Setting pivot to scale down from screen centre.
+@@ -4328,7 +4335,7 @@ public abstract class RecentsView<
+         builder.addOnFrameListener((animator) -> {
+             SplitAnimationTimings splitTimings =
+                     AnimUtils.getDeviceOverviewToSplitTimings(
+-                            mContainer.getDeviceProfile().getDeviceProperties().isLargeScreen());
++                            PlaitRecents.isGrid(mContainer.getDeviceProfile()));
+             if (animator.getAnimatedFraction() > splitTimings.getGridSlideStartOffset()
+                     && !hasRunDismiss.get()) {
+                 RecentsDismissUtils.SpringSet dismissSpringSet =
+@@ -4488,7 +4495,7 @@ public abstract class RecentsView<
+         if (mSplitHiddenTaskViewIndex == -1) {
+             return;
+         }
+-        if (!mContainer.getDeviceProfile().getDeviceProperties().isLargeScreen()) {
++        if (!PlaitRecents.isGrid(mContainer.getDeviceProfile())) {
+             int pageToSnapTo = mCurrentPage;
+             if (mSplitHiddenTaskViewIndex <= pageToSnapTo) {
+                 pageToSnapTo += 1;
+diff --git a/quickstep/src/com/android/quickstep/views/RecentsViewUtils.kt b/quickstep/src/com/android/quickstep/views/RecentsViewUtils.kt
+index a9ade6a..8a36092 100644
+--- a/quickstep/src/com/android/quickstep/views/RecentsViewUtils.kt
++++ b/quickstep/src/com/android/quickstep/views/RecentsViewUtils.kt
+@@ -58,6 +58,7 @@ import com.android.launcher3.statemanager.BaseState
+ import com.android.launcher3.util.IntArray
+ import com.android.launcher3.util.RunnableList
+ import com.android.launcher3.util.SafeCloseable
++import com.android.quickstep.PlaitRecents
+ import com.android.quickstep.GestureState
+ import com.android.quickstep.RemoteTargetGluer.RemoteTargetHandle
+ import com.android.quickstep.RotationTouchHelper
+@@ -371,7 +372,7 @@ constructor(
+             if (desktopTaskView != null) return recentsView.indexOfChild(desktopTaskView)
+         }
+         val firstTaskViewIndex = recentsView.indexOfChild(getFirstTaskView())
+-        return if (getDeviceProfile().deviceProperties.isLargeScreen) {
++        return if (PlaitRecents.isGrid(getDeviceProfile())) {
+             var index = firstTaskViewIndex
+             if (runningTaskView !is DesktopTaskView) {
+                 // For fullsreen tasks, skip over Desktop tasks in its section
+@@ -666,7 +667,7 @@ constructor(
+         outTopRowRect: Rect,
+         outBottomRowRect: Rect,
+     ) {
+-        if (!getDeviceProfile().deviceProperties.isLargeScreen) {
++        if (!PlaitRecents.isGrid(getDeviceProfile())) {
+             getRowRect(getFirstTaskView(), getLastTaskView(), outTaskViewRowRect)
+             return
+         }
+@@ -733,7 +734,7 @@ constructor(
+ 
+         val centralTaskIds: Set<Int> =
+             when {
+-                getDeviceProfile().deviceProperties.isLargeScreen -> emptySet()
++                PlaitRecents.isGrid(getDeviceProfile()) -> emptySet()
+                 isInExpectedScrollPosition(currentPageTaskView) -> currentPageTaskView!!.taskIdSet
+                 else -> emptySet()
+             }
+diff --git a/quickstep/src/com/android/quickstep/views/TaskMenuView.kt b/quickstep/src/com/android/quickstep/views/TaskMenuView.kt
+index 38e141d..9c13dff 100644
+--- a/quickstep/src/com/android/quickstep/views/TaskMenuView.kt
++++ b/quickstep/src/com/android/quickstep/views/TaskMenuView.kt
+@@ -192,9 +192,12 @@ constructor(context: Context?, attrs: AttributeSet?, defStyleAttr: Int = 0) :
+         )
+         val insets = recentsViewContainer.dragLayer.insets
+         val params = layoutParams as BaseDragLayer.LayoutParams
++        // PlaitOS compact recents: a narrower menu on the phone grid (its entries are short)
+         params.width =
+             containerView.resources.getDimensionPixelSize(
+-                R.dimen.task_thumbnail_icon_menu_expanded_width
++                if (com.android.quickstep.PlaitRecents.isPhoneGrid(recentsViewContainer.deviceProfile))
++                    R.dimen.plait_task_menu_width
++                else R.dimen.task_thumbnail_icon_menu_expanded_width
+             )
+         // Gravity set to Left instead of Start as sTempRect.left measures Left distance not Start
+         params.gravity =
+diff --git a/quickstep/src/com/android/quickstep/views/TaskView.kt b/quickstep/src/com/android/quickstep/views/TaskView.kt
+index f530ac8..273f4e2 100644
+--- a/quickstep/src/com/android/quickstep/views/TaskView.kt
++++ b/quickstep/src/com/android/quickstep/views/TaskView.kt
+@@ -75,6 +75,7 @@ import com.android.launcher3.util.TraceHelper
+ import com.android.launcher3.util.TransformingTouchDelegate
+ import com.android.launcher3.util.ViewPool
+ import com.android.launcher3.util.rects.set
++import com.android.quickstep.PlaitRecents
+ import com.android.quickstep.FullscreenDrawParams
+ import com.android.quickstep.RemoteAnimationTargets
+ import com.android.quickstep.RemoteTargetGluer.RemoteTargetHandle
+@@ -150,7 +151,7 @@ constructor(
+ 
+     val isGridTask: Boolean
+         /** Returns whether the task is part of overview grid and not being focused. */
+-        get() = container.deviceProfile.deviceProperties.isLargeScreen && !isLargeTile
++        get() = PlaitRecents.isGrid(container.deviceProfile) && !isLargeTile
+ 
+     val isRunningTask: Boolean
+         get() = this === recentsView?.runningTaskView
+@@ -728,7 +729,7 @@ constructor(
+             pivotX = modalPivot.x
+             pivotY = modalPivot.y
+         } else {
+-            if (container.deviceProfile.deviceProperties.isLargeScreen) {
++            if (PlaitRecents.isGrid(container.deviceProfile)) {
+                 pivotX =
+                     (if (layoutDirection == LAYOUT_DIRECTION_RTL) 0 else right - left).toFloat()
+                 pivotY = 0f
+@@ -847,8 +848,15 @@ constructor(
+         super.onFinishInflate()
+         inflateViewStubs()
+         taskDismissButton = findViewById(R.id.task_dismiss_button)
++        plaitHeader =
++            findViewById<View>(R.id.plait_task_header)?.let {
++                PlaitTaskHeader(this, it, ::showTaskMenu, ::confirmSecondSplitSelectApp)
++            }
+     }
+ 
++    /** PlaitOS compact recents: the icon and its two buttons at the top of the card (phone grid). */
++    private var plaitHeader: PlaitTaskHeader? = null
++
+     fun onIntersectScreenEdgeChanged(intersectsScreenEdge: Boolean) {
+         systemGestureExclusionRects =
+             if (intersectsScreenEdge) systemGestureExclusionRectList else emptyList()
+@@ -1186,7 +1194,7 @@ constructor(
+         val boxTranslationY: Float
+         val expectedWidth: Int
+         val expectedHeight: Int
+-        if (container.deviceProfile.deviceProperties.isLargeScreen) {
++        if (PlaitRecents.isGrid(container.deviceProfile)) {
+             val boxWidth: Int
+             val boxHeight: Int
+ 
+@@ -1252,9 +1260,11 @@ constructor(
+             if (state is TaskData.Data) {
+                 setIcon(container.iconView, state.icon)
+                 container.iconView.setText(state.title)
++                plaitHeader?.bind(container, state.icon)
+             } else {
+                 setIcon(container.iconView, null)
+                 container.iconView.setText(null)
++                plaitHeader?.bind(container, null)
+             }
+         }
+ 
+@@ -1602,7 +1612,7 @@ constructor(
+             return true
+         }
+         if (
+-            !container.deviceProfile.deviceProperties.isLargeScreen && !recentsView.isClearAllHidden
++            !PlaitRecents.isGrid(container.deviceProfile) && !recentsView.isClearAllHidden
+         ) {
+             recentsView.snapToPage(recentsView.indexOfChild(this))
+             return false
+-- 
+2.56.1
+

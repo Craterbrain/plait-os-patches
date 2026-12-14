@@ -1,0 +1,65 @@
+{
+  "id": "642086f4-f4c4-4267-adda-d1653768c961",
+  "libraryId": "59a386a2-314e-4d53-8536-1f8bb4ffe8bb",
+  "mediaType": "book",
+  "media": {
+    "metadata": {
+      "title": "Multipart Fixture",
+      "subtitle": null,
+      "authors": [
+        {
+          "id": "0c610995-f269-4924-839f-4f00b2f974e2",
+          "name": "Fixture"
+        }
+      ],
+      "narrators": [],
+      "series": [],
+      "genres": [],
+      "publishedYear": null,
+      "publishedDate": null,
+      "publisher": null,
+      "description": null,
+      "isbn": null,
+      "asin": null,
+      "language": null,
+      "explicit": false,
+      "abridged": false,
+      "titleIgnorePrefix": "Multipart Fixture",
+      "authorName": "Fixture",
+      "authorNameLF": "Fixture",
+      "narratorName": "",
+      "seriesName": "",
+      "descriptionPlain": null
+    },
+    "coverPath": null,
+    "tracks": [
+      {
+        "contentUrl": "/api/items/642086f4-f4c4-4267-adda-d1653768c961/file/380353",
+        "startOffset": 0,
+        "duration": 8,
+        "mimeType": "audio/mpeg"
+      },
+      {
+        "contentUrl": "/api/items/642086f4-f4c4-4267-adda-d1653768c961/file/380355",
+        "startOffset": 8,
+        "duration": 8,
+        "mimeType": "audio/mpeg"
+      }
+    ],
+    "chapters": [
+      {
+        "id": 0,
+        "start": 0,
+        "end": 8,
+        "title": "Part 1"
+      },
+      {
+        "id": 1,
+        "start": 8,
+        "end": 16,
+        "title": "Part 2"
+      }
+    ],
+    "episodes": []
+  }
+}

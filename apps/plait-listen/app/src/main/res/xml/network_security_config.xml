@@ -1,0 +1,11 @@
+<network-security-config>
+    <!-- User-selected feeds, audio enclosures and LAN servers have dynamic hostnames. -->
+    <base-config cleartextTrafficPermitted="true" />
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">itunes.apple.com</domain>
+        <domain includeSubdomains="true">mzstatic.com</domain>
+        <domain includeSubdomains="true">sponsor.ajay.app</domain>
+        <domain includeSubdomains="true">youtube.com</domain>
+        <domain includeSubdomains="true">youtu.be</domain>
+    </domain-config>
+</network-security-config>

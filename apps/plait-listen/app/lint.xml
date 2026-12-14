@@ -1,0 +1,4 @@
+<lint>
+    <issue id="UseKtx" severity="ignore" />
+    <issue id="UseTomlInstead" severity="ignore" />
+</lint>

@@ -121,14 +121,6 @@ runtime_resource_overlay {
 }
 
 runtime_resource_overlay {
-    name: "PlaitIcon_app_plait_broker",
-    manifest: "app.plait.broker/AndroidManifest.xml",
-    resource_dirs: ["app.plait.broker/res"],
-    product_specific: true,
-    sdk_version: "current",
-}
-
-runtime_resource_overlay {
     name: "PlaitIcon_app_plait_shield",
     manifest: "app.plait.shield/AndroidManifest.xml",
     resource_dirs: ["app.plait.shield/res"],
@@ -188,14 +180,6 @@ runtime_resource_overlay {
     name: "PlaitIcon_com_android_stk",
     manifest: "com.android.stk/AndroidManifest.xml",
     resource_dirs: ["com.android.stk/res"],
-    product_specific: true,
-    sdk_version: "current",
-}
-
-runtime_resource_overlay {
-    name: "PlaitIcon_vibes_launcher_angel",
-    manifest: "vibes.launcher.angel/AndroidManifest.xml",
-    resource_dirs: ["vibes.launcher.angel/res"],
     product_specific: true,
     sdk_version: "current",
 }

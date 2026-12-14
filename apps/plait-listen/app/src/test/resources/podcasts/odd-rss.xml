@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:itunes="http://www.itunes.com/dtds/podcast-1.0.dtd"
+     xmlns:content="http://purl.org/rss/1.0/modules/content/" xml:base="https://audio.example.test/feeds/">
+  <channel>
+    <title>Stories &amp; sound</title>
+    <itunes:author>Alex Lee</itunes:author>
+    <itunes:image href="../art/show.jpg"/>
+    <item xml:base="../episodes/">
+      <title>Episode without GUID</title>
+      <enclosure url="one.mp3?chapter=1&amp;source=rss" type="audio/mpeg"/>
+      <itunes:duration>89</itunes:duration>
+      <itunes:episode>4</itunes:episode>
+      <itunes:season>2</itunes:season>
+      <itunes:explicit>yes</itunes:explicit>
+      <itunes:image href="art.jpg"/>
+      <pubDate>Tue, 2 Jan 2024 09:10:11 GMT</pubDate>
+      <description>&lt;p&gt;A &lt;strong&gt;short&lt;/strong&gt; description.&lt;/p&gt;</description>
+      <content:encoded><![CDATA[<p>Visit <a href="https://example.test/notes">the notes</a>.</p><img src="https://example.test/pixel">]]></content:encoded>
+    </item>
+    <item>
+      <title>Episode with GUID</title>
+      <guid isPermaLink="false">example:second</guid>
+      <enclosure url="https://cdn.example.test/two.m4a" type="audio/mp4"/>
+      <itunes:duration>01:02:03</itunes:duration>
+      <itunes:explicit>clean</itunes:explicit>
+      <description>&lt;p&gt;An encoded &lt;a href="/credits"&gt;link&lt;/a&gt;.&lt;/p&gt;</description>
+    </item>
+    <item>
+      <title>Second copy of the first enclosure</title>
+      <enclosure url="../episodes/one.mp3?chapter=1&amp;source=rss" type="audio/mpeg"/>
+    </item>
+    <item>
+      <title>Unplayable entry</title>
+      <enclosure url="file:///sdcard/private.mp3" type="audio/mpeg"/>
+    </item>
+  </channel>
+</rss>

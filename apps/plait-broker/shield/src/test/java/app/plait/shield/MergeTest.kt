@@ -35,9 +35,11 @@ class MergeTest {
         assertEquals(setOf("ads.example", "notkeep.example"), names)
 
         val out = ByteArrayOutputStream()
-        Merge.write(names, listOf(first.list, second.list), out)
+        Merge.write(names, listOf(first.list, second.list), setOf("keep.example", "not a name"), out)
         val lines = out.toString(Charsets.UTF_8.name()).lines()
         assertEquals("# Shield: first, second", lines.first())
+        assertEquals("# plait-allow keep.example", lines[1])
+        assertEquals(1, lines.count { it.startsWith("# plait-allow") })
         assertEquals(names, lines.flatMap(Merge::names).toSet())
     }
 

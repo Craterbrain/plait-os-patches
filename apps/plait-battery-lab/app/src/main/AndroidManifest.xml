@@ -1,0 +1,61 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Everything privileged goes through Plait Broker (a Shizuku-compatible server) -->
+    <uses-permission android:name="moe.shizuku.manager.permission.API_V23" />
+    <!-- The drain log's sampling job survives reboots -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
+    <application
+        android:allowBackup="false"
+        android:icon="@drawable/ic_lab"
+        android:label="Battery Lab"
+        android:theme="@android:style/Theme.DeviceDefault.NoActionBar">
+
+        <!-- What Battery Lab uses through Plait Broker. Setting changes are asked once each, the first time. -->
+        <meta-data
+            android:name="app.plait.broker.capabilities"
+            android:resource="@xml/plait_broker" />
+
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+            </intent-filter>
+        </activity>
+
+        <!-- Eco mode in Quick Settings (no big core, little cores off screen, 60 Hz), the same switch as its card -->
+        <service
+            android:name=".EcoTile"
+            android:exported="true"
+            android:icon="@drawable/ps_eco"
+            android:label="@string/eco_tile"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
+
+        <!-- Records the battery every 15 minutes for the drain log -->
+        <service
+            android:name=".SampleJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- adb reads the logs here (content read); the provider refuses every caller but shell and root -->
+        <provider
+            android:name=".LogProvider"
+            android:authorities="${applicationId}.logs"
+            android:exported="true" />
+
+        <!-- Standard Shizuku client wiring: the broker pushes its Binder here -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
+    </application>
+</manifest>

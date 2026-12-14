@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Start a PlaitOS OTA generation (scripts/make-ota.sh) in the background under watchdog, and return at once.
+#   scripts/start-ota full [BUILD]            full OTA        (default BUILD: newest signed build)
+#   scripts/start-ota inc  [BASE] [BUILD]     incremental OTA (defaults: newest signed, and the build before it)
+# The ntfy notification is "full-ota" or "inc-ota". Follow it with:  watchdog-status full-ota   (or inc-ota)
+# For the latest-build defaults with no arguments, `watchdog preset run full-ota` / `inc-ota` does the same,
+# and can be triggered from the phone over ntfy.
+set -euo pipefail
+HERE="$(cd "$(dirname "$0")/.." && pwd)"
+
+case "${1:-}" in
+  full) NAME=full-ota ;;
+  inc)  NAME=inc-ota ;;
+  *) echo "usage: start-ota full [BUILD] | inc [BASE] [BUILD]"; exit 2 ;;
+esac
+
+# Don't start a second one, and don't fight a running Soong/ninja build for memory
+STATE="$HOME/.local/state/watchdog/$NAME"
+if [ -f "$STATE/pid" ] && kill -0 "$(cat "$STATE/pid")" 2>/dev/null && [ ! -f "$STATE/done" ]; then
+  echo "$NAME is already running (pid $(cat "$STATE/pid")): watchdog-status $NAME"; exit 1
+fi
+if pgrep -f 'out/host/linux-x86/bin/(soong_ui|ninja|siso)|out/soong/.*soong_build' >/dev/null 2>&1; then
+  echo "a Soong/ninja build is running; wait for it to finish"; exit 1
+fi
+
+cd "$HERE"
+setsid nohup watchdog --notify -a 3 -C "$HERE" "$NAME" -- scripts/make-ota.sh "$@" >/dev/null 2>&1 &
+sleep 2
+echo "started $NAME in the background"
+echo "  status: watchdog-status $NAME"
+echo "  log:    ~/.local/state/watchdog/$NAME/run.log"
+echo "  you get an ntfy message when it finishes"

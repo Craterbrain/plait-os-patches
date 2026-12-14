@@ -1,0 +1,25 @@
+<?xml version="1.0"?>
+<feed xmlns="http://www.w3.org/2005/Atom" xmlns:podcast="http://www.itunes.com/dtds/podcast-1.0.dtd"
+      xml:base="https://shows.example.test/">
+  <title>Atom show</title>
+  <author><name>Morgan Park</name></author>
+  <logo>show.png</logo>
+  <entry xml:base="episodes/">
+    <title>Episode one</title>
+    <id>urn:episode:1</id>
+    <published>2024-01-02T10:00:00Z</published>
+    <updated>2024-01-02T11:00:00Z</updated>
+    <link rel="enclosure" type="image/jpeg" href="cover.jpg"/>
+    <link rel="enclosure" type="audio/mpeg" href="one.mp3"/>
+    <podcast:duration>08:31</podcast:duration>
+    <content type="xhtml">
+      <div xmlns="http://www.w3.org/1999/xhtml"><p>See <a href="../notes">credits</a>.</p></div>
+    </content>
+  </entry>
+  <entry>
+    <title>Episode two</title>
+    <updated>2024-01-03T10:00:00+01:00</updated>
+    <link rel="enclosure" href="two.mp3"/>
+    <summary type="html">&lt;b&gt;Summary&lt;/b&gt;</summary>
+  </entry>
+</feed>

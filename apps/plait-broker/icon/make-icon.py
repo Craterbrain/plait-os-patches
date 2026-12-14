@@ -9,7 +9,9 @@ The over/under gaps are real cuts in the strands, so the monochrome layer is the
 glow is an alpha-faded halo (themed icons cannot show colour, but they do keep alpha).
 
 Usage: python3 icon/make-icon.py OUTDIR
-       then copy OUTDIR/ic_launcher_*.xml to broker/src/main/res/drawable/ and OUTDIR/plait-broker-icon.svg to icon/.
+       then copy OUTDIR/ic_launcher_{foreground,background}.xml to broker/src/main/res/drawable/ and
+       OUTDIR/plait-broker-icon.svg to icon/. Broker ships no monochrome layer (2026-12-14): it keeps its full colour
+       icon even with themed icons on, so ic_launcher_monochrome.xml is written for reference only.
 Every numeric parameter can be overridden with an environment variable of the same name (e.g. ANGLE=0)."""
 import math, sys, os
 

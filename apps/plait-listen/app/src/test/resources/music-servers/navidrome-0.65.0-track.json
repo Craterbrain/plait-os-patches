@@ -1,0 +1,56 @@
+{
+  "id": "3ADskvnIjv3cr4eFr0iGSi",
+  "parent": "4lR3aO3phXMJoXhEdIJeff",
+  "isDir": false,
+  "title": "Fixture 1",
+  "album": "Fixture Album",
+  "artist": "Fixture Artist",
+  "track": 1,
+  "genre": "Rock",
+  "size": 112578,
+  "contentType": "audio/mpeg",
+  "suffix": "mp3",
+  "duration": 14,
+  "bitRate": 64,
+  "path": "Fixture Artist/Fixture Album/01 - Fixture 1.mp3",
+  "created": "2026-12-07T16:56:29.486855318Z",
+  "albumId": "4lR3aO3phXMJoXhEdIJeff",
+  "artistId": "3fqn6fOUD3F7Tlqh8xKJ61",
+  "type": "music",
+  "bpm": 0,
+  "comment": "",
+  "sortName": "fixture 1",
+  "mediaType": "song",
+  "musicBrainzId": "",
+  "isrc": [],
+  "genres": [
+    {
+      "name": "Rock"
+    }
+  ],
+  "replayGain": {},
+  "channelCount": 1,
+  "samplingRate": 44100,
+  "bitDepth": 0,
+  "moods": [],
+  "artists": [
+    {
+      "id": "3fqn6fOUD3F7Tlqh8xKJ61",
+      "name": "Fixture Artist"
+    }
+  ],
+  "displayArtist": "Fixture Artist",
+  "albumArtists": [
+    {
+      "id": "3fqn6fOUD3F7Tlqh8xKJ61",
+      "name": "Fixture Artist"
+    }
+  ],
+  "displayAlbumArtist": "Fixture Artist",
+  "contributors": [],
+  "displayComposer": "",
+  "explicitStatus": "",
+  "groupings": [],
+  "works": [],
+  "movements": []
+}
