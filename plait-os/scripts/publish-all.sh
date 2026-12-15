@@ -10,7 +10,7 @@
 #        plait-os scripts/crave/*.sh           -> apply-patches.sh, crave-build.sh
 #        plait-os apps/calendar                -> apps/plait-calendar/
 #        plait-os scripts docs branding release README.md -> plait-os/   (the maintainer's own tooling; not mocks/research)
-#        each app repo in APPS                 -> apps/<repo>/
+#        each app repo in APPS                 -> apps/<repo>/ (minus EXPORT_SKIP)
 #        plait-messaging (on GrapheneOS tag 18) -> apps/plait-messaging/ as one squashed patch
 #        plait-tailscale (on Tailscale 6dce0b211) -> apps/plait-tailscale/ as a patch series
 #      Files that exist only in the public repo (LICENSE, .gitignore) are kept;
@@ -32,7 +32,9 @@ DENY="$HOME/.config/plait-publish/deny.txt"
 MAX_MB=50
 
 OWN_REMOTE=(angel-launcher)                                    # pushed to github.com/Craterbrain/<name>
-APPS=(plait-backup plait-broker plait-design plait-shares loudness-boost plait-music plait-listen plait-battery-lab)
+APPS=(plait-backup plait-broker plait-design plait-shares loudness-boost plait-music plait-listen plait-battery-lab plait-connect)
+# Tracked files left out of the public copy: Connect's review screenshots (36 MB) and KDE's public debug keystore
+declare -A EXPORT_SKIP=([plait-connect]="docs/shots debug.keystore")
 MESSAGING_BASE=18
 TAILSCALE_BASE=6dce0b211
 ALL=(plait-os "${OWN_REMOTE[@]}" "${APPS[@]}" plait-messaging plait-tailscale)
@@ -115,7 +117,11 @@ sync "$src/apps/calendar" "$PUB/apps/plait-calendar"
 mkdir -p "$work/tooling"; (cd "$src" && cp -r scripts docs branding release README.md "$work/tooling/")
 sync "$work/tooling" "$PUB/plait-os"
 
-for r in "${APPS[@]}"; do tracked "$r"; sync "$work/$r" "$PUB/apps/$r"; done
+for r in "${APPS[@]}"; do
+  tracked "$r"
+  for skip in ${EXPORT_SKIP[$r]:-}; do rm -rf "$work/$r/$skip"; done
+  sync "$work/$r" "$PUB/apps/$r"
+done
 
 # Plait Messages: everything since GrapheneOS's tag, as one patch (dated by the last commit, so reruns are stable)
 m="$P/plait-messaging"

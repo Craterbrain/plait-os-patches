@@ -1,0 +1,82 @@
+<!--
+SPDX-FileCopyrightText: 2026 PlaitOS contributors
+SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+-->
+<resources>
+    <item type="mipmap" name="connect">@drawable/ps_devices</item>
+    <string name="connect_works_with">Works with KDE Connect</string>
+    <string name="connect_copyright">© 2026 PlaitOS contributors. Based on KDE Connect for Android by the KDE community.</string>
+    <string name="connect_not_affiliated">Connect is an independent app. It is not affiliated with or endorsed by KDE or the KDE Connect project.</string>
+    <string name="connect_acknowledgements">Acknowledgements</string>
+    <string name="connect_acknowledgements_summary">Thank you to the creators of KDE Connect</string>
+    <string name="connect_acknowledgements_thanks">Connect is built on KDE Connect for Android. Thank you to everyone who created it and keeps it going: the people below, its translators, and the whole KDE community.</string>
+    <string name="connect_nearby">Nearby</string>
+    <string name="connect_empty">No devices nearby</string>
+    <string name="connect_hint">Connect both devices to the same Wi-Fi network, then open KDE Connect on the other device.</string>
+    <string name="connect_this_device">This phone · %1$s</string>
+    <string name="connect_pair">Pair with %1$s?</string>
+    <string name="connect_pending">Waiting for %1$s</string>
+    <string name="connect_incoming">Request from %1$s</string>
+    <string name="connect_code">Check that this code matches on both devices. Only pair devices you trust.</string>
+    <string name="connect_code_label">Verification code</string>
+    <string name="connect_wait">Accept the request on the other device.</string>
+    <string name="connect_retry">Try again</string>
+    <string name="connect_timeout">The pairing request timed out. Keep both devices open and try again.</string>
+    <string name="connect_offline">%1$s is offline</string>
+    <string name="connect_unknown">Device unavailable</string>
+    <string name="connect_notification">Allow notifications for pairing requests</string>
+    <string name="connect_network">Allow access to devices on your network</string>
+    <string name="connect_searching">Searching…</string>
+    <string name="connect_consent">Pairing gives these devices access to each other. Only pair devices you trust.</string>
+    <string name="connect_online">Connected</string>
+    <string name="connect_offline_label">Offline</string>
+    <string name="connect_invitation">Pairing request</string>
+    <string name="connect_media">Media</string>
+    <string name="connect_commands">Run commands</string>
+    <string name="connect_slides">Presenter</string>
+    <string name="connect_ring">Ring device</string>
+    <string name="connect_access">Permissions</string>
+    <string name="connect_required">Required for these plugins</string>
+    <string name="connect_optional">Optional features</string>
+    <plurals name="connect_missing">
+        <item quantity="one">%d plugin needs access</item>
+        <item quantity="other">%d plugins need access</item>
+    </plurals>
+    <string name="connect_actions">Actions</string>
+    <string name="connect_no_actions">No actions available</string>
+    <string name="connect_no_actions_hint">Check which plugins are enabled on both devices.</string>
+    <string name="connect_more">More options</string>
+    <string name="connect_security">Encryption details</string>
+    <string name="connect_local_cert">This phone</string>
+    <string name="connect_fingerprints">SHA-256 certificate fingerprints</string>
+    <string name="connect_protocol">Protocol version %1$d</string>
+    <string name="connect_forget_title">Unpair %1$s?</string>
+    <string name="connect_forget_body">These devices will stop sharing. You can pair them again later.</string>
+    <string name="connect_continue">Continue</string>
+    <string name="connect_share_contacts">Share contacts</string>
+    <string name="connect_clipboard_sent">Clipboard sent</string>
+    <string name="connect_lost">Connection lost</string>
+    <string name="connect_lost_body">Check that %1$s is online. Controls will return when it reconnects.</string>
+    <item type="id" name="fragmentPlaceHolder" />
+    <item type="id" name="mpris_pager" />
+    <!-- Preserve upstream device and plugin action IDs without shipping a second icon set. -->
+    <item type="drawable" name="ic_baseline_content_paste_24">@drawable/ps_paste</item>
+    <item type="drawable" name="ic_device_desktop_32dp">@drawable/ps_desktop</item>
+    <item type="drawable" name="ic_device_desktop_shortcut">@drawable/ps_desktop</item>
+    <item type="drawable" name="ic_device_laptop_32dp">@drawable/ps_laptop</item>
+    <item type="drawable" name="ic_device_laptop_shortcut">@drawable/ps_laptop</item>
+    <item type="drawable" name="ic_device_phone_32dp">@drawable/ps_phone_android</item>
+    <item type="drawable" name="ic_device_phone_shortcut">@drawable/ps_phone_android</item>
+    <item type="drawable" name="ic_device_tablet_32dp">@drawable/ps_tablet</item>
+    <item type="drawable" name="ic_device_tablet_shortcut">@drawable/ps_tablet</item>
+    <item type="drawable" name="ic_device_tv_32dp">@drawable/ps_tv</item>
+    <item type="drawable" name="ic_device_tv_shortcut">@drawable/ps_tv</item>
+    <item type="drawable" name="ic_draw_24dp">@drawable/ps_markup</item>
+    <item type="drawable" name="ic_presenter_24dp">@drawable/ps_slideshow</item>
+    <item type="drawable" name="icon">@drawable/ps_devices</item>
+    <item type="drawable" name="mpris_plugin_action_24dp">@drawable/ps_music</item>
+    <item type="drawable" name="run_command_plugin_icon_24dp">@drawable/ps_terminal</item>
+    <item type="drawable" name="share_plugin_action_24dp">@drawable/ps_folder_shared</item>
+    <item type="drawable" name="touchpad_plugin_action_24dp">@drawable/ps_mouse</item>
+    <item type="drawable" name="tv_remote_24px">@drawable/ps_settings_remote</item>
+</resources>

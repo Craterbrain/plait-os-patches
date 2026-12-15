@@ -2,8 +2,8 @@
 # Builds every PlaitOS app from its own repo and stages the release APKs into the ROM overlay, so a ROM build always
 # carries the apps as they are now (build-rom.sh runs this before syncing the overlay; NO_STAGE=1 skips it there).
 #
-#   scripts/stage-apps.sh                 Broker + Shield + Scan, Boost & EQ, Messages, Plait Backup, Plait Calendar, Network shares, the design library, the app icons
-#   scripts/stage-apps.sh broker backup   only some of them (broker, loudness, messaging, backup, calendar, shares, design, icons)
+#   scripts/stage-apps.sh                 Broker + Shield + Scan, Boost & EQ, Messages, Plait Backup, Plait Calendar, Network shares, Connect, the design library, the app icons
+#   scripts/stage-apps.sh broker backup   only some of them (broker, loudness, messaging, backup, calendar, shares, connect, design, icons)
 #
 # Stops at the first app that does not build: a failed build leaves the previous APK in the overlay, and a ROM built
 # on that would ship stale code without saying so. Angel Launcher is a presigned prebuilt (vendor/plait/angel) and is
@@ -11,10 +11,10 @@
 set -euo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 
-declare -A SCRIPT=([broker]=stage-broker.sh [loudness]=stage-loudness.sh [messaging]=stage-messaging.sh [backup]=stage-plait-backup.sh [calendar]=stage-calendar.sh [shares]=stage-shares.sh [design]=stage-design.sh [icons]=stage-app-icons.sh)
+declare -A SCRIPT=([broker]=stage-broker.sh [loudness]=stage-loudness.sh [messaging]=stage-messaging.sh [backup]=stage-plait-backup.sh [calendar]=stage-calendar.sh [shares]=stage-shares.sh [connect]=stage-connect.sh [design]=stage-design.sh [icons]=stage-app-icons.sh)
 declare -A REPO=([broker]="$HOME/Projects/plait-broker" [loudness]="${LOUDNESS_SRC:-$HOME/Projects/loudness-boost}"
-                 [messaging]="${PLAIT_MESSAGING_SRC:-$HOME/Projects/plait-messaging}" [backup]="${PLAIT_BACKUP_SRC:-$HOME/Projects/plait-backup}" [calendar]="$HERE/../apps/calendar" [shares]="${PLAIT_SHARES_SRC:-$HOME/Projects/plait-shares}" [design]="${PLAIT_DESIGN_SRC:-$HOME/Projects/plait-design}" [icons]="${PLAIT_DESIGN_SRC:-$HOME/Projects/plait-design}")
-ORDER=(broker loudness messaging backup calendar shares design icons)
+                 [messaging]="${PLAIT_MESSAGING_SRC:-$HOME/Projects/plait-messaging}" [backup]="${PLAIT_BACKUP_SRC:-$HOME/Projects/plait-backup}" [calendar]="$HERE/../apps/calendar" [shares]="${PLAIT_SHARES_SRC:-$HOME/Projects/plait-shares}" [connect]="${PLAIT_CONNECT_SRC:-$HOME/Projects/plait-connect}" [design]="${PLAIT_DESIGN_SRC:-$HOME/Projects/plait-design}" [icons]="${PLAIT_DESIGN_SRC:-$HOME/Projects/plait-design}")
+ORDER=(broker loudness messaging backup calendar shares connect design icons)
 [ "$#" -gt 0 ] && ORDER=("$@")
 
 for app in "${ORDER[@]}"; do

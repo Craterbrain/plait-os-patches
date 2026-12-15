@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+SPDX-FileCopyrightText: 2026 PlaitOS contributors
+SPDX-FileCopyrightText: 2018 Nicolas Fella <nicolas.fella@gmx.de>
+
+SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@drawable/connect_widget"
+    android:padding="12dp">
+    <LinearLayout
+        android:id="@+id/widget_title_wrapper"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:gravity="center_vertical">
+        <ImageView
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="@drawable/connect_command"
+            android:padding="7dp"
+            android:src="@drawable/ps_terminal"
+            android:tint="@color/remote_on_tile"
+            android:importantForAccessibility="no" />
+        <TextView
+            android:id="@+id/widget_title_text"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="10dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            android:text="@string/pref_plugin_runcommand"
+            android:textColor="@color/remote_text"
+            android:fontFamily="sans-serif-medium"
+            android:textSize="16sp" />
+        <ImageView
+            android:layout_width="22dp"
+            android:layout_height="22dp"
+            android:src="@drawable/ps_settings"
+            android:tint="@color/remote_secondary"
+            android:contentDescription="@string/settings" />
+    </LinearLayout>
+    <ListView
+        android:id="@+id/widget_command_list"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:divider="@android:color/transparent"
+        android:dividerHeight="6dp"
+        android:visibility="gone" />
+    <TextView
+        android:id="@+id/widget_error_text"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:padding="6dp"
+        android:gravity="center_vertical"
+        android:text="@string/runcommand_widget_no_device"
+        android:textColor="@color/remote_secondary"
+        android:textSize="14sp" />
+</LinearLayout>

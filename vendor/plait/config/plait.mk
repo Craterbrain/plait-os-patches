@@ -10,6 +10,7 @@ PRODUCT_PACKAGES += \
     PlaitMessaging \
     PlaitCalendar \
     PlaitShares \
+    PlaitConnect \
     default-permissions-plait \
     PlaitScan \
     PlaitShizukuPlaceholder \

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+SPDX-FileCopyrightText: 2026 PlaitOS contributors
+SPDX-FileCopyrightText: 2021 Sohny Bohny <sohny.bean@streber24.de>
+
+SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+-->
+<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/mouse_cursor"
+    android:layout_width="36dp"
+    android:layout_height="36dp"
+    android:importantForAccessibility="no"
+    android:src="@drawable/ps_arrow_selector_tool"
+    android:tint="@color/connect_cursor" />

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+SPDX-FileCopyrightText: 2026 PlaitOS contributors
+SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+-->
+<resources>
+    <string name="tool_pad_hint">Slide to move · Tap to click\nScroll with two fingers</string>
+    <string name="tool_gestures">Touchpad gestures</string>
+    <string name="tool_keyboard">Keyboard</string>
+    <string name="tool_compose">Compose</string>
+    <string name="tool_left">Left</string>
+    <string name="tool_right">Right</string>
+    <string name="tool_middle">Middle</string>
+    <string name="tool_up">Up</string>
+    <string name="tool_down">Down</string>
+    <string name="tool_home">Home</string>
+    <string name="tool_back">Back</string>
+    <string name="tool_voice">Voice input</string>
+    <string name="tool_no_peer">No connected devices</string>
+    <string name="tool_sent">Keystrokes sent to %1$s</string>
+    <string name="tool_ringing">Your phone is ringing</string>
+    <string name="tool_player">Player</string>
+    <string name="tool_outputs">Outputs</string>
+    <string name="tool_no_outputs">No audio outputs</string>
+    <string name="tool_mute">Mute</string>
+    <string name="tool_unmute">Unmute</string>
+    <string name="tool_seek">%1$ds</string>
+    <string name="tool_output">Output</string>
+    <string name="tool_command_error">Unable to open this command</string>
+</resources>

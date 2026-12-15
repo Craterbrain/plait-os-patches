@@ -1,0 +1,10 @@
+// Connect (app.plait.connect, ~/Projects/plait-connect): KDE Connect for Android's back end with a PlaitOS front end
+// (Plait Design). Works with KDE Connect on other devices; not affiliated with KDE. GPL (see the app's own licence
+// files). Signed by the ROM build like the other PlaitOS apps.
+android_app_import {
+    name: "PlaitConnect",
+    apk: "PlaitConnect.apk",
+    default_dev_cert: true,
+    product_specific: true,
+    optional_uses_libs: ["androidx.window.extensions", "androidx.window.sidecar"],
+}

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+
+<!--
+SPDX-FileCopyrightText: 2026 PlaitOS contributors
+SPDX-FileCopyrightText: 2018 Nicolas Fella <nicolas.fella@gmx.de>
+
+SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+-->
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:minWidth="200dp"
+    android:minHeight="120dp"
+    android:minResizeWidth="144dp"
+    android:minResizeHeight="110dp"
+    android:initialLayout="@layout/widget_remotecommandplugin"
+    android:configure="org.kde.kdeconnect.plugins.runcommand.RunCommandWidgetConfigActivity"
+    android:widgetFeatures="reconfigurable"
+    android:resizeMode="horizontal|vertical"
+    android:previewLayout="@layout/widget_remotecommandplugin"
+    android:previewImage="@drawable/ps_terminal" />

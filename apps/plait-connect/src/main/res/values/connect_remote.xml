@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+SPDX-FileCopyrightText: 2026 PlaitOS contributors
+SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL
+-->
+<resources>
+    <!-- RemoteViews equivalents of PlaitTheme roles. -->
+    <color name="remote_surface">#ECEEF5</color>
+    <color name="remote_text">#2E333A</color>
+    <color name="remote_secondary">#5B5F67</color>
+    <color name="remote_primary">#416189</color>
+    <color name="remote_tile">#A9C9F7</color>
+    <color name="remote_on_tile">#204168</color>
+</resources>
