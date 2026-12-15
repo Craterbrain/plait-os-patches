@@ -6,5 +6,6 @@ android_app_import {
     apk: "PlaitConnect.apk",
     default_dev_cert: true,
     product_specific: true,
-    optional_uses_libs: ["androidx.window.extensions", "androidx.window.sidecar"],
+    // The same optional libraries, in the same order, as the APK's manifest (KDE Connect also lists the legacy Apache HTTP)
+    optional_uses_libs: ["androidx.window.extensions", "androidx.window.sidecar", "org.apache.http.legacy"],
 }
