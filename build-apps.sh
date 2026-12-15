@@ -84,6 +84,10 @@ say "Network shares"
 gradle "$APPS/plait-shares" :app:assembleRelease
 put "$(release_apk "$APPS/plait-shares/app")" shares/PlaitShares.apk
 
+say "Connect (KDE Connect for Android with the PlaitOS front end)"
+gradle "$APPS/plait-connect" assembleRelease
+put "$(release_apk "$APPS/plait-connect")" connect/PlaitConnect.apk
+
 say "Angel Launcher"
 gradle "$APPS/angel-launcher/angel-launcher" :app:assembleRelease
 put "$(release_apk "$APPS/angel-launcher/angel-launcher/app")" angel/AngelLauncher.apk

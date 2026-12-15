@@ -27,6 +27,7 @@ Each part of this repository is under the licence of what it comes from. The rul
 | `apps/**/META-INF/com/google/android/*` | GPL-3.0-or-later | The Magisk module installer script, which comes from Magisk. It is a standalone script inside the module zip. |
 | Icons `ps_*.xml` and `icons.json` in `apps/plait-design` | Apache-2.0 | Google's [Material Symbols](https://fonts.google.com/icons), converted to Android vector drawables by `tools/icons.py`. |
 | Gradle wrapper files | Apache-2.0 | Gradle. |
+| `apps/plait-connect` (Connect) | GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL | A fork of [KDE Connect for Android](https://invent.kde.org/network/kdeconnect-android) (tag `v1.37.6`): KDE's back end unchanged, with a PlaitOS front end. It keeps KDE Connect's licence, and its new files carry the same SPDX header. Not affiliated with KDE. The ROM ships it as a separate app. |
 | `apps/angel-launcher` | GPL-3.0 | A separate project (submodule, [Craterbrain/angel-launcher](https://github.com/Craterbrain/angel-launcher)) with its own licence. The ROM ships it as a separate app. |
 
 Apache-2.0, MIT and BSD-3-Clause code can be combined freely. GPL code here is kept to separate files (a data file, installer scripts) and to
