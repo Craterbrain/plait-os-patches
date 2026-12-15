@@ -352,3 +352,6 @@ radar = radar
 sync = sync
 verified_user = verified_user
 folder_shared = folder_shared
+
+arrow_selector_tool = arrow_selector_tool
+volume_off = volume_off

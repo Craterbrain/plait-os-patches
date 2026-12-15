@@ -330,4 +330,6 @@ object PlaitIcon {
     @get:DrawableRes val Sync: Int get() = R.drawable.ps_sync
     @get:DrawableRes val VerifiedUser: Int get() = R.drawable.ps_verified_user
     @get:DrawableRes val FolderShared: Int get() = R.drawable.ps_folder_shared
+    @get:DrawableRes val ArrowSelectorTool: Int get() = R.drawable.ps_arrow_selector_tool
+    @get:DrawableRes val VolumeOff: Int get() = R.drawable.ps_volume_off
 }

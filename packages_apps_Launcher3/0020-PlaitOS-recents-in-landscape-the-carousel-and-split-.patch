@@ -1,0 +1,679 @@
+From 78cc98c8ebd5107c2fa115bfa6aa575df1a782f5 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 22:19:21 -0600
+Subject: [PATCH] PlaitOS: recents in landscape, the carousel and split pairs
+
+- Landscape: Close all is a tall pill along the camera's edge, below the camera (PlaitCloseAllStrip);
+  the bottom row's height goes to the cards, whose two rows fill the grid (same shape as the screen).
+  Landscape keeps its own room above and below the grid (plait_overview_grid_*_margin_land).
+- The list ends at the last card on a phone (no empty stop where the hidden Clear all was), so Close
+  all stays visible there.
+- With compact recents off (carousel) the cards keep the PlaitOS header, Close all row and task menu.
+- An action an app doesn't offer (split screen for an app that can't be split) is greyed out, not hidden.
+- Split pairs get a scaled-down header per app over its half; Kill app is offered there and stops only
+  that app.
+- The card's hover-only dismiss button no longer sits over the header (it took the header's taps and
+  closed the app).
+- versionCode 3715.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
+---
+ quickstep/AndroidManifest.xml                 |  2 +-
+ .../res/layout/overview_actions_container.xml |  8 ++
+ quickstep/res/layout/task_grouped.xml         |  7 ++
+ quickstep/res/values/plait_recents.xml        |  6 ++
+ .../quickstep/BaseContainerInterface.java     | 16 +++-
+ .../src/com/android/quickstep/PlaitRecents.kt | 33 +++++--
+ .../quickstep/TaskShortcutFactory.java        | 15 +++-
+ .../quickstep/views/OverviewActionsView.java  | 86 +++++++++++++++++--
+ .../quickstep/views/PlaitCloseAllStrip.kt     | 70 +++++++++++++++
+ .../quickstep/views/PlaitTaskHeader.kt        | 79 +++++++++++++++--
+ .../android/quickstep/views/RecentsView.java  | 10 ++-
+ .../android/quickstep/views/TaskMenuView.kt   |  4 +-
+ .../com/android/quickstep/views/TaskView.kt   | 15 +++-
+ 13 files changed, 316 insertions(+), 35 deletions(-)
+ create mode 100644 quickstep/src/com/android/quickstep/views/PlaitCloseAllStrip.kt
+
+diff --git a/quickstep/AndroidManifest.xml b/quickstep/AndroidManifest.xml
+index 50c31b5..f46f369 100644
+--- a/quickstep/AndroidManifest.xml
++++ b/quickstep/AndroidManifest.xml
+@@ -24,7 +24,7 @@
+ <manifest xmlns:android="http://schemas.android.com/apk/res/android"
+      xmlns:tools="http://schemas.android.com/tools"
+      package="com.android.launcher3"
+-     android:versionCode="3706">
++     android:versionCode="3715">
+ 
+     <uses-permission android:name="android.permission.BROADCAST_CLOSE_SYSTEM_DIALOGS" />
+     <uses-permission android:name="android.permission.CONTROL_REMOTE_APP_TRANSITION_ANIMATIONS"/>
+diff --git a/quickstep/res/layout/overview_actions_container.xml b/quickstep/res/layout/overview_actions_container.xml
+index ead7834..b309653 100644
+--- a/quickstep/res/layout/overview_actions_container.xml
++++ b/quickstep/res/layout/overview_actions_container.xml
+@@ -58,6 +58,14 @@
+ 
+     </LinearLayout>
+ 
++    <!-- PlaitOS recents in landscape: Close all along the camera's edge (placed by OverviewActionsView). -->
++    <com.android.quickstep.views.PlaitCloseAllStrip
++        android:id="@+id/action_plait_close_all_strip"
++        android:layout_width="@dimen/overview_actions_height"
++        android:layout_height="0dp"
++        android:layout_gravity="bottom|left"
++        android:visibility="gone" />
++
+     <!-- Currently, the only "group action button" is this save app pair button. If more are added,
+     a new LinearLayout may be needed to contain them, but beware of increased memory usage. -->
+     <Button
+diff --git a/quickstep/res/layout/task_grouped.xml b/quickstep/res/layout/task_grouped.xml
+index 7d4129e..3608a5d 100644
+--- a/quickstep/res/layout/task_grouped.xml
++++ b/quickstep/res/layout/task_grouped.xml
+@@ -52,6 +52,13 @@
+         android:id="@+id/bottomRight_icon"
+         layout="@layout/icon_app_chip_view" />
+ 
++    <!-- PlaitOS recents: the icon and its two buttons at the top of each app of the pair (scaled down). -->
++    <include layout="@layout/plait_task_header" />
++
++    <include
++        android:id="@+id/plait_task_header_second"
++        layout="@layout/plait_task_header" />
++
+     <include layout="@layout/task_dismiss_button" />
+ 
+     <ViewStub
+diff --git a/quickstep/res/values/plait_recents.xml b/quickstep/res/values/plait_recents.xml
+index caf0aa6..b252612 100644
+--- a/quickstep/res/values/plait_recents.xml
++++ b/quickstep/res/values/plait_recents.xml
+@@ -7,7 +7,13 @@
+     <!-- Room left above the grid and below it (above the Close all row), so about three columns show. -->
+     <dimen name="plait_overview_grid_top_margin">130dp</dimen>
+     <dimen name="plait_overview_grid_bottom_margin">110dp</dimen>
++    <!-- The same in landscape, where a phone is only about 450dp tall: the portrait room would leave the two rows
++         about 40dp each. These keep about three columns on screen, as in portrait. -->
++    <dimen name="plait_overview_grid_top_margin_land">16dp</dimen>
++    <dimen name="plait_overview_grid_bottom_margin_land">16dp</dimen>
+     <dimen name="plait_overview_close_all_width">200dp</dimen>
++    <!-- Landscape: the gap between the camera and the Close all strip below it. -->
++    <dimen name="plait_overview_close_all_strip_gap">12dp</dimen>
+     <!-- The buttons beside the app icon above each card. -->
+     <dimen name="plait_task_icon_size">46dp</dimen>
+     <dimen name="plait_task_button_size">32dp</dimen>
+diff --git a/quickstep/src/com/android/quickstep/BaseContainerInterface.java b/quickstep/src/com/android/quickstep/BaseContainerInterface.java
+index 99cd028..c503379 100644
+--- a/quickstep/src/com/android/quickstep/BaseContainerInterface.java
++++ b/quickstep/src/com/android/quickstep/BaseContainerInterface.java
+@@ -392,7 +392,9 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
+             float maxScale = res.getFloat(R.dimen.overview_max_scale);
+             int taskMargin = dp.getOverviewProfile().getTaskMarginPx();
+             // In fake orientation, OverviewActions is hidden and we only leave a margin there.
++            // PlaitOS: so too in landscape, where Close all is on the side.
+             int overviewActionsClaimedSpace = orientationHandler.isLayoutNaturalToLauncher()
++                    && !PlaitRecents.hasCloseAllStrip(dp)
+                     ? dp.getOverviewActionsClaimedSpace()
+                     : dp.getOverviewProfile().getActionsTopMarginPx();
+             calculateTaskSizeInternal(
+@@ -411,6 +413,11 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
+     private void calculateLargeTileSize(Context context, DeviceProfile dp, Rect outRect) {
+         Resources res = context.getResources();
+         float maxScale = res.getFloat(R.dimen.overview_max_scale);
++        // PlaitOS: in landscape (Close all on the side) the two rows fill the grid's height, so the
++        // cards are as tall as they can be, in the phone's own shape
++        if (PlaitRecents.isPhoneGrid(dp) && PlaitRecents.hasCloseAllStrip(dp)) {
++            maxScale = 1f;
++        }
+         Rect gridRect = new Rect();
+         calculateGridSize(dp, gridRect);
+         // PlaitOS compact recents: on a phone the large tile is narrower than the grid; the grid's
+@@ -503,16 +510,17 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
+      */
+     public final void calculateGridSize(DeviceProfile dp, Rect outRect) {
+         Rect insets = dp.getInsets();
+-        int bottomMargin = dp.getOverviewActionsClaimedSpace();
++        // PlaitOS: with Close all on the side (landscape) there is no actions row below the grid
++        int bottomMargin = PlaitRecents.hasCloseAllStrip(dp) ? 0 : dp.getOverviewActionsClaimedSpace();
+         int sideMargin = dp.getOverviewProfile().getGridSideMargin();
+ 
+         outRect.set(0, 0, dp.getDeviceProperties().getWidthPx(), dp.getDeviceProperties().getHeightPx());
+         outRect.inset(Math.max(insets.left, sideMargin), insets.top,
+                 Math.max(insets.right, sideMargin), Math.max(insets.bottom, bottomMargin));
+         if (PlaitRecents.isPhoneGrid(dp)) {
+-            // PlaitOS compact recents: smaller cards, about three columns on a phone
+-            outRect.top += PlaitRecents.gridTopMargin();
+-            outRect.bottom -= PlaitRecents.gridBottomMargin();
++            // PlaitOS compact recents: smaller cards, about three columns on a phone (either orientation)
++            outRect.top += PlaitRecents.gridTopMargin(dp);
++            outRect.bottom -= PlaitRecents.gridBottomMargin(dp);
+         }
+     }
+ 
+diff --git a/quickstep/src/com/android/quickstep/PlaitRecents.kt b/quickstep/src/com/android/quickstep/PlaitRecents.kt
+index 54a862e..d1219d8 100644
+--- a/quickstep/src/com/android/quickstep/PlaitRecents.kt
++++ b/quickstep/src/com/android/quickstep/PlaitRecents.kt
+@@ -94,19 +94,38 @@ object PlaitRecents {
+     @JvmStatic
+     fun isGrid(dp: DeviceProfile): Boolean = dp.deviceProperties.isLargeScreen || grid
+ 
+-    /** The PlaitOS phone grid (not a large screen): the icon has buttons beside it, Close all is at the bottom. */
++    /** The PlaitOS phone grid (not a large screen): smaller cards in two rows. Only sizes depend on this. */
+     @JvmStatic
+     fun isPhoneGrid(dp: DeviceProfile): Boolean = !dp.deviceProperties.isLargeScreen && grid
+ 
+-    /** Room left above the phone grid, in pixels (0 before [init]). */
++    /**
++     * PlaitOS cards on a phone, grid or carousel alike: the icon with a button on each side above each card,
++     * Close all in the actions row (Screenshot is in the task menu), no Clear all at the end of the list, and
++     * the narrower task menu. Large screens keep their own.
++     */
+     @JvmStatic
+-    fun gridTopMargin(): Int =
+-        context?.resources?.getDimensionPixelSize(R.dimen.plait_overview_grid_top_margin) ?: 0
++    fun hasPlaitCards(dp: DeviceProfile): Boolean = !dp.deviceProperties.isLargeScreen
+ 
+-    /** Room left below the phone grid, above the Close all row, in pixels (0 before [init]). */
++    /**
++     * In landscape, Close all is a tall pill along the camera's edge instead of the bottom row, so the
++     * cards (grid or carousel) get that row's height.
++     */
+     @JvmStatic
+-    fun gridBottomMargin(): Int =
+-        context?.resources?.getDimensionPixelSize(R.dimen.plait_overview_grid_bottom_margin) ?: 0
++    fun hasCloseAllStrip(dp: DeviceProfile): Boolean = hasPlaitCards(dp) && dp.deviceProperties.isLandscape
++
++    /** Room left above the phone grid in [dp]'s orientation, in pixels (0 before [init]). */
++    @JvmStatic
++    fun gridTopMargin(dp: DeviceProfile): Int = dimen(
++        if (dp.deviceProperties.isLandscape) R.dimen.plait_overview_grid_top_margin_land
++        else R.dimen.plait_overview_grid_top_margin)
++
++    /** Room left below the phone grid in [dp]'s orientation (under the Close all row), in pixels (0 before [init]). */
++    @JvmStatic
++    fun gridBottomMargin(dp: DeviceProfile): Int = dimen(
++        if (dp.deviceProperties.isLandscape) R.dimen.plait_overview_grid_bottom_margin_land
++        else R.dimen.plait_overview_grid_bottom_margin)
++
++    private fun dimen(id: Int): Int = context?.resources?.getDimensionPixelSize(id) ?: 0
+ 
+     @JvmStatic
+     fun addButtonListener(listener: Runnable) {
+diff --git a/quickstep/src/com/android/quickstep/TaskShortcutFactory.java b/quickstep/src/com/android/quickstep/TaskShortcutFactory.java
+index 026f8e5..a42f5f7 100644
+--- a/quickstep/src/com/android/quickstep/TaskShortcutFactory.java
++++ b/quickstep/src/com/android/quickstep/TaskShortcutFactory.java
+@@ -509,6 +509,12 @@ public interface TaskShortcutFactory {
+             return Collections.singletonList(
+                     new KillAppSystemShortcut(container, taskContainer));
+         }
++
++        /** In a split pair, each app's header can stop that app. */
++        @Override
++        public boolean showForGroupedTask() {
++            return true;
++        }
+     };
+ 
+     class KillAppSystemShortcut extends SystemShortcut<RecentsViewContainer> {
+@@ -540,7 +546,14 @@ public interface TaskShortcutFactory {
+             TaskView taskView = mTaskContainer.getTaskView();
+             RecentsView recentsView = taskView.getRecentsView();
+             if (recentsView != null) {
+-                recentsView.dismissTaskView(taskView, /* removeTask= */ true);
++                // A split pair's card goes, but only the stopped app's task: the other app stays in
++                // Recents, as a card of its own
++                boolean pair = taskView instanceof GroupedTaskView;
++                recentsView.dismissTaskView(taskView, /* removeTask= */ !pair);
++                if (pair) {
++                    com.android.systemui.shared.system.ActivityManagerWrapper.getInstance()
++                            .removeTask(task.key.id);
++                }
+             }
+         }
+     }
+diff --git a/quickstep/src/com/android/quickstep/views/OverviewActionsView.java b/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
+index 9b9f8a7..1fb09fc 100644
+--- a/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
++++ b/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
+@@ -19,6 +19,9 @@ package com.android.quickstep.views;
+ import android.content.Context;
+ import android.content.res.Configuration;
+ import android.graphics.Rect;
++import android.view.DisplayCutout;
++import android.view.Gravity;
++import android.view.WindowInsets;
+ import android.util.AttributeSet;
+ import android.util.Log;
+ import android.view.KeyEvent;
+@@ -151,6 +154,8 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+     private Button mSaveAppPairButton;
+     /** PlaitOS compact recents: Close all, shown instead of Screenshot on a phone grid. */
+     private Button mPlaitCloseAllButton;
++    /** PlaitOS recents in landscape: Close all as a tall pill along the camera's edge. */
++    private PlaitCloseAllStrip mPlaitCloseAllStrip;
+     @Nullable
+     private View.OnClickListener mPlaitCloseAllAction;
+ 
+@@ -219,6 +224,68 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+         mSaveAppPairButton.setOnClickListener(this);
+         mPlaitCloseAllButton = findViewById(R.id.action_plait_close_all);
+         mPlaitCloseAllButton.setOnClickListener(this);
++        mPlaitCloseAllStrip = findViewById(R.id.action_plait_close_all_strip);
++        mPlaitCloseAllStrip.copyFrom(mPlaitCloseAllButton);
++        mPlaitCloseAllStrip.setOnClickListener(this);
++    }
++
++    @Override
++    protected void onAttachedToWindow() {
++        super.onAttachedToWindow();
++        // The camera's place comes from the window insets, known once attached
++        post(this::updatePlaitStrip);
++    }
++
++    /**
++     * PlaitOS recents in landscape: places Close all along the edge with the camera, from just below the
++     * camera to the bottom of the cards, inside the strip of screen the cards already leave clear for the
++     * camera. Without a camera on a side edge it goes at the end edge, over the cards' height.
++     */
++    private void updatePlaitStrip() {
++        if (mDp == null || mPlaitCloseAllStrip == null) {
++            return;
++        }
++        boolean strip = com.android.quickstep.PlaitRecents.hasCloseAllStrip(mDp);
++        mPlaitCloseAllStrip.setVisibility(strip ? VISIBLE : GONE);
++        if (!strip) {
++            return;
++        }
++        int width = mDp.getDeviceProperties().getWidthPx();
++        int height = mDp.getDeviceProperties().getHeightPx();
++        int gap = getResources().getDimensionPixelSize(R.dimen.plait_overview_close_all_strip_gap);
++        int stripWidth = getResources().getDimensionPixelSize(R.dimen.overview_actions_height);
++        // The cards' top and bottom, as BaseContainerInterface.calculateGridSize works them out
++        int top = mInsets.top + com.android.quickstep.PlaitRecents.gridTopMargin(mDp);
++        int bottom = height - mInsets.bottom - com.android.quickstep.PlaitRecents.gridBottomMargin(mDp);
++        int x = width - mInsets.right - gap - stripWidth;
++        WindowInsets windowInsets = getRootWindowInsets();
++        DisplayCutout cutout = windowInsets != null ? windowInsets.getDisplayCutout() : null;
++        if (cutout != null) {
++            int margin = Math.round(2 * getResources().getDisplayMetrics().density);
++            for (Rect camera : cutout.getBoundingRects()) {
++                if (camera.isEmpty()) continue;
++                int column;
++                if (camera.right >= width && cutout.getSafeInsetRight() > 0) {
++                    column = cutout.getSafeInsetRight();
++                    stripWidth = Math.min(stripWidth, column - 2 * margin);
++                    x = width - column + (column - stripWidth) / 2;
++                } else if (camera.left <= 0 && cutout.getSafeInsetLeft() > 0) {
++                    column = cutout.getSafeInsetLeft();
++                    stripWidth = Math.min(stripWidth, column - 2 * margin);
++                    x = (column - stripWidth) / 2;
++                } else {
++                    continue;
++                }
++                top = Math.max(top, camera.bottom + gap);
++                break;
++            }
++        }
++        LayoutParams params = (LayoutParams) mPlaitCloseAllStrip.getLayoutParams();
++        params.gravity = Gravity.BOTTOM | Gravity.LEFT;
++        params.width = stripWidth;
++        params.height = Math.max(0, bottom - top);
++        params.setMargins(x, 0, 0, height - bottom);
++        mPlaitCloseAllStrip.setLayoutParams(params);
+     }
+ 
+     /** PlaitOS compact recents: what Close all (in the actions row on a phone grid) does. */
+@@ -238,7 +305,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+     @Override
+     public void onClick(View view) {
+         int id = view.getId();
+-        if (id == R.id.action_plait_close_all) {
++        if (id == R.id.action_plait_close_all || id == R.id.action_plait_close_all_strip) {
+             if (mPlaitCloseAllAction != null) mPlaitCloseAllAction.onClick(view);
+             return;
+         }
+@@ -265,6 +332,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+         mInsets.set(insets);
+         updateVerticalMargin(DisplayController.getNavigationMode(getContext()));
+         updatePadding();
++        updatePlaitStrip();
+     }
+ 
+     public void updateHiddenFlags(@ActionsHiddenFlags int visibilityFlags, boolean enable) {
+@@ -318,10 +386,14 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+         // Update flags to see if split button should be hidden.
+         updateSplitButtonHiddenFlags(FLAG_SMALL_SCREEN_HIDE_SPLIT,
+                 !mDp.getDeviceProperties().isLargeScreen());
+-        // PlaitOS compact recents: on a phone grid the row is Close all; Screenshot is in the task menu
+-        boolean phoneGrid = com.android.quickstep.PlaitRecents.isPhoneGrid(mDp);
+-        findViewById(R.id.action_screenshot).setVisibility(phoneGrid ? GONE : VISIBLE);
+-        mPlaitCloseAllButton.setVisibility(phoneGrid ? VISIBLE : GONE);
++        // PlaitOS recents: on a phone (grid or carousel) the row is Close all; Screenshot is in the task menu
++        boolean plaitCards = com.android.quickstep.PlaitRecents.hasPlaitCards(mDp);
++        findViewById(R.id.action_screenshot).setVisibility(plaitCards ? GONE : VISIBLE);
++        // In landscape Close all is the strip along the camera's edge instead (updatePlaitStrip)
++        boolean strip = com.android.quickstep.PlaitRecents.hasCloseAllStrip(mDp);
++        mPlaitCloseAllButton.setVisibility(plaitCards && !strip ? VISIBLE : GONE);
++        updatePadding();
++        updatePlaitStrip();
+         updateActionButtonsVisibility();
+     }
+ 
+@@ -407,7 +479,9 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+      */
+     private void updatePadding() {
+         // If taskbar is in overview, overview action has dedicated space above nav buttons
+-        setPadding(mInsets.left, 0, mInsets.right, 0);
++        // PlaitOS: the landscape Close all strip is placed in screen coordinates
++        boolean strip = mDp != null && com.android.quickstep.PlaitRecents.hasCloseAllStrip(mDp);
++        setPadding(strip ? 0 : mInsets.left, 0, strip ? 0 : mInsets.right, 0);
+     }
+ 
+     /** Updates vertical margins for different navigation mode or configuration changes. */
+diff --git a/quickstep/src/com/android/quickstep/views/PlaitCloseAllStrip.kt b/quickstep/src/com/android/quickstep/views/PlaitCloseAllStrip.kt
+new file mode 100644
+index 0000000..af37165
+--- /dev/null
++++ b/quickstep/src/com/android/quickstep/views/PlaitCloseAllStrip.kt
+@@ -0,0 +1,70 @@
++/*
++ * SPDX-FileCopyrightText: PlaitOS
++ * SPDX-License-Identifier: Apache-2.0
++ */
++
++package com.android.quickstep.views
++
++import android.content.Context
++import android.util.AttributeSet
++import android.util.TypedValue
++import android.view.Gravity
++import android.view.View
++import android.view.ViewGroup
++import android.widget.Button
++import android.widget.TextView
++
++/**
++ * PlaitOS recents in landscape: Close all as a tall pill along the camera's edge (below the camera), so the
++ * cards get the height the actions row would take. Its label runs along it, read from the bottom up.
++ */
++class PlaitCloseAllStrip @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
++    ViewGroup(context, attrs) {
++
++    private val label =
++        TextView(context).apply {
++            gravity = Gravity.CENTER
++            maxLines = 1
++            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
++        }
++
++    init {
++        addView(label)
++        isClickable = true
++        isFocusable = true
++    }
++
++    /** Takes the text, its look and the background from the bottom row's Close all, so both match. */
++    fun copyFrom(button: Button) {
++        label.text = button.text
++        label.setTextSize(TypedValue.COMPLEX_UNIT_PX, button.textSize)
++        label.typeface = button.typeface
++        label.letterSpacing = button.letterSpacing
++        label.setTextColor(button.textColors)
++        label.isAllCaps = button.isAllCaps
++        background = button.background?.constantState?.newDrawable(resources)?.mutate()
++        contentDescription = button.text
++    }
++
++    override fun getAccessibilityClassName(): CharSequence = Button::class.java.name
++
++    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
++        val width = MeasureSpec.getSize(widthMeasureSpec)
++        val height = MeasureSpec.getSize(heightMeasureSpec)
++        // The label lies along the strip: its width is the strip's height, its height the strip's width
++        label.measure(
++            MeasureSpec.makeMeasureSpec(height, MeasureSpec.AT_MOST),
++            MeasureSpec.makeMeasureSpec(width, MeasureSpec.AT_MOST),
++        )
++        setMeasuredDimension(width, height)
++    }
++
++    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
++        val cx = (r - l) / 2
++        val cy = (b - t) / 2
++        val w = label.measuredWidth
++        val h = label.measuredHeight
++        label.layout(cx - w / 2, cy - h / 2, cx - w / 2 + w, cy - h / 2 + h)
++        label.rotation = -90f
++    }
++}
+diff --git a/quickstep/src/com/android/quickstep/views/PlaitTaskHeader.kt b/quickstep/src/com/android/quickstep/views/PlaitTaskHeader.kt
+index 1597f31..a0f3e00 100644
+--- a/quickstep/src/com/android/quickstep/views/PlaitTaskHeader.kt
++++ b/quickstep/src/com/android/quickstep/views/PlaitTaskHeader.kt
+@@ -33,13 +33,17 @@ class PlaitTaskHeader(
+     private var taskContainer: TaskContainer? = null
+     private val settingsChanged = Runnable { header.post { update() } }
+ 
+-    /** Whether this card shows the header instead of the app chip: a single app, in the phone grid. */
++    /** In a split pair each app has its own header, scaled down, over the top of its half of the card. */
++    private val pair: Boolean
++        get() = taskView.type == TaskViewType.GROUPED
++
++    /** Whether this card shows the header instead of the app chip: one app or a split pair, on a phone. */
+     val active: Boolean
+         get() {
+-            if (taskView.type != TaskViewType.SINGLE) return false
++            if (taskView.type != TaskViewType.SINGLE && !pair) return false
+             val container: RecentsViewContainer =
+                 RecentsViewContainer.containerFromContext(taskView.context)
+-            return PlaitRecents.isPhoneGrid(container.deviceProfile)
++            return PlaitRecents.hasPlaitCards(container.deviceProfile)
+         }
+ 
+     init {
+@@ -55,6 +59,31 @@ class PlaitTaskHeader(
+                     PlaitRecents.removeButtonListener(settingsChanged)
+             }
+         )
++        // In a pair, follow where the card puts this app's half
++        taskView.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> placeOverHalf() }
++    }
++
++    /**
++     * In a split pair: scales the header down and puts it at the top of this app's half (over its screenshot,
++     * which stays where the pair's layout puts it). A single app's header is left where its layout puts it.
++     */
++    private fun placeOverHalf() {
++        val content = taskContainer?.taskContentView
++        if (!pair || content == null || header.visibility != View.VISIBLE) {
++            header.scaleX = 1f
++            header.scaleY = 1f
++            header.translationX = 0f
++            header.translationY = 0f
++            return
++        }
++        header.pivotX = header.width / 2f
++        header.pivotY = 0f
++        header.scaleX = PAIR_SCALE
++        header.scaleY = PAIR_SCALE
++        val margin = header.resources.getDimensionPixelSize(R.dimen.plait_task_button_gap)
++        // x and y, not left and top: the pair's layout moves its halves with translations
++        header.translationX = content.x + content.width / 2f - (header.left + header.width / 2f)
++        header.translationY = content.y + margin - header.top.toFloat()
+     }
+ 
+     /** The task's icon is known (or gone: [drawable] null). */
+@@ -86,16 +115,24 @@ class PlaitTaskHeader(
+         val container = taskContainer
+         val on = active && container != null
+         header.visibility = if (on) View.VISIBLE else View.GONE
++        // The card's hover-only dismiss button (shown for a mouse pointer) sits invisible but tappable over
++        // the card's top end, on top of the header: it took the header's taps and closed the app. Not with
++        // the header.
++        taskView.findViewById<View>(R.id.task_dismiss_button)?.visibility = if (on) View.GONE else View.VISIBLE
+         container?.iconView?.plaitHidden = on
+         // The screenshot starts half the header's height down, so the header sits on the card's top edge
+         container?.taskContentView?.let { content ->
+             val params = content.layoutParams as? android.view.ViewGroup.MarginLayoutParams
+-            val top = if (on) header.resources.getDimensionPixelSize(R.dimen.plait_task_icon_size) / 2 else 0
++            // (A pair's header lies over its screenshot instead: the pair's halves keep their sizes)
++            val top =
++                if (on && !pair) header.resources.getDimensionPixelSize(R.dimen.plait_task_icon_size) / 2
++                else 0
+             if (params != null && params.topMargin != top) {
+                 params.topMargin = top
+                 content.layoutParams = params
+             }
+         }
++        placeOverHalf()
+         syncAlpha()
+         if (!on || container == null) return
+         setUp(left, PlaitRecents.leftAction, container)
+@@ -113,20 +150,39 @@ class PlaitTaskHeader(
+         if (header.alpha != alpha) header.alpha = alpha
+         val clickable = alpha >= 1f
+         header.isEnabled = clickable
+-        left.isEnabled = clickable
+-        right.isEnabled = clickable
++        left.isEnabled = clickable && left in available
++        right.isEnabled = clickable && right in available
+         icon.isEnabled = clickable
+     }
+ 
++    /** The buttons whose action this app offers now; the others are shown greyed out. */
++    private val available = mutableSetOf<ImageButton>()
++
+     private fun setUp(button: ImageButton, action: Action, container: TaskContainer) {
+-        val shortcut = if (action == Action.NONE) null else find(action, container)
+-        if (shortcut == null) {
++        if (action == Action.NONE) {
++            available -= button
+             button.visibility = View.GONE
+             button.setOnClickListener(null)
+             return
+         }
++        // An action the app doesn't offer (e.g. split screen for an app that can't be split) stays in its
++        // place, greyed out, so the card doesn't look broken
+         button.visibility = View.VISIBLE
+         button.setImageResource(iconFor(action))
++        val shortcut = find(action, container)
++        if (shortcut == null) {
++            available -= button
++            button.isEnabled = false
++            button.alpha = DISABLED_ALPHA
++            button.contentDescription = null
++            button.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
++            button.setOnClickListener(null)
++            return
++        }
++        available += button
++        button.isEnabled = header.isEnabled
++        button.alpha = 1f
++        button.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+         button.contentDescription = taskView.context.getString(shortcut.labelResId)
+         button.setOnClickListener { v ->
+             if (confirmSecondSplitSelectApp()) return@setOnClickListener
+@@ -157,4 +213,11 @@ class PlaitTaskHeader(
+             Action.PIN -> R.drawable.ps_push_pin
+             Action.NONE -> 0
+         }
++
++    private companion object {
++        /** Material's opacity for disabled controls. */
++        const val DISABLED_ALPHA = 0.38f
++        /** A split pair's headers, scaled down from a single app's. */
++        const val PAIR_SCALE = 0.75f
++    }
+ }
+diff --git a/quickstep/src/com/android/quickstep/views/RecentsView.java b/quickstep/src/com/android/quickstep/views/RecentsView.java
+index b27e7da..6fa037a 100644
+--- a/quickstep/src/com/android/quickstep/views/RecentsView.java
++++ b/quickstep/src/com/android/quickstep/views/RecentsView.java
+@@ -2144,11 +2144,12 @@ public abstract class RecentsView<
+         DeviceProfile dp = mContainer.getDeviceProfile();
+         setOverviewGridEnabled(
+                 getStateManager().getState().displayOverviewTasksAsGrid(dp));
+-        // PlaitOS: on a phone the grid keeps the actions row, which holds Close all (the screenshot
+-        // is in the task menu); the Clear all at the end of the list would be a second one
++        // PlaitOS: on a phone (grid or carousel) the actions row holds Close all (the screenshot is in
++        // the task menu); the Clear all at the end of the list would be a second one
+         mActionsView.updateHiddenFlags(HIDDEN_ACTIONS_IN_MENU,
+                 dp.getDeviceProperties().isLargeScreen());
+-        mClearAllButton.setVisibility(PlaitRecents.isPhoneGrid(dp) ? INVISIBLE : VISIBLE);
++        mClearAllButton.setVisibility(PlaitRecents.hasPlaitCards(dp) ? INVISIBLE : VISIBLE);
++        setDisallowScrollToClearAll(mDisallowScrollToClearAll);
+         setPageSpacing(dp.getOverviewProfile().getPageSpacing());
+ 
+         // Propagate DeviceProfile change event.
+@@ -5086,6 +5087,9 @@ public abstract class RecentsView<
+     }
+ 
+     public void setDisallowScrollToClearAll(boolean disallowScrollToClearAll) {
++        // PlaitOS: on a phone Clear all is hidden (Close all is in the actions row), so the list ends
++        // at the last card: no empty stop where Clear all was, and the actions row stays visible there
++        disallowScrollToClearAll |= PlaitRecents.hasPlaitCards(mContainer.getDeviceProfile());
+         if (mDisallowScrollToClearAll != disallowScrollToClearAll) {
+             mDisallowScrollToClearAll = disallowScrollToClearAll;
+             updateMinAndMaxScrollX();
+diff --git a/quickstep/src/com/android/quickstep/views/TaskMenuView.kt b/quickstep/src/com/android/quickstep/views/TaskMenuView.kt
+index 9c13dff..9d611c8 100644
+--- a/quickstep/src/com/android/quickstep/views/TaskMenuView.kt
++++ b/quickstep/src/com/android/quickstep/views/TaskMenuView.kt
+@@ -192,10 +192,10 @@ constructor(context: Context?, attrs: AttributeSet?, defStyleAttr: Int = 0) :
+         )
+         val insets = recentsViewContainer.dragLayer.insets
+         val params = layoutParams as BaseDragLayer.LayoutParams
+-        // PlaitOS compact recents: a narrower menu on the phone grid (its entries are short)
++        // PlaitOS recents: a narrower menu on a phone, grid or carousel (its entries are short)
+         params.width =
+             containerView.resources.getDimensionPixelSize(
+-                if (com.android.quickstep.PlaitRecents.isPhoneGrid(recentsViewContainer.deviceProfile))
++                if (com.android.quickstep.PlaitRecents.hasPlaitCards(recentsViewContainer.deviceProfile))
+                     R.dimen.plait_task_menu_width
+                 else R.dimen.task_thumbnail_icon_menu_expanded_width
+             )
+diff --git a/quickstep/src/com/android/quickstep/views/TaskView.kt b/quickstep/src/com/android/quickstep/views/TaskView.kt
+index 273f4e2..1f2d9c3 100644
+--- a/quickstep/src/com/android/quickstep/views/TaskView.kt
++++ b/quickstep/src/com/android/quickstep/views/TaskView.kt
+@@ -852,10 +852,19 @@ constructor(
+             findViewById<View>(R.id.plait_task_header)?.let {
+                 PlaitTaskHeader(this, it, ::showTaskMenu, ::confirmSecondSplitSelectApp)
+             }
++        plaitHeaderSecond =
++            findViewById<View>(R.id.plait_task_header_second)?.let {
++                PlaitTaskHeader(this, it, ::showTaskMenu, ::confirmSecondSplitSelectApp)
++            }
+     }
+ 
+-    /** PlaitOS compact recents: the icon and its two buttons at the top of the card (phone grid). */
++    /** PlaitOS recents: the icon and its two buttons at the top of the card (of each app, in a pair). */
+     private var plaitHeader: PlaitTaskHeader? = null
++    private var plaitHeaderSecond: PlaitTaskHeader? = null
++
++    /** The header of [container]'s app: the second one is the pair's bottom or right app. */
++    private fun plaitHeaderFor(container: TaskContainer): PlaitTaskHeader? =
++        if (container.iconView.id == R.id.bottomRight_icon) plaitHeaderSecond else plaitHeader
+ 
+     fun onIntersectScreenEdgeChanged(intersectsScreenEdge: Boolean) {
+         systemGestureExclusionRects =
+@@ -1260,11 +1269,11 @@ constructor(
+             if (state is TaskData.Data) {
+                 setIcon(container.iconView, state.icon)
+                 container.iconView.setText(state.title)
+-                plaitHeader?.bind(container, state.icon)
++                plaitHeaderFor(container)?.bind(container, state.icon)
+             } else {
+                 setIcon(container.iconView, null)
+                 container.iconView.setText(null)
+-                plaitHeader?.bind(container, null)
++                plaitHeaderFor(container)?.bind(container, null)
+             }
+         }
+ 
+-- 
+2.56.1
+

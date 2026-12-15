@@ -1,0 +1,51 @@
+From 04cc13d841acf86ef1beb69b45c77946bb9eff72 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 22:19:21 -0600
+Subject: [PATCH] PlaitOS: Recents buttons apply with compact recents off too
+
+The buttons beside the app icon are on every phone card now, so their choices no longer depend on
+the Compact recents switch; its summary no longer mentions Close all.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
+---
+ res/values/plait_strings.xml | 2 +-
+ res/xml/plait_recents.xml    | 2 --
+ 2 files changed, 1 insertion(+), 3 deletions(-)
+
+diff --git a/res/values/plait_strings.xml b/res/values/plait_strings.xml
+index 1f07d50..7086b4b 100644
+--- a/res/values/plait_strings.xml
++++ b/res/values/plait_strings.xml
+@@ -169,7 +169,7 @@
+     <!-- Recents (Launcher3 Overview, see PlaitRecents there) -->
+     <string name="plait_tab_recents">Recents</string>
+     <string name="plait_recents_grid_title">Compact recents</string>
+-    <string name="plait_recents_grid_summary">Two rows of small cards that scroll sideways, with Close all at the bottom. Off: one large card at a time</string>
++    <string name="plait_recents_grid_summary">Two rows of small cards that scroll sideways. Off: one large card at a time</string>
+     <string name="plait_recents_left_title">Button left of the app icon</string>
+     <string name="plait_recents_right_title">Button right of the app icon</string>
+     <string name="plait_recents_help">Touch and hold an app\'s icon in Recents for all of its actions. Swipe a card up to close it.</string>
+diff --git a/res/xml/plait_recents.xml b/res/xml/plait_recents.xml
+index a0612d2..cfb8dda 100644
+--- a/res/xml/plait_recents.xml
++++ b/res/xml/plait_recents.xml
+@@ -17,7 +17,6 @@
+         android:title="@string/plait_recents_left_title"
+         android:entries="@array/plait_recents_action_entries"
+         android:entryValues="@array/plait_recents_action_values"
+-        android:dependency="plait_recents_grid"
+         settings:controller="com.android.settings.plait.PlaitListController" />
+     <ListPreference
+         android:key="plait_recents_right_action"
+@@ -25,7 +24,6 @@
+         android:title="@string/plait_recents_right_title"
+         android:entries="@array/plait_recents_action_entries"
+         android:entryValues="@array/plait_recents_action_values"
+-        android:dependency="plait_recents_grid"
+         settings:controller="com.android.settings.plait.PlaitListController" />
+     <com.android.settingslib.widget.FooterPreference
+         android:key="plait_recents_footer"
+-- 
+2.56.1
+
