@@ -11,7 +11,7 @@
 #        plait-os apps/calendar                -> apps/plait-calendar/
 #        plait-os scripts docs branding release README.md -> plait-os/   (the maintainer's own tooling; not mocks/research)
 #        each app repo in APPS                 -> apps/<repo>/ (minus EXPORT_SKIP)
-#        plait-messaging (on GrapheneOS tag 18) -> apps/plait-messaging/ as one squashed patch
+#        plait-messaging (on GrapheneOS tag 19) -> apps/plait-messaging/ as one squashed patch
 #        plait-tailscale (on Tailscale 6dce0b211) -> apps/plait-tailscale/ as a patch series
 #      Files that exist only in the public repo (LICENSE, .gitignore) are kept;
 #   4. checks the result (commit identity, no key files, no private strings, no huge files), then commits and pushes it.
@@ -35,7 +35,7 @@ OWN_REMOTE=(angel-launcher)                                    # pushed to githu
 APPS=(plait-backup plait-broker plait-design plait-shares loudness-boost plait-music plait-listen plait-battery-lab plait-connect)
 # Tracked files left out of the public copy: Connect's review screenshots (36 MB) and KDE's public debug keystore
 declare -A EXPORT_SKIP=([plait-connect]="docs/shots debug.keystore")
-MESSAGING_BASE=18
+MESSAGING_BASE=19
 TAILSCALE_BASE=6dce0b211
 ALL=(plait-os "${OWN_REMOTE[@]}" "${APPS[@]}" plait-messaging plait-tailscale)
 

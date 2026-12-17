@@ -22,7 +22,7 @@ The apps built into the ROM; `build-apps.sh` builds them into `vendor/plait` (th
 | Plait Backup | `apps/plait-backup` (ROM build: `./gradlew assembleRelease -PplaitRom=true`, no root fallback) |
 | Plait Calendar | `apps/plait-calendar` |
 | Network shares | `apps/plait-shares` |
-| Plait Messages | `apps/plait-messaging` (a patch series on [GrapheneOS Messaging](https://github.com/GrapheneOS/Messaging), tag `18`) |
+| Plait Messages | `apps/plait-messaging` (a patch series on [GrapheneOS Messaging](https://github.com/GrapheneOS/Messaging), tag `19`) |
 | Plait Broker, Plait Shield, Plait Scan | `apps/plait-broker` (modules `broker`, `shield`, `scanner`) |
 | System tunnels (Tailscale and WireGuard for the whole phone, driven by Shield) | `apps/plait-tailscale` (a patch series on [Tailscale](https://github.com/tailscale/tailscale), commit `6dce0b211`; builds `tailscaled` and `plait-tunnels`) |
 | Connect: KDE Connect for Android's back end with a PlaitOS front end (works with KDE Connect; not affiliated with KDE) | `apps/plait-connect` (GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted-GPL, like KDE Connect; `docs/UPSTREAM-DIFF.md` lists every change to KDE's code) |

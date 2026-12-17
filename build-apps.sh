@@ -18,7 +18,7 @@ VENDOR="$(realpath "${1:-$HERE/vendor/plait}")"
 export ANDROID_HOME="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-$HOME/Android/Sdk}}"
 # GrapheneOS Messaging, the base of Plait Messages (apps/plait-messaging is a patch series on this tag)
 MESSAGING_URL="${MESSAGING_URL:-https://github.com/GrapheneOS/Messaging.git}"
-MESSAGING_TAG="${MESSAGING_TAG:-18}"
+MESSAGING_TAG="${MESSAGING_TAG:-19}"
 # Tailscale, the base of the system tunnels (apps/plait-tailscale is a patch series on this commit)
 TAILSCALE_URL="${TAILSCALE_URL:-https://github.com/tailscale/tailscale.git}"
 TAILSCALE_COMMIT="${TAILSCALE_COMMIT:-6dce0b211825c52461325f914f842e9521e41e48}"
