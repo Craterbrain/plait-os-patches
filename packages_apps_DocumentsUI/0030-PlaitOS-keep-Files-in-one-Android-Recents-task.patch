@@ -1,4 +1,4 @@
-From e6f84016fbd74f999e71f2dfe31af40d825e27c7 Mon Sep 17 00:00:00 2001
+From 88fae5a0d8437b5228e013c86eb4ba295519763c Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 09:06:08 -0600
 Subject: [PATCH] PlaitOS: keep Files in one Android Recents task
@@ -12,18 +12,18 @@ Subject: [PATCH] PlaitOS: keep Files in one Android Recents task
  5 files changed, 55 insertions(+), 81 deletions(-)
 
 diff --git a/AndroidManifest.xml b/AndroidManifest.xml
-index 324e2a8..eb38f87 100644
+index b9e157f..4afa8da 100644
 --- a/AndroidManifest.xml
 +++ b/AndroidManifest.xml
-@@ -160,6 +160,7 @@
+@@ -166,6 +166,7 @@
  
          <activity
              android:name=".files.LauncherActivity"
 +            android:excludeFromRecents="true"
              android:label="@string/launcher_label"
              android:taskAffinity=""
-             android:theme="@android:style/Theme.NoDisplay">
-@@ -179,9 +180,6 @@
+             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize"
+@@ -186,9 +187,6 @@
              android:exported="true"
              android:resizeableActivity="true"
              android:taskAffinity="">
@@ -32,8 +32,8 @@ index 324e2a8..eb38f87 100644
 -                android:value="true"/>
              <intent-filter>
                  <action android:name="android.intent.action.MAIN" />
-                 <category android:name="android.intent.category.LAUNCHER" />
-@@ -191,15 +189,12 @@
+                 <category android:name="android.intent.category.DEFAULT" />
+@@ -199,15 +197,12 @@
  
          <activity
              android:name=".files.FilesActivity"
@@ -52,7 +52,7 @@ index 324e2a8..eb38f87 100644
              <intent-filter>
                  <action android:name="android.intent.action.MAIN" />
              </intent-filter>
-@@ -251,6 +246,8 @@
+@@ -274,6 +269,8 @@
          <!-- PlaitOS: the Files text viewer and editor; opens text files and takes shared text -->
          <activity
              android:name=".text.PlaitTextActivity"
@@ -74,7 +74,7 @@ index e2bf5e1..6ebabc8 100644
      <string name="plait_open_with">Open with</string>
      <string name="plait_built_in">Built into Files</string>
 diff --git a/src/com/android/documentsui/files/FilesActivity.java b/src/com/android/documentsui/files/FilesActivity.java
-index 21bf91c..9cfae86 100644
+index bf9a042..e6e0ea9 100644
 --- a/src/com/android/documentsui/files/FilesActivity.java
 +++ b/src/com/android/documentsui/files/FilesActivity.java
 @@ -19,6 +19,7 @@ package com.android.documentsui.files;
@@ -84,8 +84,8 @@ index 21bf91c..9cfae86 100644
 +import static com.android.documentsui.base.Shared.EXTRA_STACK;
  import static com.android.documentsui.base.SharedMinimal.DEBUG;
  import static com.android.documentsui.util.FlagUtils.isUseApprovedDocumentHandlerEnabled;
- import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
-@@ -373,6 +374,36 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
+ import static com.android.documentsui.util.FlagUtils.isUseCustomMenuEnabled;
+@@ -405,6 +406,36 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
          presentFileErrors(icicle, intent);
      }
  
@@ -246,7 +246,7 @@ index 855288e..6fa2b76 100644
          Intent intent = new Intent(activity, FilesActivity.class);
          intent.setData(buildLaunchUri());
 diff --git a/src/com/android/documentsui/files/MenuManager.java b/src/com/android/documentsui/files/MenuManager.java
-index e122829..ac1d375 100644
+index 0565bc4..431ae89 100644
 --- a/src/com/android/documentsui/files/MenuManager.java
 +++ b/src/com/android/documentsui/files/MenuManager.java
 @@ -136,7 +136,7 @@ public final class MenuManager extends com.android.documentsui.MenuManager {
@@ -258,7 +258,7 @@ index e122829..ac1d375 100644
                          KeyEvent.KEYCODE_N,
                          KeyEvent.META_CTRL_ON));
          if (isUseMaterial3FlagEnabled()) {
-@@ -180,7 +180,7 @@ public final class MenuManager extends com.android.documentsui.MenuManager {
+@@ -211,7 +211,7 @@ public final class MenuManager extends com.android.documentsui.MenuManager {
  
      @Override
      protected void updateNewWindow(MenuItem newWindow) {
@@ -267,7 +267,7 @@ index e122829..ac1d375 100644
          Menus.setEnabledAndVisible(newWindow, !isUseMaterial3FlagEnabled());
      }
  
-@@ -217,6 +217,7 @@ public final class MenuManager extends com.android.documentsui.MenuManager {
+@@ -248,6 +248,7 @@ public final class MenuManager extends com.android.documentsui.MenuManager {
      @Override
      protected void updateOpenInNewWindow(
              MenuItem openInNewWindow, SelectionDetails selectionDetails) {
@@ -275,7 +275,7 @@ index e122829..ac1d375 100644
          Menus.setEnabledAndVisible(
                  openInNewWindow,
                  selectionDetails.size() == 1
-@@ -226,6 +227,7 @@ public final class MenuManager extends com.android.documentsui.MenuManager {
+@@ -257,6 +258,7 @@ public final class MenuManager extends com.android.documentsui.MenuManager {
  
      @Override
      protected void updateOpenInNewWindow(MenuItem openInNewWindow, SidebarEntryItemInfo itemInfo) {
@@ -283,3 +283,6 @@ index e122829..ac1d375 100644
          assert openInNewWindow.isVisible() && openInNewWindow.isEnabled();
      }
  
+-- 
+2.56.1
+

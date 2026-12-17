@@ -1,7 +1,7 @@
-From 461ea74963c7ba46f47a3c9ed5002f228c09feba Mon Sep 17 00:00:00 2001
+From 673e31e631a574680c917697adca5f63440dc2a2 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sun, 15 Nov 2026 10:10:13 -0600
-Subject: [PATCH 13/14] PlaitOS: Slim Recents settings
+Subject: [PATCH] PlaitOS: Slim Recents settings
 
 A Slim Recents page (on/off, panel side, screenshots, apps shown, panel
 width, free memory, and how to use it), linked from the PlaitOS rows of
@@ -24,7 +24,7 @@ Claude-Session: https://claude.ai/code/session_01WNZzm3ssZ7eH5QDg4P9AiP
  create mode 100644 src/com/android/settings/plait/PlaitSlimRecentsFragment.java
 
 diff --git a/res/values/plait_arrays.xml b/res/values/plait_arrays.xml
-index bea946d..49ea95d 100644
+index bea946df..49ea95dc 100644
 --- a/res/values/plait_arrays.xml
 +++ b/res/values/plait_arrays.xml
 @@ -192,4 +192,37 @@
@@ -66,7 +66,7 @@ index bea946d..49ea95d 100644
 +    </string-array>
  </resources>
 diff --git a/res/values/plait_strings.xml b/res/values/plait_strings.xml
-index 1536755..c7e285c 100644
+index 15367559..c7e285cc 100644
 --- a/res/values/plait_strings.xml
 +++ b/res/values/plait_strings.xml
 @@ -116,6 +116,27 @@
@@ -98,7 +98,7 @@ index 1536755..c7e285c 100644
      <string name="plait_default_entry">Default</string>
      <string name="plait_off">Off</string>
 diff --git a/res/xml/button_navigation_settings.xml b/res/xml/button_navigation_settings.xml
-index ecb01df..fab6254 100644
+index ecb01dfb..fab62548 100644
 --- a/res/xml/button_navigation_settings.xml
 +++ b/res/xml/button_navigation_settings.xml
 @@ -42,6 +42,12 @@
@@ -115,7 +115,7 @@ index ecb01df..fab6254 100644
              android:key="plait_home_long_press_action"
              android:icon="@drawable/ic_plait_sysbar_home"
 diff --git a/res/xml/plait_buttons.xml b/res/xml/plait_buttons.xml
-index fee4665..9f91ae6 100644
+index fee46656..9f91ae6e 100644
 --- a/res/xml/plait_buttons.xml
 +++ b/res/xml/plait_buttons.xml
 @@ -23,4 +23,10 @@
@@ -131,7 +131,7 @@ index fee4665..9f91ae6 100644
  </PreferenceScreen>
 diff --git a/res/xml/plait_slim_recents.xml b/res/xml/plait_slim_recents.xml
 new file mode 100644
-index 0000000..e19fa45
+index 00000000..e19fa45d
 --- /dev/null
 +++ b/res/xml/plait_slim_recents.xml
 @@ -0,0 +1,57 @@
@@ -193,7 +193,7 @@ index 0000000..e19fa45
 +        android:selectable="false" />
 +</PreferenceScreen>
 diff --git a/src/com/android/settings/plait/PlaitSettings.kt b/src/com/android/settings/plait/PlaitSettings.kt
-index f9190c8..2a15b22 100644
+index f9190c8e..2a15b228 100644
 --- a/src/com/android/settings/plait/PlaitSettings.kt
 +++ b/src/com/android/settings/plait/PlaitSettings.kt
 @@ -41,6 +41,13 @@ object PlaitSettings {
@@ -212,7 +212,7 @@ index f9190c8..2a15b22 100644
              // Status bar
 diff --git a/src/com/android/settings/plait/PlaitSlimRecentsFragment.java b/src/com/android/settings/plait/PlaitSlimRecentsFragment.java
 new file mode 100644
-index 0000000..72b2619
+index 00000000..72b2619b
 --- /dev/null
 +++ b/src/com/android/settings/plait/PlaitSlimRecentsFragment.java
 @@ -0,0 +1,37 @@
@@ -254,5 +254,5 @@ index 0000000..72b2619
 +            new BaseSearchIndexProvider(R.xml.plait_slim_recents);
 +}
 -- 
-2.56.0
+2.56.1
 

@@ -1,0 +1,51 @@
+From 114fc5c4a8cee5386563aac33713f522beaa2f8a Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Thu, 17 Dec 2026 10:13:40 -0600
+Subject: [PATCH] PlaitOS: build the screenshot controller after the pixels are
+ captured
+
+A cold start's window context and view inflation no longer delay the moment the screen is grabbed.
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ .../systemui/screenshot/TakeScreenshotExecutor.kt        | 9 +++++----
+ 1 file changed, 5 insertions(+), 4 deletions(-)
+
+diff --git a/packages/SystemUI/src/com/android/systemui/screenshot/TakeScreenshotExecutor.kt b/packages/SystemUI/src/com/android/systemui/screenshot/TakeScreenshotExecutor.kt
+index c1b1382a5..57e929065 100644
+--- a/packages/SystemUI/src/com/android/systemui/screenshot/TakeScreenshotExecutor.kt
++++ b/packages/SystemUI/src/com/android/systemui/screenshot/TakeScreenshotExecutor.kt
+@@ -99,9 +99,10 @@ constructor(
+         requestCallback: RequestCallback,
+     ) {
+         val display = getDisplayToScreenshot(screenshotRequest)
+-        val screenshotHandler = getScreenshotController(display)
++        // The controller (window context and inflated views) is built only after the pixels are captured, so a
++        // cold start's view inflation no longer delays the moment the screen is grabbed.
+         dispatchToController(
+-            screenshotHandler,
++            { getScreenshotController(display) },
+             ScreenshotData.fromRequest(
+                 screenshotRequest,
+                 display.displayId,
+@@ -114,7 +115,7 @@ constructor(
+ 
+     /** All logging should be triggered only by this method. */
+     private suspend fun dispatchToController(
+-        screenshotHandler: ScreenshotHandler,
++        screenshotHandlerProvider: () -> ScreenshotHandler,
+         rawScreenshotData: ScreenshotData,
+         onSaved: (Uri?) -> Unit,
+         callback: RequestCallback,
+@@ -132,7 +133,7 @@ constructor(
+         logScreenshotRequested(screenshotData)
+         Log.d(TAG, "Screenshot request: $screenshotData")
+         try {
+-            screenshotHandler.handleScreenshot(screenshotData, onSaved, callback)
++            screenshotHandlerProvider().handleScreenshot(screenshotData, onSaved, callback)
+         } catch (e: IllegalStateException) {
+             Log.e(TAG, "Error while ScreenshotController was handling ScreenshotData!", e)
+             onFailedScreenshotRequest(screenshotData, callback)
+-- 
+2.56.1
+

@@ -1,4 +1,4 @@
-From 996a5b860b2cd308e2de2a9fb9f780da25f5b56f Mon Sep 17 00:00:00 2001
+From ac37ce8a5f411f5d88700dd8917f4fb637a4f5c9 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 22:21:25 -0600
 Subject: [PATCH] PlaitOS: title and tab bar colours; share sheet hands storage
@@ -25,7 +25,7 @@ Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
  6 files changed, 49 insertions(+), 7 deletions(-)
 
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/layout/directory_app_bar_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/layout/directory_app_bar_m3.xml
-index dc76bf8..dceb8d8 100644
+index f4f9139..3974e02 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/layout/directory_app_bar_m3.xml
 +++ b/res/flag(com.android.documentsui.flags.use_material3)/layout/directory_app_bar_m3.xml
 @@ -21,6 +21,8 @@
@@ -48,7 +48,7 @@ index dc76bf8..dceb8d8 100644
                  android:layout_height="wrap_content"
                  app:dividerColor="?attr/colorSurfaceContainer"
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/values/styles_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/values/styles_m3.xml
-index f38481c..bd03c9c 100644
+index 688b09e..ac883c2 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/values/styles_m3.xml
 +++ b/res/flag(com.android.documentsui.flags.use_material3)/values/styles_m3.xml
 @@ -16,7 +16,8 @@
@@ -68,12 +68,12 @@ index f38481c..bd03c9c 100644
 +        <item name="android:tint">?attr/colorOnSurface</item>
      </style>
  
-     <style name="OverflowMenuStyleM3" parent="@style/Widget.Material3.PopupMenu.Overflow">
+     <!-- Remove this after use_custom_menu flag is fully launched. -->
 diff --git a/src/com/android/documentsui/BaseActivity.java b/src/com/android/documentsui/BaseActivity.java
-index 0c7af55..761c45c 100644
+index 2c46249..58f1ba7 100644
 --- a/src/com/android/documentsui/BaseActivity.java
 +++ b/src/com/android/documentsui/BaseActivity.java
-@@ -741,6 +741,13 @@ public abstract class BaseActivity
+@@ -777,6 +777,13 @@ public abstract class BaseActivity
       * applies there; folder actions (view, sort, new folder, select all) come back in a folder.
       */
      protected final void plaitPrepareMenu(Menu menu) {
@@ -152,10 +152,10 @@ index baec73c..63ffaaa 100644
              }
          }, LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT))
 diff --git a/src/com/android/documentsui/files/ActionHandler.java b/src/com/android/documentsui/files/ActionHandler.java
-index d719909..2cdd55e 100644
+index a21800b..0edf867 100644
 --- a/src/com/android/documentsui/files/ActionHandler.java
 +++ b/src/com/android/documentsui/files/ActionHandler.java
-@@ -611,6 +611,10 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
+@@ -653,6 +653,10 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
              return;
          }
  
@@ -166,7 +166,7 @@ index d719909..2cdd55e 100644
          Intent chooserIntent =
                  Intent.createChooser(intent, mActivity.getResources().getText(R.string.share_via));
  
-@@ -626,11 +630,19 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
+@@ -668,11 +672,19 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
          return context.getPackageManager().queryIntentActivities(probe, 0).isEmpty() ? null : probe;
      }
  
@@ -188,7 +188,7 @@ index d719909..2cdd55e 100644
                  intent.putExtra(Intent.EXTRA_STREAM, wrapped);
                  intent.setClipData(android.content.ClipData.newRawUri("", wrapped));
              }
-@@ -639,7 +651,7 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
+@@ -681,7 +693,7 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
                      intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri.class);
              if (docs != null && !docs.isEmpty()) {
                  java.util.ArrayList<Uri> wrapped = new java.util.ArrayList<>();
@@ -197,7 +197,7 @@ index d719909..2cdd55e 100644
                  intent.putParcelableArrayListExtra(Intent.EXTRA_STREAM, wrapped);
                  android.content.ClipData clip = android.content.ClipData.newRawUri("", wrapped.get(0));
                  for (int i = 1; i < wrapped.size(); i++) clip.addItem(new android.content.ClipData.Item(wrapped.get(i)));
-@@ -663,7 +675,7 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
+@@ -705,7 +717,7 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
          intent.setPackage(LOCALSEND);
          // LocalSend can't read storage document addresses (it maps them to a wrong path); hand it
          // read-only stand-ins it copies through a stream, like FX's FileProvider addresses

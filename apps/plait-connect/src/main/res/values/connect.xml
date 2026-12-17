@@ -79,4 +79,6 @@ SPDX-License-Identifier: GPL-2.0-only OR GPL-3.0-only OR LicenseRef-KDE-Accepted
     <item type="drawable" name="share_plugin_action_24dp">@drawable/ps_folder_shared</item>
     <item type="drawable" name="touchpad_plugin_action_24dp">@drawable/ps_mouse</item>
     <item type="drawable" name="tv_remote_24px">@drawable/ps_settings_remote</item>
+    <string name="connect_remove_network">Remove network</string>
+    <string name="connect_remove_network_title">Remove %1$s from trusted networks?</string>
 </resources>

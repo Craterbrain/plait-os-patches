@@ -1,7 +1,7 @@
-From 512b52ac7d9837c6ad09ac80c93222b07b4eb315 Mon Sep 17 00:00:00 2001
+From 7a2637272b0a0cd0970399b19634b19d21e42d4b Mon Sep 17 00:00:00 2001
 From: minaripenguin <minaripenguin@users.noreply.github.com>
 Date: Wed, 16 Oct 2024 14:59:00 +0800
-Subject: [PATCH 50/78] AutoAODService: Add null checks to mSharedPreferences
+Subject: [PATCH] AutoAODService: Add null checks to mSharedPreferences
 
 crash:
 10-16 14:49:40.890  1663  1663 E AndroidRuntime: *** FATAL EXCEPTION IN SYSTEM PROCESS: main
@@ -57,5 +57,5 @@ index 89d8557dd..f30ddc1b7 100644
              }
              mHandler.post(() -> initState());
 -- 
-2.56.0
+2.56.1
 

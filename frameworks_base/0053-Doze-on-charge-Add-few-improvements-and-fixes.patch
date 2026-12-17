@@ -1,7 +1,7 @@
-From 51fa789693bfbf625dcba159bcfc2a5e21d79b42 Mon Sep 17 00:00:00 2001
+From 1c2cd9a9bc1c5afd6129f43399d137366067f8b9 Mon Sep 17 00:00:00 2001
 From: Pranav Vashi <neobuddy89@gmail.com>
 Date: Sat, 1 Apr 2023 13:30:59 +0530
-Subject: [PATCH 53/78] Doze-on-charge: Add few improvements and fixes
+Subject: [PATCH] Doze-on-charge: Add few improvements and fixes
 
 * Update detection logic when device is plugged in and is charging.
 * Fix issue in PowerManagerService - mIsPowered is updated dynamically and
@@ -19,10 +19,10 @@ Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
  2 files changed, 24 insertions(+), 4 deletions(-)
 
 diff --git a/core/java/android/hardware/display/AmbientDisplayConfiguration.java b/core/java/android/hardware/display/AmbientDisplayConfiguration.java
-index 069a8503e..2be38a1df 100644
+index 4d51eb0eb..e6c972709 100644
 --- a/core/java/android/hardware/display/AmbientDisplayConfiguration.java
 +++ b/core/java/android/hardware/display/AmbientDisplayConfiguration.java
-@@ -263,6 +263,7 @@ public class AmbientDisplayConfiguration {
+@@ -255,6 +255,7 @@ public class AmbientDisplayConfiguration {
          return alwaysOnEnabledSetting(user) || alwaysOnChargingEnabled(user);
      }
  
@@ -30,7 +30,7 @@ index 069a8503e..2be38a1df 100644
      public boolean alwaysOnEnabledSetting(int user) {
          final boolean alwaysOnEnabled = Settings.Secure.getIntForUser(
                  mContext.getContentResolver(), Settings.Secure.DOZE_ALWAYS_ON,
-@@ -270,6 +271,7 @@ public class AmbientDisplayConfiguration {
+@@ -262,6 +263,7 @@ public class AmbientDisplayConfiguration {
          return alwaysOnEnabled && alwaysOnAvailable() && !accessibilityInversionEnabled(user);
      }
  
@@ -38,7 +38,7 @@ index 069a8503e..2be38a1df 100644
      public boolean alwaysOnChargingEnabledSetting(int user) {
          return Settings.Secure.getIntForUser(mContext.getContentResolver(),
              Settings.Secure.DOZE_ON_CHARGE, 0, user) == 1;
-@@ -279,7 +281,14 @@ public class AmbientDisplayConfiguration {
+@@ -271,7 +273,14 @@ public class AmbientDisplayConfiguration {
          if (alwaysOnChargingEnabledSetting(user)) {
              final Intent intent = mContext.registerReceiver(null, sIntentFilter, Context.RECEIVER_NOT_EXPORTED);
              if (intent != null) {
@@ -55,10 +55,10 @@ index 069a8503e..2be38a1df 100644
          }
          return false;
 diff --git a/services/core/java/com/android/server/power/PowerManagerService.java b/services/core/java/com/android/server/power/PowerManagerService.java
-index 1af0a1272..715aa8dee 100644
+index ca4ebc8f5..697b88c5c 100644
 --- a/services/core/java/com/android/server/power/PowerManagerService.java
 +++ b/services/core/java/com/android/server/power/PowerManagerService.java
-@@ -727,6 +727,9 @@ public final class PowerManagerService extends SystemService
+@@ -689,6 +689,9 @@ public final class PowerManagerService extends SystemService
      // True if always on display is enabled
      private boolean mAlwaysOnEnabled;
  
@@ -68,7 +68,7 @@ index 1af0a1272..715aa8dee 100644
      // True if double tap to wake is enabled
      private boolean mDoubleTapWakeEnabled;
  
-@@ -1587,6 +1590,9 @@ public final class PowerManagerService extends SystemService
+@@ -1600,6 +1603,9 @@ public final class PowerManagerService extends SystemService
          resolver.registerContentObserver(Settings.Secure.getUriFor(
                  Settings.Secure.DOZE_ALWAYS_ON),
                  false, mSettingsObserver, UserHandle.USER_ALL);
@@ -78,7 +78,7 @@ index 1af0a1272..715aa8dee 100644
          resolver.registerContentObserver(Settings.Secure.getUriFor(
                  Settings.Secure.DOUBLE_TAP_TO_WAKE),
                  false, mSettingsObserver, UserHandle.USER_ALL);
-@@ -1702,9 +1708,9 @@ public final class PowerManagerService extends SystemService
+@@ -1682,9 +1688,9 @@ public final class PowerManagerService extends SystemService
                  Settings.Global.STAY_ON_WHILE_PLUGGED_IN, BatteryManager.BATTERY_PLUGGED_AC);
          mTheaterModeEnabled = Settings.Global.getInt(mContext.getContentResolver(),
                  Settings.Global.THEATER_MODE_ON, 0) == 1;
@@ -91,7 +91,7 @@ index 1af0a1272..715aa8dee 100644
  
          if (mSupportsDoubleTapWakeConfig) {
              boolean doubleTapWakeEnabled = Settings.Secure.getIntForUser(resolver,
-@@ -3001,6 +3007,11 @@ public final class PowerManagerService extends SystemService
+@@ -3018,6 +3024,11 @@ public final class PowerManagerService extends SystemService
              return false;
          }
  
@@ -104,5 +104,5 @@ index 1af0a1272..715aa8dee 100644
          return true;
      }
 -- 
-2.56.0
+2.56.1
 

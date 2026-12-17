@@ -1,7 +1,7 @@
-From 0475a890dc0728cb398cd656401f4ac2beabc7bb Mon Sep 17 00:00:00 2001
+From ebbad1eeed5534db70432d54c4121f3fc2d4e45d Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 21:57:34 -0600
-Subject: [PATCH 39/39] PlaitOS: group file rows with inset dividers
+Subject: [PATCH] PlaitOS: group file rows with inset dividers
 
 ---
  .../dirlist/ListDocumentHolder.java           | 39 +++++++++++++++++++
@@ -9,10 +9,10 @@ Subject: [PATCH 39/39] PlaitOS: group file rows with inset dividers
  2 files changed, 50 insertions(+)
 
 diff --git a/src/com/android/documentsui/dirlist/ListDocumentHolder.java b/src/com/android/documentsui/dirlist/ListDocumentHolder.java
-index 5d32f5e..694954c 100644
+index 76fb0cd..19b580f 100644
 --- a/src/com/android/documentsui/dirlist/ListDocumentHolder.java
 +++ b/src/com/android/documentsui/dirlist/ListDocumentHolder.java
-@@ -150,6 +150,45 @@ final class ListDocumentHolder extends DocumentHolder {
+@@ -166,6 +166,45 @@ final class ListDocumentHolder extends DocumentHolder {
          mIconBadge.setImageDrawable(drawable);
      }
  

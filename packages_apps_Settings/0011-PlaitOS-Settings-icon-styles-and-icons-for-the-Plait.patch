@@ -1,8 +1,7 @@
-From 59a3335a56879c8d1982c30f5e367062d4302330 Mon Sep 17 00:00:00 2001
+From 95db3a54060681b8ea732db811cdc479539f5798 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sun, 15 Nov 2026 09:40:27 -0600
-Subject: [PATCH 11/14] PlaitOS: Settings icon styles and icons for the PlaitOS
- rows
+Subject: [PATCH] PlaitOS: Settings icon styles and icons for the PlaitOS rows
 
 - PlaitIconStyler (new code, inspired by crDroid's "Settings style"
   options): restyles row icons on every page and the home page tiles in one
@@ -123,7 +122,7 @@ Claude-Session: https://claude.ai/code/session_01WNZzm3ssZ7eH5QDg4P9AiP
 
 diff --git a/res/drawable/ic_plait_ambient.xml b/res/drawable/ic_plait_ambient.xml
 new file mode 100644
-index 0000000..59e8cfd
+index 00000000..59e8cfd4
 --- /dev/null
 +++ b/res/drawable/ic_plait_ambient.xml
 @@ -0,0 +1,27 @@
@@ -156,7 +155,7 @@ index 0000000..59e8cfd
 +</vector>
 diff --git a/res/drawable/ic_plait_answer_call.xml b/res/drawable/ic_plait_answer_call.xml
 new file mode 100644
-index 0000000..1ef7091
+index 00000000..1ef70910
 --- /dev/null
 +++ b/res/drawable/ic_plait_answer_call.xml
 @@ -0,0 +1,27 @@
@@ -189,7 +188,7 @@ index 0000000..1ef7091
 +</vector>
 diff --git a/res/drawable/ic_plait_battery.xml b/res/drawable/ic_plait_battery.xml
 new file mode 100644
-index 0000000..a84efd7
+index 00000000..a84efd77
 --- /dev/null
 +++ b/res/drawable/ic_plait_battery.xml
 @@ -0,0 +1,27 @@
@@ -222,7 +221,7 @@ index 0000000..a84efd7
 +</vector>
 diff --git a/res/drawable/ic_plait_battery_charging.xml b/res/drawable/ic_plait_battery_charging.xml
 new file mode 100644
-index 0000000..a3a38e4
+index 00000000..a3a38e49
 --- /dev/null
 +++ b/res/drawable/ic_plait_battery_charging.xml
 @@ -0,0 +1,27 @@
@@ -255,7 +254,7 @@ index 0000000..a3a38e4
 +</vector>
 diff --git a/res/drawable/ic_plait_battery_plus.xml b/res/drawable/ic_plait_battery_plus.xml
 new file mode 100644
-index 0000000..e22f722
+index 00000000..e22f722c
 --- /dev/null
 +++ b/res/drawable/ic_plait_battery_plus.xml
 @@ -0,0 +1,27 @@
@@ -288,7 +287,7 @@ index 0000000..e22f722
 +</vector>
 diff --git a/res/drawable/ic_plait_brightness.xml b/res/drawable/ic_plait_brightness.xml
 new file mode 100644
-index 0000000..413dd57
+index 00000000..413dd579
 --- /dev/null
 +++ b/res/drawable/ic_plait_brightness.xml
 @@ -0,0 +1,27 @@
@@ -321,7 +320,7 @@ index 0000000..413dd57
 +</vector>
 diff --git a/res/drawable/ic_plait_brightness_auto.xml b/res/drawable/ic_plait_brightness_auto.xml
 new file mode 100644
-index 0000000..881420e
+index 00000000..881420e4
 --- /dev/null
 +++ b/res/drawable/ic_plait_brightness_auto.xml
 @@ -0,0 +1,27 @@
@@ -354,7 +353,7 @@ index 0000000..881420e
 +</vector>
 diff --git a/res/drawable/ic_plait_brightness_thumb.xml b/res/drawable/ic_plait_brightness_thumb.xml
 new file mode 100644
-index 0000000..ad4a478
+index 00000000..ad4a4780
 --- /dev/null
 +++ b/res/drawable/ic_plait_brightness_thumb.xml
 @@ -0,0 +1,28 @@
@@ -388,7 +387,7 @@ index 0000000..ad4a478
 +</vector>
 diff --git a/res/drawable/ic_plait_call_ring.xml b/res/drawable/ic_plait_call_ring.xml
 new file mode 100644
-index 0000000..a1c51a7
+index 00000000..a1c51a78
 --- /dev/null
 +++ b/res/drawable/ic_plait_call_ring.xml
 @@ -0,0 +1,27 @@
@@ -421,7 +420,7 @@ index 0000000..a1c51a7
 +</vector>
 diff --git a/res/drawable/ic_plait_clock.xml b/res/drawable/ic_plait_clock.xml
 new file mode 100644
-index 0000000..90a9ca1
+index 00000000..90a9ca12
 --- /dev/null
 +++ b/res/drawable/ic_plait_clock.xml
 @@ -0,0 +1,27 @@
@@ -454,7 +453,7 @@ index 0000000..90a9ca1
 +</vector>
 diff --git a/res/drawable/ic_plait_compact_notifications.xml b/res/drawable/ic_plait_compact_notifications.xml
 new file mode 100644
-index 0000000..d32f59d
+index 00000000..d32f59dc
 --- /dev/null
 +++ b/res/drawable/ic_plait_compact_notifications.xml
 @@ -0,0 +1,27 @@
@@ -487,7 +486,7 @@ index 0000000..d32f59d
 +</vector>
 diff --git a/res/drawable/ic_plait_controls_icon.xml b/res/drawable/ic_plait_controls_icon.xml
 new file mode 100644
-index 0000000..0136a7f
+index 00000000..0136a7f0
 --- /dev/null
 +++ b/res/drawable/ic_plait_controls_icon.xml
 @@ -0,0 +1,27 @@
@@ -520,7 +519,7 @@ index 0000000..0136a7f
 +</vector>
 diff --git a/res/drawable/ic_plait_double_tap.xml b/res/drawable/ic_plait_double_tap.xml
 new file mode 100644
-index 0000000..abe3b68
+index 00000000..abe3b68d
 --- /dev/null
 +++ b/res/drawable/ic_plait_double_tap.xml
 @@ -0,0 +1,27 @@
@@ -553,7 +552,7 @@ index 0000000..abe3b68
 +</vector>
 diff --git a/res/drawable/ic_plait_download.xml b/res/drawable/ic_plait_download.xml
 new file mode 100644
-index 0000000..0d85ff3
+index 00000000..0d85ff3d
 --- /dev/null
 +++ b/res/drawable/ic_plait_download.xml
 @@ -0,0 +1,27 @@
@@ -586,7 +585,7 @@ index 0000000..0d85ff3
 +</vector>
 diff --git a/res/drawable/ic_plait_flashlight.xml b/res/drawable/ic_plait_flashlight.xml
 new file mode 100644
-index 0000000..bae90b9
+index 00000000..bae90b96
 --- /dev/null
 +++ b/res/drawable/ic_plait_flashlight.xml
 @@ -0,0 +1,27 @@
@@ -619,7 +618,7 @@ index 0000000..bae90b9
 +</vector>
 diff --git a/res/drawable/ic_plait_grid_view.xml b/res/drawable/ic_plait_grid_view.xml
 new file mode 100644
-index 0000000..0314ba4
+index 00000000..0314ba47
 --- /dev/null
 +++ b/res/drawable/ic_plait_grid_view.xml
 @@ -0,0 +1,27 @@
@@ -652,7 +651,7 @@ index 0000000..0314ba4
 +</vector>
 diff --git a/res/drawable/ic_plait_headsup.xml b/res/drawable/ic_plait_headsup.xml
 new file mode 100644
-index 0000000..f96619e
+index 00000000..f96619ed
 --- /dev/null
 +++ b/res/drawable/ic_plait_headsup.xml
 @@ -0,0 +1,27 @@
@@ -685,7 +684,7 @@ index 0000000..f96619e
 +</vector>
 diff --git a/res/drawable/ic_plait_kill.xml b/res/drawable/ic_plait_kill.xml
 new file mode 100644
-index 0000000..e5f4533
+index 00000000..e5f45338
 --- /dev/null
 +++ b/res/drawable/ic_plait_kill.xml
 @@ -0,0 +1,27 @@
@@ -719,7 +718,7 @@ index 0000000..e5f4533
 \ No newline at end of file
 diff --git a/res/drawable/ic_plait_lock_outline.xml b/res/drawable/ic_plait_lock_outline.xml
 new file mode 100644
-index 0000000..230e0db
+index 00000000..230e0dbc
 --- /dev/null
 +++ b/res/drawable/ic_plait_lock_outline.xml
 @@ -0,0 +1,27 @@
@@ -752,7 +751,7 @@ index 0000000..230e0db
 +</vector>
 diff --git a/res/drawable/ic_plait_music.xml b/res/drawable/ic_plait_music.xml
 new file mode 100644
-index 0000000..b2ac6be
+index 00000000..b2ac6bed
 --- /dev/null
 +++ b/res/drawable/ic_plait_music.xml
 @@ -0,0 +1,27 @@
@@ -785,7 +784,7 @@ index 0000000..b2ac6be
 +</vector>
 diff --git a/res/drawable/ic_plait_navbar_layout.xml b/res/drawable/ic_plait_navbar_layout.xml
 new file mode 100644
-index 0000000..997935e
+index 00000000..997935eb
 --- /dev/null
 +++ b/res/drawable/ic_plait_navbar_layout.xml
 @@ -0,0 +1,27 @@
@@ -818,7 +817,7 @@ index 0000000..997935e
 +</vector>
 diff --git a/res/drawable/ic_plait_network.xml b/res/drawable/ic_plait_network.xml
 new file mode 100644
-index 0000000..e31b7e9
+index 00000000..e31b7e9c
 --- /dev/null
 +++ b/res/drawable/ic_plait_network.xml
 @@ -0,0 +1,27 @@
@@ -851,7 +850,7 @@ index 0000000..e31b7e9
 +</vector>
 diff --git a/res/drawable/ic_plait_pocket.xml b/res/drawable/ic_plait_pocket.xml
 new file mode 100644
-index 0000000..2e5380d
+index 00000000..2e5380db
 --- /dev/null
 +++ b/res/drawable/ic_plait_pocket.xml
 @@ -0,0 +1,27 @@
@@ -884,7 +883,7 @@ index 0000000..2e5380d
 +</vector>
 diff --git a/res/drawable/ic_plait_qs_tile.xml b/res/drawable/ic_plait_qs_tile.xml
 new file mode 100644
-index 0000000..b6ce253
+index 00000000..b6ce253f
 --- /dev/null
 +++ b/res/drawable/ic_plait_qs_tile.xml
 @@ -0,0 +1,27 @@
@@ -917,7 +916,7 @@ index 0000000..b6ce253
 +</vector>
 diff --git a/res/drawable/ic_plait_restart.xml b/res/drawable/ic_plait_restart.xml
 new file mode 100644
-index 0000000..d71d62e
+index 00000000..d71d62e8
 --- /dev/null
 +++ b/res/drawable/ic_plait_restart.xml
 @@ -0,0 +1,30 @@
@@ -953,7 +952,7 @@ index 0000000..d71d62e
 +</vector>
 diff --git a/res/drawable/ic_plait_settings_powermenu.xml b/res/drawable/ic_plait_settings_powermenu.xml
 new file mode 100644
-index 0000000..d5d8929
+index 00000000..d5d8929a
 --- /dev/null
 +++ b/res/drawable/ic_plait_settings_powermenu.xml
 @@ -0,0 +1,27 @@
@@ -986,7 +985,7 @@ index 0000000..d5d8929
 +</vector>
 diff --git a/res/drawable/ic_plait_settings_sound.xml b/res/drawable/ic_plait_settings_sound.xml
 new file mode 100644
-index 0000000..ff40175
+index 00000000..ff401754
 --- /dev/null
 +++ b/res/drawable/ic_plait_settings_sound.xml
 @@ -0,0 +1,27 @@
@@ -1019,7 +1018,7 @@ index 0000000..ff40175
 +</vector>
 diff --git a/res/drawable/ic_plait_smart_pixels.xml b/res/drawable/ic_plait_smart_pixels.xml
 new file mode 100644
-index 0000000..d7be362
+index 00000000..d7be362c
 --- /dev/null
 +++ b/res/drawable/ic_plait_smart_pixels.xml
 @@ -0,0 +1,27 @@
@@ -1052,7 +1051,7 @@ index 0000000..d7be362
 +</vector>
 diff --git a/res/drawable/ic_plait_sysbar_back.xml b/res/drawable/ic_plait_sysbar_back.xml
 new file mode 100644
-index 0000000..0119b0d
+index 00000000..0119b0da
 --- /dev/null
 +++ b/res/drawable/ic_plait_sysbar_back.xml
 @@ -0,0 +1,29 @@
@@ -1088,7 +1087,7 @@ index 0000000..0119b0d
 \ No newline at end of file
 diff --git a/res/drawable/ic_plait_sysbar_home.xml b/res/drawable/ic_plait_sysbar_home.xml
 new file mode 100644
-index 0000000..6c2dfd0
+index 00000000..6c2dfd08
 --- /dev/null
 +++ b/res/drawable/ic_plait_sysbar_home.xml
 @@ -0,0 +1,28 @@
@@ -1123,7 +1122,7 @@ index 0000000..6c2dfd0
 \ No newline at end of file
 diff --git a/res/drawable/ic_plait_sysbar_recent.xml b/res/drawable/ic_plait_sysbar_recent.xml
 new file mode 100644
-index 0000000..ca7e8a8
+index 00000000..ca7e8a8f
 --- /dev/null
 +++ b/res/drawable/ic_plait_sysbar_recent.xml
 @@ -0,0 +1,28 @@
@@ -1158,7 +1157,7 @@ index 0000000..ca7e8a8
 \ No newline at end of file
 diff --git a/res/drawable/ic_plait_tile_medium.xml b/res/drawable/ic_plait_tile_medium.xml
 new file mode 100644
-index 0000000..8629a45
+index 00000000..8629a459
 --- /dev/null
 +++ b/res/drawable/ic_plait_tile_medium.xml
 @@ -0,0 +1,27 @@
@@ -1191,7 +1190,7 @@ index 0000000..8629a45
 +</vector>
 diff --git a/res/drawable/ic_plait_timelapse_cr.xml b/res/drawable/ic_plait_timelapse_cr.xml
 new file mode 100644
-index 0000000..8998964
+index 00000000..8998964e
 --- /dev/null
 +++ b/res/drawable/ic_plait_timelapse_cr.xml
 @@ -0,0 +1,27 @@
@@ -1224,7 +1223,7 @@ index 0000000..8998964
 +</vector>
 diff --git a/res/drawable/ic_plait_timer.xml b/res/drawable/ic_plait_timer.xml
 new file mode 100644
-index 0000000..0716080
+index 00000000..07160800
 --- /dev/null
 +++ b/res/drawable/ic_plait_timer.xml
 @@ -0,0 +1,27 @@
@@ -1257,7 +1256,7 @@ index 0000000..0716080
 +</vector>
 diff --git a/res/drawable/ic_plait_timer_outline.xml b/res/drawable/ic_plait_timer_outline.xml
 new file mode 100644
-index 0000000..ac5175b
+index 00000000..ac5175b0
 --- /dev/null
 +++ b/res/drawable/ic_plait_timer_outline.xml
 @@ -0,0 +1,27 @@
@@ -1290,7 +1289,7 @@ index 0000000..ac5175b
 +</vector>
 diff --git a/res/drawable/ic_plait_timetable.xml b/res/drawable/ic_plait_timetable.xml
 new file mode 100644
-index 0000000..4958b3a
+index 00000000..4958b3a2
 --- /dev/null
 +++ b/res/drawable/ic_plait_timetable.xml
 @@ -0,0 +1,27 @@
@@ -1323,7 +1322,7 @@ index 0000000..4958b3a
 +</vector>
 diff --git a/res/drawable/ic_plait_traffic.xml b/res/drawable/ic_plait_traffic.xml
 new file mode 100644
-index 0000000..37928d4
+index 00000000..37928d49
 --- /dev/null
 +++ b/res/drawable/ic_plait_traffic.xml
 @@ -0,0 +1,27 @@
@@ -1355,7 +1354,7 @@ index 0000000..37928d4
 +        android:pathData="M12,9A2,2 0 0,1 10,7C10,5.89 10.9,5 12,5C13.11,5 14,5.89 14,7A2,2 0 0,1 12,9M12,14A2,2 0 0,1 10,12C10,10.89 10.9,10 12,10C13.11,10 14,10.89 14,12A2,2 0 0,1 12,14M12,19A2,2 0 0,1 10,17C10,15.89 10.9,15 12,15C13.11,15 14,15.89 14,17A2,2 0 0,1 12,19M20,10H17V8.86C18.72,8.41 20,6.86 20,5H17V4A1,1 0 0,0 16,3H8A1,1 0 0,0 7,4V5H4C4,6.86 5.28,8.41 7,8.86V10H4C4,11.86 5.28,13.41 7,13.86V15H4C4,16.86 5.28,18.41 7,18.86V20A1,1 0 0,0 8,21H16A1,1 0 0,0 17,20V18.86C18.72,18.41 20,16.86 20,15H17V13.86C18.72,13.41 20,11.86 20,10Z" />
 +</vector>
 diff --git a/res/values/plait_arrays.xml b/res/values/plait_arrays.xml
-index 29a4e5e..bea946d 100644
+index 29a4e5e6..bea946df 100644
 --- a/res/values/plait_arrays.xml
 +++ b/res/values/plait_arrays.xml
 @@ -99,6 +99,26 @@
@@ -1386,7 +1385,7 @@ index 29a4e5e..bea946d 100644
      <string-array name="plait_clock_position_entries">
          <item>Left</item><item>Center</item><item>Right</item>
 diff --git a/res/values/plait_strings.xml b/res/values/plait_strings.xml
-index d4abc29..1536755 100644
+index d4abc29e..15367559 100644
 --- a/res/values/plait_strings.xml
 +++ b/res/values/plait_strings.xml
 @@ -109,6 +109,13 @@
@@ -1404,7 +1403,7 @@ index d4abc29..1536755 100644
      <string name="plait_default_entry">Default</string>
      <string name="plait_off">Off</string>
 diff --git a/res/xml/button_navigation_settings.xml b/res/xml/button_navigation_settings.xml
-index 4254f92..ecb01df 100644
+index 4254f928..ecb01dfb 100644
 --- a/res/xml/button_navigation_settings.xml
 +++ b/res/xml/button_navigation_settings.xml
 @@ -44,18 +44,21 @@
@@ -1430,10 +1429,10 @@ index 4254f92..ecb01df 100644
              android:entries="@array/plait_key_action_entries"
              android:entryValues="@array/plait_key_action_values"
 diff --git a/res/xml/configure_notification_settings.xml b/res/xml/configure_notification_settings.xml
-index 0f8ed9e..1a4c150 100644
+index f6946b49..d7d439e2 100644
 --- a/res/xml/configure_notification_settings.xml
 +++ b/res/xml/configure_notification_settings.xml
-@@ -233,12 +233,14 @@
+@@ -250,12 +250,14 @@
          android:title="@string/plait_category">
          <ListPreference
              android:key="plait_heads_up_timeout"
@@ -1449,7 +1448,7 @@ index 0f8ed9e..1a4c150 100644
              android:summary="@string/plait_kill_button_summary"
              settings:controller="com.android.settings.plait.PlaitSwitchController" />
 diff --git a/res/xml/display_settings.xml b/res/xml/display_settings.xml
-index 6c6792e..97a55b6 100644
+index 6c6792e7..97a55b6c 100644
 --- a/res/xml/display_settings.xml
 +++ b/res/xml/display_settings.xml
 @@ -243,11 +243,13 @@
@@ -1467,10 +1466,10 @@ index 6c6792e..97a55b6 100644
              android:entries="@array/plait_smart_pixels_percent_entries"
              android:entryValues="@array/plait_smart_pixels_percent_values"
 diff --git a/res/xml/gestures.xml b/res/xml/gestures.xml
-index 265ebb2..768a9ba 100644
+index 77ebe212..c8ee8ea9 100644
 --- a/res/xml/gestures.xml
 +++ b/res/xml/gestures.xml
-@@ -90,6 +90,7 @@
+@@ -97,6 +97,7 @@
      <!-- PlaitOS -->
      <SwitchPreferenceCompat
          android:key="plait_double_tap_to_sleep"
@@ -1479,7 +1478,7 @@ index 265ebb2..768a9ba 100644
          android:summary="@string/plait_double_tap_to_sleep_summary"
          settings:controller="com.android.settings.plait.PlaitSwitchController" />
 diff --git a/res/xml/plait_buttons.xml b/res/xml/plait_buttons.xml
-index ab79fe2..fee4665 100644
+index ab79fe2c..fee46656 100644
 --- a/res/xml/plait_buttons.xml
 +++ b/res/xml/plait_buttons.xml
 @@ -7,16 +7,19 @@
@@ -1503,7 +1502,7 @@ index ab79fe2..fee4665 100644
              settings:controller="com.android.settings.plait.PlaitSwitchController" />
      </PreferenceCategory>
 diff --git a/res/xml/plait_misc.xml b/res/xml/plait_misc.xml
-index 405b1d0..f9a4cd7 100644
+index 405b1d02..f9a4cd75 100644
 --- a/res/xml/plait_misc.xml
 +++ b/res/xml/plait_misc.xml
 @@ -7,14 +7,38 @@
@@ -1546,7 +1545,7 @@ index 405b1d0..f9a4cd7 100644
 +    </PreferenceCategory>
  </PreferenceScreen>
 diff --git a/res/xml/plait_network_traffic.xml b/res/xml/plait_network_traffic.xml
-index 627192a..826c117 100644
+index 627192a8..826c1175 100644
 --- a/res/xml/plait_network_traffic.xml
 +++ b/res/xml/plait_network_traffic.xml
 @@ -7,32 +7,38 @@
@@ -1589,7 +1588,7 @@ index 627192a..826c117 100644
          android:entries="@array/plait_network_traffic_show_units_entries"
          android:entryValues="@array/plait_network_traffic_show_units_values"
 diff --git a/res/xml/plait_peek_display.xml b/res/xml/plait_peek_display.xml
-index cd2de25..1598000 100644
+index cd2de254..15980009 100644
 --- a/res/xml/plait_peek_display.xml
 +++ b/res/xml/plait_peek_display.xml
 @@ -7,17 +7,20 @@
@@ -1622,7 +1621,7 @@ index cd2de25..1598000 100644
          android:entries="@array/plait_peek_duration_entries"
          android:entryValues="@array/plait_peek_duration_values"
 diff --git a/res/xml/plait_qs_layout.xml b/res/xml/plait_qs_layout.xml
-index 353bd28..5b1db5b 100644
+index 353bd288..5b1db5b8 100644
 --- a/res/xml/plait_qs_layout.xml
 +++ b/res/xml/plait_qs_layout.xml
 @@ -8,18 +8,21 @@
@@ -1670,7 +1669,7 @@ index 353bd28..5b1db5b 100644
              android:entries="@array/plait_qs_count_entries"
              android:entryValues="@array/plait_qs_count_values"
 diff --git a/res/xml/plait_quick_settings.xml b/res/xml/plait_quick_settings.xml
-index 97d8b64..f3e9113 100644
+index 97d8b64c..f3e9113b 100644
 --- a/res/xml/plait_quick_settings.xml
 +++ b/res/xml/plait_quick_settings.xml
 @@ -7,24 +7,28 @@
@@ -1703,7 +1702,7 @@ index 97d8b64..f3e9113 100644
          android:summary="@string/plait_qs_layout_summary"
          android:fragment="com.android.settings.plait.PlaitQsLayoutFragment" />
 diff --git a/res/xml/plait_status_bar.xml b/res/xml/plait_status_bar.xml
-index 6be53d3..6dae6b9 100644
+index 6be53d3a..6dae6b93 100644
 --- a/res/xml/plait_status_bar.xml
 +++ b/res/xml/plait_status_bar.xml
 @@ -9,12 +9,14 @@
@@ -1765,7 +1764,7 @@ index 6be53d3..6dae6b9 100644
              android:summary="@string/plait_status_bar_icons_summary">
              <intent android:targetPackage="com.android.systemui"
 diff --git a/res/xml/power_menu_settings.xml b/res/xml/power_menu_settings.xml
-index d6b7309..25f2c75 100644
+index d6b7309a..25f2c752 100644
 --- a/res/xml/power_menu_settings.xml
 +++ b/res/xml/power_menu_settings.xml
 @@ -56,11 +56,13 @@
@@ -1797,7 +1796,7 @@ index d6b7309..25f2c75 100644
              android:entries="@array/plait_power_menu_action_entries"
              android:entryValues="@array/plait_power_menu_action_values"
 diff --git a/res/xml/security_lockscreen_settings.xml b/res/xml/security_lockscreen_settings.xml
-index 5ef1423..c4e3a59 100644
+index 5ef14238..c4e3a593 100644
 --- a/res/xml/security_lockscreen_settings.xml
 +++ b/res/xml/security_lockscreen_settings.xml
 @@ -154,30 +154,36 @@
@@ -1838,10 +1837,10 @@ index 5ef1423..c4e3a59 100644
              android:summary="@string/plait_pocket_summary"
              settings:controller="com.android.settings.plait.PlaitSwitchController" />
 diff --git a/res/xml/sound_settings.xml b/res/xml/sound_settings.xml
-index ce3fcea..f2c18e5 100644
+index 05160ab9..6598f525 100644
 --- a/res/xml/sound_settings.xml
 +++ b/res/xml/sound_settings.xml
-@@ -270,10 +270,12 @@
+@@ -276,10 +276,12 @@
          android:title="@string/plait_category">
          <SwitchPreferenceCompat
              android:key="plait_volume_panel_left"
@@ -1855,10 +1854,10 @@ index ce3fcea..f2c18e5 100644
              android:entries="@array/plait_volume_timeout_entries"
              android:entryValues="@array/plait_volume_timeout_values"
 diff --git a/src/com/android/settings/SettingsPreferenceFragment.java b/src/com/android/settings/SettingsPreferenceFragment.java
-index b3f1dd2..18379fb 100644
+index 2299ab4d..11225610 100644
 --- a/src/com/android/settings/SettingsPreferenceFragment.java
 +++ b/src/com/android/settings/SettingsPreferenceFragment.java
-@@ -186,6 +186,8 @@ public abstract class SettingsPreferenceFragment extends InstrumentedPreferenceF
+@@ -199,6 +199,8 @@ public abstract class SettingsPreferenceFragment extends InstrumentedPreferenceF
      public void addPreferencesFromResource(@XmlRes int preferencesResId) {
          super.addPreferencesFromResource(preferencesResId);
          checkAvailablePrefs(getPreferenceScreen());
@@ -1868,10 +1867,10 @@ index b3f1dd2..18379fb 100644
  
      @VisibleForTesting
 diff --git a/src/com/android/settings/dashboard/DashboardFeatureProviderImpl.java b/src/com/android/settings/dashboard/DashboardFeatureProviderImpl.java
-index 0b24bcb..3d4c605 100644
+index 00dde142..40be8d8a 100644
 --- a/src/com/android/settings/dashboard/DashboardFeatureProviderImpl.java
 +++ b/src/com/android/settings/dashboard/DashboardFeatureProviderImpl.java
-@@ -529,6 +529,14 @@ public class DashboardFeatureProviderImpl implements DashboardFeatureProvider {
+@@ -532,6 +532,14 @@ public class DashboardFeatureProviderImpl implements DashboardFeatureProvider {
              }
              // Handle homepage icons
              if (TextUtils.equals(tile.getCategory(), CategoryKey.CATEGORY_HOMEPAGE)) {
@@ -1886,7 +1885,7 @@ index 0b24bcb..3d4c605 100644
                  if (SettingsThemeHelper.isExpressiveTheme(mContext)) {
                      preference.setIcon(getExpressiveHomepageIcon(tile, iconDrawable, iconPackage));
                      return;
-@@ -548,6 +556,8 @@ public class DashboardFeatureProviderImpl implements DashboardFeatureProvider {
+@@ -551,6 +559,8 @@ public class DashboardFeatureProviderImpl implements DashboardFeatureProvider {
                  ((AdaptiveIcon) iconDrawable).setBackgroundColor(mContext, tile);
              }
              preference.setIcon(iconDrawable);
@@ -1896,7 +1895,7 @@ index 0b24bcb..3d4c605 100644
      }
  
 diff --git a/src/com/android/settings/dashboard/DashboardFragment.java b/src/com/android/settings/dashboard/DashboardFragment.java
-index b55de4b..abad205 100644
+index b55de4b7..abad2050 100644
 --- a/src/com/android/settings/dashboard/DashboardFragment.java
 +++ b/src/com/android/settings/dashboard/DashboardFragment.java
 @@ -645,6 +645,8 @@ public abstract class DashboardFragment extends SettingsPreferenceFragment
@@ -1909,7 +1908,7 @@ index b55de4b..abad205 100644
  
      @Override
 diff --git a/src/com/android/settings/plait/PlaitControllers.kt b/src/com/android/settings/plait/PlaitControllers.kt
-index f95191e..ad14ffc 100644
+index f95191e8..ad14ffcc 100644
 --- a/src/com/android/settings/plait/PlaitControllers.kt
 +++ b/src/com/android/settings/plait/PlaitControllers.kt
 @@ -241,3 +241,22 @@ private fun aodAvailability(context: Context): Int =
@@ -1937,7 +1936,7 @@ index f95191e..ad14ffc 100644
 +}
 diff --git a/src/com/android/settings/plait/PlaitIconStyler.kt b/src/com/android/settings/plait/PlaitIconStyler.kt
 new file mode 100644
-index 0000000..c799380
+index 00000000..c799380a
 --- /dev/null
 +++ b/src/com/android/settings/plait/PlaitIconStyler.kt
 @@ -0,0 +1,176 @@
@@ -2118,7 +2117,7 @@ index 0000000..c799380
 +    }
 +}
 diff --git a/src/com/android/settings/plait/PlaitSettings.kt b/src/com/android/settings/plait/PlaitSettings.kt
-index da8a812..c2ef8d7 100644
+index da8a8120..c2ef8d7a 100644
 --- a/src/com/android/settings/plait/PlaitSettings.kt
 +++ b/src/com/android/settings/plait/PlaitSettings.kt
 @@ -85,6 +85,10 @@ object PlaitSettings {
@@ -2133,5 +2132,5 @@ index da8a812..c2ef8d7 100644
  
      /** Stock keys that PlaitOS rows also show; reset leaves them alone. */
 -- 
-2.56.0
+2.56.1
 

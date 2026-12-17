@@ -1,8 +1,7 @@
-From 0c20145c157d0ab2e992d3df69b9f766a3bffc20 Mon Sep 17 00:00:00 2001
+From 19535e52339be3fb19ae5344d9f9c6318d2c5e47 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Fri, 20 Nov 2026 22:39:31 -0600
-Subject: [PATCH 90/91] PlaitOS: clock AM/PM style and auto-hide on the home
- screen
+Subject: [PATCH] PlaitOS: clock AM/PM style and auto-hide on the home screen
 
 From LineageOS's Clock and HomeStatusBarViewBinder (plait_status_bar_am_pm,
 plait_status_bar_clock_auto_hide).
@@ -10,12 +9,12 @@ plait_status_bar_clock_auto_hide).
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01WNZzm3UdaCB3bu67ZPQkVe
 ---
- .../shared/ui/binder/HomeStatusBarViewBinder.kt    | 56 +++++++++++++++++++++-
- .../android/systemui/statusbar/policy/Clock.java   | 30 +++++++++++-
+ .../ui/binder/HomeStatusBarViewBinder.kt      | 56 ++++++++++++++++++-
+ .../systemui/statusbar/policy/Clock.java      | 30 +++++++++-
  2 files changed, 83 insertions(+), 3 deletions(-)
 
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/binder/HomeStatusBarViewBinder.kt b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/binder/HomeStatusBarViewBinder.kt
-index d153fd009..1eccbacbe 100644
+index 5d505540c..cb7fd78c8 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/binder/HomeStatusBarViewBinder.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/binder/HomeStatusBarViewBinder.kt
 @@ -18,6 +18,7 @@ package com.android.systemui.statusbar.pipeline.shared.ui.binder
@@ -26,17 +25,17 @@ index d153fd009..1eccbacbe 100644
  import android.content.ContentResolver
  import android.database.ContentObserver
  import android.net.Uri
-@@ -35,6 +36,9 @@ import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent.PerDispla
+@@ -33,6 +34,9 @@ import com.android.systemui.clock.ClockModernization
+ import com.android.systemui.display.dagger.PerDisplaySingleton
  import com.android.systemui.lifecycle.repeatWhenAttached
  import com.android.systemui.res.R
- import com.android.systemui.scene.shared.flag.SceneContainerFlag
 +import com.android.systemui.shared.system.ActivityManagerWrapper
 +import com.android.systemui.shared.system.TaskStackChangeListener
 +import com.android.systemui.shared.system.TaskStackChangeListeners
  import com.android.systemui.statusbar.chips.mediaprojection.domain.model.MediaProjectionStopDialogModel
  import com.android.systemui.statusbar.events.shared.model.SystemEventAnimationState
  import com.android.systemui.statusbar.events.shared.model.SystemEventAnimationState.AnimatingIn
-@@ -76,6 +80,7 @@ interface HomeStatusBarViewBinder {
+@@ -74,6 +78,7 @@ interface HomeStatusBarViewBinder {
  @PerDisplaySingleton
  class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinder {
      private data class ClockState(
@@ -44,7 +43,7 @@ index d153fd009..1eccbacbe 100644
          val denyListed: Boolean,
          val hideForHun: Boolean,
          val position: Int,
-@@ -113,6 +118,7 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
+@@ -117,6 +122,7 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
                  val clockState =
                      MutableStateFlow(
                          ClockState(
@@ -52,7 +51,7 @@ index d153fd009..1eccbacbe 100644
                              denyListed = false,
                              hideForHun = false,
                              position = context.contentResolver.readClockPosition(),
-@@ -124,12 +130,39 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
+@@ -128,12 +134,39 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
                      Settings.Secure.getUriFor(StatusBarIconController.ICON_HIDE_LIST)
                  val statusBarClockUri: Uri =
                      Settings.System.getUriFor(STATUS_BAR_CLOCK_POSITION)
@@ -92,7 +91,7 @@ index d153fd009..1eccbacbe 100644
                                      iconHideListUri ->
                                          current.copy(
                                              denyListed =
-@@ -153,7 +186,7 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
+@@ -157,7 +190,7 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
                          }
                      }
  
@@ -101,7 +100,7 @@ index d153fd009..1eccbacbe 100644
                  urisToObserve.forEach { uri ->
                      context.contentResolver.registerContentObserver(
                          uri,
-@@ -168,6 +201,8 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
+@@ -172,6 +205,8 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
                  val job = coroutineContext[Job]
                  job?.invokeOnCompletion {
                      runCatching {
@@ -110,7 +109,7 @@ index d153fd009..1eccbacbe 100644
                          context.contentResolver.unregisterContentObserver(contentObserver)
                      }
                  }
-@@ -258,6 +293,7 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
+@@ -236,6 +271,7 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
                                  if (
                                      state.visibilityModel.visibility == View.VISIBLE &&
                                          !hunBlocksClock &&
@@ -118,7 +117,7 @@ index d153fd009..1eccbacbe 100644
                                          !state.denyListed
                                  ) {
                                      state.visibilityModel
-@@ -328,6 +364,23 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
+@@ -308,6 +344,23 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
          }
      }
  
@@ -142,7 +141,7 @@ index d153fd009..1eccbacbe 100644
      private fun ContentResolver.readClockPosition(): Int {
          return Settings.System.getIntForUser(
              this,
-@@ -447,6 +500,7 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
+@@ -427,6 +480,7 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
      companion object {
          /** Settings.System key (written by Plait Settings); unset = left, the stock place. */
          private const val STATUS_BAR_CLOCK_POSITION = "plait_status_bar_clock"
@@ -151,7 +150,7 @@ index d153fd009..1eccbacbe 100644
          private const val CLOCK_POSITION_CENTER = 1
          private const val CLOCK_POSITION_LEFT = 2
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java b/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java
-index 5395d08ee..acda285ad 100644
+index 5ba238f23..b7b05de0b 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java
 @@ -29,6 +29,7 @@ import android.icu.lang.UCharacter;
@@ -162,7 +161,7 @@ index 5395d08ee..acda285ad 100644
  import android.os.Parcelable;
  import android.os.SystemClock;
  import android.os.UserHandle;
-@@ -93,7 +94,26 @@ public class Clock extends TextView implements
+@@ -92,7 +93,26 @@ public class Clock extends TextView implements
      private static final int AM_PM_STYLE_SMALL   = 1;
      private static final int AM_PM_STYLE_GONE    = 2;
  
@@ -190,7 +189,7 @@ index 5395d08ee..acda285ad 100644
      private boolean mShowSeconds;
      private Handler mSecondsHandler;
  
-@@ -129,7 +149,8 @@ public class Clock extends TextView implements
+@@ -133,7 +153,8 @@ public class Clock extends TextView implements
                  R.styleable.Clock,
                  0, 0);
          try {
@@ -200,7 +199,7 @@ index 5395d08ee..acda285ad 100644
              mNonAdaptedColor = getCurrentTextColor();
          } finally {
              a.recycle();
-@@ -191,6 +212,10 @@ public class Clock extends TextView implements
+@@ -195,6 +216,10 @@ public class Clock extends TextView implements
                      Dependency.get(Dependency.TIME_TICK_HANDLER), UserHandle.ALL);
              Dependency.get(TunerService.class).addTunable(this, CLOCK_SECONDS,
                      StatusBarIconController.ICON_HIDE_LIST);
@@ -211,7 +210,7 @@ index 5395d08ee..acda285ad 100644
              mUserTracker.addCallback(mUserChangedCallback, mContext.getMainExecutor());
              mCurrentUserId = mUserTracker.getUserId();
          }
-@@ -221,6 +246,7 @@ public class Clock extends TextView implements
+@@ -225,6 +250,7 @@ public class Clock extends TextView implements
              mAttached = false;
              Dependency.get(TunerService.class).removeTunable(this);
              mUserTracker.removeCallback(mUserChangedCallback);
@@ -220,5 +219,5 @@ index 5395d08ee..acda285ad 100644
      }
  
 -- 
-2.56.0
+2.56.1
 

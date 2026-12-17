@@ -1,8 +1,7 @@
-From 7c9e9da87da9fc6883587c04a762d53110b8a9e0 Mon Sep 17 00:00:00 2001
+From baaf9305a299b86a3745706a557685241de0b14d Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sat, 14 Nov 2026 23:32:12 -0600
-Subject: [PATCH 69/78] PlaitOS: long-press recents action; pocket mode on by
- default
+Subject: [PATCH] PlaitOS: long-press recents action; pocket mode on by default
 
 - 3-button navigation: a long press on recents runs the action chosen in
   Settings.System plait_recents_long_press_action (same list as home and
@@ -26,10 +25,10 @@ Claude-Session: https://claude.ai/code/session_01WNZzm3ssZ7eH5QDg4P9AiP
  5 files changed, 62 insertions(+), 5 deletions(-)
 
 diff --git a/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBar.java b/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBar.java
-index 9d516bbe2..42e6585f5 100644
+index 10fc8155a..1fdbf30f6 100644
 --- a/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBar.java
 +++ b/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBar.java
-@@ -1347,7 +1347,8 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -1361,7 +1361,8 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
              recentsButton.setOnLongClickListener(this::onLongPressBackRecents);
          } else {
              backButton.setOnLongClickListener(null);
@@ -39,7 +38,7 @@ index 9d516bbe2..42e6585f5 100644
          }
          // Note, this needs to be set after even if we're setting the listener to null
          backButton.setLongClickable(mScreenPinningActive);
-@@ -1567,6 +1568,36 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -1581,6 +1582,36 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
          return onLongPressNavigationButtons(v, R.id.back, R.id.home);
      }
  
@@ -121,10 +120,10 @@ index 3aaabb90e..fde6a3ab4 100644
          }
  
 diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-index 44d0a914d..002800cf1 100644
+index 9774ae5a7..f09af80a6 100644
 --- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
 +++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-@@ -743,6 +743,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -764,6 +764,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
      // Navigation bar key actions chosen in Plait Settings (NOTHING = stock behavior)
      private PlaitKeyActions.Action mHomeLongPressAction = PlaitKeyActions.Action.NOTHING;
      private PlaitKeyActions.Action mBackLongPressAction = PlaitKeyActions.Action.NOTHING;
@@ -132,7 +131,7 @@ index 44d0a914d..002800cf1 100644
  
      // Created in systemBooted(); null before that, so volume keys behave normally during boot
      private VolumeKeyMusicControls mVolumeKeyMusicControls;
-@@ -995,6 +996,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -1016,6 +1017,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
              resolver.registerContentObserver(Settings.System.getUriFor(
                      PlaitKeyActions.BACK_LONG_PRESS), false, this,
                      UserHandle.USER_ALL);
@@ -142,7 +141,7 @@ index 44d0a914d..002800cf1 100644
              updateSettings();
          }
  
-@@ -2060,6 +2064,13 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -2053,6 +2057,13 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          }
      }
  
@@ -156,7 +155,7 @@ index 44d0a914d..002800cf1 100644
      void showGlobalActionsInternal() {
          if (mGlobalActions == null) {
              mGlobalActions = mGlobalActionsFactory.get();
-@@ -3235,6 +3246,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -3228,6 +3239,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                      PlaitKeyActions.HOME_LONG_PRESS);
              mBackLongPressAction = PlaitKeyActions.Action.fromSettings(resolver,
                      PlaitKeyActions.BACK_LONG_PRESS);
@@ -165,9 +164,9 @@ index 44d0a914d..002800cf1 100644
  
              // Configure wake gesture.
              boolean wakeGestureEnabledSetting = Settings.Secure.getIntForUser(resolver,
-@@ -4710,6 +4723,18 @@ public class PhoneWindowManager implements WindowManagerPolicy {
- 
-         final boolean interactive = (policyFlags & FLAG_INTERACTIVE) != 0;
+@@ -4818,6 +4831,18 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         final boolean interactive =
+                 (policyFlags & WindowManagerPolicyConstants.FLAG_INTERACTIVE) != 0;
  
 +        // PlaitOS: the 3-button bar's recents long press, injected by SystemUI as an
 +        // APP_SWITCH down flagged LONG_PRESS (and a canceled up). Consume both here, before the
@@ -197,5 +196,5 @@ index 660e420cb..b89512ac9 100644
      /** Order is the stored value: append only. */
      enum Action {
 -- 
-2.56.0
+2.56.1
 

@@ -1,7 +1,7 @@
-From 80b45e4b3bdb79f4889dd0353e564e5c1a164c2f Mon Sep 17 00:00:00 2001
+From 3b500b28f4ddf1c5b30a6196325afbd85841fef1 Mon Sep 17 00:00:00 2001
 From: HELLBOY017 <abhaygill017@gmail.com>
 Date: Wed, 22 Mar 2023 18:35:31 +0530
-Subject: [PATCH 40/78] SystemUI: Fix heads up notification timeout on ambient
+Subject: [PATCH] SystemUI: Fix heads up notification timeout on ambient
  display
 
 Thanks to prochy-exe for pointing it out.
@@ -14,10 +14,10 @@ Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
  1 file changed, 4 insertions(+), 1 deletion(-)
 
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/headsup/HeadsUpManagerImpl.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/headsup/HeadsUpManagerImpl.java
-index c8c4f1c2b..797272097 100644
+index bdc90c232..ba62b9910 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/headsup/HeadsUpManagerImpl.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/headsup/HeadsUpManagerImpl.java
-@@ -124,6 +124,7 @@ public class HeadsUpManagerImpl
+@@ -132,6 +132,7 @@ public class HeadsUpManagerImpl
      private int mAutoDismissTime;
      private final DelayableExecutor mExecutor;
      private final int mDecayDefault;
@@ -25,7 +25,7 @@ index c8c4f1c2b..797272097 100644
  
      private final int mExtensionTime;
  
-@@ -1250,6 +1251,7 @@ public class HeadsUpManagerImpl
+@@ -1377,6 +1378,7 @@ public class HeadsUpManagerImpl
  
          @Override
          public void onDozingChanged(boolean isDozing) {
@@ -33,7 +33,7 @@ index c8c4f1c2b..797272097 100644
              if (!isDozing) {
                  // Let's make sure all huns we got while dozing time out within the normal timeout
                  // duration. Otherwise they could get stuck for a very long time
-@@ -1422,7 +1424,8 @@ public class HeadsUpManagerImpl
+@@ -1556,7 +1558,8 @@ public class HeadsUpManagerImpl
  
              FinishTimeUpdater finishTimeCalculator = () -> {
                  RemainingDuration remainingDuration =
@@ -42,7 +42,7 @@ index c8c4f1c2b..797272097 100644
 +                        mDozing ? mDecayDefault * 1000 : mAutoDismissTime);
  
                  if (remainingDuration instanceof RemainingDuration.HideImmediately) {
-                     if (AvalancheReplaceHunWhenCritical.isEnabled()) {
+                     return 0;
 -- 
-2.56.0
+2.56.1
 

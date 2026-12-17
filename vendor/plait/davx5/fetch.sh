@@ -3,9 +3,9 @@
 # Kept out of git (18 MB a release); the SHA-256 is GitHub's published digest, checked before use.
 # To update: change VERSION, CODE and SHA256 (gh api repos/bitfireAT/davx5-ose/releases/latest -> assets[].digest).
 set -euo pipefail
-VERSION=4.5.22
-CODE=405220004
-SHA256=2537706a794da52932e5a75a3911fa870b8764e19f7fff3a45fb6062cc38f0ae
+VERSION=4.5.23
+CODE=405230001
+SHA256=08cde6422f18396316c6890688f1865c3364d5da92fc7127f1ecd2c84d5f88e0
 URL="https://github.com/bitfireAT/davx5-ose/releases/download/v$VERSION-ose/davx5-$CODE-$VERSION-ose-release.apk"
 here="$(cd "$(dirname "$0")" && pwd)"
 apk="$here/DAVx5.apk"

@@ -31,7 +31,7 @@ internal fun DrawingBar(pad: DrawingPadView, back: () -> Unit, fullscreen: () ->
     }
     Box(Modifier.background(colors.surface)) {
         PlaitAppBar(stringResource(R.string.pref_plugin_digitizer), onBack = back) {
-            PlaitIconButton(PlaitIcon.AspectRatio, stringResource(R.string.presenter_fullscreen), fullscreen)
+            PlaitActionTile(PlaitIcon.AspectRatio, stringResource(R.string.presenter_fullscreen), fullscreen)
             ToolSettings(settings)
         }
     }

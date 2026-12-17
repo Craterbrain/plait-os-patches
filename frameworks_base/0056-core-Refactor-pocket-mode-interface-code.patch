@@ -1,7 +1,7 @@
-From ed7988a9df08a445e9e2bf3348a042f4121304f1 Mon Sep 17 00:00:00 2001
+From ee8147aef812629c7b0fb4bf13a2a3852734558d Mon Sep 17 00:00:00 2001
 From: Jyotiraditya Panda <jyotiraditya@aospa.co>
 Date: Tue, 20 Aug 2024 15:14:12 +0530
-Subject: [PATCH 56/78] core: Refactor pocket mode interface code
+Subject: [PATCH] core: Refactor pocket mode interface code
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -259,5 +259,5 @@ index 53eb560d5..41a3b9159 100644
      </LinearLayout>
  </RelativeLayout>
 -- 
-2.56.0
+2.56.1
 

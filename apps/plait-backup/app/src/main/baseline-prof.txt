@@ -1,0 +1,5 @@
+# Precompile the code every launch runs
+HSPLapp\/plait\/backup/**;->**(**)**
+Lapp\/plait\/backup/**;
+HSPLapp/plait/design/**;->**(**)**
+Lapp/plait/design/**;

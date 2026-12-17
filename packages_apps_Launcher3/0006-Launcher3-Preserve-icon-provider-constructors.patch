@@ -1,7 +1,7 @@
-From 3ad28271a0e005973226fdeb3b34b43a0064d45a Mon Sep 17 00:00:00 2001
+From 279b5b87a2836df08eea0d5bea8f83fa0939dc7e Mon Sep 17 00:00:00 2001
 From: Pranav Vashi <neobuddy89@gmail.com>
 Date: Tue, 29 Jul 2025 23:24:01 +0530
-Subject: [PATCH 06/15] Launcher3: Preserve icon provider constructors
+Subject: [PATCH] Launcher3: Preserve icon provider constructors
 
 Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
 
@@ -11,7 +11,7 @@ Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
  1 file changed, 3 insertions(+)
 
 diff --git a/proguard.flags b/proguard.flags
-index b2188b1..dbbdf23 100644
+index deb5564..6637f94 100644
 --- a/proguard.flags
 +++ b/proguard.flags
 @@ -67,6 +67,9 @@
@@ -25,5 +25,5 @@ index b2188b1..dbbdf23 100644
  # Keep all classes annotated with @AppFunctionSerializable and their members.
  # These classes are serialized and their structure must be preserved.
 -- 
-2.56.0
+2.56.1
 

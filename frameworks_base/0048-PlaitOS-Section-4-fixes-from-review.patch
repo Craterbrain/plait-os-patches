@@ -1,7 +1,7 @@
-From 63e29ecfa41cf47079d060785ebac358f9c8f683 Mon Sep 17 00:00:00 2001
+From 445b91b936fdc3379625c937519bec1fed124d3c Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sat, 14 Nov 2026 22:08:17 -0600
-Subject: [PATCH 48/78] PlaitOS: Section 4 fixes from review
+Subject: [PATCH] PlaitOS: Section 4 fixes from review
 
 - Heads-up timeout: while plait_heads_up_timeout is unset keep the stock
   heads_up_notification_decay in milliseconds (crDroid rounds it through
@@ -20,7 +20,7 @@ Claude-Session: https://claude.ai/code/session_01WNZzm3ssZ7eH5QDg4P9AiP
  2 files changed, 19 insertions(+), 13 deletions(-)
 
 diff --git a/packages/SystemUI/src/com/android/systemui/shade/QuickSettingsControllerImpl.java b/packages/SystemUI/src/com/android/systemui/shade/QuickSettingsControllerImpl.java
-index 0a8ec980d..69b125912 100644
+index d2dd91fb9..fe9fce342 100644
 --- a/packages/SystemUI/src/com/android/systemui/shade/QuickSettingsControllerImpl.java
 +++ b/packages/SystemUI/src/com/android/systemui/shade/QuickSettingsControllerImpl.java
 @@ -49,6 +49,7 @@ import android.util.MathUtils;
@@ -57,10 +57,10 @@ index 0a8ec980d..69b125912 100644
              case 3: // PlaitOS: anywhere on the status bar
                  showQsOverride = true;
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/headsup/HeadsUpManagerImpl.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/headsup/HeadsUpManagerImpl.java
-index dcb10aab2..78a7d0632 100644
+index 1769873b9..1e4774755 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/headsup/HeadsUpManagerImpl.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/headsup/HeadsUpManagerImpl.java
-@@ -129,6 +129,13 @@ public class HeadsUpManagerImpl
+@@ -137,6 +137,13 @@ public class HeadsUpManagerImpl
      /** Settings.System key (written by Plait Settings): heads-up timeout in seconds; unset = stock. */
      private static final String PLAIT_HEADS_UP_TIMEOUT = "plait_heads_up_timeout";
  
@@ -74,7 +74,7 @@ index dcb10aab2..78a7d0632 100644
      private final int mExtensionTime;
  
      // TODO(b/328393698) move the topHeadsUpRow logic to an interactor
-@@ -211,10 +218,8 @@ public class HeadsUpManagerImpl
+@@ -224,10 +231,8 @@ public class HeadsUpManagerImpl
                  R.integer.heads_up_notification_minimum_time_for_user_initiated);
          mStickyForSomeTimeAutoDismissTime = resources.getInteger(
                  R.integer.sticky_heads_up_notification_time);
@@ -87,7 +87,7 @@ index dcb10aab2..78a7d0632 100644
          mExtensionTime = resources.getInteger(R.integer.ambient_notification_extension_time);
          mTouchAcceptanceDelay = resources.getInteger(R.integer.touch_acceptance_delay);
          mSnoozedPackages = new ArrayMap<>();
-@@ -232,9 +237,7 @@ public class HeadsUpManagerImpl
+@@ -245,9 +250,7 @@ public class HeadsUpManagerImpl
                      mSnoozeLengthMs = packageSnoozeLengthMs;
                      mLogger.logSnoozeLengthChange(packageSnoozeLengthMs);
                  }
@@ -98,7 +98,7 @@ index dcb10aab2..78a7d0632 100644
              }
          };
          globalSettings.registerContentObserverAsync(
-@@ -1428,7 +1431,7 @@ public class HeadsUpManagerImpl
+@@ -1562,7 +1565,7 @@ public class HeadsUpManagerImpl
              FinishTimeUpdater finishTimeCalculator = () -> {
                  RemainingDuration remainingDuration =
                          mAvalancheController.getDuration(this,
@@ -106,7 +106,7 @@ index dcb10aab2..78a7d0632 100644
 +                        mDozing ? mDecayDefault : mAutoDismissTime);
  
                  if (remainingDuration instanceof RemainingDuration.HideImmediately) {
-                     if (AvalancheReplaceHunWhenCritical.isEnabled()) {
+                     return 0;
 -- 
-2.56.0
+2.56.1
 

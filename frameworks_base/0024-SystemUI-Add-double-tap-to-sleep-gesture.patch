@@ -1,7 +1,7 @@
-From 5ada8071313531988ca029efb055c43f775fbea9 Mon Sep 17 00:00:00 2001
+From 26c187e573b6341cc1ad9e1e00b3a3781651906b Mon Sep 17 00:00:00 2001
 From: Rashed Abdel-Tawab <rashed@linux.com>
 Date: Tue, 3 Oct 2017 17:17:37 -0400
-Subject: [PATCH 24/78] SystemUI: Add double tap to sleep gesture
+Subject: [PATCH] SystemUI: Add double tap to sleep gesture
 
 Co-authored-by: Adnan Begovic <adnan@cyngn.com>
 Co-authored-by: Altaf-Mahdi <altaf.mahdi@gmail.com>
@@ -19,18 +19,18 @@ Change-Id: I7489204e348906dcf6e34fa04f2121974c22ddb9
 ---
  ...tificationPanelViewControllerBaseTest.java |  5 +-
  .../shade/NotificationShadeWindowViewTest.kt  |  2 +
- .../NotificationPanelViewController.java      | 49 +++++++++++-
+ .../NotificationPanelViewController.java      | 50 +++++++++++-
  ...NotificationShadeWindowViewController.java | 14 +++-
  .../systemui/shade/QQSGestureListener.kt      | 80 +++++++++++++++++++
  ...tificationShadeWindowViewControllerTest.kt |  2 +
- 6 files changed, 147 insertions(+), 5 deletions(-)
+ 6 files changed, 148 insertions(+), 5 deletions(-)
  create mode 100644 packages/SystemUI/src/com/android/systemui/shade/QQSGestureListener.kt
 
 diff --git a/packages/SystemUI/multivalentTests/src/com/android/systemui/shade/NotificationPanelViewControllerBaseTest.java b/packages/SystemUI/multivalentTests/src/com/android/systemui/shade/NotificationPanelViewControllerBaseTest.java
-index 8961107fa..7c2ab06e9 100644
+index 19912f495..effc9ac42 100644
 --- a/packages/SystemUI/multivalentTests/src/com/android/systemui/shade/NotificationPanelViewControllerBaseTest.java
 +++ b/packages/SystemUI/multivalentTests/src/com/android/systemui/shade/NotificationPanelViewControllerBaseTest.java
-@@ -519,7 +519,7 @@ public class NotificationPanelViewControllerBaseTest extends SysuiTestCase {
+@@ -521,7 +521,7 @@ public class NotificationPanelViewControllerBaseTest extends SysuiTestCase {
                  mStatusBarStateController,
                  mNotificationShadeWindowController,
                  mDozeLog, mDozeParameters, mCommandQueue, mVibratorHelper,
@@ -39,18 +39,18 @@ index 8961107fa..7c2ab06e9 100644
                  mMetricsLogger,
                  mShadeLog,
                  mConfigurationController,
-@@ -575,7 +575,8 @@ public class NotificationPanelViewControllerBaseTest extends SysuiTestCase {
-                 mBrightnessMirrorShowingRepository,
+@@ -578,7 +578,8 @@ public class NotificationPanelViewControllerBaseTest extends SysuiTestCase {
                  new BlurConfig(0f, 0f),
                  () -> mKosmos.getFakeShadeDisplaysRepository(),
--                mWindowRootViewBlurInteractor);
-+                mWindowRootViewBlurInteractor,
+                 mWindowRootViewBlurInteractor,
+-                mHeadsUpNotificationInteractor);
++                mHeadsUpNotificationInteractor,
 +                mContext);
          mNotificationPanelViewController.initDependencies(
                  mCentralSurfaces,
                  null,
 diff --git a/packages/SystemUI/multivalentTests/src/com/android/systemui/shade/NotificationShadeWindowViewTest.kt b/packages/SystemUI/multivalentTests/src/com/android/systemui/shade/NotificationShadeWindowViewTest.kt
-index 96f6490a2..09722d71a 100644
+index 6e00035b4..9d25f8281 100644
 --- a/packages/SystemUI/multivalentTests/src/com/android/systemui/shade/NotificationShadeWindowViewTest.kt
 +++ b/packages/SystemUI/multivalentTests/src/com/android/systemui/shade/NotificationShadeWindowViewTest.kt
 @@ -147,6 +147,7 @@ class NotificationShadeWindowViewTest : SysuiTestCase() {
@@ -61,7 +61,7 @@ index 96f6490a2..09722d71a 100644
      @Captor
      private lateinit var interactionEventHandlerCaptor: ArgumentCaptor<InteractionEventHandler>
  
-@@ -237,6 +238,7 @@ class NotificationShadeWindowViewTest : SysuiTestCase() {
+@@ -236,6 +237,7 @@ class NotificationShadeWindowViewTest : SysuiTestCase() {
                  kosmos.shadeStatusBarComponentsInteractor,
                  kosmos.dozeTouchInteractor,
                  kosmos.javaAdapter,
@@ -70,7 +70,7 @@ index 96f6490a2..09722d71a 100644
  
          controller.setupExpandedStatusBar()
 diff --git a/packages/SystemUI/src/com/android/systemui/shade/NotificationPanelViewController.java b/packages/SystemUI/src/com/android/systemui/shade/NotificationPanelViewController.java
-index c50979f39..90f9eeb18 100644
+index ec3eb36d5..a83b6c0ba 100644
 --- a/packages/SystemUI/src/com/android/systemui/shade/NotificationPanelViewController.java
 +++ b/packages/SystemUI/src/com/android/systemui/shade/NotificationPanelViewController.java
 @@ -52,8 +52,11 @@ import android.animation.AnimatorListenerAdapter;
@@ -85,7 +85,7 @@ index c50979f39..90f9eeb18 100644
  import android.graphics.Color;
  import android.graphics.Insets;
  import android.graphics.Rect;
-@@ -62,11 +65,14 @@ import android.graphics.RenderEffect;
+@@ -61,10 +64,14 @@ import android.graphics.Region;
  import android.graphics.Shader;
  import android.os.Build;
  import android.os.Bundle;
@@ -95,12 +95,12 @@ index c50979f39..90f9eeb18 100644
  import android.util.IndentingPrintWriter;
  import android.util.Log;
  import android.util.MathUtils;
- import android.view.Display;
++import android.view.Display;
 +import android.view.GestureDetector;
  import android.view.HapticFeedbackConstants;
  import android.view.InputDevice;
  import android.view.MotionEvent;
-@@ -213,6 +219,8 @@ import kotlinx.coroutines.CoroutineDispatcher;
+@@ -215,6 +222,8 @@ import kotlinx.coroutines.CoroutineDispatcher;
  import kotlinx.coroutines.flow.MutableStateFlow;
  import kotlinx.coroutines.flow.StateFlow;
  
@@ -109,7 +109,7 @@ index c50979f39..90f9eeb18 100644
  import java.io.PrintWriter;
  import java.util.ArrayList;
  import java.util.Collections;
-@@ -286,6 +294,7 @@ public final class NotificationPanelViewController implements
+@@ -288,6 +297,7 @@ public final class NotificationPanelViewController implements
      private final ShadeHeadsUpChangedListener mOnHeadsUpChangedListener =
              new ShadeHeadsUpChangedListener();
      private final ConfigurationListener mConfigurationListener = new ConfigurationListener();
@@ -117,7 +117,7 @@ index c50979f39..90f9eeb18 100644
      private final StatusBarStateListener mStatusBarStateListener = new StatusBarStateListener();
      private final NotificationPanelView mView;
      private final VibratorHelper mVibratorHelper;
-@@ -294,6 +303,7 @@ public final class NotificationPanelViewController implements
+@@ -296,6 +306,7 @@ public final class NotificationPanelViewController implements
      private final ConfigurationController mConfigurationController;
      private final Provider<FlingAnimationUtils.Builder> mFlingAnimationUtilsBuilder;
      private final NotificationStackScrollLayoutController mNotificationStackScrollLayoutController;
@@ -125,7 +125,7 @@ index c50979f39..90f9eeb18 100644
      private final AccessibilityManager mAccessibilityManager;
      private final NotificationWakeUpCoordinator mWakeUpCoordinator;
      private final PulseExpansionHandler mPulseExpansionHandler;
-@@ -470,6 +480,8 @@ public final class NotificationPanelViewController implements
+@@ -473,6 +484,8 @@ public final class NotificationPanelViewController implements
      private final NotificationShadeDepthController mDepthController;
      private final NavigationBarController mNavigationBarController;
      private final int mDisplayId;
@@ -134,7 +134,7 @@ index c50979f39..90f9eeb18 100644
  
      private final KeyguardIndicationController mKeyguardIndicationController;
      private int mHeadsUpInset;
-@@ -488,6 +500,7 @@ public final class NotificationPanelViewController implements
+@@ -491,6 +504,7 @@ public final class NotificationPanelViewController implements
      private boolean mIsGestureNavigation;
      private int mOldLayoutDirection;
  
@@ -142,7 +142,7 @@ index c50979f39..90f9eeb18 100644
      private float mMinFraction;
  
      private final KeyguardMediaController mKeyguardMediaController;
-@@ -574,6 +587,7 @@ public final class NotificationPanelViewController implements
+@@ -577,6 +591,7 @@ public final class NotificationPanelViewController implements
  
      @Inject
      public NotificationPanelViewController(NotificationPanelView view,
@@ -150,7 +150,7 @@ index c50979f39..90f9eeb18 100644
              NotificationWakeUpCoordinator coordinator,
              PulseExpansionHandler pulseExpansionHandler,
              DynamicPrivacyController dynamicPrivacyController,
-@@ -588,6 +602,7 @@ public final class NotificationPanelViewController implements
+@@ -591,6 +606,7 @@ public final class NotificationPanelViewController implements
              CommandQueue commandQueue,
              VibratorHelper vibratorHelper,
              LatencyTracker latencyTracker,
@@ -158,7 +158,7 @@ index c50979f39..90f9eeb18 100644
              AccessibilityManager accessibilityManager,
              @DisplayId int displayId,
              KeyguardUpdateMonitor keyguardUpdateMonitor,
-@@ -615,6 +630,7 @@ public final class NotificationPanelViewController implements
+@@ -618,6 +634,7 @@ public final class NotificationPanelViewController implements
              QuickSettingsControllerImpl quickSettingsController,
              FragmentService fragmentService,
              IStatusBarService statusBarService,
@@ -166,17 +166,17 @@ index c50979f39..90f9eeb18 100644
              ShadeHeaderController shadeHeaderController,
              ScreenOffAnimationController screenOffAnimationController,
              LockscreenGestureLogger lockscreenGestureLogger,
-@@ -648,7 +664,8 @@ public final class NotificationPanelViewController implements
-             BrightnessMirrorShowingRepository brightnessMirrorShowingRepository,
+@@ -652,7 +669,8 @@ public final class NotificationPanelViewController implements
              BlurConfig blurConfig,
              Lazy<ShadeDisplaysRepository> shadeDisplaysRepository,
--            WindowRootViewBlurInteractor windowRootViewBlurInteractor) {
-+            WindowRootViewBlurInteractor windowRootViewBlurInteractor,
+             WindowRootViewBlurInteractor windowRootViewBlurInteractor,
+-            HeadsUpNotificationInteractor headsUpNotificationInteractor) {
++            HeadsUpNotificationInteractor headsUpNotificationInteractor,
 +            Context context) {
          mBlurConfig = blurConfig;
          mWindowRootViewBlurInteractor = windowRootViewBlurInteractor;
          SceneContainerFlag.assertInLegacyMode();
-@@ -734,6 +751,7 @@ public final class NotificationPanelViewController implements
+@@ -738,6 +756,7 @@ public final class NotificationPanelViewController implements
          mNotificationStackScrollLayoutController = notificationStackScrollLayoutController;
          mKeyguardStatusBarViewComponentFactory = keyguardStatusBarViewComponentFactory;
          mDepthController = notificationShadeDepthController;
@@ -184,7 +184,7 @@ index c50979f39..90f9eeb18 100644
          mFragmentService = fragmentService;
          mStatusBarService = statusBarService;
          mSplitShadeStateController = splitShadeStateController;
-@@ -743,6 +761,7 @@ public final class NotificationPanelViewController implements
+@@ -747,6 +766,7 @@ public final class NotificationPanelViewController implements
          mShadeHeaderController = shadeHeaderController;
          mAnimateBack = predictiveBackAnimateShade();
          mFalsingCollector = falsingCollector;
@@ -192,7 +192,7 @@ index c50979f39..90f9eeb18 100644
          mWakeUpCoordinator = coordinator;
          mMainDispatcher = mainDispatcher;
          mAccessibilityManager = accessibilityManager;
-@@ -768,6 +787,25 @@ public final class NotificationPanelViewController implements
+@@ -772,6 +792,25 @@ public final class NotificationPanelViewController implements
          quickSettingsController.setFlingQsWithoutClickListener(this::onFlingQsWithoutClick);
          quickSettingsController.setExpansionHeightSetToMaxListener(this::onExpansionHeightSetToMax);
          shadeExpansionStateManager.addStateListener(this::onPanelStateChanged);
@@ -218,7 +218,7 @@ index c50979f39..90f9eeb18 100644
          mConversationNotificationManager = conversationNotificationManager;
          mScreenOffAnimationController = screenOffAnimationController;
          mUnlockedScreenOffAnimationController = unlockedScreenOffAnimationController;
-@@ -3643,6 +3681,10 @@ public final class NotificationPanelViewController implements
+@@ -3656,6 +3695,10 @@ public final class NotificationPanelViewController implements
                  mStatusBarStateListener.onStateChanged(mStatusBarStateController.getState(), true);
              }
              mConfigurationController.addCallback(mConfigurationListener);
@@ -229,7 +229,7 @@ index c50979f39..90f9eeb18 100644
              // Theme might have changed between inflating this view and attaching it to the
              // window, so
              // force a call to onThemeChanged
-@@ -3653,6 +3695,7 @@ public final class NotificationPanelViewController implements
+@@ -3666,6 +3709,7 @@ public final class NotificationPanelViewController implements
  
          @Override
          public void onViewDetachedFromWindow(View v) {
@@ -237,7 +237,7 @@ index c50979f39..90f9eeb18 100644
              mFragmentService.getFragmentHostManager(mView)
                      .removeTagListener(QS.TAG, mQsController.getQsFragmentListener());
              mStatusBarStateController.removeCallback(mStatusBarStateListener);
-@@ -3987,6 +4030,10 @@ public final class NotificationPanelViewController implements
+@@ -4000,6 +4044,10 @@ public final class NotificationPanelViewController implements
                  return false;
              }
  
@@ -388,7 +388,7 @@ index 000000000..1d241dec4
 +
 +}
 diff --git a/packages/SystemUI/tests/src/com/android/systemui/shade/NotificationShadeWindowViewControllerTest.kt b/packages/SystemUI/tests/src/com/android/systemui/shade/NotificationShadeWindowViewControllerTest.kt
-index d11e0195b..e9b1a9b70 100644
+index e8cb3e55d..9c7f5526c 100644
 --- a/packages/SystemUI/tests/src/com/android/systemui/shade/NotificationShadeWindowViewControllerTest.kt
 +++ b/packages/SystemUI/tests/src/com/android/systemui/shade/NotificationShadeWindowViewControllerTest.kt
 @@ -179,6 +179,7 @@ class NotificationShadeWindowViewControllerTest(flags: FlagsParameterization) :
@@ -397,9 +397,9 @@ index d11e0195b..e9b1a9b70 100644
          NotificationLaunchAnimationInteractor(notificationLaunchAnimationRepository)
 +    @Mock private lateinit var qqsGestureListener: QQSGestureListener
  
-     private val brightnessMirrorShowingRepository = BrightnessMirrorShowingRepositoryImpl()
      private val brightnessMirrorShowingInteractor =
-@@ -275,6 +276,7 @@ class NotificationShadeWindowViewControllerTest(flags: FlagsParameterization) :
+         BrightnessMirrorShowingInteractorPassThrough(kosmos.brightnessMirrorShowingRepository)
+@@ -274,6 +275,7 @@ class NotificationShadeWindowViewControllerTest(flags: FlagsParameterization) :
                  kosmos.shadeStatusBarComponentsInteractor,
                  kosmos.dozeTouchInteractor,
                  kosmos.javaAdapter,
@@ -408,5 +408,5 @@ index d11e0195b..e9b1a9b70 100644
          underTest.setupExpandedStatusBar()
          underTest.setDragDownHelper(dragDownHelper)
 -- 
-2.56.0
+2.56.1
 

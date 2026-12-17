@@ -1,7 +1,7 @@
-From 541394e1ba90f38726e6b319195d584342c2c890 Mon Sep 17 00:00:00 2001
+From e54ca0d52f41dd775a57e33c4b005a2c54cb5f38 Mon Sep 17 00:00:00 2001
 From: ShevT <evgeny.shishkov@gmail.com>
 Date: Tue, 21 Nov 2023 10:42:26 +0300
-Subject: [PATCH 08/14] Settings: Add icon for WiFi -> Install certificates
+Subject: [PATCH] Settings: Add icon for WiFi -> Install certificates
 
 [PlaitOS: ported from crDroid packages_apps_Settings 16.0]
 ---
@@ -12,7 +12,7 @@ Subject: [PATCH 08/14] Settings: Add icon for WiFi -> Install certificates
 
 diff --git a/res/drawable/ic_certificate.xml b/res/drawable/ic_certificate.xml
 new file mode 100644
-index 0000000..5347519
+index 00000000..53475192
 --- /dev/null
 +++ b/res/drawable/ic_certificate.xml
 @@ -0,0 +1,25 @@
@@ -42,7 +42,7 @@ index 0000000..5347519
 +        android:pathData="M4,3C2.89,3 2,3.89 2,5V15A2,2 0 0,0 4,17H12V22L15,19L18,22V17H20A2,2 0 0,0 22,15V8L22,6V5A2,2 0 0,0 20,3H16V3H4M12,5L15,7L18,5V8.5L21,10L18,11.5V15L15,13L12,15V11.5L9,10L12,8.5V5M4,5H9V7H4V5M4,9H7V11H4V9M4,13H9V15H4V13Z" />
 +</vector>
 diff --git a/res/xml/wifi_configure_settings.xml b/res/xml/wifi_configure_settings.xml
-index 4217462..50be0c9 100644
+index 42174624..50be0c94 100644
 --- a/res/xml/wifi_configure_settings.xml
 +++ b/res/xml/wifi_configure_settings.xml
 @@ -50,6 +50,7 @@
@@ -54,5 +54,5 @@ index 4217462..50be0c9 100644
  
      <Preference
 -- 
-2.56.0
+2.56.1
 

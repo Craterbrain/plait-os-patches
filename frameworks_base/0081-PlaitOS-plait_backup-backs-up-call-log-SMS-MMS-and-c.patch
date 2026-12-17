@@ -1,4 +1,4 @@
-From 4854da882a92b6937a4341dc0d5fb61a34528415 Mon Sep 17 00:00:00 2001
+From 191ffc292bb217f8bd3b7b5522c63573bceb0489 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Wed, 18 Nov 2026 10:47:09 -0600
 Subject: [PATCH] PlaitOS: plait_backup backs up call log, SMS, MMS and
@@ -292,5 +292,5 @@ index eb21b4a69..bd3a508e1 100644
      private static int opCode(String name) {
          if (name == null) return -1;
 -- 
-2.56.0
+2.56.1
 

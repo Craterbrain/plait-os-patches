@@ -1,0 +1,147 @@
+From 01f91a31e9ae3cee2b902d843398326ba8ed4add Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Tue, 24 Nov 2026 10:48:19 -0600
+Subject: [PATCH] PlaitOS: add a charge to full once action
+
+---
+ res/values/plait_charge_once.xml              |  7 ++
+ res/xml/plait_misc.xml                        |  5 ++
+ .../settings/plait/PlaitMiscFragment.java     | 85 +++++++++++++++++++
+ 3 files changed, 97 insertions(+)
+ create mode 100644 res/values/plait_charge_once.xml
+
+diff --git a/res/values/plait_charge_once.xml b/res/values/plait_charge_once.xml
+new file mode 100644
+index 00000000..3c472b08
+--- /dev/null
++++ b/res/values/plait_charge_once.xml
+@@ -0,0 +1,7 @@
++<?xml version="1.0" encoding="utf-8"?>
++<resources>
++    <string name="plait_charge_once_title">Charge to 100% once</string>
++    <string name="plait_charge_once_summary">Available while plugged in with a charge limit below 100%</string>
++    <string name="plait_charge_once_active">Charging to 100% for this session. The limit resumes after unplugging or restarting.</string>
++    <string name="plait_charge_once_failed">Could not start the charging override</string>
++</resources>
+diff --git a/res/xml/plait_misc.xml b/res/xml/plait_misc.xml
+index 314df9d6..2d4f1cdc 100644
+--- a/res/xml/plait_misc.xml
++++ b/res/xml/plait_misc.xml
+@@ -36,6 +36,11 @@
+             android:summary="@string/plait_charge_limit_alarm_summary"
+             android:dependency="plait_charge_limit_enabled"
+             settings:controller="com.android.settings.plait.PlaitPrimaryUserSwitchController" />
++        <Preference
++            android:key="plait_charge_once"
++            android:icon="@drawable/ic_plait_timer"
++            android:title="@string/plait_charge_once_title"
++            android:summary="@string/plait_charge_once_summary" />
+     </PreferenceCategory>
+     <Preference
+         android:key="plait_system_ui_tuner"
+diff --git a/src/com/android/settings/plait/PlaitMiscFragment.java b/src/com/android/settings/plait/PlaitMiscFragment.java
+index b13bdd9c..4ef2b273 100644
+--- a/src/com/android/settings/plait/PlaitMiscFragment.java
++++ b/src/com/android/settings/plait/PlaitMiscFragment.java
+@@ -6,6 +6,18 @@
+ package com.android.settings.plait;
+ 
+ import android.app.settings.SettingsEnums;
++import android.content.BroadcastReceiver;
++import android.content.Context;
++import android.content.Intent;
++import android.content.IntentFilter;
++import android.database.ContentObserver;
++import android.os.BatteryManager;
++import android.os.Handler;
++import android.os.Looper;
++import android.os.UserHandle;
++import android.provider.Settings;
++
++import androidx.preference.Preference;
+ 
+ import com.android.settings.R;
+ import com.android.settings.dashboard.DashboardFragment;
+@@ -17,6 +29,79 @@ import com.android.settingslib.search.SearchIndexable;
+ public class PlaitMiscFragment extends DashboardFragment {
+     private static final String TAG = "PlaitMiscFragment";
+ 
++    private static final String CHARGE_ONCE = "plait_charge_once";
++    private boolean mPlugged;
++    private final BroadcastReceiver mBatteryReceiver = new BroadcastReceiver() {
++        @Override
++        public void onReceive(Context context, Intent intent) {
++            mPlugged = intent.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
++            updateChargeOnce();
++        }
++    };
++    private final ContentObserver mChargeObserver = new ContentObserver(new Handler(Looper.getMainLooper())) {
++        @Override
++        public void onChange(boolean selfChange) {
++            updateChargeOnce();
++        }
++    };
++
++    @Override
++    public void onStart() {
++        super.onStart();
++        final Context context = requireContext();
++        final Preference preference = findPreference(CHARGE_ONCE);
++        preference.setVisible(UserHandle.myUserId() == UserHandle.USER_SYSTEM);
++        if (!preference.isVisible()) return;
++        preference.setOnPreferenceClickListener(row -> {
++            if (canChargeOnce() && !isChargingOnce()
++                    && !Settings.Secure.putInt(context.getContentResolver(), CHARGE_ONCE, 1)) {
++                row.setSummary(R.string.plait_charge_once_failed);
++                return true;
++            }
++            updateChargeOnce();
++            return true;
++        });
++        context.getContentResolver().registerContentObserver(
++                Settings.Secure.getUriFor(CHARGE_ONCE), false, mChargeObserver);
++        for (String key : new String[] {"plait_charge_limit_enabled", "plait_charge_limit"}) {
++            context.getContentResolver().registerContentObserver(
++                    Settings.System.getUriFor(key), false, mChargeObserver);
++        }
++        final Intent battery = context.registerReceiver(mBatteryReceiver,
++                new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
++        mPlugged = battery != null && battery.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) != 0;
++        updateChargeOnce();
++    }
++
++    @Override
++    public void onStop() {
++        if (UserHandle.myUserId() == UserHandle.USER_SYSTEM) {
++            requireContext().unregisterReceiver(mBatteryReceiver);
++            requireContext().getContentResolver().unregisterContentObserver(mChargeObserver);
++        }
++        super.onStop();
++    }
++
++    private boolean canChargeOnce() {
++        final var resolver = requireContext().getContentResolver();
++        return mPlugged && Settings.System.getInt(resolver, "plait_charge_limit_enabled", 0) == 1
++                && Settings.System.getInt(resolver, "plait_charge_limit", 80) < 100;
++    }
++
++    private boolean isChargingOnce() {
++        return Settings.Secure.getInt(requireContext().getContentResolver(), CHARGE_ONCE, 0) == 1;
++    }
++
++    private void updateChargeOnce() {
++        if (!isAdded()) return;
++        final Preference preference = findPreference(CHARGE_ONCE);
++        final boolean available = canChargeOnce();
++        final boolean active = available && isChargingOnce();
++        preference.setEnabled(available && !active);
++        preference.setSummary(active ? R.string.plait_charge_once_active
++                : R.string.plait_charge_once_summary);
++    }
++
+     @Override
+     protected int getPreferenceScreenResId() {
+         return R.xml.plait_misc;
+-- 
+2.56.1
+

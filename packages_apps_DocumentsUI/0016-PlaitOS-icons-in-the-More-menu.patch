@@ -1,4 +1,4 @@
-From c7b7cff266bd298ce32e30167adde4f2c912277b Mon Sep 17 00:00:00 2001
+From 7a0ce40a5b4e9c9fc16818d8a32abfe432cc4886 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sun, 29 Nov 2026 10:41:10 -0600
 Subject: [PATCH] PlaitOS: icons in the More menu
@@ -17,10 +17,10 @@ Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
  3 files changed, 34 insertions(+), 4 deletions(-)
 
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/menu/activity_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/menu/activity_m3.xml
-index 79875d8..4fb1623 100644
+index 1178c9b..660f0c6 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/menu/activity_m3.xml
 +++ b/res/flag(com.android.documentsui.flags.use_material3)/menu/activity_m3.xml
-@@ -59,45 +59,55 @@
+@@ -59,13 +59,15 @@
          app:showAsAction="always" />
      <item
          android:id="@+id/sub_menu_grid"
@@ -38,9 +38,10 @@ index 79875d8..4fb1623 100644
          app:showAsAction="never" /> <!-- PlaitOS: in More, like the mock -->
  <!-- The following groups are being hidden when searching is in full bar mode-->
      <group
-         android:id="@+id/menu_clipboard_group">
+@@ -73,12 +75,16 @@
          <item
              android:id="@+id/option_menu_paste_from_clipboard"
+             android:alphabeticShortcut="v"
 +            android:icon="@drawable/ps_paste"
 +            app:iconTint="?attr/colorOnSurfaceVariant"
              android:title="@string/menu_paste_from_clipboard"
@@ -54,13 +55,13 @@ index 79875d8..4fb1623 100644
              android:alphabeticShortcut="n"
              android:title="@string/menu_new_window"
              android:visible="false"
-             app:showAsAction="never" />
-         <item
-             android:id="@+id/option_menu_create_dir"
+@@ -88,19 +94,23 @@
+             android:alphabeticShortcut="n"
+             android:alphabeticModifiers="CTRL|SHIFT"
+             app:alphabeticModifiers="CTRL|SHIFT"
+-            android:icon="@drawable/ic_create_new_folder_m3"
 +            android:icon="@drawable/ps_new_folder"
 +            app:iconTint="?attr/colorOnSurfaceVariant"
-             android:alphabeticShortcut="e"
--            android:icon="@drawable/ic_create_new_folder_m3"
              android:title="@string/menu_create_dir"
              android:visible="false"
              app:showAsAction="never" />
@@ -80,7 +81,7 @@ index 79875d8..4fb1623 100644
              app:showAsAction="never"
              android:title="@string/menu_sort"
              android:visible="false" />
-@@ -105,17 +115,23 @@
+@@ -108,17 +118,23 @@
      <group android:id="@+id/menu_modifier_group">
          <item
              android:id="@+id/option_menu_select_all"
@@ -104,7 +105,7 @@ index 79875d8..4fb1623 100644
              android:title="@string/menu_inspect"
              android:visible="false"
              app:showAsAction="never" />
-@@ -123,6 +139,8 @@
+@@ -126,6 +142,8 @@
      <group android:id="@+id/menu_settings_group">
          <item
              android:id="@+id/option_menu_settings"
@@ -113,7 +114,7 @@ index 79875d8..4fb1623 100644
              android:title="@string/menu_settings"
              android:visible="false"
              app:showAsAction="never" />
-@@ -130,6 +148,8 @@
+@@ -133,6 +151,8 @@
      <group android:id="@+id/menu_manage_device_group">
          <item
              android:id="@+id/option_menu_manage_device"
@@ -123,10 +124,10 @@ index 79875d8..4fb1623 100644
              android:visible="false"
              app:showAsAction="never"/>
 diff --git a/src/com/android/documentsui/BaseActivity.java b/src/com/android/documentsui/BaseActivity.java
-index aa8dc47..af93be4 100644
+index a00897b..c633841 100644
 --- a/src/com/android/documentsui/BaseActivity.java
 +++ b/src/com/android/documentsui/BaseActivity.java
-@@ -697,6 +697,10 @@ public abstract class BaseActivity
+@@ -714,6 +714,10 @@ public abstract class BaseActivity
          getMenuInflater().inflate(getRes(R.menu.activity), menu);
          if (isUseMaterial3FlagEnabled()) {
              MenuCompat.setGroupDividerEnabled(menu, true);
@@ -138,10 +139,10 @@ index aa8dc47..af93be4 100644
          mNavigator.update();
          boolean fullBarSearch = getResources().getBoolean(getRes(R.bool.full_bar_search_view));
 diff --git a/src/com/android/documentsui/MenuManager.java b/src/com/android/documentsui/MenuManager.java
-index 89b0784..efbc16d 100644
+index cd98ed8..a648391 100644
 --- a/src/com/android/documentsui/MenuManager.java
 +++ b/src/com/android/documentsui/MenuManager.java
-@@ -508,6 +508,12 @@ public abstract class MenuManager {
+@@ -562,6 +562,12 @@ public abstract class MenuManager {
                  mState.shouldShowHiddenFiles()
                          ? getRes(R.string.menu_hide_hidden_files)
                          : getRes(R.string.menu_show_hidden_files));

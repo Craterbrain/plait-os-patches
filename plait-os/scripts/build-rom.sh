@@ -165,8 +165,7 @@ echo "build number: $BUILD_NUMBER"
 if [ "$DO_BUILD" = 1 ]; then
   say "Building ($PROFILE): vendor boot images, target files, otatools"
   # A change to ENABLE_CFI/DISABLE_LTO rebuilds natives, so never switch profile on an existing out/ casually
-  NO_SYNC=1 LUNCH="$LUNCH" "$HERE/scripts/build.sh" "$PROFILE" m "${JOBFLAG[@]}" vendorbootimage vendorkernelbootimage \
-    target-files-package otatools-package
+  NO_SYNC=1 LUNCH="$LUNCH" "$HERE/scripts/build.sh" "$PROFILE" m "${JOBFLAG[@]}" target-files-package otatools-package
 fi
 
 # ---------------------------------------------------------------- collect
@@ -191,8 +190,14 @@ if [ -n "$EXT_TF" ]; then
 fi
 say "Collecting the build outputs"
 cd "$SRC"
-TF="$OUTDIR/obj/PACKAGING/target_files_intermediates/$PRODUCT-target_files.zip"
-OT="out/host/linux-x86/obj/ETC/otatools-packagelinux_glibc_x86_64_intermediates/otatools-packagelinux_glibc_x86_64"
+if [ -z "$EXT_TF" ]; then
+  # Husky is Soong-only from 2026121000. Match GrapheneOS script/finalize.sh.
+  intermediates=out/soong/.intermediates
+  targets=("$intermediates/build/soong/fsgen/plait_husky_generated_device"/*/target_files.zip)
+  [[ ${#targets[@]} -eq 1 && -f ${targets[0]} ]] || { echo "Expected one target_files.zip, got ${targets[*]}" >&2; exit 1; }
+  TF="${targets[0]}"
+  OT="$intermediates/build/make/tools/otatools_package/otatools-package/linux_glibc_x86_64/gen/otatools.zip"
+fi
 REL="releases/$BUILD_NUMBER"
 mkdir -p "$REL"
 # Inspect the binary resource, since upstream and Plait use the same package and APK name.

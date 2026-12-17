@@ -1,8 +1,8 @@
-From 5d3e9288ace575d25a739ab4fe4d38f26740622c Mon Sep 17 00:00:00 2001
+From 4f53982d28ac9f6e40aa329a7793f334ecf66658 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Fri, 20 Nov 2026 22:39:31 -0600
-Subject: [PATCH 18/18] PlaitOS: settings for volume wake, home double-tap,
- headset player, clock and charging limit
+Subject: [PATCH] PlaitOS: settings for volume wake, home double-tap, headset
+ player, clock and charging limit
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01WNZzm3UdaCB3bu67ZPQkVe
@@ -18,7 +18,7 @@ Claude-Session: https://claude.ai/code/session_01WNZzm3UdaCB3bu67ZPQkVe
  8 files changed, 98 insertions(+)
 
 diff --git a/res/values/plait_arrays.xml b/res/values/plait_arrays.xml
-index 49ea95d..8ccf7ec 100644
+index 49ea95dc..8ccf7ecf 100644
 --- a/res/values/plait_arrays.xml
 +++ b/res/values/plait_arrays.xml
 @@ -127,6 +127,20 @@
@@ -43,7 +43,7 @@ index 49ea95d..8ccf7ec 100644
      <string-array name="plait_battery_style_entries">
          <item>@string/plait_default_entry</item><item>Circle</item><item>Dotted circle</item><item>Text only</item>
 diff --git a/res/values/plait_strings.xml b/res/values/plait_strings.xml
-index de87fd6..039d7dc 100644
+index de87fd60..039d7dc3 100644
 --- a/res/values/plait_strings.xml
 +++ b/res/values/plait_strings.xml
 @@ -29,6 +29,7 @@
@@ -87,7 +87,7 @@ index de87fd6..039d7dc 100644
      <string name="plait_downgrade_summary">Lets an older version of an app install over a newer one. Turns itself off after one downgrade, after an hour, or at restart</string>
      <string name="plait_tuner_title">System UI Tuner</string>
 diff --git a/res/xml/button_navigation_settings.xml b/res/xml/button_navigation_settings.xml
-index fab6254..434dc40 100644
+index fab62548..434dc40b 100644
 --- a/res/xml/button_navigation_settings.xml
 +++ b/res/xml/button_navigation_settings.xml
 @@ -55,6 +55,13 @@
@@ -105,7 +105,7 @@ index fab6254..434dc40 100644
              android:key="plait_back_long_press_action"
              android:icon="@drawable/ic_plait_sysbar_back"
 diff --git a/res/xml/plait_buttons.xml b/res/xml/plait_buttons.xml
-index 9f91ae6..ae03d5f 100644
+index 9f91ae6e..ae03d5fd 100644
 --- a/res/xml/plait_buttons.xml
 +++ b/res/xml/plait_buttons.xml
 @@ -11,6 +11,18 @@
@@ -128,7 +128,7 @@ index 9f91ae6..ae03d5f 100644
          <SwitchPreferenceCompat
              android:key="plait_volume_answer_call"
 diff --git a/res/xml/plait_misc.xml b/res/xml/plait_misc.xml
-index f9a4cd7..acca63c 100644
+index f9a4cd75..acca63ce 100644
 --- a/res/xml/plait_misc.xml
 +++ b/res/xml/plait_misc.xml
 @@ -11,6 +11,29 @@
@@ -162,7 +162,7 @@ index f9a4cd7..acca63c 100644
          android:key="plait_system_ui_tuner"
          android:icon="@drawable/ic_plait_controls_icon"
 diff --git a/res/xml/plait_status_bar.xml b/res/xml/plait_status_bar.xml
-index 6dae6b9..c3a8e90 100644
+index 6dae6b93..c3a8e903 100644
 --- a/res/xml/plait_status_bar.xml
 +++ b/res/xml/plait_status_bar.xml
 @@ -14,6 +14,19 @@
@@ -186,7 +186,7 @@ index 6dae6b9..c3a8e90 100644
              android:key="clock_seconds"
              android:icon="@drawable/ic_plait_timer"
 diff --git a/src/com/android/settings/plait/PlaitControllers.kt b/src/com/android/settings/plait/PlaitControllers.kt
-index abf65b4..6195c1f 100644
+index abf65b42..6195c1fa 100644
 --- a/src/com/android/settings/plait/PlaitControllers.kt
 +++ b/src/com/android/settings/plait/PlaitControllers.kt
 @@ -78,6 +78,13 @@ class PlaitPrimaryUserSwitchController(context: Context, key: String) :
@@ -204,7 +204,7 @@ index abf65b4..6195c1f 100644
   * Peek Display needs the stock "Wake screen for notifications" pulse, so turning it on turns
   * that on too (turning Peek Display off leaves the stock switch as it is).
 diff --git a/src/com/android/settings/plait/PlaitSettings.kt b/src/com/android/settings/plait/PlaitSettings.kt
-index 2a15b22..20a9de4 100644
+index 2a15b228..20a9de4b 100644
 --- a/src/com/android/settings/plait/PlaitSettings.kt
 +++ b/src/com/android/settings/plait/PlaitSettings.kt
 @@ -37,8 +37,11 @@ object PlaitSettings {
@@ -239,5 +239,5 @@ index 2a15b22..20a9de4 100644
              // Settings style (PlaitIconStyler)
              "plait_settings_icon_style" to Key(SYSTEM, 1), // PlaitIconStyler.DEFAULT_STYLE
 -- 
-2.56.0
+2.56.1
 

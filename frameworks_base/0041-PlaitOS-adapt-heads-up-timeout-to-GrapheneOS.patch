@@ -1,7 +1,7 @@
-From 1c06d464ce483917a6323ca71d23385bff1c74e7 Mon Sep 17 00:00:00 2001
+From ca5a57e7530c0b349c21f0d92e829ecb0972a02e Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sat, 14 Nov 2026 21:55:47 -0600
-Subject: [PATCH 41/78] PlaitOS: adapt heads-up timeout to GrapheneOS
+Subject: [PATCH] PlaitOS: adapt heads-up timeout to GrapheneOS
 
 - Key is Settings.System plait_heads_up_timeout (seconds; unset = the stock
   heads_up_notification_decay) instead of a new Settings API constant
@@ -14,10 +14,10 @@ Claude-Session: https://claude.ai/code/session_01WNZzm3ssZ7eH5QDg4P9AiP
  1 file changed, 7 insertions(+), 4 deletions(-)
 
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/headsup/HeadsUpManagerImpl.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/headsup/HeadsUpManagerImpl.java
-index 797272097..dcb10aab2 100644
+index ba62b9910..1769873b9 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/headsup/HeadsUpManagerImpl.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/headsup/HeadsUpManagerImpl.java
-@@ -126,6 +126,9 @@ public class HeadsUpManagerImpl
+@@ -134,6 +134,9 @@ public class HeadsUpManagerImpl
      private final int mDecayDefault;
      private boolean mDozing;
  
@@ -27,7 +27,7 @@ index 797272097..dcb10aab2 100644
      private final int mExtensionTime;
  
      // TODO(b/328393698) move the topHeadsUpRow logic to an interactor
-@@ -210,7 +213,7 @@ public class HeadsUpManagerImpl
+@@ -223,7 +226,7 @@ public class HeadsUpManagerImpl
                  R.integer.sticky_heads_up_notification_time);
          mDecayDefault = resources.getInteger(R.integer.heads_up_notification_decay) / 1000;
          mAutoDismissTime = Settings.System.getIntForUser(context.getContentResolver(),
@@ -36,7 +36,7 @@ index 797272097..dcb10aab2 100644
                  mDecayDefault, UserHandle.USER_CURRENT) * 1000;
          mExtensionTime = resources.getInteger(R.integer.ambient_notification_extension_time);
          mTouchAcceptanceDelay = resources.getInteger(R.integer.touch_acceptance_delay);
-@@ -230,7 +233,7 @@ public class HeadsUpManagerImpl
+@@ -243,7 +246,7 @@ public class HeadsUpManagerImpl
                      mLogger.logSnoozeLengthChange(packageSnoozeLengthMs);
                  }
                  mAutoDismissTime = Settings.System.getIntForUser(
@@ -45,7 +45,7 @@ index 797272097..dcb10aab2 100644
                      mDecayDefault, UserHandle.USER_CURRENT) * 1000;
              }
          };
-@@ -239,8 +242,8 @@ public class HeadsUpManagerImpl
+@@ -252,8 +255,8 @@ public class HeadsUpManagerImpl
                  /* notifyForDescendants= */ false,
                  settingsObserver);
          context.getContentResolver().registerContentObserver(
@@ -57,5 +57,5 @@ index 797272097..dcb10aab2 100644
          statusBarStateController.addCallback(mStatusBarStateListener);
          updateResources();
 -- 
-2.56.0
+2.56.1
 

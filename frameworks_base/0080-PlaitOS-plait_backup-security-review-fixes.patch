@@ -1,4 +1,4 @@
-From a12020755d07160df31c272a22f17241f35a485a Mon Sep 17 00:00:00 2001
+From c29402f85961b284bf0b3297364bbbb8c61916ae Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Wed, 18 Nov 2026 09:46:57 -0600
 Subject: [PATCH] PlaitOS: plait_backup security review fixes
@@ -105,5 +105,5 @@ index 859475153..eb21b4a69 100644
                      if (loosens && (opPerm == null || !requested.contains(opPerm))) continue;
                      try {
 -- 
-2.56.0
+2.56.1
 

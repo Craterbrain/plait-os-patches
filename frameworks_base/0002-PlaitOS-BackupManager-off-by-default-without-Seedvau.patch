@@ -1,7 +1,7 @@
-From ba9dd94480edb0e1d5ce67f9afb679cd0f9caa0a Mon Sep 17 00:00:00 2001
+From 1fb84a6e194477395472e569758b65d6b557e0a1 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sat, 14 Nov 2026 17:18:11 -0600
-Subject: [PATCH 02/78] PlaitOS: BackupManager off by default without Seedvault
+Subject: [PATCH] PlaitOS: BackupManager off by default without Seedvault
 
 Seedvault is removed; Plait Backup does not use the BackupManager service.
 ---
@@ -9,10 +9,10 @@ Seedvault is removed; Plait Backup does not use the BackupManager service.
  1 file changed, 3 insertions(+), 2 deletions(-)
 
 diff --git a/packages/SettingsProvider/res/values/defaults.xml b/packages/SettingsProvider/res/values/defaults.xml
-index 14e08c553..02ad3265a 100644
+index 2b0a7269d..a2cdb5539 100644
 --- a/packages/SettingsProvider/res/values/defaults.xml
 +++ b/packages/SettingsProvider/res/values/defaults.xml
-@@ -54,8 +54,9 @@
+@@ -57,8 +57,9 @@
      <bool name="def_wifi_wakeup_enabled">true</bool>
      <bool name="def_networks_available_notification_on">true</bool>
  
@@ -25,5 +25,5 @@ index 14e08c553..02ad3265a 100644
      <!-- Default value for whether or not to pulse the notification LED when there is a
           pending notification -->
 -- 
-2.56.0
+2.56.1
 

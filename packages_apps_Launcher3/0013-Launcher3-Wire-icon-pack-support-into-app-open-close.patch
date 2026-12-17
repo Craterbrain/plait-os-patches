@@ -1,7 +1,7 @@
-From c26b556e6285e6b44b5063728ccb7cec3077c087 Mon Sep 17 00:00:00 2001
+From da2c54b6e449404a0f5d5cc1518d850065d8e1d2 Mon Sep 17 00:00:00 2001
 From: Pranav Vashi <neobuddy89@gmail.com>
 Date: Mon, 16 Nov 2026 00:54:46 +0530
-Subject: [PATCH 13/15] Launcher3: Wire icon-pack support into app open/close
+Subject: [PATCH] Launcher3: Wire icon-pack support into app open/close
  transition animations
 
 * Inject ThirdPartyIconProvider in IconLoader so getFullDrawable()
@@ -39,5 +39,5 @@ index 71f54e8..75d00f3 100644
  
      private val context: Context = activity.asContext()
 -- 
-2.56.0
+2.56.1
 

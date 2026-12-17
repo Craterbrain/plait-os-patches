@@ -3,7 +3,7 @@
 # computer: download the two zips this prints, then sign them locally with
 #   scripts/build-rom.sh --from-target-files husky-target_files.zip --otatools husky-otatools.zip --target-files-sha256 HASH --otatools-sha256 HASH
 #
-# Run it from the root of a synced GrapheneOS tree (tag 2026111300, the one the patches were made on):
+# Run it from the root of a synced GrapheneOS tree (tag 2026121000, the one the patches were made on):
 #   crave run --no-patch -- "bash <(curl -fsSL https://raw.githubusercontent.com/Craterbrain/plait-os-patches/main/crave-build.sh)"
 #
 # vendor/plait comes from this repo, with its apps built by build-apps.sh (needs a JDK and the Android SDK, see
@@ -47,11 +47,15 @@ case "$PROFILE" in
 esac
 source build/envsetup.sh >/dev/null
 lunch plait_husky-cur-user
-m vendorbootimage vendorkernelbootimage target-files-package otatools-package
+m target-files-package otatools-package
 
 OUT="$ROOT/out/target/product/husky"
-TF="$OUT/obj/PACKAGING/target_files_intermediates/plait_husky-target_files.zip"
-OT="$ROOT/out/host/linux-x86/obj/ETC/otatools-packagelinux_glibc_x86_64_intermediates/otatools-packagelinux_glibc_x86_64"
+# Husky is Soong-only from 2026121000. Match GrapheneOS script/finalize.sh.
+intermediates=out/soong/.intermediates
+targets=("$intermediates/build/soong/fsgen/plait_husky_generated_device"/*/target_files.zip)
+[[ ${#targets[@]} -eq 1 && -f ${targets[0]} ]] || { echo "Expected one target_files.zip, got ${targets[*]}" >&2; exit 1; }
+TF="${targets[0]}"
+OT="$intermediates/build/make/tools/otatools_package/otatools-package/linux_glibc_x86_64/gen/otatools.zip"
 mkdir -p "$ROOT/plait-out"
 cp "$TF" "$ROOT/plait-out/husky-target_files.zip"
 cp "$OT" "$ROOT/plait-out/husky-otatools.zip"

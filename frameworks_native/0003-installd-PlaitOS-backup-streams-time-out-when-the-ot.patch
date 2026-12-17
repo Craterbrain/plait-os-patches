@@ -1,8 +1,8 @@
-From be0aef0eaf250aaccbab55d0091ba2c0a89caed7 Mon Sep 17 00:00:00 2001
+From 8063315d74c4a3ec43275ec294c12e6b1639db51 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sun, 15 Nov 2026 17:22:20 -0600
-Subject: [PATCH 3/3] installd: PlaitOS backup streams time out when the other
- side stalls
+Subject: [PATCH] installd: PlaitOS backup streams time out when the other side
+ stalls
 
 A caller that stops reading or writing (crashed, frozen) could keep an
 installd binder thread and the package lock waiting forever. The stream
@@ -100,5 +100,5 @@ index a88b80d..3221a2a 100644
          size_t got = z.readSome(buf.data(), buf.size());
          if (got == 0) break;
 -- 
-2.56.0
+2.56.1
 

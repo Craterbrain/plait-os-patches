@@ -1,7 +1,7 @@
-From bc9513669a226565bdef3580f0a6f38f640c02b1 Mon Sep 17 00:00:00 2001
+From 958ded6cfbe1308bc025a2564562ed2913102d46 Mon Sep 17 00:00:00 2001
 From: Daniel Koman <dankoman30@gmail.com>
 Date: Tue, 27 Nov 2018 15:31:39 -0700
-Subject: [PATCH 18/78] Add kill button to notification guts [1/2]
+Subject: [PATCH] Add kill button to notification guts [1/2]
 
 Change-Id: Id2c2f3259ae2ff45ab28288375bc14148a0e9f1e
 Co-authored-by: Pranav Vashi <neobuddy89@gmail.com>
@@ -13,18 +13,18 @@ cr_strings.xml to plait_strings.xml; the bindActions hunk in
 NotificationInfo re-placed after fuzz]
 ---
  data/etc/com.android.systemui.xml             |  1 +
- packages/SystemUI/AndroidManifest.xml         |  3 +
+ packages/SystemUI/AndroidManifest.xml         |  2 +
  .../SystemUI/res/drawable/ic_force_stop.xml   | 25 +++++++
- .../notification_2025_conversation_info.xml   | 11 +++
- .../res/layout/notification_2025_info.xml     | 11 +++
+ .../layout/notification_conversation_info.xml | 11 +++
+ .../SystemUI/res/layout/notification_info.xml | 11 +++
  .../SystemUI/res/values/plait_strings.xml     |  4 ++
  .../row/NotificationConversationInfo.java     | 72 +++++++++++++++++++
  .../notification/row/NotificationInfo.java    | 72 +++++++++++++++++++
- 8 files changed, 199 insertions(+)
+ 8 files changed, 198 insertions(+)
  create mode 100644 packages/SystemUI/res/drawable/ic_force_stop.xml
 
 diff --git a/data/etc/com.android.systemui.xml b/data/etc/com.android.systemui.xml
-index eb873efb1..4c15ea9c4 100644
+index 9b2a648ca..7d10598cf 100644
 --- a/data/etc/com.android.systemui.xml
 +++ b/data/etc/com.android.systemui.xml
 @@ -30,6 +30,7 @@
@@ -36,19 +36,18 @@ index eb873efb1..4c15ea9c4 100644
          <permission name="android.permission.INTERACT_ACROSS_USERS"/>
          <permission name="android.permission.LOCATION_HARDWARE"/>
 diff --git a/packages/SystemUI/AndroidManifest.xml b/packages/SystemUI/AndroidManifest.xml
-index 08cad26d2..8947d1a56 100644
+index 58e7700b6..6f84275ad 100644
 --- a/packages/SystemUI/AndroidManifest.xml
 +++ b/packages/SystemUI/AndroidManifest.xml
-@@ -426,6 +426,9 @@
-     <uses-permission android:name="android.permission.REPORT_UI_LATENCY_STATS"
-         android:featureFlag="com.android.server.ui_latency_stats.ui_latency_stats_service" />
+@@ -452,6 +452,8 @@
  
+     <!-- To be able to temporily suppress access notification when it is known that the user requested. -->
+     <uses-permission android:name="android.permission.MANAGE_CLIPBOARD_ACCESS_NOTIFICATION"/>
 +    <!-- Kill button in notification guts -->
 +    <uses-permission android:name="android.permission.FORCE_STOP_PACKAGES" />
-+
+ 
      <protected-broadcast android:name="com.android.settingslib.action.REGISTER_SLICE_RECEIVER" />
      <protected-broadcast android:name="com.android.settingslib.action.UNREGISTER_SLICE_RECEIVER" />
-     <protected-broadcast android:name="com.android.settings.flashlight.action.FLASHLIGHT_CHANGED" />
 diff --git a/packages/SystemUI/res/drawable/ic_force_stop.xml b/packages/SystemUI/res/drawable/ic_force_stop.xml
 new file mode 100644
 index 000000000..4385b3e4c
@@ -80,11 +79,11 @@ index 000000000..4385b3e4c
 +      android:fillColor="#FF000000"
 +      android:pathData="M480,680Q497,680 508.5,668.5Q520,657 520,640Q520,623 508.5,611.5Q497,600 480,600Q463,600 451.5,611.5Q440,623 440,640Q440,657 451.5,668.5Q463,680 480,680ZM440,520L520,520L520,280L440,280L440,520ZM330,840L120,630L120,330L330,120L630,120L840,330L840,630L630,840L330,840ZM364,760L596,760L760,596L760,364L596,200L364,200L200,364L200,596L364,760ZM480,480L480,480L480,480L480,480L480,480L480,480L480,480L480,480L480,480Z" />
 +</vector>
-diff --git a/packages/SystemUI/res/layout/notification_2025_conversation_info.xml b/packages/SystemUI/res/layout/notification_2025_conversation_info.xml
-index 1919efe20..de3e8eaf9 100644
---- a/packages/SystemUI/res/layout/notification_2025_conversation_info.xml
-+++ b/packages/SystemUI/res/layout/notification_2025_conversation_info.xml
-@@ -166,6 +166,17 @@
+diff --git a/packages/SystemUI/res/layout/notification_conversation_info.xml b/packages/SystemUI/res/layout/notification_conversation_info.xml
+index f8c953c4b..e852167cb 100644
+--- a/packages/SystemUI/res/layout/notification_conversation_info.xml
++++ b/packages/SystemUI/res/layout/notification_conversation_info.xml
+@@ -168,6 +168,17 @@
          </LinearLayout>
  
          <!-- end aligned fields -->
@@ -102,11 +101,11 @@ index 1919efe20..de3e8eaf9 100644
          <ImageButton
              android:id="@+id/feedback"
              android:layout_width="wrap_content"
-diff --git a/packages/SystemUI/res/layout/notification_2025_info.xml b/packages/SystemUI/res/layout/notification_2025_info.xml
-index c3d663cb4..c233f44db 100644
---- a/packages/SystemUI/res/layout/notification_2025_info.xml
-+++ b/packages/SystemUI/res/layout/notification_2025_info.xml
-@@ -92,6 +92,17 @@
+diff --git a/packages/SystemUI/res/layout/notification_info.xml b/packages/SystemUI/res/layout/notification_info.xml
+index e8d390914..7330872c0 100644
+--- a/packages/SystemUI/res/layout/notification_info.xml
++++ b/packages/SystemUI/res/layout/notification_info.xml
+@@ -94,6 +94,17 @@
  
          </LinearLayout>
  
@@ -138,10 +137,10 @@ index 2716b3b4a..ff4f716e0 100644
 +    <string name="force_stop_dlg_text">If you force stop an app, it may misbehave.</string>
  </resources>
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationConversationInfo.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationConversationInfo.java
-index 1a90be96c..98d12a68b 100644
+index 25a1c70a0..72d0901ba 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationConversationInfo.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationConversationInfo.java
-@@ -33,14 +33,18 @@ import static java.lang.annotation.RetentionPolicy.SOURCE;
+@@ -33,15 +33,19 @@ import static java.lang.annotation.RetentionPolicy.SOURCE;
  import android.annotation.IntDef;
  import android.annotation.NonNull;
  import android.annotation.Nullable;
@@ -152,6 +151,7 @@ index 1a90be96c..98d12a68b 100644
  import android.app.Notification;
  import android.app.NotificationChannel;
  import android.app.NotificationChannelGroup;
+ import android.app.NotificationManager;
  import android.content.Context;
 +import android.content.DialogInterface;
  import android.content.Intent;
@@ -160,7 +160,7 @@ index 1a90be96c..98d12a68b 100644
  import android.content.pm.PackageManager;
  import android.content.pm.ShortcutInfo;
  import android.content.pm.ShortcutManager;
-@@ -51,6 +55,7 @@ import android.os.Handler;
+@@ -52,6 +56,7 @@ import android.os.Handler;
  import android.os.RemoteException;
  import android.os.UserHandle;
  import android.os.UserManager;
@@ -168,7 +168,7 @@ index 1a90be96c..98d12a68b 100644
  import android.service.notification.NotificationListenerService;
  import android.service.notification.StatusBarNotification;
  import android.text.Annotation;
-@@ -78,6 +83,8 @@ import com.android.systemui.shade.ShadeController;
+@@ -79,6 +84,8 @@ import com.android.systemui.shade.ShadeController;
  import com.android.systemui.statusbar.notification.NotificationChannelHelper;
  import com.android.systemui.statusbar.notification.collection.EntryAdapter;
  import com.android.systemui.statusbar.notification.stack.StackStateAnimator;
@@ -177,7 +177,7 @@ index 1a90be96c..98d12a68b 100644
  import com.android.systemui.wmshell.BubblesManager;
  
  import java.lang.annotation.Retention;
-@@ -270,6 +277,28 @@ public class NotificationConversationInfo extends LinearLayout implements
+@@ -274,6 +281,28 @@ public class NotificationConversationInfo extends LinearLayout implements
          done.setAccessibilityDelegate(mGutsContainer.getAccessibilityDelegate());
      }
  
@@ -206,7 +206,7 @@ index 1a90be96c..98d12a68b 100644
      private void bindActions() {
          TextView defaultSummaryTextView = findViewById(R.id.default_summary);
          if (mAppBubble == BUBBLE_PREFERENCE_ALL
-@@ -289,12 +318,55 @@ public class NotificationConversationInfo extends LinearLayout implements
+@@ -293,12 +322,55 @@ public class NotificationConversationInfo extends LinearLayout implements
          settingsButton.setOnClickListener(getSettingsOnClickListener());
          settingsButton.setVisibility(settingsButton.hasOnClickListeners() ? VISIBLE : GONE);
  
@@ -263,10 +263,10 @@ index 1a90be96c..98d12a68b 100644
          bindConversationDetails();
  
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationInfo.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationInfo.java
-index a8998e2a8..74e9ff160 100644
+index b65ee6456..9f4802a94 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationInfo.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationInfo.java
-@@ -32,15 +32,19 @@ import static java.lang.annotation.RetentionPolicy.SOURCE;
+@@ -34,15 +34,19 @@ import static java.lang.annotation.RetentionPolicy.SOURCE;
  import android.annotation.IntDef;
  import android.annotation.Nullable;
  import android.annotation.SuppressLint;
@@ -286,7 +286,7 @@ index a8998e2a8..74e9ff160 100644
  import android.content.pm.PackageManager;
  import android.content.pm.ResolveInfo;
  import android.graphics.Typeface;
-@@ -49,6 +53,7 @@ import android.metrics.LogMaker;
+@@ -51,6 +55,7 @@ import android.metrics.LogMaker;
  import android.os.Handler;
  import android.os.RemoteException;
  import android.os.UserHandle;
@@ -294,16 +294,16 @@ index a8998e2a8..74e9ff160 100644
  import android.service.notification.NotificationAssistantService;
  import android.service.notification.NotificationListenerService;
  import android.service.notification.StatusBarNotification;
-@@ -78,6 +83,8 @@ import com.android.systemui.res.R;
+@@ -82,6 +87,8 @@ import com.android.systemui.res.R;
  import com.android.systemui.statusbar.notification.collection.EntryAdapter;
  import com.android.systemui.statusbar.notification.promoted.domain.interactor.PackageDemotionInteractor;
- import com.android.systemui.statusbar.notification.row.icon.NotificationIconStyleProvider;
+ import com.android.systemui.statusbar.notification.stack.shared.HighlightsSectionUi;
 +import com.android.systemui.statusbar.phone.CentralSurfaces;
 +import com.android.systemui.statusbar.phone.SystemUIDialog;
  
  import java.lang.annotation.Retention;
  import java.util.ArrayList;
-@@ -328,6 +335,49 @@ public class NotificationInfo extends LinearLayout implements NotificationGuts.G
+@@ -344,6 +351,49 @@ public class NotificationInfo extends LinearLayout implements NotificationGuts.G
              settingsButton.setOnClickListener(getSettingsOnClickListener());
              settingsButton.setVisibility(settingsButton.hasOnClickListeners() ? VISIBLE : GONE);
          }
@@ -353,7 +353,7 @@ index a8998e2a8..74e9ff160 100644
      }
  
      private void bindSummarizer() {
-@@ -525,6 +575,28 @@ public class NotificationInfo extends LinearLayout implements NotificationGuts.G
+@@ -553,6 +603,28 @@ public class NotificationInfo extends LinearLayout implements NotificationGuts.G
          }
      }
  
@@ -379,9 +379,9 @@ index a8998e2a8..74e9ff160 100644
 +        return km != null && km.isKeyguardLocked();
 +    }
 +
-     private void saveImportance() {
+     protected void saveImportance() {
          if (!mIsNonblockable) {
              if (mChosenImportance == null) {
 -- 
-2.56.0
+2.56.1
 

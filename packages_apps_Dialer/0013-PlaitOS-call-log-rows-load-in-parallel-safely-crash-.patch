@@ -1,4 +1,4 @@
-From 48110797db5054f7f65bff54e0845d224a6de34c Mon Sep 17 00:00:00 2001
+From a695f3494b4a3bb2904dc79af10274dd8e7acdfb Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Tue, 8 Dec 2026 23:17:57 -0600
 Subject: [PATCH] PlaitOS: call log rows load in parallel safely (crash fix)
@@ -9,6 +9,7 @@ ConcurrentModificationException in DialerUtils.join crashed the Dialer. Both are
 per call. versionCode 2900003.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
 ---
  AndroidManifest.xml                                       | 2 +-
  .../dialer/app/calllog/PhoneCallDetailsHelper.java        | 8 ++++----

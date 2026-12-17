@@ -1,7 +1,7 @@
-From f9f4942ecbfe25dc78b2fa703690a3a1656781ed Mon Sep 17 00:00:00 2001
+From 565b4f2f2cc37e986134e0af2ee0f9755fc7aa82 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sat, 14 Nov 2026 20:42:21 -0600
-Subject: [PATCH 23/78] PlaitOS: app downgrade switch turns itself off
+Subject: [PATCH] PlaitOS: app downgrade switch turns itself off
 
 plait_pm_downgrade_allowed is meant for a one-off install, so it doesn't stay on:
 - once a downgrade gets past the version check because of it
@@ -21,10 +21,10 @@ Claude-Session: https://claude.ai/code/session_01WNZzm3ssZ7eH5QDg4P9AiP
  create mode 100644 services/core/java/com/android/server/pm/PlaitDowngradeTimeout.java
 
 diff --git a/services/core/java/com/android/server/pm/InstallPackageHelper.java b/services/core/java/com/android/server/pm/InstallPackageHelper.java
-index 9629f1694..d9eb4ffdd 100644
+index b091bf173..b077d6042 100644
 --- a/services/core/java/com/android/server/pm/InstallPackageHelper.java
 +++ b/services/core/java/com/android/server/pm/InstallPackageHelper.java
-@@ -245,8 +245,6 @@ final class InstallPackageHelper {
+@@ -244,8 +244,6 @@ final class InstallPackageHelper {
      private final IncrementalManager mIncrementalManager;
      private final ApexManager mApexManager;
      private final Context mContext;
@@ -33,7 +33,7 @@ index 9629f1694..d9eb4ffdd 100644
      private final PackageAbiHelper mPackageAbiHelper;
      private final SharedLibrariesImpl mSharedLibraries;
      private final PackageManagerServiceInjector mInjector;
-@@ -3034,9 +3032,11 @@ final class InstallPackageHelper {
+@@ -3221,9 +3219,11 @@ final class InstallPackageHelper {
          String packageName = pkgLite.packageName;
          // PlaitOS: app downgrades switched on in Settings (off by default). Read before taking
          // mPm.mLock, as a settings read goes through the settings provider. System apps still
@@ -47,7 +47,7 @@ index 9629f1694..d9eb4ffdd 100644
          synchronized (mPm.mLock) {
              PackageSetting dataOwnerPs = mPm.mSettings.getPackageLPr(packageName);
              if (dataOwnerPs == null) {
-@@ -3085,6 +3085,10 @@ final class InstallPackageHelper {
+@@ -3272,6 +3272,10 @@ final class InstallPackageHelper {
              // some users. Wwe should do the downgrade check. E.g. DELETE_KEEP_DATA and
              // archived apps
              if (dataOwnerPkg == null) {
@@ -58,7 +58,7 @@ index 9629f1694..d9eb4ffdd 100644
                  if (!PackageManagerServiceUtils.isDowngradePermitted(installFlags,
                          dataOwnerPs.isDebuggable()) && !plaitDowngradeAllowed) {
                      // The data exists on some users and downgrade is not permitted; a lower
-@@ -3102,6 +3106,10 @@ final class InstallPackageHelper {
+@@ -3289,6 +3293,10 @@ final class InstallPackageHelper {
                  // dataOwnerPs.getPkg() is not null on system apps case. Don't need to consider
                  // system apps case like below.
              } else if (dataOwnerPkg != null && !dataOwnerPkg.isSdkLibrary()) {
@@ -69,7 +69,7 @@ index 9629f1694..d9eb4ffdd 100644
                  if (!PackageManagerServiceUtils.isDowngradePermitted(installFlags,
                          dataOwnerPkg.isDebuggable()) && !plaitDowngradeAllowed) {
                      // Downgrade is not permitted; a lower version of the app will not be allowed
-@@ -3138,9 +3146,32 @@ final class InstallPackageHelper {
+@@ -3325,9 +3333,32 @@ final class InstallPackageHelper {
                  }
              }
          }
@@ -103,10 +103,10 @@ index 9629f1694..d9eb4ffdd 100644
              long requiredInstalledVersionCode, int installFlags) {
          String packageName = pkgLite.packageName;
 diff --git a/services/core/java/com/android/server/pm/PackageManagerService.java b/services/core/java/com/android/server/pm/PackageManagerService.java
-index 201d99aa9..8c080c51a 100644
+index cadcfd6b4..df8996054 100644
 --- a/services/core/java/com/android/server/pm/PackageManagerService.java
 +++ b/services/core/java/com/android/server/pm/PackageManagerService.java
-@@ -591,6 +591,8 @@ public class PackageManagerService implements PackageSender, TestUtilityService
+@@ -601,6 +601,8 @@ public class PackageManagerService implements PackageSender, TestUtilityService
      static final int DEFAULT_NATIVE_LIBRARY_FILE_ACCESS_MODE = 0755;
  
      final Handler mHandler;
@@ -115,7 +115,7 @@ index 201d99aa9..8c080c51a 100644
      final Handler mBackgroundHandler;
  
      final ProcessLoggingHandler mProcessLoggingHandler;
-@@ -4527,6 +4529,11 @@ public class PackageManagerService implements PackageSender, TestUtilityService
+@@ -4859,6 +4861,11 @@ public class PackageManagerService implements PackageSender, TestUtilityService
  
          mSystemReady = true;
  
@@ -125,8 +125,8 @@ index 201d99aa9..8c080c51a 100644
 +        mPlaitDowngradeTimeout = plaitDowngradeTimeout;
 +
          // Initialize Application Shared Memory isDeviceUpgrading flag.
-         if (isDeviceUpgradingUsesSharedMemory()) {
-             ApplicationSharedMemory.getInstance().setIsDeviceUpgrading(isDeviceUpgrading());
+         ApplicationSharedMemory.getInstance().setIsDeviceUpgrading(isDeviceUpgrading());
+ 
 diff --git a/services/core/java/com/android/server/pm/PlaitDowngradeTimeout.java b/services/core/java/com/android/server/pm/PlaitDowngradeTimeout.java
 new file mode 100644
 index 000000000..2b71bef63
@@ -205,5 +205,5 @@ index 000000000..2b71bef63
 +    }
 +}
 -- 
-2.56.0
+2.56.1
 

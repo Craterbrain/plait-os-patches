@@ -1,4 +1,4 @@
-From da175c6a6b2736b7a99d17f7051b40d9c6dca92d Mon Sep 17 00:00:00 2001
+From 6b8fff4b4dd989a94c3cf2d621db46d084e87f02 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Fri, 11 Dec 2026 13:51:36 -0600
 Subject: [PATCH] PlaitOS: redraw app icons when dark mode or the wallpaper's
@@ -15,10 +15,10 @@ Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
  2 files changed, 34 insertions(+), 2 deletions(-)
 
 diff --git a/src/com/android/launcher3/graphics/ThemeManager.kt b/src/com/android/launcher3/graphics/ThemeManager.kt
-index 5ed1a63..7c39b40 100644
+index 46c0d6b..8085430 100644
 --- a/src/com/android/launcher3/graphics/ThemeManager.kt
 +++ b/src/com/android/launcher3/graphics/ThemeManager.kt
-@@ -105,6 +105,18 @@ constructor(
+@@ -110,6 +110,18 @@ constructor(
          }
          prefs.addListener(prefListener, PREF_ICON_SHAPE)
          lifecycle.addCloseable(themePreference.forEach(mainExecutor) { verifyIconState() })
@@ -37,7 +37,7 @@ index 5ed1a63..7c39b40 100644
          lifecycle.addCloseable {
              prefs.removeListener(prefListener, PREF_ICON_SHAPE)
              iconState.closeController()
-@@ -116,7 +128,9 @@ constructor(
+@@ -121,7 +133,9 @@ constructor(
          val oldState = iconState
          if (newState == oldState) return
          val hasThemedChanged =
@@ -48,7 +48,7 @@ index 5ed1a63..7c39b40 100644
          iconState = newState
          if (hasThemedChanged) {
              // trigger listeners only for theme change, not shape change
-@@ -201,9 +215,24 @@ constructor(
+@@ -206,9 +220,24 @@ constructor(
              shapeRadius = shapeModel?.shapeRadius ?: DEFAULT_ICON_RADIUS,
              themeCode = themeCode,
              fileShape = fileShape,
@@ -73,7 +73,7 @@ index 5ed1a63..7c39b40 100644
      data class IconState(
          val iconMask: String,
          val folderRadius: Float,
-@@ -215,6 +244,8 @@ constructor(
+@@ -220,6 +249,8 @@ constructor(
          val folderShape: ShapeDelegate,
          val shapeRadius: Float,
          val fileShape: ShapeDelegate,

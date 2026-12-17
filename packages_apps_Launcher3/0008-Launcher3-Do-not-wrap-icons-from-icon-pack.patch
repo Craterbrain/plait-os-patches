@@ -1,7 +1,7 @@
-From c2f1178d2c0352691b832561ef0fe1c232ea1acf Mon Sep 17 00:00:00 2001
+From d149b2ce640ccb7d6f96049eefe005d5b4406c1d Mon Sep 17 00:00:00 2001
 From: Adithya R <gh0strider.2k18.reborn@gmail.com>
 Date: Wed, 13 Aug 2025 22:17:18 +0530
-Subject: [PATCH 08/15] Launcher3: Do not wrap icons from icon pack
+Subject: [PATCH] Launcher3: Do not wrap icons from icon pack
 
 Otherwise we get a circle background during app/close animation or
 while dragging the shortcut.
@@ -56,5 +56,5 @@ index b6e42d3..71f54e8 100644
 +    }
  }
 -- 
-2.56.0
+2.56.1
 

@@ -1,4 +1,4 @@
-From 35c842c5cf59062d71f57094c0ec2bd6d036b8b0 Mon Sep 17 00:00:00 2001
+From 5d6672b12357762a6ac013c7abe8202e58b689dc Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sun, 13 Dec 2026 22:34:42 -0600
 Subject: [PATCH] PlaitOS: the hosts blocklist blocks subdomains too
@@ -14,9 +14,9 @@ queries get NXDOMAIN in res_nsend before the cache, for getaddrinfo and raw
 queries alike; the network stack is exempt.
 ---
  Android.bp         |   2 +
- HostsBlock.cpp     | 245 +++++++++++++++++++++++++++++++++++++++++++++++++++++
- HostsBlock.h       |  92 ++++++++++++++++++++
- HostsBlockTest.cpp | 176 ++++++++++++++++++++++++++++++++++++++
+ HostsBlock.cpp     | 245 +++++++++++++++++++++++++++++++++++++++++++++
+ HostsBlock.h       |  92 +++++++++++++++++
+ HostsBlockTest.cpp | 176 ++++++++++++++++++++++++++++++++
  res_send.cpp       |  13 +++
  5 files changed, 528 insertions(+)
  create mode 100644 HostsBlock.cpp
@@ -24,10 +24,10 @@ queries alike; the network stack is exempt.
  create mode 100644 HostsBlockTest.cpp
 
 diff --git a/Android.bp b/Android.bp
-index 28e4bda..55b18f9 100644
+index d1f54ae..aea88a9 100644
 --- a/Android.bp
 +++ b/Android.bp
-@@ -274,6 +274,7 @@ cc_library {
+@@ -301,6 +301,7 @@ cc_library {
          "util.cpp",
          "VpnSplitDns.cpp",
          "SystemTunnelDns.cpp",
@@ -35,7 +35,7 @@ index 28e4bda..55b18f9 100644
          "Dns64Configuration.cpp",
          "DnsProxyListener.cpp",
          "DnsQueryLog.cpp",
-@@ -421,5 +422,6 @@ filegroup {
+@@ -451,5 +452,6 @@ filegroup {
          "PrivateDnsConfigurationTest.cpp",
          "VpnSplitDnsTest.cpp",
          "SystemTunnelDnsTest.cpp",
@@ -574,18 +574,18 @@ index 0000000..83cb36a
 +
 +}  // namespace android::net
 diff --git a/res_send.cpp b/res_send.cpp
-index a543922..b386edf 100644
+index d04f8d6..c7e3eac 100644
 --- a/res_send.cpp
 +++ b/res_send.cpp
-@@ -108,6 +108,7 @@
- #include "DnsTlsTransport.h"
+@@ -109,6 +109,7 @@
  #include "Experiments.h"
  #include "PrivateDnsConfiguration.h"
+ #include "PrivateDnsCommon.h"
 +#include "HostsBlock.h"
  #include "SystemTunnelDns.h"
  #include "VpnSplitDns.h"
  #include "netd_resolv/resolv.h"
-@@ -505,6 +506,18 @@ int res_nsend(ResState* statp, span<const uint8_t> msg, span<uint8_t> ans, int*
+@@ -495,6 +496,18 @@ int res_nsend(ResState* statp, span<const uint8_t> msg, span<uint8_t> ans, int*
          }
      }
  

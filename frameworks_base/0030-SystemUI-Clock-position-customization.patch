@@ -1,7 +1,7 @@
-From d4dd1730113baef71e19aa1f347e57e8cf78ebe1 Mon Sep 17 00:00:00 2001
+From 5e335c99528f05992846970f1c14960afa9fc1cc Mon Sep 17 00:00:00 2001
 From: Luca Stefani <luca.stefani.ge1@gmail.com>
 Date: Sun, 19 Jul 2026 01:28:59 +0530
-Subject: [PATCH 30/78] SystemUI: Clock position customization
+Subject: [PATCH] SystemUI: Clock position customization
 
 Co-authored-by: Aditya Eka Pranata <aepranata@gmail.com>
 Co-authored-by: Hendrik Hagendorn <git@finnq.de>
@@ -29,7 +29,7 @@ hunks are dropped]
  7 files changed, 219 insertions(+), 7 deletions(-)
 
 diff --git a/packages/SystemUI/res/layout/status_bar.xml b/packages/SystemUI/res/layout/status_bar.xml
-index a13e79794..8a1044ace 100644
+index dd7d06d27..753ee5339 100644
 --- a/packages/SystemUI/res/layout/status_bar.xml
 +++ b/packages/SystemUI/res/layout/status_bar.xml
 @@ -208,6 +208,17 @@
@@ -80,10 +80,10 @@ index 4d5ffc579..d83bfb9cc 100644
 +
  </LinearLayout>
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBarView.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBarView.java
-index db91ce3c1..311d0bfe6 100644
+index c655b4fe2..c0423f5b8 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBarView.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBarView.java
-@@ -26,8 +26,10 @@ import android.graphics.Rect;
+@@ -24,8 +24,10 @@ import android.graphics.Rect;
  import android.graphics.Region;
  import android.util.AttributeSet;
  import android.util.Log;
@@ -93,11 +93,11 @@ index db91ce3c1..311d0bfe6 100644
 +import android.view.Surface;
  import android.view.View;
  import android.view.ViewGroup;
- import android.view.WindowInsets;
-@@ -382,6 +384,16 @@ public class PhoneStatusBarView extends FrameLayout {
-                 insets.top,
-                 insets.right,
-                 getPaddingBottom());
+ import android.view.ViewRootImpl;
+@@ -386,6 +388,16 @@ public class PhoneStatusBarView extends FrameLayout {
+         }
+ 
+         setPadding(insets.left, insetTop, insets.right, getPaddingBottom());
 +
 +        // Apply negative paddings to centered area layout so that we'll actually be on the center.
 +        Display display = getDisplay();
@@ -112,19 +112,19 @@ index db91ce3c1..311d0bfe6 100644
  
      interface HasCornerCutoutFetcher {
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBarViewController.kt b/packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBarViewController.kt
-index 8e907fb31..2d3f497b3 100644
+index 06bf24acd..6716fa048 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBarViewController.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBarViewController.kt
-@@ -89,6 +89,8 @@ private constructor(
+@@ -90,6 +90,8 @@ private constructor(
  ) : ViewController<PhoneStatusBarView>(view) {
  
      private lateinit var clock: Clock
 +    private lateinit var clockCenter: Clock
 +    private lateinit var clockRight: Clock
      private lateinit var startSideContainer: View
+     private var startSideHoverListenerDisposableHandle: DisposableHandle? = null
      private lateinit var endSideContainer: View
- 
-@@ -180,6 +182,8 @@ private constructor(
+@@ -183,6 +185,8 @@ private constructor(
  
      override fun onViewAttached() {
          clock = mView.requireViewById(R.id.clock)
@@ -133,7 +133,7 @@ index 8e907fb31..2d3f497b3 100644
  
          addDarkReceivers()
  
-@@ -315,10 +319,14 @@ private constructor(
+@@ -326,10 +330,14 @@ private constructor(
  
      private fun addDarkReceivers() {
          darkIconDispatcher.addDarkReceiver(clock)
@@ -149,7 +149,7 @@ index 8e907fb31..2d3f497b3 100644
  
      @Deprecated(
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/binder/HomeStatusBarViewBinder.kt b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/binder/HomeStatusBarViewBinder.kt
-index b7b5f96a5..d7884bc9e 100644
+index 27659ea12..22c242f11 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/binder/HomeStatusBarViewBinder.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/binder/HomeStatusBarViewBinder.kt
 @@ -18,6 +18,13 @@ package com.android.systemui.statusbar.pipeline.shared.ui.binder
@@ -166,10 +166,10 @@ index b7b5f96a5..d7884bc9e 100644
  import android.view.View
  import androidx.core.view.isVisible
  import androidx.lifecycle.Lifecycle
-@@ -35,8 +42,15 @@ import com.android.systemui.statusbar.events.shared.model.SystemEventAnimationSt
- import com.android.systemui.statusbar.events.shared.model.SystemEventAnimationState.RunningChipAnim
+@@ -35,8 +42,15 @@ import com.android.systemui.statusbar.notification.icon.NotificationIconsInCompo
  import com.android.systemui.statusbar.pipeline.shared.ui.model.VisibilityModel
  import com.android.systemui.statusbar.pipeline.shared.ui.viewmodel.HomeStatusBarViewModel
+ import com.android.systemui.utils.lifecycle.repeatOnLifecycle
 +import com.android.systemui.statusbar.phone.ui.StatusBarIconController
 +import com.android.systemui.statusbar.policy.Clock
  import javax.inject.Inject
@@ -182,7 +182,7 @@ index b7b5f96a5..d7884bc9e 100644
  
  /**
   * Interface to assist with binding the [CollapsedStatusBarFragment] to [HomeStatusBarViewModel].
-@@ -62,6 +76,13 @@ interface HomeStatusBarViewBinder {
+@@ -60,6 +74,13 @@ interface HomeStatusBarViewBinder {
  
  @PerDisplaySingleton
  class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinder {
@@ -196,25 +196,31 @@ index b7b5f96a5..d7884bc9e 100644
      override fun bind(
          displayId: Int,
          view: View,
-@@ -72,18 +93,84 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
-     ) {
+@@ -70,24 +91,90 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
          // Set some top-level views to gone before we get started
+         val primaryChipView: View = view.requireViewById(R.id.ongoing_activity_chip_primary)
          val systemInfoView = view.requireViewById<View>(R.id.status_bar_end_side_content)
 -        val clockView = view.requireViewById<View>(R.id.clock)
+         val legacyNotificationIcons =
+             if (NotificationIconsInCompose.isEnabled) {
+                 null
+             } else {
+                 view.requireViewById<View>(R.id.notificationIcons)
+             }
 +        val leftClock: Clock = view.requireViewById(R.id.clock)
 +        val centerClock: Clock? = view.findViewById(R.id.clock_center)
 +        val rightClock: Clock? = view.findViewById(R.id.clock_right)
          val networkTrafficCenterView = view.findViewById<View>(R.id.network_traffic_holder_center)
          val networkTrafficStartView = view.findViewById<View>(R.id.network_traffic_holder_start)
-         val notificationIconsArea = view.requireViewById<View>(R.id.notificationIcons)
  
          // GONE because this shouldn't take space in the layout
+         primaryChipView.hideInitially(state = View.GONE)
          systemInfoView.hideInitially()
 -        clockView.hideInitially()
 +        leftClock.hideInitially(state = View.GONE)
 +        centerClock?.hideInitially(state = View.GONE)
 +        rightClock?.hideInitially(state = View.GONE)
-         notificationIconsArea.hideInitially()
+         legacyNotificationIcons?.hideInitially()
  
          view.repeatWhenAttached {
              repeatOnLifecycle(Lifecycle.State.CREATED) {
@@ -280,10 +286,10 @@ index b7b5f96a5..d7884bc9e 100644
 +                        context.contentResolver.unregisterContentObserver(contentObserver)
 +                    }
 +                }
-                 listener?.let { listener ->
-                     launch {
-                         viewModel.isTransitioningFromLockscreenToOccluded.collect {
-@@ -143,7 +230,59 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
+                 val lightsOutView: View = view.requireViewById(R.id.notification_lights_out)
+                 launch {
+                     viewModel.areNotificationsLightsOut.collect { show ->
+@@ -121,7 +208,59 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
                  }
  
                  if (!ClockModernization.isEnabled) {
@@ -343,8 +349,8 @@ index b7b5f96a5..d7884bc9e 100644
 +                    }
                  }
  
-                 launch {
-@@ -189,6 +328,15 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
+                 if (legacyNotificationIcons != null) {
+@@ -169,6 +308,15 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
          }
      }
  
@@ -360,7 +366,7 @@ index b7b5f96a5..d7884bc9e 100644
      private fun SystemEventAnimationState.isAnimatingChip() =
          when (this) {
              AnimatingIn,
-@@ -297,6 +445,10 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
+@@ -277,6 +425,10 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
      }
  
      companion object {
@@ -372,10 +378,10 @@ index b7b5f96a5..d7884bc9e 100644
          const val FADE_IN_DURATION = 320
          const val FADE_OUT_DURATION = 160
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/composable/StatusBarRoot.kt b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/composable/StatusBarRoot.kt
-index 013eae5ed..68079713e 100644
+index 73919f656..425aecde9 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/composable/StatusBarRoot.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/composable/StatusBarRoot.kt
-@@ -607,7 +607,7 @@ private fun addBatteryComposable(
+@@ -888,7 +888,7 @@ private fun addBatteryComposable(
              }
          }
      phoneStatusBarView.findViewById<ViewGroup>(R.id.system_icons).apply {
@@ -385,39 +391,38 @@ index 013eae5ed..68079713e 100644
  }
  
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt
-index 7044e9701..2f3936d53 100644
+index 363523f29..40db5e9bb 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/viewmodel/HomeStatusBarViewModel.kt
-@@ -67,8 +67,10 @@ import com.android.systemui.statusbar.layout.ui.viewmodel.AppHandlesViewModel
+@@ -78,7 +78,9 @@ import com.android.systemui.statusbar.layout.ui.viewmodel.AppHandlesViewModel
  import com.android.systemui.statusbar.layout.ui.viewmodel.StatusBarBoundsViewModel
  import com.android.systemui.statusbar.layout.ui.viewmodel.StatusBarContentInsetsViewModel
  import com.android.systemui.statusbar.notification.domain.interactor.ActiveNotificationsInteractor
 +import com.android.systemui.statusbar.notification.domain.interactor.HeadsUpNotificationInteractor
  import com.android.systemui.statusbar.notification.icon.domain.interactor.StatusBarNotificationIconsInteractor
- import com.android.systemui.statusbar.notification.shared.StatusBarHeadline
 +import com.android.systemui.statusbar.notification.domain.model.TopPinnedState
  import com.android.systemui.statusbar.phone.domain.interactor.DarkIconInteractor
  import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
  import com.android.systemui.statusbar.phone.domain.interactor.LightsOutInteractor
-@@ -206,6 +208,7 @@ interface HomeStatusBarViewModel : Activatable {
-     val shouldShowOperatorNameView: Flow<Boolean>
-     val isClockVisible: Flow<VisibilityModel>
-     val isNotificationIconContainerVisible: Flow<VisibilityModel>
+@@ -247,6 +249,7 @@ interface HomeStatusBarViewModel : Activatable {
+     val isNotificationIconContainerVisibleFlow: Flow<VisibilityModel>
+ 
+     val isNotificationIconContainerVisible: VisibilityModel
 +    val hideStartSideContentForHeadsUp: Flow<Boolean>
  
      /**
       * Pair of (system info visibility, event animation state). The animation state can be used to
-@@ -307,6 +310,7 @@ constructor(
-     deviceProvisioningInteractor: DeviceProvisioningInteractor,
-     private val userLogoutInteractor: UserLogoutInteractor,
-     private val scrollToTopInteractor: ScrollToTopInteractor,
+@@ -367,6 +370,7 @@ constructor(
+     private val notificationSettingsInteractor: NotificationSettingsInteractor,
+     private val agentIconInteractor: AgentIconInteractor,
+     @DisplayAware private val agentIconSuppressionViewModel: AgentIconSuppressionViewModel,
 +    private val headsUpNotificationInteractor: HeadsUpNotificationInteractor,
  ) : HomeStatusBarViewModel, HydratedActivatable(enableEnqueuedActivations = true) {
  
-     val logger = loggerFactory.getOrCreate(logBufferName(thisDisplayId), 60)
-@@ -555,20 +559,25 @@ constructor(
-             hasChips && canShowChips
-         }
+     override val logBuffer = loggerFactory.getOrCreate(logBufferName(thisDisplayId), 60)
+@@ -666,6 +670,11 @@ constructor(
+     override val isAgentIconSupported: Boolean
+         get() = agentIconInteractor.isFeatureSupported
  
 +    override val hideStartSideContentForHeadsUp: Flow<Boolean> =
 +        headsUpNotificationInteractor.statusBarHeadsUpState.map {
@@ -426,24 +431,28 @@ index 7044e9701..2f3936d53 100644
 +
      override val isClockVisible: Flow<VisibilityModel> =
          combine(
-                 statusBarVisibilityInteractor.shouldHomeStatusBarBeVisible,
-                 homeStatusBarInteractor.visibilityViaDisableFlags,
-             ) { shouldStatusBarBeVisible, visibilityViaDisableFlags ->
-                 val showClock = shouldStatusBarBeVisible && visibilityViaDisableFlags.isClockAllowed
+                 homeStatusBarVisibilityInteractor.shouldHomeStatusBarBeVisible,
+@@ -676,9 +685,9 @@ constructor(
+                     shouldStatusBarBeVisible &&
+                         !isSuppressedByAgentIcon &&
+                         visibilityViaDisableFlags.isClockAllowed
 -                // Always use View.INVISIBLE here, so that animations work
--                VisibilityModel(showClock.toVisibleOrInvisible(), visibilityViaDisableFlags.animate)
-+                // Always use View.GONE here, so that we do not get stray spaces
-+                VisibilityModel(showClock.toVisibleOrGone(), visibilityViaDisableFlags.animate)
-             }
-             .distinctUntilChanged()
++                // Use GONE so inactive clock positions reserve no space.
+                 VisibilityInputs(
+-                    visibility = showClock.toVisibleOrInvisible(),
++                    visibility = showClock.toVisibleOrGone(),
+                     allowedByPolicy = shouldStatusBarBeVisible,
+                     disableFlags = visibilityViaDisableFlags,
+                     isSuppressed = isSuppressedByAgentIcon,
+@@ -688,7 +697,7 @@ constructor(
              .logDiffsForTable(
                  tableLogBuffer = tableLogger,
                  columnPrefix = COL_PREFIX_CLOCK,
--                initialValue = VisibilityModel(false.toVisibleOrInvisible(), false),
+-                initialValue = VisibilityModel(true.toVisibleOrInvisible(), false),
 +                initialValue = VisibilityModel(false.toVisibleOrGone(), false),
              )
              .flowOn(bgDispatcher)
  
 -- 
-2.56.0
+2.56.1
 

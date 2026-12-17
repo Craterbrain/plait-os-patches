@@ -1,0 +1,51 @@
+From 2ebb6e5c157985c9481e24b4ed212df3b6d95424 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 18:02:50 -0600
+Subject: [PATCH] PlaitOS: use launcher context for icon preferences and
+ qualify shortcut logging
+
+---
+ quickstep/src/com/android/quickstep/TaskShortcutFactory.java | 2 +-
+ src/com/android/launcher3/customization/IconDatabase.java    | 4 +---
+ 2 files changed, 2 insertions(+), 4 deletions(-)
+
+diff --git a/quickstep/src/com/android/quickstep/TaskShortcutFactory.java b/quickstep/src/com/android/quickstep/TaskShortcutFactory.java
+index ff90de2..efc2b75 100644
+--- a/quickstep/src/com/android/quickstep/TaskShortcutFactory.java
++++ b/quickstep/src/com/android/quickstep/TaskShortcutFactory.java
+@@ -473,7 +473,7 @@ public interface TaskShortcutFactory {
+             try {
+                 android.app.ActivityManager.getService().forceStopPackage(pkg, task.key.userId);
+             } catch (RemoteException | SecurityException e) {
+-                Log.e("KillAppSystemShortcut", "could not stop " + pkg, e);
++                android.util.Log.e("KillAppSystemShortcut", "could not stop " + pkg, e);
+                 return;
+             }
+             CharSequence title = TaskUtils.INSTANCE.getTitle(context, task);
+diff --git a/src/com/android/launcher3/customization/IconDatabase.java b/src/com/android/launcher3/customization/IconDatabase.java
+index 7a401dd..edd7ca5 100644
+--- a/src/com/android/launcher3/customization/IconDatabase.java
++++ b/src/com/android/launcher3/customization/IconDatabase.java
+@@ -4,11 +4,9 @@ import android.content.Context;
+ import android.content.SharedPreferences;
+ import android.provider.Settings;
+ 
+-import com.android.launcher3.BuildConfig;
+ import com.android.launcher3.util.ComponentKey;
+ 
+ public class IconDatabase {
+-    private static final String PREF_FILE_NAME = BuildConfig.APPLICATION_ID + ".ICON_DATABASE";
+     /**
+      * Launcher preference that mirrors the global pack, so the launcher's preference listeners
+      * (recents' TaskIconCache) hear when it changes. IconPackManager keeps it up to date.
+@@ -51,6 +49,6 @@ public class IconDatabase {
+     }
+ 
+     private static SharedPreferences getIconPackPrefs(Context context) {
+-        return context.getSharedPreferences(PREF_FILE_NAME, Context.MODE_PRIVATE);
++        return context.getSharedPreferences(context.getPackageName() + ".ICON_DATABASE", Context.MODE_PRIVATE);
+     }
+ }
+-- 
+2.56.1
+

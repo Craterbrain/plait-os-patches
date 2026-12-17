@@ -1,18 +1,18 @@
-From 19c64b0071205d114e9e2de17d5637e5daa0d5bc Mon Sep 17 00:00:00 2001
+From 9e7c5fe0e7e57fdb1ed3e8c7579f0a02bebcd8e9 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sat, 14 Nov 2026 17:18:10 -0600
-Subject: [PATCH 01/78] PlaitOS: OverlayManager: shell may register plait*
- overlays of colors, booleans, integers and dimensions
+Subject: [PATCH] PlaitOS: OverlayManager: shell may register plait* overlays
+ of colors, booleans, integers and dimensions
 
 ---
  .../server/om/OverlayManagerService.java      | 41 ++++++++++++++++++-
  1 file changed, 40 insertions(+), 1 deletion(-)
 
 diff --git a/services/core/java/com/android/server/om/OverlayManagerService.java b/services/core/java/com/android/server/om/OverlayManagerService.java
-index 1af17a8e5..fb3a5fd1d 100644
+index 1ccc96e1e..33b7c2eac 100644
 --- a/services/core/java/com/android/server/om/OverlayManagerService.java
 +++ b/services/core/java/com/android/server/om/OverlayManagerService.java
-@@ -965,6 +965,42 @@ public final class OverlayManagerService extends SystemService {
+@@ -993,6 +993,42 @@ public final class OverlayManagerService extends SystemService {
              }
          }
  
@@ -55,7 +55,7 @@ index 1af17a8e5..fb3a5fd1d 100644
          @GuardedBy("mLock")
          private Set<UserPackage> executeRequestLocked(
                  @NonNull final OverlayManagerTransaction.Request request)
-@@ -986,7 +1022,10 @@ public final class OverlayManagerService extends SystemService {
+@@ -1014,7 +1050,10 @@ public final class OverlayManagerService extends SystemService {
                  // non privileged callers, a simple check against the shell UID is sufficient, since
                  // that's the only exception from the other categories. This is enough while OMS
                  // is not a public API, but this will have to be changed if it's ever exposed.
@@ -68,5 +68,5 @@ index 1af17a8e5..fb3a5fd1d 100644
                      throw new IllegalArgumentException("Non-root shell cannot fabricate overlays");
                  }
 -- 
-2.56.0
+2.56.1
 

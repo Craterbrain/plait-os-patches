@@ -1,4 +1,4 @@
-From 7cc0b2fb4f843ef56d5b4a5c5b1c5d6fa752e053 Mon Sep 17 00:00:00 2001
+From f500b11ad32723d1f634396e589aaa44ae3c0d40 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Fri, 11 Dec 2026 06:55:32 -0600
 Subject: [PATCH] PlaitOS: a full WireGuard tunnel answers every name through
@@ -113,10 +113,10 @@ index e107f53..d59d35a 100644
 +
  }  // namespace android::net
 diff --git a/res_send.cpp b/res_send.cpp
-index 9dfaf5c..a543922 100644
+index ca86340..d04f8d6 100644
 --- a/res_send.cpp
 +++ b/res_send.cpp
-@@ -507,8 +507,10 @@ int res_nsend(ResState* statp, span<const uint8_t> msg, span<uint8_t> ans, int*
+@@ -497,8 +497,10 @@ int res_nsend(ResState* statp, span<const uint8_t> msg, span<uint8_t> ans, int*
  
      // PlaitOS: names of the system tunnels (Tailscale, WireGuard; see SystemTunnelDns.h) go to the
      // tunnel's own nameservers on its interface, in every Private DNS mode, and nowhere else. Asked

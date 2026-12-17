@@ -1,8 +1,8 @@
-From 968025d86791bc4ba2058fbe93b42b8341d83876 Mon Sep 17 00:00:00 2001
+From 98a0289e3f1647ef234cb277217123132c072d4b Mon Sep 17 00:00:00 2001
 From: minaripenguin <minaripenguin@users.noreply.github.com>
 Date: Thu, 21 Nov 2024 13:00:07 +0800
-Subject: [PATCH 71/78] SettingsLib: Use legacy material colors for settings'
- surface container
+Subject: [PATCH] SettingsLib: Use legacy material colors for settings' surface
+ container
 
 * the monet engine background color changes doesnt seem to be noticeable with the latest material surface colors
 
@@ -54,11 +54,11 @@ index 54bd069f2..724def554 100644
          <item name="android:textColorSecondary">@color/settingslib_text_color_secondary</item>
          <item name="android:textColorTertiary">@color/settingslib_materialColorOutline</item>
 diff --git a/packages/SettingsLib/SettingsTheme/res/values-v36/themes_expressive.xml b/packages/SettingsLib/SettingsTheme/res/values-v36/themes_expressive.xml
-index 1e67ecc81..3d6f3b01d 100644
+index b5902dffa..c0e68c414 100644
 --- a/packages/SettingsLib/SettingsTheme/res/values-v36/themes_expressive.xml
 +++ b/packages/SettingsLib/SettingsTheme/res/values-v36/themes_expressive.xml
 @@ -18,7 +18,7 @@
- <resources>
+ <resources xmlns:android="http://schemas.android.com/apk/res/android">
      <style name="Theme.SettingsBase.Expressive">
          <!-- Set up background color -->
 -        <item name="android:colorBackground">@color/settingslib_materialColorSurfaceContainer</item>
@@ -67,5 +67,5 @@ index 1e67ecc81..3d6f3b01d 100644
          <!-- Set up Preference title text style -->
          <item name="android:textAppearanceListItem">@style/TextAppearance.SettingsLib.PreferenceTitle</item>
 -- 
-2.56.0
+2.56.1
 

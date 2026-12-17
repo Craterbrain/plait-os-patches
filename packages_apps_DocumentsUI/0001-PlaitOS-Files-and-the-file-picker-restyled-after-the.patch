@@ -1,4 +1,4 @@
-From a6fe57744e24c1833ee233a7f388bd04f682f53d Mon Sep 17 00:00:00 2001
+From e6859c910652c1ee64302e3c1db916863c4e3dae Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 07:37:34 -0600
 Subject: [PATCH] PlaitOS: Files and the file picker restyled after the FX
@@ -27,7 +27,7 @@ Content-Transfer-Encoding: 8bit
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
 ---
- Android.bp                                    |   6 +-
+ Android.bp                                    |   2 +
  AndroidManifest.xml                           |   2 +
  plait-design/Android.bp                       |  15 +
  plait-design/AndroidManifest.xml              |   3 +
@@ -291,12 +291,12 @@ Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
  res/values/plait_files.xml                    |  37 ++
  .../documentsui/AbstractActionHandler.java    |   9 +-
  .../documentsui/ActionModeController.java     |  28 ++
- src/com/android/documentsui/BaseActivity.java | 147 +++++++-
+ src/com/android/documentsui/BaseActivity.java | 149 +++++++-
  .../documentsui/NavigationViewManager.java    |  98 +++++
  src/com/android/documentsui/PlaitCompose.kt   | 341 ++++++++++++++++++
  src/com/android/documentsui/PlaitPathBar.kt   | 128 +++++++
  src/com/android/documentsui/PlaitPlaces.kt    | 234 ++++++++++++
- .../documentsui/SelectionBarController.kt     |  17 +-
+ .../documentsui/SelectionBarController.kt     |  23 +-
  .../documentsui/clipping/DocumentClipper.java |   5 +
  .../clipping/RuntimeDocumentClipper.java      |   9 +
  .../dirlist/DirectoryAddonsAdapter.java       |  68 +++-
@@ -316,13 +316,13 @@ Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
  .../documentsui/picker/ConfirmFragment.java   |   4 +-
  .../documentsui/picker/PickActivity.java      |  37 +-
  .../picker/PickDirectoryFragment.java         |  28 +-
- .../documentsui/picker/PickFilesFragment.kt   |  69 ++--
+ .../documentsui/picker/PickFilesFragment.kt   |  75 ++--
  .../documentsui/picker/PlaitPickerFooter.kt   | 107 ++++++
  .../documentsui/picker/SaveFragment.java      |  25 +-
  .../queries/SearchViewManager.java            |   9 +-
  .../documentsui/sidebar/RootsFragment.java    |  18 +
  .../sorting/TableHeaderController.java        |   5 +
- 295 files changed, 6177 insertions(+), 228 deletions(-)
+ 295 files changed, 6181 insertions(+), 234 deletions(-)
  create mode 100644 plait-design/Android.bp
  create mode 100644 plait-design/AndroidManifest.xml
  create mode 100644 plait-design/java/app/plait/design/Components.kt
@@ -583,24 +583,21 @@ Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
  create mode 100644 src/com/android/documentsui/picker/PlaitPickerFooter.kt
 
 diff --git a/Android.bp b/Android.bp
-index b0a2a11..76b2867 100644
+index f886a6e..3ee4a76 100644
 --- a/Android.bp
 +++ b/Android.bp
-@@ -137,7 +137,11 @@ genrule {
- android_library {
+@@ -128,7 +128,9 @@ android_library {
      name: "DocumentsUI-lib",
      defaults: ["documentsui_defaults"],
--    static_libs: ["docsui-flags-aconfig-java-lib"],
-+    static_libs: [
+     static_libs: [
 +        "androidx.compose.runtime_runtime",
-+        "docsui-flags-aconfig-java-lib",
+         "docsui-flags-aconfig-java-lib",
 +        "DocumentsUI-plait-design",
-+    ],
+         "docsui-statsd",
+     ],
      flags_packages: ["docsui-flags-aconfig"],
- 
-     manifest: "AndroidManifestLib.xml",
 diff --git a/AndroidManifest.xml b/AndroidManifest.xml
-index 3f783e4..6c12012 100644
+index 46b1589..f4e4ffb 100644
 --- a/AndroidManifest.xml
 +++ b/AndroidManifest.xml
 @@ -18,6 +18,8 @@
@@ -6440,11 +6437,11 @@ index f2e93c4..1a02841 100644
 +
 +</LinearLayout>
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/layout/item_doc_grid_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/layout/item_doc_grid_m3.xml
-index 1bc0ac6..0c18f78 100644
+index 2750e35..333a8c4 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/layout/item_doc_grid_m3.xml
 +++ b/res/flag(com.android.documentsui.flags.use_material3)/layout/item_doc_grid_m3.xml
 @@ -17,9 +17,13 @@
- <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+ <com.android.documentsui.dirlist.GridDocumentView xmlns:android="http://schemas.android.com/apk/res/android"
      xmlns:app="http://schemas.android.com/apk/res-auto"
      android:id="@+id/item_root"
 -    android:layout_width="@dimen/grid_width_m3"
@@ -6564,10 +6561,10 @@ index 1bc0ac6..0c18f78 100644
          </LinearLayout>
  
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/layout/item_doc_list_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/layout/item_doc_list_m3.xml
-index ccb3444..0eac89f 100644
+index 1039754..d4c5bba 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/layout/item_doc_list_m3.xml
 +++ b/res/flag(com.android.documentsui.flags.use_material3)/layout/item_doc_list_m3.xml
-@@ -44,6 +44,7 @@
+@@ -45,6 +45,7 @@
              android:layout_height="@dimen/list_item_icon_size">
  
            <com.google.android.material.card.MaterialCardView
@@ -6576,7 +6573,7 @@ index ccb3444..0eac89f 100644
                android:layout_height="match_parent"
                style="@style/ListThumbnailCardViewStyle">
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/menu/activity_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/menu/activity_m3.xml
-index 0987389..1594554 100644
+index efb37b1..1afd3c8 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/menu/activity_m3.xml
 +++ b/res/flag(com.android.documentsui.flags.use_material3)/menu/activity_m3.xml
 @@ -61,12 +61,12 @@
@@ -6595,7 +6592,7 @@ index 0987389..1594554 100644
      <group
          android:id="@+id/menu_clipboard_group">
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/values/dimens_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/values/dimens_m3.xml
-index 4b99bf6..1c3d575 100644
+index 0ed7841..5cd7578 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/values/dimens_m3.xml
 +++ b/res/flag(com.android.documentsui.flags.use_material3)/values/dimens_m3.xml
 @@ -52,7 +52,7 @@
@@ -6627,7 +6624,7 @@ index 4b99bf6..1c3d575 100644
      <!-- TODO(b/379776735): remove this block after use_material3 flag is launched. -->
      <dimen name="list_item_width_m3">72dp</dimen>
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/values/styles_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/values/styles_m3.xml
-index 408ef15..f38481c 100644
+index 3415fe0..688b09e 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/values/styles_m3.xml
 +++ b/res/flag(com.android.documentsui.flags.use_material3)/values/styles_m3.xml
 @@ -62,8 +62,10 @@
@@ -6642,7 +6639,7 @@ index 408ef15..f38481c 100644
  
      <style name="GridThumbnailCardViewStyle" parent="@style/ThumbnailCardViewStyle" />
 diff --git a/res/values/config.xml b/res/values/config.xml
-index 24a983a..f5c8212 100644
+index 9794289..63d70ba 100644
 --- a/res/values/config.xml
 +++ b/res/values/config.xml
 @@ -27,7 +27,8 @@
@@ -6655,7 +6652,7 @@ index 24a983a..f5c8212 100644
  
      <!-- Dictates whether we show "Copy to" and "Move to" menu items in the 3-dot menu when files
           are selected. -->
-@@ -103,7 +104,8 @@
+@@ -106,7 +107,8 @@
      <integer name="config_maximum_search_history">200</integer>
  
      <!-- The Material3 theme is only enabled IFF this config is true AND the flag `use_material3` is enabled. -->
@@ -6709,10 +6706,10 @@ index 0000000..83c5bb4
 +    <string name="plait_up">Up one folder</string>
 +</resources>
 diff --git a/src/com/android/documentsui/AbstractActionHandler.java b/src/com/android/documentsui/AbstractActionHandler.java
-index 02dd968..bd607ea 100644
+index f8dc9d2..c17d870 100644
 --- a/src/com/android/documentsui/AbstractActionHandler.java
 +++ b/src/com/android/documentsui/AbstractActionHandler.java
-@@ -419,7 +419,7 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
+@@ -437,7 +437,7 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
                  summary);
      }
  
@@ -6721,7 +6718,7 @@ index 02dd968..bd607ea 100644
          Metrics.logUserAction(MetricConsts.USER_ACTION_INSPECTOR);
          Intent intent = InspectorActivity.createIntent(mActivity, doc.derivedUri, doc.userId);
  
-@@ -577,7 +577,12 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
+@@ -626,7 +626,12 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
  
      @Override
      public void showSortDialog() {
@@ -6789,10 +6786,10 @@ index 826f4ab..fff3ef5 100644
              mActionMode.finish();
              mActionMode = null;
 diff --git a/src/com/android/documentsui/BaseActivity.java b/src/com/android/documentsui/BaseActivity.java
-index 87cd9ec..d4b3615 100644
+index f00f27d..ba7d471 100644
 --- a/src/com/android/documentsui/BaseActivity.java
 +++ b/src/com/android/documentsui/BaseActivity.java
-@@ -132,6 +132,10 @@ public abstract class BaseActivity
+@@ -133,6 +133,10 @@ public abstract class BaseActivity
      protected UserIdManager mUserIdManager;
      protected UserManagerState mUserManagerState;
      protected State mState;
@@ -6803,7 +6800,7 @@ index 87cd9ec..d4b3615 100644
  
      @Injected
      protected Injector<?> mInjector;
-@@ -301,6 +305,19 @@ public abstract class BaseActivity
+@@ -305,6 +309,19 @@ public abstract class BaseActivity
          addListenerForLaunchCompletion();
  
          setContentView(mLayoutId);
@@ -6823,7 +6820,7 @@ index 87cd9ec..d4b3615 100644
  
          setContainer();
  
-@@ -364,6 +381,7 @@ public abstract class BaseActivity
+@@ -368,6 +385,7 @@ public abstract class BaseActivity
                      @Override
                      public void onSearchChanged(@Nullable String query) {
                          if (mSearchManager.isSearching()) {
@@ -6831,7 +6828,7 @@ index 87cd9ec..d4b3615 100644
                              Metrics.logSearchMode(query != null, mSearchManager.hasCheckedChip());
                              if (mInjector.pickResult != null) {
                                  mInjector.pickResult.increaseActionCount();
-@@ -718,6 +736,22 @@ public abstract class BaseActivity
+@@ -754,6 +772,22 @@ public abstract class BaseActivity
          return true;
      }
  
@@ -6854,7 +6851,7 @@ index 87cd9ec..d4b3615 100644
      @Override
      protected void onDestroy() {
          mRootsMonitor.stop();
-@@ -953,12 +987,117 @@ public abstract class BaseActivity
+@@ -997,12 +1031,117 @@ public abstract class BaseActivity
          mNavigator.update();
      }
  
@@ -6973,7 +6970,7 @@ index 87cd9ec..d4b3615 100644
          if (isSearchV2Enabled()) {
              // If search V2 is enabled, first change the stack, before cancelling search, as that
              // triggers folder loading, which must know the correct stack content.
-@@ -1010,6 +1149,7 @@ public abstract class BaseActivity
+@@ -1056,6 +1195,7 @@ public abstract class BaseActivity
                      root.userId,
                      TimeoutTask.DEFAULT_TIMEOUT,
                      doc -> {
@@ -6981,7 +6978,7 @@ index 87cd9ec..d4b3615 100644
                          if (isGetInfoDialogEnabled() && doc != null) {
                              // The document info for ESP root documents does not have the correct
                              // title so use the root title to overwrite this information.
-@@ -1026,6 +1166,8 @@ public abstract class BaseActivity
+@@ -1072,6 +1212,8 @@ public abstract class BaseActivity
  
      @Override
      public void onShortcutPicked(ShortcutInfo shortcut) {
@@ -6990,15 +6987,23 @@ index 87cd9ec..d4b3615 100644
          // Clicking on the current root removes search
          mSearchManager.cancelSearch();
  
-@@ -1049,6 +1191,7 @@ public abstract class BaseActivity
-                 shortcut.getRoot().userId,
-                 TimeoutTask.DEFAULT_TIMEOUT,
-                 doc -> {
-+                    if (navigation != mRootNavigationGeneration) return;
-                     // Reset the stack and store the shortcut reference.
-                     mState.stack.changeRoot(shortcut.getRoot());
-                     mState.shortcut = shortcut;
-@@ -1212,7 +1355,7 @@ public abstract class BaseActivity
+@@ -1094,13 +1236,14 @@ public abstract class BaseActivity
+         buildStackToParentShortcutFolder(
+                 shortcut,
+                 (@Nullable DocumentStack stack) -> {
+-                    if (stack != null) {
++                    if (navigation == mRootNavigationGeneration && stack != null) {
+                         mInjector.actions.getDocument(
+                                 shortcut.getRoot().authority,
+                                 shortcut.getDocumentId(),
+                                 shortcut.getRoot().userId,
+                                 TimeoutTask.DEFAULT_TIMEOUT,
+                                 doc -> {
++                                    if (navigation != mRootNavigationGeneration) return;
+                                     // Reset the stack and store the shortcut reference.
+                                     mState.stack.reset(stack);
+                                     mState.shortcut = shortcut;
+@@ -1278,7 +1421,7 @@ public abstract class BaseActivity
       */
      public final void refreshCurrentRootAndDirectoryWithoutSearch(int anim) {
          final int fallback = isUseMaterial3FlagEnabled() ? MODE_LIST : MODE_GRID;
@@ -7859,10 +7864,10 @@ index 0000000..f00279b
 +        val providers: List<Place> = emptyList(), val externalApps: List<Place> = emptyList())
 +}
 diff --git a/src/com/android/documentsui/SelectionBarController.kt b/src/com/android/documentsui/SelectionBarController.kt
-index 9ee13ed..4d17928 100644
+index c5a3cb9..ee92251 100644
 --- a/src/com/android/documentsui/SelectionBarController.kt
 +++ b/src/com/android/documentsui/SelectionBarController.kt
-@@ -40,6 +40,13 @@ class SelectionBarController(
+@@ -45,6 +45,13 @@ class SelectionBarController(
      // The clicker and selectionDetails are initialised in the DirectoryFragment and thus gets setup
      // each time the directory changes.
      private var selectionDetails: MenuManager.SelectionDetails? = null
@@ -7876,7 +7881,7 @@ index 9ee13ed..4d17928 100644
      private var menuItemClicker: EventHandler<MenuItem>? = null
  
      // Copy the selection when it changes to ensure the update is done without any interference.
-@@ -77,10 +84,11 @@ class SelectionBarController(
+@@ -88,10 +95,11 @@ class SelectionBarController(
          if (selectedItems.isEmpty) {
              appBar.visibility = View.VISIBLE
              selectionBar.visibility = View.GONE
@@ -7890,23 +7895,34 @@ index 9ee13ed..4d17928 100644
  
          val quantity: Int = selectedItems.size()
          val title: String =
-@@ -106,6 +114,11 @@ class SelectionBarController(
-             MenuCompat.setGroupDividerEnabled(selectionBar.menu, true)
-         }
+@@ -125,12 +133,21 @@ class SelectionBarController(
          menuManager.updateActionMenu(selectionBar.menu, selectionDetails)
+         // For selection bar the onPrepareOptionsMenu callback is not required, just pass an empty
+         // callback.
+-        if (isUseCustomMenuEnabled()) {
++        if (plaitActions == null && isUseCustomMenuEnabled()) {
+             menuManager.popupMenuController?.injectOverflowMenuToToolbar(
+                 selectionBar,
+                 { menuItemClicker?.accept(it) == true },
+                 /* onPrepareOptionsMenu= */ { true },
+             )
+         }
 +        if (!selectedItems.isEmpty) {
 +            plaitActions?.show(selectionBar.title.toString(), selectionBar.menu, ::closeSelectionBar) {
 +                menuItemClicker?.accept(it)
 +            }
 +        }
++    }
++
++    fun invalidate() {
++        updateSelectionMenu()
      }
- 
-     fun invalidate() {
+ }
 diff --git a/src/com/android/documentsui/clipping/DocumentClipper.java b/src/com/android/documentsui/clipping/DocumentClipper.java
-index 218c92e..9dc4a49 100644
+index 5874b65..03a4a72 100644
 --- a/src/com/android/documentsui/clipping/DocumentClipper.java
 +++ b/src/com/android/documentsui/clipping/DocumentClipper.java
-@@ -46,6 +46,11 @@ public interface DocumentClipper {
+@@ -59,6 +59,11 @@ public interface DocumentClipper {
  
      boolean hasItemsToPaste();
  
@@ -7919,10 +7935,10 @@ index 218c92e..9dc4a49 100644
       * Returns {@link ClipData} representing the selection, or null if selection is empty,
       * or cannot be converted.
 diff --git a/src/com/android/documentsui/clipping/RuntimeDocumentClipper.java b/src/com/android/documentsui/clipping/RuntimeDocumentClipper.java
-index 6e5c063..d915107 100644
+index 9d64234..33bb141 100644
 --- a/src/com/android/documentsui/clipping/RuntimeDocumentClipper.java
 +++ b/src/com/android/documentsui/clipping/RuntimeDocumentClipper.java
-@@ -95,6 +95,15 @@ final class RuntimeDocumentClipper implements DocumentClipper {
+@@ -114,6 +114,15 @@ final class RuntimeDocumentClipper implements DocumentClipper {
          return false;
      }
  
@@ -8115,10 +8131,10 @@ index 951de6a..59a9511 100644
          }
  
 diff --git a/src/com/android/documentsui/dirlist/DirectoryFragment.java b/src/com/android/documentsui/dirlist/DirectoryFragment.java
-index f550744..dd70ef2 100644
+index 81712f2..71fa0aa 100644
 --- a/src/com/android/documentsui/dirlist/DirectoryFragment.java
 +++ b/src/com/android/documentsui/dirlist/DirectoryFragment.java
-@@ -1379,6 +1379,9 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
+@@ -1562,6 +1562,9 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
  
          int cellWidth =
                  (int) (resources.getDimensionPixelSize(getRes(R.dimen.grid_width)) * scaling);
@@ -8128,7 +8144,7 @@ index f550744..dd70ef2 100644
          int cellMargin =
                  2
                          * (int)
-@@ -1398,6 +1401,11 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
+@@ -1581,6 +1584,11 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
          int columnCount = mColumnUnit * Math.max(2,
                  (viewWidth - viewPadding) / (cellWidth + cellMargin));
  
@@ -8153,7 +8169,7 @@ index b7ff427..1e3f4c7 100644
      public abstract int getAdapterPosition(String modelId);
      public abstract String getStableId(int adapterPosition);
 diff --git a/src/com/android/documentsui/dirlist/GridDirectoryHolder.java b/src/com/android/documentsui/dirlist/GridDirectoryHolder.java
-index 9bd2a1c..6674162 100644
+index 24d3981..030d02f 100644
 --- a/src/com/android/documentsui/dirlist/GridDirectoryHolder.java
 +++ b/src/com/android/documentsui/dirlist/GridDirectoryHolder.java
 @@ -19,6 +19,7 @@ package com.android.documentsui.dirlist;
@@ -8192,7 +8208,7 @@ index 9bd2a1c..6674162 100644
  
          } else if (Events.isMousyEvent(event) && isSingleClickToSelectEnabled()) {
 diff --git a/src/com/android/documentsui/dirlist/GridDocumentHolder.java b/src/com/android/documentsui/dirlist/GridDocumentHolder.java
-index 01397fc..e45517e 100644
+index 5580555..372122a 100644
 --- a/src/com/android/documentsui/dirlist/GridDocumentHolder.java
 +++ b/src/com/android/documentsui/dirlist/GridDocumentHolder.java
 @@ -115,6 +115,22 @@ final class GridDocumentHolder extends DocumentHolder {
@@ -8218,7 +8234,7 @@ index 01397fc..e45517e 100644
          mDate = (TextView) itemView.findViewById(getRes(R.id.date));
          mDetails = (TextView) itemView.findViewById(getRes(R.id.details));
          mIconCheck =
-@@ -292,9 +308,18 @@ final class GridDocumentHolder extends DocumentHolder {
+@@ -295,9 +311,18 @@ final class GridDocumentHolder extends DocumentHolder {
                  isUseMaterial3FlagEnabled() && (!mDoc.isDirectory()
                          || mAction == State.ACTION_BROWSE);
  
@@ -8238,7 +8254,7 @@ index 01397fc..e45517e 100644
  
          mIconHelper.stopLoading(mIconThumb);
  
-@@ -346,6 +371,13 @@ final class GridDocumentHolder extends DocumentHolder {
+@@ -349,6 +374,13 @@ final class GridDocumentHolder extends DocumentHolder {
              }
          }
  
@@ -8315,10 +8331,10 @@ index ceea41a..77320b8 100644
       * Returns a mime icon or package icon for a {@link DocumentInfo}.
       */
 diff --git a/src/com/android/documentsui/dirlist/ListDocumentHolder.java b/src/com/android/documentsui/dirlist/ListDocumentHolder.java
-index 17067df..4d48d66 100644
+index 60e5d6f..6b9e6c2 100644
 --- a/src/com/android/documentsui/dirlist/ListDocumentHolder.java
 +++ b/src/com/android/documentsui/dirlist/ListDocumentHolder.java
-@@ -352,6 +352,17 @@ final class ListDocumentHolder extends DocumentHolder {
+@@ -386,6 +386,17 @@ final class ListDocumentHolder extends DocumentHolder {
          mIconThumb.setAlpha(0f);
  
          mIconHelper.load(mDoc, mIconThumb, mIconMime, /* subIconMime= */ null);
@@ -8454,10 +8470,10 @@ index 88a061a..c0750fe 100644
      }
  }
 diff --git a/src/com/android/documentsui/files/ActionHandler.java b/src/com/android/documentsui/files/ActionHandler.java
-index 45ffddd..1ff9074 100644
+index 7754d07..835e47e 100644
 --- a/src/com/android/documentsui/files/ActionHandler.java
 +++ b/src/com/android/documentsui/files/ActionHandler.java
-@@ -241,7 +241,18 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
+@@ -259,7 +259,18 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
          }
          mInjector.searchManager.recordHistory();
  
@@ -8478,10 +8494,10 @@ index 45ffddd..1ff9074 100644
          return result;
      }
 diff --git a/src/com/android/documentsui/files/FilesActivity.java b/src/com/android/documentsui/files/FilesActivity.java
-index 9ba115a..38527a4 100644
+index 777078c..68450bb 100644
 --- a/src/com/android/documentsui/files/FilesActivity.java
 +++ b/src/com/android/documentsui/files/FilesActivity.java
-@@ -28,17 +28,24 @@ import static com.android.documentsui.util.Material3Config.getRes;
+@@ -30,17 +30,24 @@ import static com.android.documentsui.util.Material3Config.getRes;
  
  import android.app.ActivityManager.TaskDescription;
  import android.content.Context;
@@ -8506,7 +8522,7 @@ index 9ba115a..38527a4 100644
  
  import androidx.annotation.CallSuper;
  import androidx.annotation.RequiresApi;
-@@ -65,6 +72,8 @@ import com.android.documentsui.ProfileTabsAddons;
+@@ -68,6 +75,8 @@ import com.android.documentsui.ProfileTabsAddons;
  import com.android.documentsui.ProfileTabsController;
  import com.android.documentsui.ProviderExecutor;
  import com.android.documentsui.R;
@@ -8515,7 +8531,7 @@ index 9ba115a..38527a4 100644
  import com.android.documentsui.SelectionBarController;
  import com.android.documentsui.SharedInputHandler;
  import com.android.documentsui.ShortcutsUpdater;
-@@ -73,6 +82,9 @@ import com.android.documentsui.UserManagerProvider;
+@@ -76,6 +85,9 @@ import com.android.documentsui.UserManagerProvider;
  import com.android.documentsui.approveddochandlers.ApprovedDocHandlers;
  import com.android.documentsui.approveddochandlers.ApprovedDocMenuController;
  import com.android.documentsui.base.DocumentInfo;
@@ -8525,15 +8541,15 @@ index 9ba115a..38527a4 100644
  import com.android.documentsui.base.Features;
  import com.android.documentsui.base.RootInfo;
  import com.android.documentsui.base.State;
-@@ -82,6 +94,7 @@ import com.android.documentsui.dirlist.AnimationView.AnimationType;
- import com.android.documentsui.dirlist.AppsRowManager;
- import com.android.documentsui.dirlist.DirectoryFragment;
+@@ -87,6 +99,7 @@ import com.android.documentsui.dirlist.DirectoryFragment;
+ import com.android.documentsui.dirlist.SummaryProviderManager;
+ import com.android.documentsui.dirlist.SummaryProviderState;
  import com.android.documentsui.services.FileOperationService;
 +import com.android.documentsui.picker.PlaitPickerFooter;
  import com.android.documentsui.sidebar.RootsFragment;
  import com.android.documentsui.ui.DialogController;
  import com.android.documentsui.ui.MessageBuilder;
-@@ -100,7 +113,24 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
+@@ -105,7 +118,24 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
      private static final String TAG = "FilesActivity";
      static final String PREFERENCES_SCOPE = "files";
  
@@ -8558,7 +8574,7 @@ index 9ba115a..38527a4 100644
      private ActivityInputHandler mActivityInputHandler;
      private SharedInputHandler mSharedInputHandler;
      private final ProfileTabsAddons mProfileTabsAddonsStub = new StubProfileTabsAddons();
-@@ -150,7 +180,20 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
+@@ -174,7 +204,20 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
          }
  
          DocumentClipper clipper = DocumentsApplication.getDocumentClipper(this);
@@ -8579,7 +8595,7 @@ index 9ba115a..38527a4 100644
  
          ApprovedDocHandlers approvedDocHandlers = null;
          ApprovedDocMenuController approvedDocMenuController = null;
-@@ -205,7 +248,16 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
+@@ -233,7 +276,16 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
                          approvedDocMenuController);
          mInjector.menuManager = menuManager;
  
@@ -8596,7 +8612,7 @@ index 9ba115a..38527a4 100644
              mInjector.selectionBarController =
                      new SelectionBarController(
                              findViewById(getRes(R.id.toolbar)),
-@@ -223,6 +275,14 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
+@@ -251,6 +303,14 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
                              mInjector.messages);
          }
  
@@ -8611,7 +8627,7 @@ index 9ba115a..38527a4 100644
          Runnable closeSelectionBarRunnable =
                  (isUseMaterial3FlagEnabled()
                          ? mInjector.selectionBarController::closeSelectionBar
-@@ -290,6 +350,7 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
+@@ -322,6 +382,7 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
          final Intent intent = getIntent();
  
          mInjector.actions.initLocation(intent);
@@ -8619,7 +8635,7 @@ index 9ba115a..38527a4 100644
  
          // Allow the activity to masquerade as another, so we can look both like
          // Downloads and Files, but with only a single underlying activity.
-@@ -309,6 +370,207 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
+@@ -341,6 +402,207 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
          presentFileErrors(icicle, intent);
      }
  
@@ -8827,7 +8843,7 @@ index 9ba115a..38527a4 100644
      private AppsRowManager getAppsRowManager() {
          boolean shouldShowByDefault =
                  !isUseMaterial3FlagEnabled()
-@@ -410,6 +672,8 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
+@@ -442,6 +704,8 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
      @Override
      public void onResume() {
          super.onResume();
@@ -8836,7 +8852,7 @@ index 9ba115a..38527a4 100644
  
          final RootInfo root = getCurrentRoot();
  
-@@ -422,6 +686,12 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
+@@ -454,6 +718,12 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
          }
      }
  
@@ -8849,7 +8865,7 @@ index 9ba115a..38527a4 100644
      @Override
      protected void onDestroy() {
          super.onDestroy();
-@@ -439,6 +709,11 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
+@@ -471,6 +741,11 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
      public boolean onPrepareOptionsMenu(Menu menu) {
          super.onPrepareOptionsMenu(menu);
          mInjector.menuManager.updateOptionMenu(menu);
@@ -8999,10 +9015,10 @@ index 9d381b5..0a09625 100644
          final DataSupplier loader = new RuntimeDataSupplier(this, LoaderManager.getInstance(this));
  
 diff --git a/src/com/android/documentsui/picker/ActionHandler.java b/src/com/android/documentsui/picker/ActionHandler.java
-index e59e11a..b7d37dc 100644
+index 6fe40fa..30aca99 100644
 --- a/src/com/android/documentsui/picker/ActionHandler.java
 +++ b/src/com/android/documentsui/picker/ActionHandler.java
-@@ -491,10 +491,7 @@ public class ActionHandler<T extends FragmentActivity & Addons> extends Abstract
+@@ -524,10 +524,7 @@ public class ActionHandler<T extends FragmentActivity & Addons> extends Abstract
       * Picks selected documents for the ACTION_OPEN or ACTION_GET_CONTENT picker.
       */
      void pickSelected() {
@@ -9015,7 +9031,7 @@ index e59e11a..b7d37dc 100644
                  mInjector.selectionMgr.getSelection());
          if (selection.isEmpty()) {
 diff --git a/src/com/android/documentsui/picker/ConfirmFragment.java b/src/com/android/documentsui/picker/ConfirmFragment.java
-index b65a6ec..f3203e6 100644
+index d920c27..b82cd18 100644
 --- a/src/com/android/documentsui/picker/ConfirmFragment.java
 +++ b/src/com/android/documentsui/picker/ConfirmFragment.java
 @@ -74,7 +74,7 @@ public class ConfirmFragment extends DocumentsUIDialogFragment {
@@ -9037,10 +9053,10 @@ index b65a6ec..f3203e6 100644
                          getRes(R.string.allow),
                          (DialogInterface dialog, int id) -> {
 diff --git a/src/com/android/documentsui/picker/PickActivity.java b/src/com/android/documentsui/picker/PickActivity.java
-index f4fe0e4..32cc334 100644
+index a3ceccb..ed5fc98 100644
 --- a/src/com/android/documentsui/picker/PickActivity.java
 +++ b/src/com/android/documentsui/picker/PickActivity.java
-@@ -195,6 +195,14 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
+@@ -200,6 +200,14 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
                  });
          initInjector();
          super.onCreate(icicle);
@@ -9053,9 +9069,9 @@ index f4fe0e4..32cc334 100644
 +                && getIntent().getParcelableExtra(
 +                        android.provider.DocumentsContract.EXTRA_INITIAL_URI) == null;
  
-         // The customizations here plus the PickDialogTheme style PickActivity styled as a dialog.
-         // * Margins: by default the root view (coordinator_layout) will occupy the whole activity
-@@ -320,6 +328,29 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
+         mModel = mInjector.getModel();
+ 
+@@ -330,6 +338,29 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
                          shouldShowByDefault);
      }
  
@@ -9085,7 +9101,7 @@ index f4fe0e4..32cc334 100644
      @Override
      public void onBackPressed() {
          super.onBackPressed();
-@@ -362,8 +393,8 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
+@@ -372,8 +403,8 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
          } else if (mState.action == ACTION_OPEN_TREE ||
                  mState.action == ACTION_PICK_COPY_DESTINATION) {
              PickDirectoryFragment.show(getSupportFragmentManager());
@@ -9093,10 +9109,10 @@ index f4fe0e4..32cc334 100644
 -                || mState.action == ACTION_GET_CONTENT)) {
 +        } else if ((isUseMaterial3FlagEnabled() || mState.allowMultiple)
 +                && (mState.action == ACTION_OPEN || mState.action == ACTION_GET_CONTENT)) {
-             PickFilesFragment.show(getSupportFragmentManager(), mState.action);
+             PickFilesFragment.show(getSupportFragmentManager(), mModel, mState, mState.action);
          } else if (!isUseMaterial3FlagEnabled()) {
              // If PickDirectoryFragment, PickFilesFragment or SaveFragment does not show,
-@@ -507,7 +538,7 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
+@@ -517,7 +548,7 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
              final FragmentManager fm = getSupportFragmentManager();
              SaveFragment.get(fm).prepareForDirectory(cwd);
          }
@@ -9173,18 +9189,21 @@ index af176aa..501c19e 100644
      }
  }
 diff --git a/src/com/android/documentsui/picker/PickFilesFragment.kt b/src/com/android/documentsui/picker/PickFilesFragment.kt
-index 3ccca35..7edb7bf 100644
+index 4ee27c9..587b5be 100644
 --- a/src/com/android/documentsui/picker/PickFilesFragment.kt
 +++ b/src/com/android/documentsui/picker/PickFilesFragment.kt
-@@ -23,18 +23,14 @@ import androidx.fragment.app.Fragment
+@@ -23,7 +23,6 @@ import androidx.fragment.app.Fragment
  import androidx.fragment.app.FragmentManager
  import androidx.recyclerview.selection.SelectionTracker
  import com.android.documentsui.DocsSelectionHelper
 -import com.android.documentsui.FocusManager
+ import com.android.documentsui.Model
  import com.android.documentsui.R
- import com.android.documentsui.base.State.ACTION_GET_CONTENT
+ import com.android.documentsui.base.MimeTypes
+@@ -32,13 +31,10 @@ import com.android.documentsui.base.State.ACTION_GET_CONTENT
  import com.android.documentsui.base.State.ACTION_OPEN
  import com.android.documentsui.base.State.ActionType
+ import com.android.documentsui.util.FlagUtils.Companion.isPickerFilterShowsGrayedOutEnabled
 -import com.android.documentsui.util.FlagUtils.Companion.isUseMaterial3FlagEnabled
  import com.android.documentsui.util.Material3Config.Companion.getRes
 -import com.google.android.material.button.MaterialButton
@@ -9196,9 +9215,9 @@ index 3ccca35..7edb7bf 100644
   */
  class PickFilesFragment : Fragment() {
      private val resetObserver =
-@@ -51,62 +47,45 @@ class PickFilesFragment : Fragment() {
-             }
-         }
+@@ -58,67 +54,46 @@ class PickFilesFragment : Fragment() {
+     private var state: State? = null
+ 
      private var selectionMgr: DocsSelectionHelper? = null
 -    private val pickListener: View.OnClickListener =
 -        View.OnClickListener { actionHandler!!.pickSelected() }
@@ -9263,12 +9282,18 @@ index 3ccca35..7edb7bf 100644
      private fun togglePickButton() {
 -        if (!isUseMaterial3FlagEnabled()) {
 -            return
+-        }
+-        val hasSelection = selectionMgr?.hasSelection() ?: false
+-        if (isPickerFilterShowsGrayedOutEnabled()) {
+-            pick!!.setEnabled(hasSelection && isSelectionPickable(state))
+-            return
 +        val count = selectionMgr?.selection?.size() ?: 0
 +        val showCancel = resources.getBoolean(R.bool.show_picker_cancel_button)
 +        footer?.apply {
 +            visibility = if (count > 0 || showCancel) View.VISIBLE else View.GONE
 +            showDestination(
-+                getString(R.string.menu_select), count > 0,
++                getString(R.string.menu_select), count > 0 &&
++                    (!isPickerFilterShowsGrayedOutEnabled() || isSelectionPickable(state)),
 +                if (showCancel) getString(android.R.string.cancel) else null,
 +                if (count > 0) resources.getQuantityString(
 +                    getRes(R.plurals.elements_selected), count, count) else null,
@@ -9278,10 +9303,10 @@ index 3ccca35..7edb7bf 100644
 +            )
          }
 -        // The pick button is only available when the user has selected files.
--        pick!!.setEnabled(selectionMgr?.hasSelection() ?: false)
+-        pick!!.setEnabled(hasSelection)
      }
  
-     companion object {
+     private fun isSelectionPickable(state: State?): Boolean {
 diff --git a/src/com/android/documentsui/picker/PlaitPickerFooter.kt b/src/com/android/documentsui/picker/PlaitPickerFooter.kt
 new file mode 100644
 index 0000000..e0e6a8f
@@ -9464,10 +9489,10 @@ index adb4016..a026a92 100644
      }
  }
 diff --git a/src/com/android/documentsui/queries/SearchViewManager.java b/src/com/android/documentsui/queries/SearchViewManager.java
-index 29b5848..424d54f 100644
+index 81acd83..46ada24 100644
 --- a/src/com/android/documentsui/queries/SearchViewManager.java
 +++ b/src/com/android/documentsui/queries/SearchViewManager.java
-@@ -88,6 +88,12 @@ public class SearchViewManager implements
+@@ -94,6 +94,12 @@ public class SearchViewManager implements
      private final SearchManagerListener mListener;
      private final EventHandler<String> mCommandProcessor;
      private final SearchChipViewManager mChipViewManager;
@@ -9480,7 +9505,7 @@ index 29b5848..424d54f 100644
      private final SearchOptionsController mSearchOptionsController;
      private final Timer mTimer;
      private final Handler mUiHandler;
-@@ -462,7 +468,8 @@ public class SearchViewManager implements
+@@ -499,7 +505,8 @@ public class SearchViewManager implements
          }
  
          // Do not show chips on trash pages.
@@ -9491,10 +9516,10 @@ index 29b5848..424d54f 100644
          } else if (!isSearchV2Enabled()) {
              mChipViewManager.setChipsRowVisible(supportsSearch && root.supportsMimeTypesSearch());
 diff --git a/src/com/android/documentsui/sidebar/RootsFragment.java b/src/com/android/documentsui/sidebar/RootsFragment.java
-index 0965a13..ea68544 100644
+index c0064c5..8be2c38 100644
 --- a/src/com/android/documentsui/sidebar/RootsFragment.java
 +++ b/src/com/android/documentsui/sidebar/RootsFragment.java
-@@ -467,6 +467,24 @@ public class RootsFragment extends Fragment {
+@@ -497,6 +497,24 @@ public class RootsFragment extends Fragment {
              }
          }
  
@@ -9520,10 +9545,10 @@ index 0965a13..ea68544 100644
          activity.setRootsDrawerLocked(sortedItems.size() <= 1);
  
 diff --git a/src/com/android/documentsui/sorting/TableHeaderController.java b/src/com/android/documentsui/sorting/TableHeaderController.java
-index 36b1a5f..4bd077a 100644
+index 4028cf3..a95ad95 100644
 --- a/src/com/android/documentsui/sorting/TableHeaderController.java
 +++ b/src/com/android/documentsui/sorting/TableHeaderController.java
-@@ -106,6 +106,11 @@ public final class TableHeaderController implements SortController.WidgetControl
+@@ -112,6 +112,11 @@ public final class TableHeaderController implements SortController.WidgetControl
  
      @Override
      public void setVisibility(int visibility) {

@@ -1,7 +1,7 @@
-From 66d54fff33bbbe72dbad7d0116bbb4d3cdfab5b7 Mon Sep 17 00:00:00 2001
+From de04968a0535bd87b54ab10e3e48b951e5043756 Mon Sep 17 00:00:00 2001
 From: Pranav Vashi <neobuddy89@gmail.com>
 Date: Sun, 14 Dec 2025 23:21:46 +0530
-Subject: [PATCH 32/78] SystemUI: Add customization to show battery percent
+Subject: [PATCH] SystemUI: Add customization to show battery percent
 
 Co-authored-by: Michael Bestas <mkbestas@lineageos.org>
 Change-Id: Ic14d30987eac9b412684db987698e224b93a8071
@@ -9,19 +9,19 @@ Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
 
 [PlaitOS: ported from LineageOS frameworks_base lineage-24.0]
 ---
- .../systemui/shade/ShadeHeaderController.kt   |  20 +--
+ .../systemui/shade/ShadeHeaderController.kt   |  19 +--
  .../KeyguardStatusBarViewController.java      |   4 +-
  .../data/repository/BatteryRepository.kt      |  70 ++++++++--
- .../domain/interactor/BatteryInteractor.kt    |  26 +++-
- .../ui/binder/UnifiedBatteryViewBinder.kt     |  16 +--
+ .../domain/interactor/BatteryInteractor.kt    |  30 ++++-
+ .../ui/binder/UnifiedBatteryViewBinder.kt     |  13 +-
  .../ui/composable/BatteryWithPercent.kt       | 121 ++++++++++++++++++
  .../battery/ui/viewmodel/BatteryViewModel.kt  |  27 +++-
- .../shared/ui/composable/StatusBarRoot.kt     |  20 +--
- 8 files changed, 246 insertions(+), 58 deletions(-)
+ .../shared/ui/composable/StatusBarRoot.kt     |  14 +-
+ 8 files changed, 247 insertions(+), 51 deletions(-)
  create mode 100644 packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/ui/composable/BatteryWithPercent.kt
 
 diff --git a/packages/SystemUI/src/com/android/systemui/shade/ShadeHeaderController.kt b/packages/SystemUI/src/com/android/systemui/shade/ShadeHeaderController.kt
-index 2c5fa7ec7..e19b6b2ed 100644
+index fd2fbaa7c..e9087ec71 100644
 --- a/packages/SystemUI/src/com/android/systemui/shade/ShadeHeaderController.kt
 +++ b/packages/SystemUI/src/com/android/systemui/shade/ShadeHeaderController.kt
 @@ -39,7 +39,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
@@ -32,15 +32,7 @@ index 2c5fa7ec7..e19b6b2ed 100644
  import androidx.compose.ui.platform.ComposeView
  import androidx.constraintlayout.motion.widget.MotionLayout
  import androidx.core.view.doOnLayout
-@@ -49,7 +48,6 @@ import com.android.app.displaylib.PerDisplayRepository
- import com.android.compose.theme.PlatformTheme
- import com.android.keyguard.AlphaOptimizedLinearLayout
- import com.android.systemui.Dumpable
--import com.android.systemui.Flags
- import com.android.systemui.Flags.notificationShadeBlur
- import com.android.systemui.animation.ShadeInterpolation
- import com.android.systemui.battery.BatteryMeterView.MODE_ESTIMATE
-@@ -58,6 +56,7 @@ import com.android.systemui.demomode.DemoMode
+@@ -57,6 +56,7 @@ import com.android.systemui.demomode.DemoMode
  import com.android.systemui.demomode.DemoModeController
  import com.android.systemui.display.dagger.SystemUIDisplaySubcomponent
  import com.android.systemui.dump.DumpManager
@@ -48,7 +40,7 @@ index 2c5fa7ec7..e19b6b2ed 100644
  import com.android.systemui.plugins.ActivityStarter
  import com.android.systemui.qs.ChipVisibilityListener
  import com.android.systemui.qs.HeaderPrivacyIconsController
-@@ -77,7 +76,7 @@ import com.android.systemui.statusbar.phone.StatusOverlayHoverListenerFactory
+@@ -76,7 +76,7 @@ import com.android.systemui.statusbar.phone.StatusOverlayHoverListenerFactory
  import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
  import com.android.systemui.statusbar.phone.ui.StatusBarIconController
  import com.android.systemui.statusbar.phone.ui.TintedIconManager
@@ -57,7 +49,7 @@ index 2c5fa7ec7..e19b6b2ed 100644
  import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewModel
  import com.android.systemui.statusbar.pipeline.shared.ui.view.SystemStatusIconsLayoutHelper
  import com.android.systemui.statusbar.policy.Clock
-@@ -114,7 +113,7 @@ constructor(
+@@ -114,7 +114,7 @@ constructor(
      @ShadeDisplayAware private val context: Context,
      private val shadeDisplaysRepositoryLazy: Lazy<ShadeDisplaysRepository>,
      private val variableDateViewControllerFactory: VariableDateViewController.Factory,
@@ -66,7 +58,7 @@ index 2c5fa7ec7..e19b6b2ed 100644
      private val dumpManager: DumpManager,
      private val shadeCarrierGroupControllerBuilder: ShadeCarrierGroupController.Builder,
      private val combinedShadeHeadersConstraintManager: CombinedShadeHeadersConstraintManager,
-@@ -397,14 +396,15 @@ constructor(
+@@ -397,14 +397,15 @@ constructor(
                      id = R.id.battery_meter_composable_view
                      val showBatteryEstimate by showBatteryEstimate.collectAsStateWithLifecycle()
                      val dark = isSystemInDarkTheme()
@@ -89,10 +81,10 @@ index 2c5fa7ec7..e19b6b2ed 100644
                      )
                  }
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/KeyguardStatusBarViewController.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/KeyguardStatusBarViewController.java
-index b8f0d9058..7fc9b0367 100644
+index 22f7d9465..11fae2f4d 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/KeyguardStatusBarViewController.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/KeyguardStatusBarViewController.java
-@@ -135,7 +135,7 @@ public class KeyguardStatusBarViewController extends ViewController<KeyguardStat
+@@ -137,7 +137,7 @@ public class KeyguardStatusBarViewController extends ViewController<KeyguardStat
      private final UserInfoController mUserInfoController;
      private final StatusBarIconController mStatusBarIconController;
      private final TintedIconManager.Factory mTintedIconManagerFactory;
@@ -111,7 +103,7 @@ index b8f0d9058..7fc9b0367 100644
              KeyguardStateController keyguardStateController,
              KeyguardBypassController bypassController,
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/data/repository/BatteryRepository.kt b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/data/repository/BatteryRepository.kt
-index 515ebf871..260e223d8 100644
+index 3c32b3a3b..c1c118bd3 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/data/repository/BatteryRepository.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/data/repository/BatteryRepository.kt
 @@ -17,7 +17,10 @@
@@ -126,7 +118,7 @@ index 515ebf871..260e223d8 100644
  import com.android.systemui.dagger.SysUISingleton
  import com.android.systemui.dagger.qualifiers.Application
  import com.android.systemui.dagger.qualifiers.Background
-@@ -44,6 +47,7 @@ import kotlinx.coroutines.flow.map
+@@ -45,6 +48,7 @@ import kotlinx.coroutines.flow.map
  import kotlinx.coroutines.flow.scan
  import kotlinx.coroutines.flow.stateIn
  import kotlinx.coroutines.suspendCancellableCoroutine
@@ -134,7 +126,7 @@ index 515ebf871..260e223d8 100644
  
  /** Repository-style state for battery information. */
  interface BatteryRepository {
-@@ -71,10 +75,16 @@ interface BatteryRepository {
+@@ -72,10 +76,16 @@ interface BatteryRepository {
      val isStateUnknown: Flow<Boolean>
  
      /**
@@ -154,7 +146,7 @@ index 515ebf871..260e223d8 100644
  
      /**
       * If available, this flow yields a string that describes the approximate time remaining for the
-@@ -244,22 +254,54 @@ constructor(
+@@ -250,22 +260,54 @@ constructor(
              )
              .stateIn(scope, SharingStarted.WhileSubscribed(), batteryState.value.isStateUnknown)
  
@@ -220,15 +212,16 @@ index 515ebf871..260e223d8 100644
      /** Get and re-fetch the estimate every 2 minutes while active */
      private val estimate: Flow<String?> = flow {
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/domain/interactor/BatteryInteractor.kt b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/domain/interactor/BatteryInteractor.kt
-index 86459e610..bb7d35eec 100644
+index ff4bf7fe7..cf9128c98 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/domain/interactor/BatteryInteractor.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/domain/interactor/BatteryInteractor.kt
-@@ -17,15 +17,23 @@
+@@ -17,19 +17,25 @@
  package com.android.systemui.statusbar.pipeline.battery.domain.interactor
  
  import com.android.systemui.dagger.SysUISingleton
 +import com.android.systemui.dagger.qualifiers.Background
  import com.android.systemui.statusbar.pipeline.battery.data.repository.BatteryRepository
+ import com.android.systemui.statusbar.pipeline.battery.shared.BATTERY_FULL
  import javax.inject.Inject
 +import kotlinx.coroutines.CoroutineScope
  import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -241,14 +234,18 @@ index 86459e610..bb7d35eec 100644
  @OptIn(ExperimentalCoroutinesApi::class)
  @SysUISingleton
 -class BatteryInteractor @Inject constructor(repo: BatteryRepository) {
+-    /**
+-     * The current level in the range of [0-BATTERY_FULL], or null if we don't know the level yet
+-     */
 +class BatteryInteractor @Inject constructor(
 +    private val repo: BatteryRepository,
 +    @Background private val appScope: CoroutineScope,
 +) {
-     /** The current level in the range of [0-100], or null if we don't know the level yet */
++    /** The current level in the range of [0-BATTERY_FULL], or null if we don't know the level yet */
      val level =
          combine(repo.isStateUnknown, repo.level) { unknown, level ->
-@@ -71,8 +79,20 @@ class BatteryInteractor @Inject constructor(repo: BatteryRepository) {
+             if (unknown) {
+@@ -74,8 +80,20 @@ class BatteryInteractor @Inject constructor(repo: BatteryRepository) {
      /** @see [BatteryRepository.isPowerSaveEnabled] */
      val powerSave = repo.isPowerSaveEnabled
  
@@ -272,7 +269,7 @@ index 86459e610..bb7d35eec 100644
      /**
       * The battery attribution (@see [BatteryAttributionModel]) describes the attribution that best
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/ui/binder/UnifiedBatteryViewBinder.kt b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/ui/binder/UnifiedBatteryViewBinder.kt
-index 7deddf971..069b16858 100644
+index 28cbf0cc8..55b76813a 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/ui/binder/UnifiedBatteryViewBinder.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/ui/binder/UnifiedBatteryViewBinder.kt
 @@ -16,7 +16,7 @@
@@ -284,24 +281,21 @@ index 7deddf971..069b16858 100644
  import androidx.compose.foundation.layout.wrapContentWidth
  import androidx.compose.runtime.getValue
  import androidx.compose.ui.Modifier
-@@ -34,7 +34,7 @@ import com.android.systemui.lifecycle.rememberViewModel
- import com.android.systemui.lifecycle.repeatWhenAttached
+@@ -33,7 +33,7 @@ import com.android.systemui.lifecycle.repeatWhenAttached
+ import com.android.systemui.res.R
  import com.android.systemui.scene.shared.flag.SceneContainerFlag
  import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
 -import com.android.systemui.statusbar.pipeline.battery.ui.composable.UnifiedBattery
 +import com.android.systemui.statusbar.pipeline.battery.ui.composable.BatteryWithPercent
  import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewModel
+ import com.android.systemui.utils.lifecycle.repeatOnLifecycle
  import kotlinx.coroutines.flow.Flow
- 
-@@ -66,18 +66,14 @@ object UnifiedBatteryViewBinder {
+@@ -66,15 +66,14 @@ object UnifiedBatteryViewBinder {
                                  }
                              val isDark by
                                  isAreaDark.collectAsStateWithLifecycle(IsAreaDark { true })
 -                            val height =
--                                with(LocalDensity.current) {
--                                    BatteryViewModel.getStatusBarBatteryHeight(LocalContext.current)
--                                        .toDp()
--                                }
+-                                dimensionResource(R.dimen.status_bar_composable_battery_icon_height)
 -                            UnifiedBattery(
 +                            BatteryWithPercent(
                                  modifier =
@@ -444,10 +438,10 @@ index 000000000..21093a0aa
 +    }
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/ui/viewmodel/BatteryViewModel.kt b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/ui/viewmodel/BatteryViewModel.kt
-index 5c9cc0410..aa99d525a 100644
+index 18eeb2962..6baca269e 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/ui/viewmodel/BatteryViewModel.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/ui/viewmodel/BatteryViewModel.kt
-@@ -37,6 +37,7 @@ import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryColors
+@@ -36,6 +36,7 @@ import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryColors
  import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryGlyph
  import dagger.assisted.AssistedFactory
  import dagger.assisted.AssistedInject
@@ -455,7 +449,7 @@ index 5c9cc0410..aa99d525a 100644
  import kotlinx.coroutines.ExperimentalCoroutinesApi
  import kotlinx.coroutines.flow.Flow
  import kotlinx.coroutines.flow.combine
-@@ -57,6 +58,9 @@ sealed class BatteryViewModel(
+@@ -56,6 +57,9 @@ sealed class BatteryViewModel(
  
      val isCharging: Boolean by interactor.isCharging.hydratedStateOf(initialValue = false)
  
@@ -465,7 +459,7 @@ index 5c9cc0410..aa99d525a 100644
      /** A [List<BatteryGlyph>] representation of the current [level] */
      private val levelGlyphs: Flow<List<BatteryGlyph>> =
          interactor.level.map { it?.glyphRepresentation() ?: emptyList() }
-@@ -70,10 +74,7 @@ sealed class BatteryViewModel(
+@@ -69,10 +73,7 @@ sealed class BatteryViewModel(
              }
          }
  
@@ -477,7 +471,7 @@ index 5c9cc0410..aa99d525a 100644
      open val glyphList: List<BatteryGlyph> by _glyphList.hydratedStateOf(initialValue = emptyList())
  
      /** The current attribution, if any */
-@@ -184,6 +185,20 @@ sealed class BatteryViewModel(
+@@ -183,6 +184,20 @@ sealed class BatteryViewModel(
              }
              .hydratedStateOf(traceName = "timeRemainingEstimate", initialValue = null)
  
@@ -498,7 +492,7 @@ index 5c9cc0410..aa99d525a 100644
      /** Base factory class so implementations can take any kind of view model */
      interface Factory {
          fun create(): BatteryViewModel
-@@ -195,7 +210,7 @@ sealed class BatteryViewModel(
+@@ -194,7 +209,7 @@ sealed class BatteryViewModel(
      constructor(interactor: BatteryInteractor, @Application context: Context) :
          BatteryViewModel(
              interactor = interactor,
@@ -507,7 +501,7 @@ index 5c9cc0410..aa99d525a 100644
              context = context,
          ) {
  
-@@ -215,7 +230,7 @@ sealed class BatteryViewModel(
+@@ -214,7 +229,7 @@ sealed class BatteryViewModel(
          BatteryViewModel(
              interactor = interactor,
              shouldShowPercent =
@@ -517,10 +511,10 @@ index 5c9cc0410..aa99d525a 100644
                      settingEnabled ->
                      charging || settingEnabled
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/composable/StatusBarRoot.kt b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/composable/StatusBarRoot.kt
-index 68079713e..0214bba04 100644
+index 425aecde9..6467543ef 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/composable/StatusBarRoot.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/composable/StatusBarRoot.kt
-@@ -110,7 +110,7 @@ import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
+@@ -143,7 +143,7 @@ import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
  import com.android.systemui.statusbar.phone.ui.DarkIconManager
  import com.android.systemui.statusbar.phone.ui.StatusBarIconController
  import com.android.systemui.statusbar.phone.ui.TintedIconManager
@@ -529,14 +523,11 @@ index 68079713e..0214bba04 100644
  import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewModel
  import com.android.systemui.statusbar.pipeline.shared.ui.binder.HomeStatusBarIconBlockListBinder
  import com.android.systemui.statusbar.pipeline.shared.ui.binder.HomeStatusBarTouchExclusionRegionBinder
-@@ -591,18 +591,15 @@ private fun addBatteryComposable(
+@@ -875,15 +875,15 @@ private fun addBatteryComposable(
      val batteryComposeView =
          ComposeView(phoneStatusBarView.context).apply {
              setContent {
--                val height =
--                    with(LocalDensity.current) {
--                        BatteryViewModel.getStatusBarBatteryHeight(LocalContext.current).toDp()
--                    }
+-                val height = dimensionResource(R.dimen.status_bar_composable_battery_icon_height)
                  val viewModel =
                      rememberViewModel(traceName = "UnifiedBattery") {
                          statusBarViewModel.unifiedBatteryViewModel.create()
@@ -551,28 +542,21 @@ index 68079713e..0214bba04 100644
                  )
              }
          }
-@@ -641,18 +638,15 @@ private fun addEndSideComposable(
-                             statusBarViewModel.systemStatusIconBlockListInteractor,
-                     )
+@@ -958,11 +958,11 @@ fun SystemStatusIconsContainer(
+             systemStatusIconBlocklistInteractor = systemStatusIconBlockListInteractor,
+         )
  
--                    val height =
--                        with(LocalDensity.current) {
--                            BatteryViewModel.getStatusBarBatteryHeight(LocalContext.current).toDp()
--                        }
-                     val viewModel =
-                         rememberViewModel(traceName = "UnifiedBattery") {
-                             statusBarViewModel.unifiedBatteryViewModel.create()
-                         }
--                    UnifiedBattery(
-+                    BatteryWithPercent(
-                         viewModel = viewModel,
-                         isDarkProvider = { statusBarViewModel.areaDark },
--                        modifier = Modifier.height(height).wrapContentWidth(),
-+                        modifier = Modifier.wrapContentSize(),
-+                        showPercent = viewModel.isBatteryPercentSettingEnabled,
-                     )
-                 }
-             }
+-        val height = dimensionResource(R.dimen.status_bar_composable_battery_icon_height)
+-        UnifiedBattery(
++        BatteryWithPercent(
+             viewModel = batteryViewModel,
+             isDarkProvider = { isDark },
+-            modifier = Modifier.height(height).wrapContentWidth(),
++            modifier = Modifier.wrapContentSize(),
++            showPercent = batteryViewModel.isBatteryPercentSettingEnabled,
+         )
+     }
+ }
 -- 
-2.56.0
+2.56.1
 

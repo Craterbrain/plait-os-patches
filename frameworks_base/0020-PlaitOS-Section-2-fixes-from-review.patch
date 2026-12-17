@@ -1,7 +1,7 @@
-From 582a5998eeb9ceb09bdf89299549ade47d84dafc Mon Sep 17 00:00:00 2001
+From 1fc8852cb60a8729489867dc69eeb1eaafd52472 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sat, 14 Nov 2026 19:31:29 -0600
-Subject: [PATCH 20/78] PlaitOS: Section 2 fixes from review
+Subject: [PATCH] PlaitOS: Section 2 fixes from review
 
 - Advanced restart: the main-user check used getCallingUserId(), which in
   SystemUI is always the system user; ask UserTracker for the current user
@@ -22,19 +22,19 @@ Claude-Session: https://claude.ai/code/session_01WNZzm3ssZ7eH5QDg4P9AiP
  4 files changed, 13 insertions(+), 6 deletions(-)
 
 diff --git a/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialogLite.java b/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialogLite.java
-index 8930b5dc6..1a8486d7c 100644
+index e969c1295..f7570023e 100644
 --- a/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialogLite.java
 +++ b/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialogLite.java
-@@ -174,8 +174,6 @@ import dagger.assisted.Assisted;
- import dagger.assisted.AssistedFactory;
+@@ -177,8 +177,6 @@ import dagger.assisted.AssistedFactory;
  import dagger.assisted.AssistedInject;
  
+ import java.io.File;
 -
 -
  import java.util.ArrayList;
  import java.util.Arrays;
  import java.util.List;
-@@ -735,7 +733,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -730,7 +728,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
          final boolean keyguardLocked = km != null && km.inKeyguardRestrictedInputMode() && km.isKeyguardSecure();
          final boolean enabled = android.provider.Settings.Secure.getInt(mContext.getContentResolver(),
                  "plait_advanced_reboot", 0) == 1;
@@ -44,7 +44,7 @@ index 8930b5dc6..1a8486d7c 100644
          return enabled && !keyguardLocked && isPrimaryUser;
      }
  
-@@ -836,7 +835,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -831,7 +830,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                      }
                      break;
                  case USERS:
@@ -56,10 +56,10 @@ index 8930b5dc6..1a8486d7c 100644
                          addIfShouldShowAction(tempActions, new UsersAction());
                      }
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationConversationInfo.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationConversationInfo.java
-index d5043a73c..1e65035c3 100644
+index 0a3446432..11a9395ca 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationConversationInfo.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationConversationInfo.java
-@@ -351,7 +351,7 @@ public class NotificationConversationInfo extends LinearLayout implements
+@@ -355,7 +355,7 @@ public class NotificationConversationInfo extends LinearLayout implements
                      killDialog.show();
                  }
              });
@@ -69,10 +69,10 @@ index d5043a73c..1e65035c3 100644
          }
  
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationInfo.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationInfo.java
-index 5a3379ba1..23afeea6f 100644
+index 2f15e1b0c..a7b331df0 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationInfo.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationInfo.java
-@@ -369,7 +369,7 @@ public class NotificationInfo extends LinearLayout implements NotificationGuts.G
+@@ -385,7 +385,7 @@ public class NotificationInfo extends LinearLayout implements NotificationGuts.G
                      killDialog.show();
                  }
              });
@@ -82,10 +82,10 @@ index 5a3379ba1..23afeea6f 100644
          }
      }
 diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-index e99236691..aec07c85b 100644
+index ad1e0706f..9d547af66 100644
 --- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
 +++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-@@ -1954,6 +1954,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -1947,6 +1947,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
       * [event] is null for keys handled by the single key gesture detector (back).
       */
      private void performPlaitKeyAction(PlaitKeyActions.Action action, KeyEvent event) {
@@ -99,5 +99,5 @@ index e99236691..aec07c85b 100644
              case NOTHING:
                  break;
 -- 
-2.56.0
+2.56.1
 

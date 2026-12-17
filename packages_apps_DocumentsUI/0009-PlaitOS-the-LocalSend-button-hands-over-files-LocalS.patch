@@ -1,4 +1,4 @@
-From 0277345d1b626382f8bcdc0dac51c84128f4eb44 Mon Sep 17 00:00:00 2001
+From 520589a3f7a0c1c82cda04b84ccfc9846b5b4e8d Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 22:12:46 -0600
 Subject: [PATCH] PlaitOS: the LocalSend button hands over files LocalSend can
@@ -26,10 +26,10 @@ Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
  create mode 100644 src/com/android/documentsui/PlaitShareProvider.java
 
 diff --git a/AndroidManifest.xml b/AndroidManifest.xml
-index 6c12012..2a9a356 100644
+index f4e4ffb..5b882e6 100644
 --- a/AndroidManifest.xml
 +++ b/AndroidManifest.xml
-@@ -246,6 +246,13 @@
+@@ -269,6 +269,13 @@
              </intent-filter>
          </activity>
  
@@ -169,10 +169,10 @@ index 0000000..41cf29a
 +    }
 +}
 diff --git a/src/com/android/documentsui/files/ActionHandler.java b/src/com/android/documentsui/files/ActionHandler.java
-index 25f4fce..d719909 100644
+index 30c08c7..a21800b 100644
 --- a/src/com/android/documentsui/files/ActionHandler.java
 +++ b/src/com/android/documentsui/files/ActionHandler.java
-@@ -427,6 +427,14 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
+@@ -473,6 +473,14 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
              return null;
          }
          intent.addCategory(Intent.CATEGORY_DEFAULT);
@@ -187,7 +187,7 @@ index 25f4fce..d719909 100644
          return intent;
      }
  
-@@ -618,6 +626,29 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
+@@ -660,6 +668,29 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
          return context.getPackageManager().queryIntentActivities(probe, 0).isEmpty() ? null : probe;
      }
  
@@ -217,7 +217,7 @@ index 25f4fce..d719909 100644
      /** PlaitOS: the selection straight to LocalSend, the same intent Share builds, no chooser. */
      @Override
      public void plaitSendNearby() {
-@@ -630,6 +661,11 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
+@@ -672,6 +703,11 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
          Intent intent = createShareIntent(selection);
          if (intent == null) return;
          intent.setPackage(LOCALSEND);

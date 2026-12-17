@@ -1,7 +1,7 @@
-From c6288c576a434ee8fc514b22497bd82abae9dddc Mon Sep 17 00:00:00 2001
+From 9a7041fc1bb6b26056f733f5b0432017c4da064c Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 22:10:21 -0600
-Subject: [PATCH 41/41] PlaitOS: add Cleaning Tools to Files
+Subject: [PATCH] PlaitOS: add Cleaning Tools to Files
 
 ---
  src/com/android/documentsui/BaseActivity.java |   2 +-
@@ -11,10 +11,10 @@ Subject: [PATCH 41/41] PlaitOS: add Cleaning Tools to Files
  create mode 100644 src/com/android/documentsui/PlaitCleaning.kt
 
 diff --git a/src/com/android/documentsui/BaseActivity.java b/src/com/android/documentsui/BaseActivity.java
-index 3aac6a5..3e60be6 100644
+index 7b6aca6..7b9a0e9 100644
 --- a/src/com/android/documentsui/BaseActivity.java
 +++ b/src/com/android/documentsui/BaseActivity.java
-@@ -307,7 +307,7 @@ public abstract class BaseActivity
+@@ -311,7 +311,7 @@ public abstract class BaseActivity
          setContentView(mLayoutId);
          View directory = findViewById(getRes(R.id.container_directory));
          if (directory != null && directory.getParent() instanceof android.widget.FrameLayout) {

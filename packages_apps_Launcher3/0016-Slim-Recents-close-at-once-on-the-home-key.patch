@@ -1,4 +1,4 @@
-From f14c313fbbb95f7d27939f4d3802d6ae796ff233 Mon Sep 17 00:00:00 2001
+From a759a51c14aa0fb279da71936f89b0f1bc8bade6 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Fri, 20 Nov 2026 20:48:43 -0600
 Subject: [PATCH] Slim Recents: close at once on the home key
@@ -33,5 +33,5 @@ index 422548e..95e9c15 100644
              } else if (Intent.ACTION_SCREEN_OFF.equals(action)){
                  hideRecents(true);
 -- 
-2.56.0
+2.56.1
 

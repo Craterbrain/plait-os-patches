@@ -1,0 +1,26 @@
+From f31f6e271edde58c75cb32ef473f77a8fddcc8e2 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 12:39:34 -0600
+Subject: [PATCH] PlaitOS: supply the exit subreason for the backup package
+ freezer
+
+---
+ .../java/com/android/server/pm/PackageManagerInternalBase.java | 3 ++-
+ 1 file changed, 2 insertions(+), 1 deletion(-)
+
+diff --git a/services/core/java/com/android/server/pm/PackageManagerInternalBase.java b/services/core/java/com/android/server/pm/PackageManagerInternalBase.java
+index f1f758fb6..48a27a40f 100644
+--- a/services/core/java/com/android/server/pm/PackageManagerInternalBase.java
++++ b/services/core/java/com/android/server/pm/PackageManagerInternalBase.java
+@@ -914,6 +914,7 @@ abstract class PackageManagerInternalBase extends PackageManagerInternal {
+     @Override
+     public AutoCloseable plaitFreezePackage(String packageName, @UserIdInt int userId, String reason) {
+         return mService.freezePackage(packageName, userId, reason,
+-                android.app.ApplicationExitInfo.REASON_OTHER, /* request= */ null);
++                android.app.ApplicationExitInfo.REASON_OTHER,
++                android.app.ApplicationExitInfo.SUBREASON_UNKNOWN, /* request= */ null);
+     }
+ }
+-- 
+2.56.1
+

@@ -1,4 +1,4 @@
-From a8230859195893d5e8c4710918ad55d5467fc4d6 Mon Sep 17 00:00:00 2001
+From 16055a4062fcc07745e05969fb4633c6e53fddd6 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Tue, 24 Nov 2026 13:18:05 -0600
 Subject: [PATCH] PlaitOS: Contacts title with its version; soft avatar tones;
@@ -193,7 +193,7 @@ index 506455e..7cc535f 100644
 +    <color name="plait_on_fab">@android:color/system_accent1_900</color>
  </resources>
 diff --git a/src/com/android/contacts/activities/PeopleActivity.java b/src/com/android/contacts/activities/PeopleActivity.java
-index acf24f8..a2ec81c 100644
+index a7df3ae..5358e14 100644
 --- a/src/com/android/contacts/activities/PeopleActivity.java
 +++ b/src/com/android/contacts/activities/PeopleActivity.java
 @@ -32,6 +32,7 @@ import android.content.res.Configuration;
@@ -204,7 +204,7 @@ index acf24f8..a2ec81c 100644
  import android.os.Handler;
  import android.provider.ContactsContract;
  import android.provider.ContactsContract.Intents;
-@@ -1037,6 +1038,15 @@ public class PeopleActivity extends AppCompatContactsActivity implements
+@@ -1039,6 +1040,15 @@ public class PeopleActivity extends AppCompatContactsActivity implements
          showFabWithAnimation(/* showFab */ false);
      }
  

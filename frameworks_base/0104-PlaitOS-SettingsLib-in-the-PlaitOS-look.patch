@@ -1,4 +1,4 @@
-From be9b8548b44487440dbbcd4aff0472396a2af107 Mon Sep 17 00:00:00 2001
+From 00c1971f3550c3edb09270cdaf1f0dc6750734c5 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Wed, 25 Nov 2026 15:36:06 -0600
 Subject: [PATCH] PlaitOS: SettingsLib in the PlaitOS look
@@ -20,7 +20,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
 ---
  .../settingslib_expressive_icon_back.xml      | 32 +++++------
- .../res/values-v36/styles_expressive.xml      |  5 +-
+ .../res/values-v36/styles_expressive.xml      |  6 +--
  ...ib_expressive_color_main_switch_bar_bg.xml |  4 +-
  ...slib_expressive_color_main_switch_text.xml |  2 +-
  .../settingslib_expressive_switch_bar_bg.xml  |  2 +-
@@ -35,7 +35,7 @@ Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
  .../themes_preference_expressive.xml          |  3 +-
  .../widget/SettingsBasePreferenceFragment.kt  | 53 ++++++++++++++++++-
  .../widget/SettingsPreferenceGroupAdapter.kt  |  9 ++++
- 16 files changed, 100 insertions(+), 36 deletions(-)
+ 16 files changed, 100 insertions(+), 37 deletions(-)
 
 diff --git a/packages/SettingsLib/CollapsingToolbarBaseActivity/res/drawable-v36/settingslib_expressive_icon_back.xml b/packages/SettingsLib/CollapsingToolbarBaseActivity/res/drawable-v36/settingslib_expressive_icon_back.xml
 index 8f0bccadc..9e4524f27 100644
@@ -92,21 +92,22 @@ index 8f0bccadc..9e4524f27 100644
 \ No newline at end of file
 +</layer-list>
 diff --git a/packages/SettingsLib/CollapsingToolbarBaseActivity/res/values-v36/styles_expressive.xml b/packages/SettingsLib/CollapsingToolbarBaseActivity/res/values-v36/styles_expressive.xml
-index 55eb09b0b..9e6e8bf22 100644
+index dd97e2fa3..1465835a5 100644
 --- a/packages/SettingsLib/CollapsingToolbarBaseActivity/res/values-v36/styles_expressive.xml
 +++ b/packages/SettingsLib/CollapsingToolbarBaseActivity/res/values-v36/styles_expressive.xml
-@@ -37,11 +37,12 @@
+@@ -36,12 +36,12 @@
+     </style>
  
      <style name="SettingsLibCollapsingToolbarTitle.Collapsed" parent="@style/TextAppearance.SettingsLib.TitleLarge.Emphasized">
-         <!--set dp because we don't want size adjust when font size change-->
--        <item name="android:textSize">22dp</item>
-+        <!-- PlaitOS: the 24 dp header title (plait-design headlineSmall) -->
-+        <item name="android:textSize">24dp</item>
+-        <!--Make title scaleable when font size change-->
+-        <item name="android:textSize">22sp</item>
++        <!-- PlaitOS: the scalable 24 sp header title (plait-design headlineSmall) -->
++        <item name="android:textSize">24sp</item>
      </style>
  
      <style name="SettingsLibCollapsingToolbarTitle.Expanded" parent="@style/TextAppearance.SettingsLib.DisplaySmall.Emphasized">
--        <item name="android:textSize">36dp</item>
-+        <item name="android:textSize">24dp</item>
+-        <item name="android:textSize">36sp</item>
++        <item name="android:textSize">24sp</item>
      </style>
  
      <style name="Widget.SettingsLib.Material3Expressive.FloatingToolbar" parent="Base.Widget.Material3.FloatingToolbar">
@@ -138,7 +139,7 @@ index c71e1b195..560f156d5 100644
  </selector>
 \ No newline at end of file
 diff --git a/packages/SettingsLib/MainSwitchPreference/res/drawable-v36/settingslib_expressive_switch_bar_bg.xml b/packages/SettingsLib/MainSwitchPreference/res/drawable-v36/settingslib_expressive_switch_bar_bg.xml
-index bef623bb5..ee7dce499 100644
+index 083bd74d5..8ad3bc624 100644
 --- a/packages/SettingsLib/MainSwitchPreference/res/drawable-v36/settingslib_expressive_switch_bar_bg.xml
 +++ b/packages/SettingsLib/MainSwitchPreference/res/drawable-v36/settingslib_expressive_switch_bar_bg.xml
 @@ -20,7 +20,7 @@
@@ -152,10 +153,10 @@ index bef623bb5..ee7dce499 100644
  </ripple>
 \ No newline at end of file
 diff --git a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_bottom.xml b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_bottom.xml
-index dfde8fbea..4bf476a6d 100644
+index 3ad93337a..b040acae1 100644
 --- a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_bottom.xml
 +++ b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_bottom.xml
-@@ -26,9 +26,9 @@
+@@ -43,9 +43,9 @@
              <solid
                  android:color="@color/settingslib_materialColorSurfaceBright" />
              <corners
@@ -168,10 +169,10 @@ index dfde8fbea..4bf476a6d 100644
          </shape>
      </item>
 diff --git a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_bottom_highlighted.xml b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_bottom_highlighted.xml
-index 24a74b3d0..32d807d14 100644
+index 21044533d..d2cff76b7 100644
 --- a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_bottom_highlighted.xml
 +++ b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_bottom_highlighted.xml
-@@ -27,8 +27,8 @@
+@@ -45,8 +45,8 @@
              <corners
                  android:bottomLeftRadius="@dimen/settingslib_preference_corner_radius"
                  android:bottomRightRadius="@dimen/settingslib_preference_corner_radius"
@@ -183,10 +184,10 @@ index 24a74b3d0..32d807d14 100644
          </shape>
      </item>
 diff --git a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_center.xml b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_center.xml
-index 2fb6ad3c2..d1dac6b2d 100644
+index 23437a211..fd156c485 100644
 --- a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_center.xml
 +++ b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_center.xml
-@@ -26,7 +26,7 @@
+@@ -40,7 +40,7 @@
              <solid
                  android:color="@color/settingslib_materialColorSurfaceBright" />
              <corners
@@ -196,10 +197,10 @@ index 2fb6ad3c2..d1dac6b2d 100644
      </item>
  </ripple>
 diff --git a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_center_highlighted.xml b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_center_highlighted.xml
-index 4cb2839dc..2af30865c 100644
+index 3d4d91c4d..6f8181aba 100644
 --- a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_center_highlighted.xml
 +++ b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_center_highlighted.xml
-@@ -24,7 +24,7 @@
+@@ -38,7 +38,7 @@
          <shape
              android:shape="rectangle"
              android:tint="?android:attr/colorAccent">
@@ -209,10 +210,10 @@ index 4cb2839dc..2af30865c 100644
          </shape>
      </item>
 diff --git a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_top.xml b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_top.xml
-index d3a9d3e88..cd726f751 100644
+index 1e682c9c7..8529cdccd 100644
 --- a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_top.xml
 +++ b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_top.xml
-@@ -27,9 +27,9 @@
+@@ -44,9 +44,9 @@
                  android:color="@color/settingslib_materialColorSurfaceBright" />
              <corners
                  android:topLeftRadius="@dimen/settingslib_preference_corner_radius"
@@ -225,10 +226,10 @@ index d3a9d3e88..cd726f751 100644
      </item>
  </ripple>
 diff --git a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_top_highlighted.xml b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_top_highlighted.xml
-index 174e0a93b..8ad4b43d1 100644
+index 359430ebf..8049bef90 100644
 --- a/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_top_highlighted.xml
 +++ b/packages/SettingsLib/SettingsTheme/res/drawable-v36/settingslib_round_background_top_highlighted.xml
-@@ -26,8 +26,8 @@
+@@ -45,8 +45,8 @@
              android:shape="rectangle"
              android:tint="?android:attr/colorAccent">
              <corners
@@ -253,11 +254,11 @@ index d783956ee..fb195d1bc 100644
  </resources>
 \ No newline at end of file
 diff --git a/packages/SettingsLib/SettingsTheme/res/values-v36/styles_expressive.xml b/packages/SettingsLib/SettingsTheme/res/values-v36/styles_expressive.xml
-index 620627d67..357d34df2 100644
+index d33993926..c79004e10 100644
 --- a/packages/SettingsLib/SettingsTheme/res/values-v36/styles_expressive.xml
 +++ b/packages/SettingsLib/SettingsTheme/res/values-v36/styles_expressive.xml
 @@ -333,7 +333,8 @@
-         <item name="android:background">@null</item>
+ 
          <item name="android:clickable">false</item>
          <item name="android:focusable">false</item>
 -        <item name="thumbIcon">@drawable/settingslib_expressive_switch_thumb_icon</item>
@@ -267,7 +268,7 @@ index 620627d67..357d34df2 100644
          <item name="thumbTint">@color/settingslib_expressive_color_switch_thumb</item>
          <item name="trackTint">@color/settingslib_expressive_color_switch_track</item>
 diff --git a/packages/SettingsLib/SettingsTheme/res/values-v36/themes_preference_expressive.xml b/packages/SettingsLib/SettingsTheme/res/values-v36/themes_preference_expressive.xml
-index 6a6b38830..4a0f8a9da 100644
+index 6696cb11e..8d1a12b2b 100644
 --- a/packages/SettingsLib/SettingsTheme/res/values-v36/themes_preference_expressive.xml
 +++ b/packages/SettingsLib/SettingsTheme/res/values-v36/themes_preference_expressive.xml
 @@ -27,7 +27,8 @@
@@ -371,10 +372,10 @@ index 0a2426782..51d5db4cc 100644
      }
  }
 diff --git a/packages/SettingsLib/SettingsTheme/src/com/android/settingslib/widget/SettingsPreferenceGroupAdapter.kt b/packages/SettingsLib/SettingsTheme/src/com/android/settingslib/widget/SettingsPreferenceGroupAdapter.kt
-index 74ec0f0aa..70fa7261f 100644
+index d9c5f04f4..9f5a43db9 100644
 --- a/packages/SettingsLib/SettingsTheme/src/com/android/settingslib/widget/SettingsPreferenceGroupAdapter.kt
 +++ b/packages/SettingsLib/SettingsTheme/src/com/android/settingslib/widget/SettingsPreferenceGroupAdapter.kt
-@@ -206,6 +206,15 @@ open class SettingsPreferenceGroupAdapter @JvmOverloads constructor(
+@@ -205,6 +205,15 @@ open class SettingsPreferenceGroupAdapter @JvmOverloads constructor(
          }
      }
  

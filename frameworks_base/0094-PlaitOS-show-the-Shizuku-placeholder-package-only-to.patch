@@ -1,4 +1,4 @@
-From 5fc1129a05e7948b559faac02c2fa58cba02ce55 Mon Sep 17 00:00:00 2001
+From 8337b6a092e46f523ff5104df7e4faafe4e582f5 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Mon, 23 Nov 2026 07:23:31 -0600
 Subject: [PATCH] PlaitOS: show the Shizuku placeholder package only to apps
@@ -15,10 +15,10 @@ to the global setting plait_shizuku_visible (system uids always see it). A missi
  create mode 100644 services/core/java/com/android/server/pm/PlaitShizukuVisibility.java
 
 diff --git a/services/core/java/com/android/server/pm/AppsFilterBase.java b/services/core/java/com/android/server/pm/AppsFilterBase.java
-index 5e3d5a265..562c6413b 100644
+index b3e9bb9df..e12640bf2 100644
 --- a/services/core/java/com/android/server/pm/AppsFilterBase.java
 +++ b/services/core/java/com/android/server/pm/AppsFilterBase.java
-@@ -340,6 +340,9 @@ public abstract class AppsFilterBase implements AppsFilterSnapshot {
+@@ -351,6 +351,9 @@ public abstract class AppsFilterBase implements AppsFilterSnapshot {
                      || targetPkgSetting.getAppId() < Process.FIRST_APPLICATION_UID
                      || callingAppId == targetPkgSetting.getAppId()) {
                  return false;
@@ -29,18 +29,18 @@ index 5e3d5a265..562c6413b 100644
                  final int targetAppId = targetPkgSetting.getAppId();
                  final int targetUid = UserHandle.getUid(userId, targetAppId);
 diff --git a/services/core/java/com/android/server/pm/PackageManagerService.java b/services/core/java/com/android/server/pm/PackageManagerService.java
-index 8c080c51a..2584f6b77 100644
+index df8996054..e67ffd64d 100644
 --- a/services/core/java/com/android/server/pm/PackageManagerService.java
 +++ b/services/core/java/com/android/server/pm/PackageManagerService.java
-@@ -4534,6 +4534,8 @@ public class PackageManagerService implements PackageSender, TestUtilityService
+@@ -4866,6 +4866,8 @@ public class PackageManagerService implements PackageSender, TestUtilityService
          plaitDowngradeTimeout.systemReady();
          mPlaitDowngradeTimeout = plaitDowngradeTimeout;
  
 +        new PlaitShizukuVisibility(mContext, mHandler).systemReady();
 +
          // Initialize Application Shared Memory isDeviceUpgrading flag.
-         if (isDeviceUpgradingUsesSharedMemory()) {
-             ApplicationSharedMemory.getInstance().setIsDeviceUpgrading(isDeviceUpgrading());
+         ApplicationSharedMemory.getInstance().setIsDeviceUpgrading(isDeviceUpgrading());
+ 
 diff --git a/services/core/java/com/android/server/pm/PlaitShizukuVisibility.java b/services/core/java/com/android/server/pm/PlaitShizukuVisibility.java
 new file mode 100644
 index 000000000..0fceb19dd

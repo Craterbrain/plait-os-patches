@@ -1,7 +1,7 @@
-From a9d968f60e27ef8bdc6b601b2effd73668e23289 Mon Sep 17 00:00:00 2001
+From df2db28a899edc1116c9d6e9fe37b016be87e355 Mon Sep 17 00:00:00 2001
 From: Lars Greiss <kufikugel@googlemail.com>
 Date: Sat, 26 Mar 2016 21:18:14 -0400
-Subject: [PATCH 39/78] HeadsUp: add timeout option (1/2)
+Subject: [PATCH] HeadsUp: add timeout option (1/2)
 
 Forward ported to marshmallow/nougat By: BeansTown106
 this was basically a rewrite as everything about it changed
@@ -21,10 +21,10 @@ Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
  1 file changed, 14 insertions(+), 2 deletions(-)
 
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/headsup/HeadsUpManagerImpl.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/headsup/HeadsUpManagerImpl.java
-index c9de3c3e8..c8c4f1c2b 100644
+index 440d56039..bdc90c232 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/headsup/HeadsUpManagerImpl.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/headsup/HeadsUpManagerImpl.java
-@@ -24,6 +24,8 @@ import android.content.res.Resources;
+@@ -23,6 +23,8 @@ import android.content.res.Resources;
  import android.database.ContentObserver;
  import android.graphics.Region;
  import android.os.Handler;
@@ -33,7 +33,7 @@ index c9de3c3e8..c8c4f1c2b 100644
  import android.util.ArrayMap;
  import android.util.ArraySet;
  import android.util.Log;
-@@ -119,8 +121,9 @@ public class HeadsUpManagerImpl
+@@ -127,8 +129,9 @@ public class HeadsUpManagerImpl
      private final int mMinimumDisplayTimeDefault;
      private final int mMinimumDisplayTimeForUserInitiated;
      private final int mStickyForSomeTimeAutoDismissTime;
@@ -44,7 +44,7 @@ index c9de3c3e8..c8c4f1c2b 100644
  
      private final int mExtensionTime;
  
-@@ -204,7 +207,10 @@ public class HeadsUpManagerImpl
+@@ -217,7 +220,10 @@ public class HeadsUpManagerImpl
                  R.integer.heads_up_notification_minimum_time_for_user_initiated);
          mStickyForSomeTimeAutoDismissTime = resources.getInteger(
                  R.integer.sticky_heads_up_notification_time);
@@ -56,7 +56,7 @@ index c9de3c3e8..c8c4f1c2b 100644
          mExtensionTime = resources.getInteger(R.integer.ambient_notification_extension_time);
          mTouchAcceptanceDelay = resources.getInteger(R.integer.touch_acceptance_delay);
          mSnoozedPackages = new ArrayMap<>();
-@@ -222,12 +228,18 @@ public class HeadsUpManagerImpl
+@@ -235,12 +241,18 @@ public class HeadsUpManagerImpl
                      mSnoozeLengthMs = packageSnoozeLengthMs;
                      mLogger.logSnoozeLengthChange(packageSnoozeLengthMs);
                  }
@@ -76,5 +76,5 @@ index c9de3c3e8..c8c4f1c2b 100644
          statusBarStateController.addCallback(mStatusBarStateListener);
          updateResources();
 -- 
-2.56.0
+2.56.1
 

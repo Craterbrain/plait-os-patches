@@ -1,7 +1,7 @@
-From 4d7faf385844662db71278ea39106243928af915 Mon Sep 17 00:00:00 2001
+From c018ce1deeb00eb70434fbd9f6ce02ed91f1f24b Mon Sep 17 00:00:00 2001
 From: Carlo Savignano <carlosavignano@aospa.co>
 Date: Tue, 29 Oct 2019 23:49:36 +0100
-Subject: [PATCH 55/78] policy: introduce pocket lock
+Subject: [PATCH] policy: introduce pocket lock
 
 * Block touch screen and keys inputs when device is in pocket.
 * Safe-door to disable pocket lock within long press power button
@@ -256,10 +256,10 @@ lock's long-press-power exit is checked before PlaitOS's torch action]
  create mode 100644 services/core/java/com/android/server/policy/pocket/PocketLock.java
 
 diff --git a/core/java/android/app/SystemServiceRegistry.java b/core/java/android/app/SystemServiceRegistry.java
-index e407f3e4f..ca699001a 100644
+index 57f069188..dac2c3242 100644
 --- a/core/java/android/app/SystemServiceRegistry.java
 +++ b/core/java/android/app/SystemServiceRegistry.java
-@@ -255,6 +255,8 @@ import android.permission.LegacyPermissionManager;
+@@ -260,6 +260,8 @@ import android.permission.LegacyPermissionManager;
  import android.permission.PermissionCheckerManager;
  import android.permission.PermissionControllerManager;
  import android.permission.PermissionManager;
@@ -268,7 +268,7 @@ index e407f3e4f..ca699001a 100644
  import android.print.IPrintManager;
  import android.print.PrintManager;
  import android.provider.E2eeContactKeysManager;
-@@ -1254,6 +1256,15 @@ public final class SystemServiceRegistry {
+@@ -1332,6 +1334,15 @@ public final class SystemServiceRegistry {
                      }
                  });
  
@@ -285,10 +285,10 @@ index e407f3e4f..ca699001a 100644
                  new CachedServiceFetcher<TvInteractiveAppManager>() {
              @Override
 diff --git a/core/java/android/content/Context.java b/core/java/android/content/Context.java
-index 7508a49da..12544ef0f 100644
+index c44c7afcf..37469929c 100644
 --- a/core/java/android/content/Context.java
 +++ b/core/java/android/content/Context.java
-@@ -7026,6 +7026,16 @@ public abstract class Context {
+@@ -7042,6 +7042,16 @@ public abstract class Context {
       */
      public static final String DISPLAY_HASH_SERVICE = "display_hash";
  
@@ -822,10 +822,10 @@ index 000000000..53eb560d5
 +    </LinearLayout>
 +</RelativeLayout>
 diff --git a/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java b/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java
-index 93642b943..4816a10ce 100644
+index cde69cdd8..8984ff849 100644
 --- a/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java
 +++ b/packages/SystemUI/src/com/android/keyguard/KeyguardUpdateMonitor.java
-@@ -97,6 +97,8 @@ import android.os.RemoteException;
+@@ -93,6 +93,8 @@ import android.os.RemoteException;
  import android.os.Trace;
  import android.os.UserHandle;
  import android.os.UserManager;
@@ -844,7 +844,7 @@ index 93642b943..4816a10ce 100644
      /** Biometric authentication state: Not listening. */
      @VisibleForTesting
      protected static final int BIOMETRIC_STATE_STOPPED = 0;
-@@ -454,6 +459,26 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
+@@ -455,6 +460,26 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
      }
  
      private final Handler mHandler;
@@ -871,9 +871,9 @@ index 93642b943..4816a10ce 100644
  
      private final IBiometricEnabledOnKeyguardCallback mBiometricEnabledCallback =
              new IBiometricEnabledOnKeyguardCallback.Stub() {
-@@ -2441,6 +2466,11 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
-         mKeyguardServiceShowLockscreenInteractor = keyguardServiceShowLockscreenInteractor;
+@@ -2458,6 +2483,11 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
          mDeviceUnlockedInteractor = deviceUnlockedInteractor;
+         mDeviceEntryInteractor = deviceEntryInteractor;
  
 +        mPocketManager = (PocketManager) context.getSystemService(Context.POCKET_SERVICE);
 +        if (mPocketManager != null) {
@@ -883,7 +883,7 @@ index 93642b943..4816a10ce 100644
          mHandler = new Handler(mainLooper) {
              @Override
              public void handleMessage(Message msg) {
-@@ -2545,6 +2575,9 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
+@@ -2565,6 +2595,9 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
                      case MSG_BIOMETRIC_ENROLLMENT_STATE_CHANGED:
                          notifyAboutEnrollmentChange(msg.arg1);
                          break;
@@ -893,7 +893,7 @@ index 93642b943..4816a10ce 100644
                      default:
                          super.handleMessage(msg);
                          break;
-@@ -3293,7 +3326,7 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
+@@ -3326,7 +3359,7 @@ public class KeyguardUpdateMonitor implements TrustManager.TrustListener, CoreSt
  
          boolean shouldListen = shouldListenKeyguardState && shouldListenUserState
                  && shouldListenBouncerState && shouldListenUdfpsState && !mBiometricPromptShowing
@@ -2013,10 +2013,10 @@ index 000000000..28a757e5a
 +    }
 +}
 diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-index aec07c85b..78872283a 100644
+index 9d547af66..686975021 100644
 --- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
 +++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-@@ -191,6 +191,8 @@ import android.os.UEventObserver;
+@@ -197,6 +197,8 @@ import android.os.UEventObserver;
  import android.os.UserHandle;
  import android.os.VibrationAttributes;
  import android.os.Vibrator;
@@ -2025,7 +2025,7 @@ index aec07c85b..78872283a 100644
  import android.provider.MediaStore;
  import android.provider.Settings;
  import android.provider.Settings.Secure;
-@@ -262,6 +264,7 @@ import com.android.server.wm.ActivityTaskManagerInternal;
+@@ -271,6 +273,7 @@ import com.android.server.wm.ActivityTaskManagerInternal;
  import com.android.server.wm.DisplayPolicy;
  import com.android.server.wm.DisplayRotation;
  import com.android.server.wm.WindowManagerInternal;
@@ -2033,7 +2033,7 @@ index aec07c85b..78872283a 100644
  import com.android.server.wm.WindowManagerInternal.AppTransitionListener;
  
  import java.io.File;
-@@ -287,6 +290,7 @@ import java.util.function.Supplier;
+@@ -297,6 +300,7 @@ import java.util.function.Supplier;
  public class PhoneWindowManager implements WindowManagerPolicy {
      static final String TAG = "WindowManager";
      static final boolean localLOGV = false;
@@ -2041,7 +2041,7 @@ index aec07c85b..78872283a 100644
      static final boolean DEBUG_INPUT = false;
      static final boolean DEBUG_KEYGUARD = false;
      static final boolean DEBUG_WAKEUP = false;
-@@ -327,6 +331,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -342,6 +346,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
      static final int LONG_PRESS_POWER_ASSISTANT = 5; // Settings.Secure.ASSISTANT
      static final int LONG_PRESS_POWER_GO_TO_SLEEP = 6;
      static final int LONG_PRESS_POWER_TORCH = 7;
@@ -2049,7 +2049,7 @@ index aec07c85b..78872283a 100644
  
      // must match: config_veryLongPresOnPowerBehavior in config.xml
      // The config value can be overridden using Settings.Global.POWER_BUTTON_VERY_LONG_PRESS
-@@ -773,6 +778,30 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -794,6 +799,30 @@ public class PhoneWindowManager implements WindowManagerPolicy {
      private int mTorchTimeout;
      private PendingIntent mTorchOffPendingIntent;
  
@@ -2080,7 +2080,7 @@ index aec07c85b..78872283a 100644
      private class PolicyHandler extends Handler {
  
          private PolicyHandler(Looper looper) {
-@@ -1623,6 +1652,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -1616,6 +1645,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                  msg.setAsynchronous(true);
                  msg.sendToTarget();
                  break;
@@ -2093,7 +2093,7 @@ index aec07c85b..78872283a 100644
          }
      }
  
-@@ -1701,6 +1736,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -1694,6 +1729,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          if (FactoryTest.isLongPressOnPowerOffEnabled()) {
              return LONG_PRESS_POWER_SHUT_OFF_NO_CONFIRM;
          }
@@ -2105,10 +2105,10 @@ index aec07c85b..78872283a 100644
          if (mTorchLongPressPowerEnabled && (!isScreenOn() || isDozeMode() || mTorchEnabled)) {
              return LONG_PRESS_POWER_TORCH;
          }
-@@ -4669,6 +4709,24 @@ public class PhoneWindowManager implements WindowManagerPolicy {
-         }
+@@ -4777,6 +4817,24 @@ public class PhoneWindowManager implements WindowManagerPolicy {
  
-         final boolean interactive = (policyFlags & FLAG_INTERACTIVE) != 0;
+         final boolean interactive =
+                 (policyFlags & WindowManagerPolicyConstants.FLAG_INTERACTIVE) != 0;
 +
 +        // Pre-basic policy based on interactive and pocket lock state.
 +        if (mIsDeviceInPocket && (!interactive || mPocketLockShowing)) {
@@ -2128,9 +2128,9 @@ index aec07c85b..78872283a 100644
 +        }
 +
          final boolean canceled = event.isCanceled();
-         final int displayId = event.getDisplayId();
-         final boolean isInjected = (policyFlags & WindowManagerPolicy.FLAG_INJECTED) != 0;
-@@ -5628,6 +5686,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         final boolean isInjected = (policyFlags & WindowManagerPolicyConstants.FLAG_INJECTED) != 0;
+         if (DEBUG_INPUT) {
+@@ -5755,6 +5813,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          setPendingSleepingGroup(displayGroupId);
  
          mKeyguardDelegate.onStartedGoingToSleep(pmSleepReason);
@@ -2140,7 +2140,7 @@ index aec07c85b..78872283a 100644
      }
  
      // Called on the PowerManager's Notifier thread.
-@@ -5853,6 +5914,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -5980,6 +6041,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
      // Called on the DisplayManager's DisplayPowerController thread.
      @Override
      public void screenTurningOn(int displayId, final ScreenOnListener screenOnListener) {
@@ -2151,7 +2151,7 @@ index aec07c85b..78872283a 100644
          if (DEBUG_WAKEUP) Slog.i(TAG, "Display " + displayId + " turning on...");
  
          reportScreenTurningOnToWallpaper(displayId);
-@@ -5990,6 +6055,72 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -6117,6 +6182,72 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          }
      }
  
@@ -2224,7 +2224,7 @@ index aec07c85b..78872283a 100644
      private void handleHideBootMessage() {
          synchronized (mLock) {
              if (!mKeyguardDrawnOnce) {
-@@ -6145,6 +6276,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -6266,6 +6397,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          // So it is better not to bind keyguard here.
          mKeyguardDelegate.onSystemReady();
  
@@ -2436,10 +2436,10 @@ index 000000000..c7757cac9
 +
 +}
 diff --git a/services/java/com/android/server/SystemServer.java b/services/java/com/android/server/SystemServer.java
-index 4e9006573..685b5745d 100644
+index 46741de44..acac1f24b 100644
 --- a/services/java/com/android/server/SystemServer.java
 +++ b/services/java/com/android/server/SystemServer.java
-@@ -246,6 +246,8 @@ import com.android.server.pm.ext.PackageHooksRegistry;
+@@ -248,6 +248,8 @@ import com.android.server.pm.ext.PackageHooksRegistry;
  import com.android.server.pm.permission.PermissionMigrationHelper;
  import com.android.server.pm.permission.PermissionMigrationHelperImpl;
  import com.android.server.pm.verify.domain.DomainVerificationService;
@@ -2448,7 +2448,7 @@ index 4e9006573..685b5745d 100644
  import com.android.server.policy.AppOpsPolicy;
  import com.android.server.policy.PermissionPolicyService;
  import com.android.server.policy.PhoneWindowManager;
-@@ -547,6 +549,8 @@ public final class SystemServer implements Dumpable {
+@@ -555,6 +557,8 @@ public final class SystemServer implements Dumpable {
      private final long mRuntimeStartElapsedTime;
      private final long mRuntimeStartUptime;
  
@@ -2457,7 +2457,7 @@ index 4e9006573..685b5745d 100644
      private static final String START_HIDL_SERVICES = "StartHidlServices";
      private static final String START_SENSOR_MANAGER_SERVICE = "StartISensorManagerService";
      private static final String START_BLOB_STORE_SERVICE = "startBlobStoreManagerService";
-@@ -1897,7 +1901,10 @@ public final class SystemServer implements Dumpable {
+@@ -1935,7 +1939,10 @@ public final class SystemServer implements Dumpable {
  
          // Before things start rolling, be sure we have decided whether
          // we are in safe mode.
@@ -2469,7 +2469,7 @@ index 4e9006573..685b5745d 100644
          if (safeMode) {
              // If yes, immediately turn on the global setting for airplane mode.
              // Note that this does not send broadcasts at this stage because
-@@ -2882,6 +2889,17 @@ public final class SystemServer implements Dumpable {
+@@ -2947,6 +2954,17 @@ public final class SystemServer implements Dumpable {
              mSystemServiceManager.startService(CrossProfileAppsService.class);
              t.traceEnd();
  
@@ -2488,5 +2488,5 @@ index 4e9006573..685b5745d 100644
              mSystemServiceManager.startService(PeopleService.class);
              t.traceEnd();
 -- 
-2.56.0
+2.56.1
 

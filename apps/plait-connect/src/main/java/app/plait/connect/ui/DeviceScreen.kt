@@ -76,7 +76,7 @@ internal fun DeviceScreen(
     Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface).navigationBarsPadding()) {
         PlaitAppBar(peer.name, onBack = back) {
             Box {
-                PlaitIconButton(PlaitIcon.MoreVert, stringResource(R.string.connect_more), { menu = true })
+                PlaitActionTile(PlaitIcon.MoreVert, stringResource(R.string.connect_more), { menu = true })
                 PlaitMenu(menu, { menu = false }) {
                     PlaitMenuItem(stringResource(R.string.connect_security), {
                         menu = false
@@ -97,9 +97,10 @@ internal fun DeviceScreen(
             }
             // Short content rests against the bottom. Narrow and enlarged layouts scroll as a unit.
             Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)) {
+                Spacer(Modifier.height(12.dp))
                 ConnectionStatus(peer)
                 if (peer.access.isNotEmpty()) {
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(8.dp))
                     SettingsGroup {
                         row {
                             SettingsRow(stringResource(R.string.connect_access),
@@ -119,7 +120,7 @@ internal fun DeviceScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             for (action in group) {
                                 PlaitCard(Modifier.weight(1f).fillMaxHeight(), onClick = { execute(action) }) {
-                                    Row(Modifier.fillMaxSize().heightIn(min = 76.dp).padding(12.dp),
+                                    Row(Modifier.fillMaxSize().heightIn(min = 76.dp).padding(16.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                                         TonalTile(action.glyph)
@@ -159,22 +160,29 @@ internal fun DeviceScreen(
             Fingerprint(peer.name, peer.fingerprint)
             PlaitTonalButton(close, Modifier.fillMaxWidth()) { Text(stringResource(R.string.close)) }
         }
-        Sheet.Unpair -> PlaitScrollSheet(close, stringResource(R.string.connect_forget_title, peer.name)) {
-            Text(stringResource(R.string.connect_forget_body))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                PlaitTonalButton(close, Modifier.weight(1f)) { Text(stringResource(R.string.cancel)) }
-                PlaitTextButton(stringResource(R.string.device_menu_unpair), { close(); unpair() },
-                    Modifier.weight(1f), destructive = true)
-            }
-        }
+        Sheet.Unpair -> UnpairDialog(peer.name, close) { close(); unpair() }
         null -> Unit
+    }
+}
+
+@Composable
+internal fun UnpairDialog(name: String, dismiss: () -> Unit, confirm: () -> Unit) {
+    PlaitDialog(
+        title = stringResource(R.string.connect_forget_title, name),
+        confirm = stringResource(R.string.device_menu_unpair),
+        onConfirm = confirm,
+        onDismiss = dismiss,
+        dismiss = stringResource(R.string.cancel),
+        destructive = true
+    ) {
+        Text(stringResource(R.string.connect_forget_body))
     }
 }
 
 @Composable
 private fun ConnectionStatus(peer: DeviceOverview) {
     PlaitCard(Modifier.fillMaxWidth().padding(horizontal = 12.dp)) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+        Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp)) {
             TonalTile(peer.type.glyph(), size = 52.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {

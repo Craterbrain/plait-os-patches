@@ -1,4 +1,4 @@
-From 4cea44189c19c885b05dd441ae8e97d9d3128793 Mon Sep 17 00:00:00 2001
+From 1575f2bd85360f32111032ff6afc84ca5697f43c Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Mon, 23 Nov 2026 08:26:46 -0600
 Subject: [PATCH] PlaitOS: approve a downgrade for one named app
@@ -11,7 +11,7 @@ Subject: [PATCH] PlaitOS: approve a downgrade for one named app
  4 files changed, 30 insertions(+), 6 deletions(-)
 
 diff --git a/res/values/plait_strings.xml b/res/values/plait_strings.xml
-index 039d7dc..3dac11b 100644
+index 039d7dc3..3dac11b7 100644
 --- a/res/values/plait_strings.xml
 +++ b/res/values/plait_strings.xml
 @@ -118,8 +118,8 @@
@@ -26,7 +26,7 @@ index 039d7dc..3dac11b 100644
      <string name="plait_tuner_summary">More status bar and system UI options</string>
  
 diff --git a/res/xml/plait_misc.xml b/res/xml/plait_misc.xml
-index acca63c..314df9d 100644
+index acca63ce..314df9d6 100644
 --- a/res/xml/plait_misc.xml
 +++ b/res/xml/plait_misc.xml
 @@ -5,12 +5,15 @@
@@ -49,7 +49,7 @@ index acca63c..314df9d 100644
          <SwitchPreferenceCompat
              android:key="plait_charge_limit_enabled"
 diff --git a/src/com/android/settings/plait/PlaitControllers.kt b/src/com/android/settings/plait/PlaitControllers.kt
-index 6195c1f..3e74b5e 100644
+index 6195c1fa..3e74b5ee 100644
 --- a/src/com/android/settings/plait/PlaitControllers.kt
 +++ b/src/com/android/settings/plait/PlaitControllers.kt
 @@ -71,6 +71,27 @@ open class PlaitListController(context: Context, key: String) :
@@ -81,7 +81,7 @@ index 6195c1f..3e74b5e 100644
  class PlaitPrimaryUserSwitchController(context: Context, key: String) :
      PlaitSwitchController(context, key) {
 diff --git a/src/com/android/settings/plait/PlaitSettings.kt b/src/com/android/settings/plait/PlaitSettings.kt
-index 20a9de4..b57406d 100644
+index 20a9de4b..b57406d3 100644
 --- a/src/com/android/settings/plait/PlaitSettings.kt
 +++ b/src/com/android/settings/plait/PlaitSettings.kt
 @@ -99,7 +99,6 @@ object PlaitSettings {

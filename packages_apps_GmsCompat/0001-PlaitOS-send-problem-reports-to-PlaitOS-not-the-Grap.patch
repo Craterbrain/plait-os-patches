@@ -1,4 +1,4 @@
-From 81616c126057c8f32b83803692c724970483df20 Mon Sep 17 00:00:00 2001
+From 68fd4115e987fb80657cc50c631aeb615108f359 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Thu, 3 Dec 2026 20:31:34 -0600
 Subject: [PATCH] PlaitOS: send problem reports to PlaitOS, not the GrapheneOS

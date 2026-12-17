@@ -1,8 +1,7 @@
-From c9d6a58924a8cb7faedc6aeeb76043060e8c4205 Mon Sep 17 00:00:00 2001
+From 7045431c91fb679d6930102b9b8bd8dffb0bf79e Mon Sep 17 00:00:00 2001
 From: Ghosuto <clash.raja10@gmail.com>
 Date: Fri, 6 Mar 2026 12:38:12 +0000
-Subject: [PATCH 11/15] Launcher3: Prevent clock icon crash on LayerDrawable
- cast
+Subject: [PATCH] Launcher3: Prevent clock icon crash on LayerDrawable cast
 
 Signed-off-by: Ghosuto <clash.raja10@gmail.com>
 Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
@@ -61,5 +60,5 @@ index c6014b0..bef174a 100644
          if (clone.mLayerDrawable != null) {
              ret = clone;
 -- 
-2.56.0
+2.56.1
 

@@ -1,8 +1,7 @@
-From 2be507771894098b52b7339bd8bbfb0deb43185b Mon Sep 17 00:00:00 2001
+From ae4211d31be3220a8d44f79d5973517c5a9806b8 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sun, 15 Nov 2026 09:57:35 -0600
-Subject: [PATCH 01/15] Slim Recents: import from AICP
- frameworks_opt_slimrecent
+Subject: [PATCH] Slim Recents: import from AICP frameworks_opt_slimrecent
 
 Verbatim snapshot of https://github.com/AICP/frameworks_opt_slimrecent
 branch w16.2 (3cd22322fd7ebd48d6ed7c62a81d7574d7511653), the Android 16
@@ -10923,5 +10922,5 @@ index 0000000..33cb110
 +    }
 +}
 -- 
-2.56.0
+2.56.1
 

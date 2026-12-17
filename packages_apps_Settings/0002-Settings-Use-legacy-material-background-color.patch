@@ -1,7 +1,7 @@
-From 3e212520e0c3f0277f7e2eabe5ddb7b014a568df Mon Sep 17 00:00:00 2001
+From f5a6ab598e9663a23974007ddd79bd254fd925a5 Mon Sep 17 00:00:00 2001
 From: rmp22 <195054967+rmp22@users.noreply.github.com>
 Date: Mon, 4 Aug 2025 14:06:58 +0800
-Subject: [PATCH 02/14] Settings: Use legacy material background color
+Subject: [PATCH] Settings: Use legacy material background color
 
 Change-Id: Ibef07b33633ed7d6db40865bfbeb9a547ef2c11e
 Co-authored-by: Pranav Vashi <neobuddy89@gmail.com>
@@ -10,12 +10,12 @@ Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
 [PlaitOS: ported from crDroid packages_apps_Settings 16.0]
 ---
  res/values-night/themes.xml      | 2 +-
- res/values/themes.xml            | 4 ++--
+ res/values/themes.xml            | 3 ++-
  res/values/themes_expressive.xml | 2 +-
- 3 files changed, 4 insertions(+), 4 deletions(-)
+ 3 files changed, 4 insertions(+), 3 deletions(-)
 
 diff --git a/res/values-night/themes.xml b/res/values-night/themes.xml
-index fde46aa..c07e33e 100644
+index 2f7153b0..3d084483 100644
 --- a/res/values-night/themes.xml
 +++ b/res/values-night/themes.xml
 @@ -20,7 +20,7 @@
@@ -28,10 +28,10 @@ index fde46aa..c07e33e 100644
          <item name="android:navigationBarColor">@android:color/black</item>
          <item name="android:statusBarColor">?attr/colorPrimaryDark</item>
 diff --git a/res/values/themes.xml b/res/values/themes.xml
-index cdcec35..abdd109 100644
+index 31c4b60a..fd696d36 100644
 --- a/res/values/themes.xml
 +++ b/res/values/themes.xml
-@@ -204,7 +204,7 @@
+@@ -221,7 +221,7 @@
          <!-- Homepage should follow device default design, the values is same as device default theme.-->
          <item name="android:navigationBarColor">@android:color/white</item>
          <item name="android:statusBarColor">?attr/colorPrimaryDark</item>
@@ -40,20 +40,19 @@ index cdcec35..abdd109 100644
      </style>
  
      <style name="Theme.Settings.Home.NoAnimation">
-@@ -251,7 +251,7 @@
+@@ -275,6 +275,7 @@
      </style>
  
      <style name="SettingsSudThemeGlif.Light" parent="@style/SudThemeGlif.Light">
--        <item name="android:background">@color/settingslib_materialColorSurfaceContainerLowest</item>
-+        <item name="android:background">@color/legacy_settingslib_materialColorSurfaceContainer</item>
++        <item name="android:windowBackground">@color/legacy_settingslib_materialColorSurfaceContainer</item>
      </style>
  
      <style name="Theme.DeviceDefault.DayNight.NoEdgeToEdge" parent="@android:style/Theme.DeviceDefault.DayNight">
 diff --git a/res/values/themes_expressive.xml b/res/values/themes_expressive.xml
-index 7d089b1..3c81f57 100644
+index 908d14a2..955755a3 100644
 --- a/res/values/themes_expressive.xml
 +++ b/res/values/themes_expressive.xml
-@@ -90,7 +90,7 @@
+@@ -98,7 +98,7 @@
      </style>
  
      <style name="Theme.Settings.Home.Expressive" parent="Theme.Settings.Expressive.NoActionBar">
@@ -63,5 +62,5 @@ index 7d089b1..3c81f57 100644
  
      <style name="Theme.LockSettings.Expressive" parent="Theme.SubSettings.Expressive">
 -- 
-2.56.0
+2.56.1
 

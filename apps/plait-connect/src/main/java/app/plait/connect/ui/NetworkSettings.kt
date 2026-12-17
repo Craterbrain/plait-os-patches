@@ -112,7 +112,7 @@ internal fun ColumnScope.TrustedNetworks(helper: TrustedNetworkHelper) {
                 for (network in networks) row {
                     SettingsRow(network, icon = PlaitIcon.Wifi, onClick = { remove = network },
                         chevron = false, trailing = {
-                            PlaitIconButton(PlaitIcon.Delete, "Remove network", { remove = network })
+                            PlaitIconButton(PlaitIcon.Delete, stringResource(R.string.connect_remove_network), { remove = network })
                         })
                 }
             }
@@ -125,14 +125,18 @@ internal fun ColumnScope.TrustedNetworks(helper: TrustedNetworkHelper) {
         }, Modifier.padding(16.dp).fillMaxWidth()) { Text(stringResource(R.string.add_trusted_network, current)) }
     }
     remove?.let { network ->
-        PlaitScrollSheet({ remove = null }, "Remove $network?") {
-            PlaitTextButton("Remove network", {
+        PlaitDialog(
+            title = stringResource(R.string.connect_remove_network_title, network),
+            confirm = stringResource(R.string.connect_remove_network),
+            onConfirm = {
                 networks = networks - network
                 helper.trustedNetworks = networks
                 remove = null
-            }, Modifier.fillMaxWidth(), destructive = true)
-            PlaitTextButton(stringResource(R.string.cancel), { remove = null }, Modifier.fillMaxWidth())
-        }
+            },
+            onDismiss = { remove = null },
+            dismiss = stringResource(R.string.cancel),
+            destructive = true
+        ) {}
     }
     if (rationale) PermissionSheet(R.string.location_permission_needed_title, R.string.location_permission_needed_desc,
         { rationale = false }, {

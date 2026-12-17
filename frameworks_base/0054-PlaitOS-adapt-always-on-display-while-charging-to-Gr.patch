@@ -1,8 +1,7 @@
-From 5a2600389524ca2963ea3bc823094d9c5d2c185c Mon Sep 17 00:00:00 2001
+From 12dfe1f04daf1cfac180e980cddf1f4f17b8b541 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sat, 14 Nov 2026 22:13:15 -0600
-Subject: [PATCH 54/78] PlaitOS: adapt always-on display while charging to
- GrapheneOS
+Subject: [PATCH] PlaitOS: adapt always-on display while charging to GrapheneOS
 
 - Key is Settings.Secure plait_doze_on_charge (default off) instead of a new
   Settings API constant
@@ -20,10 +19,10 @@ Claude-Session: https://claude.ai/code/session_01WNZzm3ssZ7eH5QDg4P9AiP
  2 files changed, 13 insertions(+), 12 deletions(-)
 
 diff --git a/core/java/android/hardware/display/AmbientDisplayConfiguration.java b/core/java/android/hardware/display/AmbientDisplayConfiguration.java
-index 2be38a1df..325c39008 100644
+index e6c972709..9d7217882 100644
 --- a/core/java/android/hardware/display/AmbientDisplayConfiguration.java
 +++ b/core/java/android/hardware/display/AmbientDisplayConfiguration.java
-@@ -45,6 +45,9 @@ import java.util.Map;
+@@ -44,6 +44,9 @@ import java.util.Map;
  public class AmbientDisplayConfiguration {
      private static final IntentFilter sIntentFilter = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
  
@@ -33,7 +32,7 @@ index 2be38a1df..325c39008 100644
      private final Context mContext;
      private final boolean mAlwaysOnByDefault;
      private final boolean mPickupGestureEnabledByDefault;
-@@ -63,7 +66,7 @@ public class AmbientDisplayConfiguration {
+@@ -62,7 +65,7 @@ public class AmbientDisplayConfiguration {
              Settings.Secure.DOZE_WAKE_LOCK_SCREEN_GESTURE,
              Settings.Secure.DOZE_WAKE_DISPLAY_GESTURE,
              Settings.Secure.DOZE_TAP_SCREEN_GESTURE,
@@ -42,7 +41,7 @@ index 2be38a1df..325c39008 100644
      };
  
      /** Non-user configurable doze settings */
-@@ -274,21 +277,19 @@ public class AmbientDisplayConfiguration {
+@@ -266,21 +269,19 @@ public class AmbientDisplayConfiguration {
      /** @hide */
      public boolean alwaysOnChargingEnabledSetting(int user) {
          return Settings.Secure.getIntForUser(mContext.getContentResolver(),
@@ -73,10 +72,10 @@ index 2be38a1df..325c39008 100644
          }
          return false;
 diff --git a/services/core/java/com/android/server/power/PowerManagerService.java b/services/core/java/com/android/server/power/PowerManagerService.java
-index 715aa8dee..d0b10fa01 100644
+index 697b88c5c..babb9698a 100644
 --- a/services/core/java/com/android/server/power/PowerManagerService.java
 +++ b/services/core/java/com/android/server/power/PowerManagerService.java
-@@ -1591,7 +1591,7 @@ public final class PowerManagerService extends SystemService
+@@ -1604,7 +1604,7 @@ public final class PowerManagerService extends SystemService
                  Settings.Secure.DOZE_ALWAYS_ON),
                  false, mSettingsObserver, UserHandle.USER_ALL);
          resolver.registerContentObserver(Settings.Secure.getUriFor(
@@ -86,5 +85,5 @@ index 715aa8dee..d0b10fa01 100644
          resolver.registerContentObserver(Settings.Secure.getUriFor(
                  Settings.Secure.DOUBLE_TAP_TO_WAKE),
 -- 
-2.56.0
+2.56.1
 

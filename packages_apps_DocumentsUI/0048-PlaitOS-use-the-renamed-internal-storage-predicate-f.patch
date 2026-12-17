@@ -1,0 +1,39 @@
+From 1ca10dddf513b34ea8930ede1cfdd09d38d525ef Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 17:53:33 -0600
+Subject: [PATCH] PlaitOS: use the renamed internal storage predicate for Files
+
+---
+ src/com/android/documentsui/NavigationViewManager.java | 2 +-
+ src/com/android/documentsui/PlaitPlaces.kt             | 2 +-
+ 2 files changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/src/com/android/documentsui/NavigationViewManager.java b/src/com/android/documentsui/NavigationViewManager.java
+index db4b5dd..13ffea9 100644
+--- a/src/com/android/documentsui/NavigationViewManager.java
++++ b/src/com/android/documentsui/NavigationViewManager.java
+@@ -543,7 +543,7 @@ public class NavigationViewManager implements AppBarLayout.OnOffsetChangedListen
+     /** Built-in storage and the media roots get a design-guide icon; other providers a label. */
+     private android.graphics.drawable.Drawable plaitRootIcon(RootInfo root) {
+         int icon = 0;
+-        if (root.isPhoneStorage() || (root.isExternalStorage() && !root.isSd() && !root.isUsb())) {
++        if (root.isInternalStorage() || (root.isExternalStorage() && !root.isSd() && !root.isUsb())) {
+             icon = app.plait.design.R.drawable.ps_smartphone;
+         } else if (root.isSd()) {
+             icon = app.plait.design.R.drawable.ps_sd_card;
+diff --git a/src/com/android/documentsui/PlaitPlaces.kt b/src/com/android/documentsui/PlaitPlaces.kt
+index e6b7517..7967f2e 100644
+--- a/src/com/android/documentsui/PlaitPlaces.kt
++++ b/src/com/android/documentsui/PlaitPlaces.kt
+@@ -256,7 +256,7 @@ internal class PlaitPlaces(private val activity: BaseActivity, private val brows
+                 root.isImages -> PlaitIcon.Image
+                 root.isVideos -> PlaitIcon.Movie
+                 root.isAudio -> PlaitIcon.Music
+-                root.isPhoneStorage -> PlaitIcon.Smartphone
++                root.isInternalStorage -> PlaitIcon.Smartphone
+                 else -> 0
+             }
+             return Place(root.title.orEmpty(), icon, if (icon == 0) root.loadIcon(activity, false) else null) {
+-- 
+2.56.1
+

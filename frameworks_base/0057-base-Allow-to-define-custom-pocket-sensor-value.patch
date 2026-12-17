@@ -1,7 +1,7 @@
-From 5bb5dc60c75f6705631e75b04ecb36a3b0f7df42 Mon Sep 17 00:00:00 2001
+From ab9b5811531fff496eb74e5bdaf60354c0811342 Mon Sep 17 00:00:00 2001
 From: Fabian Leutenegger <fabian.leutenegger@bluewin.ch>
 Date: Wed, 7 Aug 2024 13:25:09 +0200
-Subject: [PATCH 57/78] base: Allow to define custom pocket sensor value
+Subject: [PATCH] base: Allow to define custom pocket sensor value
 
 Not all devices report 1.0 on their pocket mode sensor, Xiaomi for example report 1 if possibly in pocket and 2 if definitely in pocket by their NonUI sensor
 
@@ -44,5 +44,5 @@ index 28a757e5a..639a41f72 100644
                      final long time = SystemClock.uptimeMillis();
                      Log.d(TAG, "Event: time=" + time + ", value=" + sensorEvent.values[0]
 -- 
-2.56.0
+2.56.1
 

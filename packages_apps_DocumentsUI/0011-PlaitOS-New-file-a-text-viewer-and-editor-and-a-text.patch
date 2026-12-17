@@ -1,4 +1,4 @@
-From 63789f789f6d4b362d1a4132e20a5b3f65154cd0 Mon Sep 17 00:00:00 2001
+From 85f6234b873f5ad1505c2fc96288538e7d0f4b2e Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 22:33:00 -0600
 Subject: [PATCH] PlaitOS: New file, a text viewer and editor, and a text share
@@ -32,10 +32,10 @@ Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
  create mode 100644 src/com/android/documentsui/text/PlaitTextActivity.kt
 
 diff --git a/AndroidManifest.xml b/AndroidManifest.xml
-index 2a9a356..4ea872b 100644
+index 5b882e6..72dc650 100644
 --- a/AndroidManifest.xml
 +++ b/AndroidManifest.xml
-@@ -246,6 +246,31 @@
+@@ -269,6 +269,31 @@
              </intent-filter>
          </activity>
  
@@ -68,10 +68,10 @@ index 2a9a356..4ea872b 100644
          <provider
              android:name=".PlaitShareProvider"
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/menu/activity_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/menu/activity_m3.xml
-index 1594554..79875d8 100644
+index 1afd3c8..1178c9b 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/menu/activity_m3.xml
 +++ b/res/flag(com.android.documentsui.flags.use_material3)/menu/activity_m3.xml
-@@ -89,6 +89,12 @@
+@@ -92,6 +92,12 @@
              android:title="@string/menu_create_dir"
              android:visible="false"
              app:showAsAction="never" />
@@ -118,10 +118,10 @@ index aa4288f..d6c7171 100644
      <string name="plait_send_nearby" translatable="false">LocalSend</string>
      <!-- Paste bar: what is waiting, and where it goes -->
 diff --git a/src/com/android/documentsui/BaseActivity.java b/src/com/android/documentsui/BaseActivity.java
-index 761c45c..aa8dc47 100644
+index 58f1ba7..a00897b 100644
 --- a/src/com/android/documentsui/BaseActivity.java
 +++ b/src/com/android/documentsui/BaseActivity.java
-@@ -752,7 +752,7 @@ public abstract class BaseActivity
+@@ -788,7 +788,7 @@ public abstract class BaseActivity
          for (int id : new int[] {R.id.sub_menu_grid, R.id.sub_menu_list, R.id.option_menu_sort,
                  R.id.option_menu_create_dir, R.id.option_menu_select_all,
                  R.id.option_menu_paste_from_clipboard, R.id.option_menu_inspect,
@@ -130,7 +130,7 @@ index 761c45c..aa8dc47 100644
                  R.id.option_menu_show_hidden_files}) {
              MenuItem item = menu.findItem(getRes(id));
              if (item != null) item.setVisible(false);
-@@ -1237,6 +1237,9 @@ public abstract class BaseActivity
+@@ -1291,6 +1291,9 @@ public abstract class BaseActivity
          } else if (id == getRes(R.id.option_menu_create_dir)) {
              getInjector().actions.showCreateDirectoryDialog();
              return true;
@@ -141,10 +141,10 @@ index 761c45c..aa8dc47 100644
              // SearchViewManager listens for this directly.
              return false;
 diff --git a/src/com/android/documentsui/MenuManager.java b/src/com/android/documentsui/MenuManager.java
-index 8a644dc..89b0784 100644
+index a615d8e..cd98ed8 100644
 --- a/src/com/android/documentsui/MenuManager.java
 +++ b/src/com/android/documentsui/MenuManager.java
-@@ -196,6 +196,11 @@ public abstract class MenuManager {
+@@ -233,6 +233,11 @@ public abstract class MenuManager {
              updatePaste(mOptionMenu.findItem(getRes(R.id.option_menu_paste_from_clipboard)));
          }
          updateCreateDir(mOptionMenu.findItem(getRes(R.id.option_menu_create_dir)));
@@ -156,7 +156,7 @@ index 8a644dc..89b0784 100644
          if (isZipNgFlagEnabled()) {
              updateExtractAll(mOptionMenu.findItem(getRes(R.id.option_menu_extract_all)));
          }
-@@ -568,6 +573,11 @@ public abstract class MenuManager {
+@@ -622,6 +627,11 @@ public abstract class MenuManager {
          Menus.setEnabledAndVisible(share, false);
      }
  
@@ -252,10 +252,10 @@ index 0000000..d6760c4
 +    }
 +}
 diff --git a/src/com/android/documentsui/files/MenuManager.java b/src/com/android/documentsui/files/MenuManager.java
-index 5067517..e122829 100644
+index 21e5d8f..0565bc4 100644
 --- a/src/com/android/documentsui/files/MenuManager.java
 +++ b/src/com/android/documentsui/files/MenuManager.java
-@@ -180,8 +180,13 @@ public final class MenuManager extends com.android.documentsui.MenuManager {
+@@ -211,8 +211,13 @@ public final class MenuManager extends com.android.documentsui.MenuManager {
  
      @Override
      protected void updateNewWindow(MenuItem newWindow) {

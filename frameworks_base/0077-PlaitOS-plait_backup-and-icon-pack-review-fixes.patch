@@ -1,7 +1,7 @@
-From 8c219e49437176475c055bafbed6a6f271ce8276 Mon Sep 17 00:00:00 2001
+From a35b75838d8ee728f72f138f814eb247e71d4aa1 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sun, 15 Nov 2026 17:22:20 -0600
-Subject: [PATCH 77/78] PlaitOS: plait_backup and icon pack review fixes
+Subject: [PATCH] PlaitOS: plait_backup and icon pack review fixes
 
 plait_backup:
 - Restores hold the package manager's freezer (new
@@ -184,13 +184,13 @@ index cd05e6679..c83317091 100644
      private static ComponentName parseComponent(String value) {
          if (value == null || !value.startsWith("ComponentInfo{") || !value.endsWith("}")) {
 diff --git a/services/core/java/android/content/pm/PackageManagerInternal.java b/services/core/java/android/content/pm/PackageManagerInternal.java
-index 595494a04..5575e77ea 100644
+index 42518b60a..9248b8105 100644
 --- a/services/core/java/android/content/pm/PackageManagerInternal.java
 +++ b/services/core/java/android/content/pm/PackageManagerInternal.java
-@@ -1629,4 +1629,12 @@ public abstract class PackageManagerInternal {
-     public abstract void destroyAppDataSnapshot(
-             String packageName, int userId, int rollbackId, int storageFlags)
-             throws Installer.InstallerException;
+@@ -1743,4 +1743,12 @@ public abstract class PackageManagerInternal {
+      * Returns whether the given UID is a registered app store.
+      */
+     public abstract boolean isUidRegisteredAppStore(int uid);
 +
 +    /**
 +     * PlaitOS (plait_backup): keeps the package frozen (killed, and not restartable) until the returned object is
@@ -485,12 +485,12 @@ index 30a2bda92..b6868cf61 100644
                  boolean zero = true;
                  for (byte b : h) if (b != 0) zero = false;
 diff --git a/services/core/java/com/android/server/pm/PackageManagerInternalBase.java b/services/core/java/com/android/server/pm/PackageManagerInternalBase.java
-index 8d56c2f99..061de33be 100644
+index d1c781c2a..f1f758fb6 100644
 --- a/services/core/java/com/android/server/pm/PackageManagerInternalBase.java
 +++ b/services/core/java/com/android/server/pm/PackageManagerInternalBase.java
-@@ -830,4 +830,10 @@ abstract class PackageManagerInternalBase extends PackageManagerInternal {
-     public final void shutdown() {
-         mService.shutdown();
+@@ -910,4 +910,10 @@ abstract class PackageManagerInternalBase extends PackageManagerInternal {
+                 Manifest.permission.INSTALL_PACKAGES_AS_REGISTERED_APP_STORE,
+                 uid) == PackageManager.PERMISSION_GRANTED;
      }
 +
 +    @Override
@@ -500,5 +500,5 @@ index 8d56c2f99..061de33be 100644
 +    }
  }
 -- 
-2.56.0
+2.56.1
 

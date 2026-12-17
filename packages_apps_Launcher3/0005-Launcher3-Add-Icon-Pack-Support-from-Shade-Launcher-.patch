@@ -1,7 +1,7 @@
-From 0c6bed932d308165796c4a0d017c8b2d6c4a944b Mon Sep 17 00:00:00 2001
+From a8e5661a0a562e2ccae658cdd1b340e95a6a9a7a Mon Sep 17 00:00:00 2001
 From: Amir Zaidi <azaidi@live.nl>
 Date: Sat, 11 Jan 2020 13:55:58 +0100
-Subject: [PATCH 05/15] Launcher3: Add Icon Pack Support from Shade Launcher
+Subject: [PATCH] Launcher3: Add Icon Pack Support from Shade Launcher
  [SQUASHED]
 
 DennySPb: port to A11, A12-L, A13
@@ -20,10 +20,11 @@ Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
  drawable_factory_class string is in plait_config.xml instead of cr_config.xml.]
 Original: https://github.com/crdroidandroid/android_packages_apps_Launcher3/commit/cd1d20c15835711e95947fd3b96ca321d61a709f
 ---
+ Android.bp                                    |   1 -
  .../launcher3/QuickstepTransitionManager.java |   4 +-
  .../split/SplitFromRunningTaskController.java |   2 +-
  .../split/SplitSelectStateController.java     |   2 +-
- .../util/SwipePipToHomeAnimator.java          |   2 +-
+ .../util/SwipePipToHomeAnimator.java          |   4 +-
  res/values/plait_config.xml                   |   6 +
  src/com/android/launcher3/LauncherAppState.kt |   4 +-
  .../launcher3/customization/IconDatabase.java |  45 ++++
@@ -46,7 +47,7 @@ Original: https://github.com/crdroidandroid/android_packages_apps_Launcher3/comm
  .../icons/pack/IconResolverMasked.java        | 174 ++++++++++++++++
  .../android/launcher3/util/AppReloader.java   |  81 +++++++
  .../widget/PendingAppWidgetHostView.java      |   6 +-
- 26 files changed, 1761 insertions(+), 9 deletions(-)
+ 27 files changed, 1762 insertions(+), 11 deletions(-)
  create mode 100644 res/values/plait_config.xml
  create mode 100644 src/com/android/launcher3/customization/IconDatabase.java
  create mode 100644 src/com/android/launcher3/graphics/DrawableFactory.java
@@ -67,11 +68,23 @@ Original: https://github.com/crdroidandroid/android_packages_apps_Launcher3/comm
  create mode 100644 src/com/android/launcher3/icons/pack/IconResolverMasked.java
  create mode 100644 src/com/android/launcher3/util/AppReloader.java
 
+diff --git a/Android.bp b/Android.bp
+index b65fc02..ba8047f 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -169,7 +169,6 @@ android_library {
+         "framework-statsd.stubs.module_lib",
+     ],
+     static_libs: [
+-        "androidx.cardview_cardview",
+         "dynamiccolors",
+         "LauncherPluginLib",
+         "launcher_log_protos_lite",
 diff --git a/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java b/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java
-index 10fa95b..165f5ff 100644
+index 26a1417..05087e2 100644
 --- a/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java
 +++ b/quickstep/src/com/android/launcher3/QuickstepTransitionManager.java
-@@ -475,7 +475,9 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
+@@ -500,7 +500,9 @@ public class QuickstepTransitionManager implements OnDeviceProfileChangeListener
                  onEndCallback, mLauncher, MAIN_EXECUTOR);
          options.setOnAnimationAbortListener(endCallback);
          options.setOnAnimationFinishedListener(endCallback);
@@ -83,10 +96,10 @@ index 10fa95b..165f5ff 100644
          // Prepare taskbar for animation synchronization. This needs to happen here before any
          // app transition is created.
 diff --git a/quickstep/src/com/android/quickstep/split/SplitFromRunningTaskController.java b/quickstep/src/com/android/quickstep/split/SplitFromRunningTaskController.java
-index 4cafaa7..ddbe2d4 100644
+index ff55f77..f304f03 100644
 --- a/quickstep/src/com/android/quickstep/split/SplitFromRunningTaskController.java
 +++ b/quickstep/src/com/android/quickstep/split/SplitFromRunningTaskController.java
-@@ -178,7 +178,7 @@ public class SplitFromRunningTaskController {
+@@ -198,7 +198,7 @@ public class SplitFromRunningTaskController {
  
          mTaskInfo = taskInfo;
          PackageManager pm = mContext.getPackageManager();
@@ -94,12 +107,12 @@ index 4cafaa7..ddbe2d4 100644
 +        IconProvider provider = IconProvider.INSTANCE.get(mContext);
          int displayId = ExternalDisplaysKt.getSafeDisplayId(taskInfo);
  
-         try {
+         ComponentName activityToLoad = mTaskInfo.realActivity != null
 diff --git a/quickstep/src/com/android/quickstep/split/SplitSelectStateController.java b/quickstep/src/com/android/quickstep/split/SplitSelectStateController.java
-index 9f5f9b1..dc7c649 100644
+index 9ebe8d6..b71db27 100644
 --- a/quickstep/src/com/android/quickstep/split/SplitSelectStateController.java
 +++ b/quickstep/src/com/android/quickstep/split/SplitSelectStateController.java
-@@ -1080,7 +1080,7 @@ public class SplitSelectStateController {
+@@ -1177,7 +1177,7 @@ public class SplitSelectStateController {
  
              mTaskInfo = taskInfo;
              PackageManager pm = mContext.getPackageManager();
@@ -107,20 +120,25 @@ index 9f5f9b1..dc7c649 100644
 +            IconProvider provider = IconProvider.INSTANCE.get(mContext);
              int displayId = ExternalDisplaysKt.getSafeDisplayId(taskInfo);
  
-             try {
+             ComponentName activityToLoad = mTaskInfo.realActivity != null
 diff --git a/quickstep/src/com/android/quickstep/util/SwipePipToHomeAnimator.java b/quickstep/src/com/android/quickstep/util/SwipePipToHomeAnimator.java
-index 202a5dc..213adcc 100644
+index 61f9551..4bb0c21 100644
 --- a/quickstep/src/com/android/quickstep/util/SwipePipToHomeAnimator.java
 +++ b/quickstep/src/com/android/quickstep/util/SwipePipToHomeAnimator.java
-@@ -185,7 +185,7 @@ public class SwipePipToHomeAnimator extends RectFSpringAnim {
-                     getEnterPipWithOverlaySrcRectHint(appBounds, aspectRatio.floatValue()));
-             mPipContentOverlay = new PipContentOverlay.PipAppIconOverlay(view.getContext(),
-                     mAppBounds, mDestinationBounds,
--                    new IconProvider(context).getIcon(mActivityInfo), appIconSizePx);
-+                    IconProvider.INSTANCE.get(context).getIcon(mActivityInfo), appIconSizePx);
+@@ -188,11 +188,11 @@ public class SwipePipToHomeAnimator extends RectFSpringAnim {
+             if (Flags.optimizePipAppIconOverlay()) {
+                 mPipContentOverlay = new OptimizedPipAppIconOverlay.PipAppIconBoundsOverlay(
+                         view.getContext(), mAppBounds, mDestinationBounds,
+-                        new IconProvider(context).getIcon(mActivityInfo), appIconSizePx);
++                        IconProvider.INSTANCE.get(context).getIcon(mActivityInfo), appIconSizePx);
+             } else {
+                 mPipContentOverlay = new PipContentOverlay.PipAppIconOverlay(view.getContext(),
+                         mAppBounds, mDestinationBounds,
+-                        new IconProvider(context).getIcon(mActivityInfo), appIconSizePx);
++                        IconProvider.INSTANCE.get(context).getIcon(mActivityInfo), appIconSizePx);
+             }
              final SurfaceControl.Transaction tx = new SurfaceControl.Transaction();
              mPipContentOverlay.attach(tx, mLeash);
-             Log.d(TAG, getContentOverlay() + " is created: " + reasonForCreateOverlay);
 diff --git a/res/values/plait_config.xml b/res/values/plait_config.xml
 new file mode 100644
 index 0000000..3c39ee8
@@ -327,10 +345,10 @@ index 0000000..5e51541
 +    }
 +}
 diff --git a/src/com/android/launcher3/icons/IconCache.kt b/src/com/android/launcher3/icons/IconCache.kt
-index d867171..89f1edc 100644
+index 9e944ef..01c257e 100644
 --- a/src/com/android/launcher3/icons/IconCache.kt
 +++ b/src/com/android/launcher3/icons/IconCache.kt
-@@ -89,7 +89,7 @@ constructor(
+@@ -88,7 +88,7 @@ constructor(
      idp: InvariantDeviceProfile,
      @Named("ICONS_DB") dbFileName: String?,
      private val userManager: UserCache,
@@ -2019,10 +2037,10 @@ index 0000000..037adbb
 +    }
 +}
 diff --git a/src/com/android/launcher3/widget/PendingAppWidgetHostView.java b/src/com/android/launcher3/widget/PendingAppWidgetHostView.java
-index 56eb074..d1718cc 100644
+index 66102ee..ab43c90 100644
 --- a/src/com/android/launcher3/widget/PendingAppWidgetHostView.java
 +++ b/src/com/android/launcher3/widget/PendingAppWidgetHostView.java
-@@ -54,6 +54,7 @@ import com.android.launcher3.Launcher;
+@@ -57,6 +57,7 @@ import com.android.launcher3.Launcher;
  import com.android.launcher3.LauncherAppState;
  import com.android.launcher3.R;
  import com.android.launcher3.icons.FastBitmapDrawable;
@@ -2030,7 +2048,7 @@ index 56eb074..d1718cc 100644
  import com.android.launcher3.icons.IconCache.ItemInfoUpdateReceiver;
  import com.android.launcher3.model.data.ItemInfoWithIcon;
  import com.android.launcher3.model.data.LauncherAppWidgetInfo;
-@@ -304,6 +305,7 @@ public class PendingAppWidgetHostView extends LauncherAppWidgetHostView
+@@ -352,6 +353,7 @@ public class PendingAppWidgetHostView extends LauncherAppWidgetHostView
  
      @Override
      public void reapplyItemInfo(ItemInfoWithIcon info) {
@@ -2038,7 +2056,7 @@ index 56eb074..d1718cc 100644
          if (mCenterDrawable != null) {
              mCenterDrawable.setCallback(null);
              mCenterDrawable = null;
-@@ -315,12 +317,12 @@ public class PendingAppWidgetHostView extends LauncherAppWidgetHostView
+@@ -363,12 +365,12 @@ public class PendingAppWidgetHostView extends LauncherAppWidgetHostView
          //   2) Preload icon in the center
          //   3) App icon in the center with a setup icon on the top left corner.
          if (mDisabledForSafeMode) {
@@ -2054,5 +2072,5 @@ index 56eb074..d1718cc 100644
              updateSettingColor(info.bitmap.color);
  
 -- 
-2.56.0
+2.56.1
 

@@ -1,4 +1,4 @@
-From fd781f355280ccb2cc3e921bc716f1e34763a541 Mon Sep 17 00:00:00 2001
+From 562545682d321a9e3a272a7f2bf5827a374af3fc Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Mon, 7 Dec 2026 12:21:16 -0600
 Subject: [PATCH] PlaitOS: VPN split DNS for private names under strict Private
@@ -31,10 +31,10 @@ Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
  create mode 100644 VpnSplitDnsTest.cpp
 
 diff --git a/Android.bp b/Android.bp
-index 6ad4fa4..78cb7ed 100644
+index 81be9b4..92bb7c8 100644
 --- a/Android.bp
 +++ b/Android.bp
-@@ -272,6 +272,7 @@ cc_library {
+@@ -299,6 +299,7 @@ cc_library {
          "res_send.cpp",
          "res_stats.cpp",
          "util.cpp",
@@ -42,7 +42,7 @@ index 6ad4fa4..78cb7ed 100644
          "Dns64Configuration.cpp",
          "DnsProxyListener.cpp",
          "DnsQueryLog.cpp",
-@@ -417,5 +418,6 @@ filegroup {
+@@ -447,5 +448,6 @@ filegroup {
          "ExperimentsTest.cpp",
          "OperationLimiterTest.cpp",
          "PrivateDnsConfigurationTest.cpp",
@@ -50,10 +50,10 @@ index 6ad4fa4..78cb7ed 100644
      ],
  }
 diff --git a/Experiments.h b/Experiments.h
-index 04d8a36..b911b23 100644
+index db58630..e207a50 100644
 --- a/Experiments.h
 +++ b/Experiments.h
-@@ -72,6 +72,9 @@ class Experiments {
+@@ -71,6 +71,9 @@ class Experiments {
              "retransmission_time_interval",
              "retry_count",
              "sort_nameservers",
@@ -372,10 +372,10 @@ index 0000000..d99e8d2
 +
 +}  // namespace android::net
 diff --git a/res_cache.cpp b/res_cache.cpp
-index 85a01eb..1e7cbd6 100644
+index 0d3c402..6cbb7aa 100644
 --- a/res_cache.cpp
 +++ b/res_cache.cpp
-@@ -1568,6 +1568,16 @@ bool is_mdns_supported_transport_types(const std::vector<int32_t>& transportType
+@@ -1618,6 +1618,16 @@ bool is_mdns_supported_transport_types(const std::vector<int32_t>& transportType
      return true;
  }
  
@@ -393,19 +393,19 @@ index 85a01eb..1e7cbd6 100644
      std::lock_guard guard(cache_mutex);
      NetConfig* netconfig = find_netconfig_locked(netid);
 diff --git a/res_send.cpp b/res_send.cpp
-index 4a479ed..9b76024 100644
+index 83dec26..7c9addf 100644
 --- a/res_send.cpp
 +++ b/res_send.cpp
-@@ -108,6 +108,7 @@
- #include "DnsTlsTransport.h"
+@@ -109,6 +109,7 @@
  #include "Experiments.h"
  #include "PrivateDnsConfiguration.h"
+ #include "PrivateDnsCommon.h"
 +#include "VpnSplitDns.h"
  #include "netd_resolv/resolv.h"
  #include "private/android_filesystem_config.h"
  
-@@ -1402,6 +1403,24 @@ static int res_private_dns_send(ResState* statp, const Slice query, const Slice
-     PrivateDnsStatus privateDnsStatus = privateDnsConfiguration.getStatus(netId);
+@@ -1570,6 +1571,24 @@ static int res_private_dns_send(ResState* statp, unsigned configId, const Slice
+     PrivateDnsStatus privateDnsStatus = privateDnsConfiguration.getStatus(netId, configId);
      statp->event->set_private_dns_modes(convertEnumType(privateDnsStatus.mode));
  
 +    // PlaitOS: VPN split DNS. A name inside the VPN's own (private) search domains goes to the
@@ -430,10 +430,10 @@ index 4a479ed..9b76024 100644
      switch (privateDnsStatus.mode) {
          case PrivateDnsMode::OFF: {
 diff --git a/resolv_cache.h b/resolv_cache.h
-index e6574a0..f7e5819 100644
+index aec6703..ccc86fd 100644
 --- a/resolv_cache.h
 +++ b/resolv_cache.h
-@@ -103,6 +103,9 @@ bool is_mdns_supported_transport_types(const std::vector<int32_t>& transportType
+@@ -110,6 +110,9 @@ bool is_mdns_supported_transport_types(const std::vector<int32_t>& transportType
  // Return true if the network can support mdns resolution.
  bool is_mdns_supported_network(unsigned netid);
  

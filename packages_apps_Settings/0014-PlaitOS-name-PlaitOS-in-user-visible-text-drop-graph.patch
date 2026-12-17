@@ -1,7 +1,7 @@
-From 17f897beba14244a7f7a7c5ad9edf05824f71497 Mon Sep 17 00:00:00 2001
+From b7aed719cdbe59f42df25fa7a20f45efbcbe9208 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Mon, 16 Nov 2026 08:46:03 -0600
-Subject: [PATCH 14/14] PlaitOS: name PlaitOS in user-visible text, drop
+Subject: [PATCH] PlaitOS: name PlaitOS in user-visible text, drop
  grapheneos.org links
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
@@ -15,7 +15,7 @@ Claude-Session: https://claude.ai/code/session_01WNZzm3ssZ7eH5QDg4P9AiP
  5 files changed, 4 insertions(+), 7 deletions(-)
 
 diff --git a/res/values/strings_app_exploit_protection.xml b/res/values/strings_app_exploit_protection.xml
-index 59348a1..8d45b02 100644
+index 59348a1f..8d45b02a 100644
 --- a/res/values/strings_app_exploit_protection.xml
 +++ b/res/values/strings_app_exploit_protection.xml
 @@ -34,7 +34,7 @@ This behavior can be disabled in the %2$s section.</string>
@@ -28,10 +28,10 @@ index 59348a1..8d45b02 100644
      <string name="aep_hmalloc">Hardened memory allocator</string>
      <string name="aep_hmalloc_footer">
 diff --git a/res/values/strings_ext.xml b/res/values/strings_ext.xml
-index 0ac5bf5..83025e7 100644
+index 1b7a8f82..de6e9f1d 100644
 --- a/res/values/strings_ext.xml
 +++ b/res/values/strings_ext.xml
-@@ -198,7 +198,7 @@ There are HTTP, HTTPS, DNS, DNS-over-TLS and DNS-over-HTTPS connectivity checks.
+@@ -201,7 +201,7 @@ There are HTTP, HTTPS, DNS, DNS-over-TLS and DNS-over-HTTPS connectivity checks.
      <string name="duress_pwd_pref_title">Duress password</string>
      <string name="duress_pwd_description">"Duress password can be entered instead of the user password in any place that asks for it, such as the lock screen of any user and any user or work profile password prompt.
  
@@ -40,7 +40,7 @@ index 0ac5bf5..83025e7 100644
  
  Duress PIN works the same way duress password does."</string>
      <string name="duress_pwd_enter_pin">Enter duress PIN</string>
-@@ -228,7 +228,7 @@ Duress PIN works the same way duress password does."</string>
+@@ -245,7 +245,7 @@ After too many wrong attempts, your screen lock is required instead."</string>
      <string name="alt_touchscreen_mode_confirm_button">Confirm</string>
  
      <string name="app_play_integrity_api">Play Integrity API</string>
@@ -50,7 +50,7 @@ index 0ac5bf5..83025e7 100644
      <string name="app_play_integrity_show_usage_notifications">Show usage notifications</string>
      <string name="app_play_integrity_block_usage_attempts">Block usage attempts</string>
 diff --git a/src/com/android/settings/applications/AppExecSpawning.kt b/src/com/android/settings/applications/AppExecSpawning.kt
-index 2059f81..2e9802c 100644
+index 2059f81d..2e9802cb 100644
 --- a/src/com/android/settings/applications/AppExecSpawning.kt
 +++ b/src/com/android/settings/applications/AppExecSpawning.kt
 @@ -56,7 +56,6 @@ class AppDefaultExecSpawningFragment : BoolSettingFragment() {
@@ -62,7 +62,7 @@ index 2059f81..2e9802c 100644
      }
  }
 diff --git a/src/com/android/settings/applications/AppHardenedMalloc.kt b/src/com/android/settings/applications/AppHardenedMalloc.kt
-index aac4953..a080bc5 100644
+index aac49534..a080bc58 100644
 --- a/src/com/android/settings/applications/AppHardenedMalloc.kt
 +++ b/src/com/android/settings/applications/AppHardenedMalloc.kt
 @@ -42,7 +42,6 @@ class AppHardenedMallocFragment : AswExploitProtectionFragment<AswUseHardenedMal
@@ -74,7 +74,7 @@ index aac4953..a080bc5 100644
  }
  
 diff --git a/src/com/android/settings/security/AutoRebootPrefController.java b/src/com/android/settings/security/AutoRebootPrefController.java
-index 9c00e95..673d772 100644
+index 9c00e954..673d772e 100644
 --- a/src/com/android/settings/security/AutoRebootPrefController.java
 +++ b/src/com/android/settings/security/AutoRebootPrefController.java
 @@ -21,8 +21,7 @@ public class AutoRebootPrefController extends IntSettingPrefController {
@@ -88,5 +88,5 @@ index 9c00e95..673d772 100644
  
      @Override
 -- 
-2.56.0
+2.56.1
 

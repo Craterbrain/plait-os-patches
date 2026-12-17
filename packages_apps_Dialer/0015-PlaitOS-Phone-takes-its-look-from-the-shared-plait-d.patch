@@ -1,4 +1,4 @@
-From 9dba6c9adb165f66640de2266af6786fa9625fd0 Mon Sep 17 00:00:00 2001
+From 9db2b14cfad97153b8c1ffa393fa7232e9d3306d Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Thu, 10 Dec 2026 22:57:51 -0600
 Subject: [PATCH] PlaitOS: Phone takes its look from the shared plait-design
@@ -80,7 +80,7 @@ Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
  delete mode 100644 java/com/android/dialer/theme/hidden/res/values/colors_plait.xml
 
 diff --git a/Android.bp b/Android.bp
-index a69f3c0..80fc698 100644
+index 6ae36df..d50fde9 100644
 --- a/Android.bp
 +++ b/Android.bp
 @@ -325,6 +325,7 @@ java_defaults {
@@ -90,7 +90,7 @@ index a69f3c0..80fc698 100644
 +        "plait-design-views",
          "volley",
          "zxing-core-1.7",
-     ],
+         "com.android.internal.telephony.flags.telephony-flags-aconfig-java-export",
 diff --git a/AndroidManifest.xml b/AndroidManifest.xml
 index f432e92..6f6cacd 100644
 --- a/AndroidManifest.xml

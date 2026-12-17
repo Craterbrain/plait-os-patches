@@ -1,4 +1,4 @@
-From 29a038bef1de61f329522963903a3cc5f5c7fe51 Mon Sep 17 00:00:00 2001
+From 80fd7e60580702dc0989c34476d639214b5c7fc7 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Tue, 17 Nov 2026 23:25:00 -0600
 Subject: [PATCH] PlaitOS: name PlaitOS in the call recording notice
@@ -23,5 +23,5 @@ index 4bc0bf4..fdad7ca 100644
      </string>
  </resources>
 -- 
-2.56.0
+2.56.1
 

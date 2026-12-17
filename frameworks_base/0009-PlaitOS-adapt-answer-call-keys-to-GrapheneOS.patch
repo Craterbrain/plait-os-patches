@@ -1,7 +1,7 @@
-From 8c311d49bfa51fd0c80b6444feeca31018fa2c8c Mon Sep 17 00:00:00 2001
+From f6d322fcc73c3fc3490529e32d8c2923abb684d1 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sat, 14 Nov 2026 17:22:02 -0600
-Subject: [PATCH 09/78] PlaitOS: adapt answer-call keys to GrapheneOS
+Subject: [PATCH] PlaitOS: adapt answer-call keys to GrapheneOS
 
 - Volume answer reads Settings.System plait_volume_answer_call and no longer depends on
   LineageOS's hardware wake keys mask (not ported)
@@ -12,10 +12,10 @@ Subject: [PATCH 09/78] PlaitOS: adapt answer-call keys to GrapheneOS
  1 file changed, 13 insertions(+), 16 deletions(-)
 
 diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-index 4bc0e4473..9cd0bb718 100644
+index d34227f60..d835bbff4 100644
 --- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
 +++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-@@ -407,6 +407,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -415,6 +415,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
      // PlaitOS settings (written by the Plait Settings app); plain Settings.System keys instead of lineage-sdk
      private static final String PLAIT_TORCH_LONG_PRESS_POWER = "plait_torch_long_press_power";
      private static final String PLAIT_TORCH_LONG_PRESS_POWER_TIMEOUT = "plait_torch_long_press_power_timeout";
@@ -24,7 +24,7 @@ index 4bc0e4473..9cd0bb718 100644
  
      private static final String ACTION_TORCH_OFF =
              "com.android.server.policy.PhoneWindowManager.ACTION_TORCH_OFF";
-@@ -655,9 +657,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -677,9 +679,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
      // Behavior of Back button while in-call and screen on
      int mIncallBackBehavior;
  
@@ -36,7 +36,7 @@ index 4bc0e4473..9cd0bb718 100644
  
      // Whether system navigation keys are enabled
      boolean mSystemNavigationKeysEnabled;
-@@ -949,11 +950,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -970,11 +971,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                      PLAIT_TORCH_LONG_PRESS_POWER_TIMEOUT), false, this,
                      UserHandle.USER_ALL);
  
@@ -52,7 +52,7 @@ index 4bc0e4473..9cd0bb718 100644
                      UserHandle.USER_ALL);
              updateSettings();
          }
-@@ -2151,8 +2152,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -2144,8 +2145,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                      return true;
                  }
  
@@ -62,7 +62,7 @@ index 4bc0e4473..9cd0bb718 100644
                      final TelecomManager telecomManager = getTelecommService();
                      if (telecomManager != null && telecomManager.isRinging()) {
                          telecomManager.acceptRingingCall();
-@@ -3071,10 +3071,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -3064,10 +3064,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                      Settings.Secure.INCALL_BACK_BUTTON_BEHAVIOR,
                      Settings.Secure.INCALL_BACK_BUTTON_BEHAVIOR_DEFAULT,
                      UserHandle.USER_CURRENT);
@@ -75,7 +75,7 @@ index 4bc0e4473..9cd0bb718 100644
              mSystemNavigationKeysEnabled = Settings.Secure.getIntForUser(resolver,
                      Settings.Secure.SYSTEM_NAVIGATION_KEYS_ENABLED,
                      0, UserHandle.USER_CURRENT) == 1;
-@@ -3095,6 +3093,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -3088,6 +3086,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
              mTorchTimeout = Settings.System.getIntForUser(
                      resolver, PLAIT_TORCH_LONG_PRESS_POWER_TIMEOUT, 0,
                      UserHandle.USER_CURRENT);
@@ -84,7 +84,7 @@ index 4bc0e4473..9cd0bb718 100644
  
              // Configure wake gesture.
              boolean wakeGestureEnabledSetting = Settings.Secure.getIntForUser(resolver,
-@@ -3317,9 +3317,6 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -3312,9 +3312,6 @@ public class PhoneWindowManager implements WindowManagerPolicy {
              appInfo = null;
          }
  
@@ -95,5 +95,5 @@ index 4bc0e4473..9cd0bb718 100644
              /**
               * Apps targeting >= {@link Build.VERSION_CODES#O} are required to hold
 -- 
-2.56.0
+2.56.1
 

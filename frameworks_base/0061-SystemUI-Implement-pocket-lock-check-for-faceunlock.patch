@@ -1,7 +1,7 @@
-From ba445b3945d8b4c7c533300b577d9ec83e465aa1 Mon Sep 17 00:00:00 2001
+From 91f6efef9e130e9ffcbb831fae440dd76a87cbf2 Mon Sep 17 00:00:00 2001
 From: Fabian Leutenegger <fabian.leutenegger@bluewin.ch>
 Date: Tue, 14 Jan 2025 09:20:06 +0100
-Subject: [PATCH 61/78] SystemUI: Implement pocket lock check for faceunlock
+Subject: [PATCH] SystemUI: Implement pocket lock check for faceunlock
 
 Change-Id: I36007db4e07ffb927192871edcf5bd6a3f99ed5a
 Signed-off-by: Dmitrii <bankersenator@gmail.com>
@@ -9,11 +9,11 @@ Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
 
 [PlaitOS: ported from crDroid frameworks_base 16.0]
 ---
- .../SystemUIDeviceEntryFaceAuthInteractor.kt  | 20 ++++++++++++++++++-
- 1 file changed, 19 insertions(+), 1 deletion(-)
+ .../SystemUIDeviceEntryFaceAuthInteractor.kt  | 25 +++++++++++++++++--
+ 1 file changed, 23 insertions(+), 2 deletions(-)
 
 diff --git a/packages/SystemUI/src/com/android/systemui/deviceentry/domain/interactor/SystemUIDeviceEntryFaceAuthInteractor.kt b/packages/SystemUI/src/com/android/systemui/deviceentry/domain/interactor/SystemUIDeviceEntryFaceAuthInteractor.kt
-index f14e91a55..52b1bb421 100644
+index 40d019ef3..0a2603029 100644
 --- a/packages/SystemUI/src/com/android/systemui/deviceentry/domain/interactor/SystemUIDeviceEntryFaceAuthInteractor.kt
 +++ b/packages/SystemUI/src/com/android/systemui/deviceentry/domain/interactor/SystemUIDeviceEntryFaceAuthInteractor.kt
 @@ -20,6 +20,8 @@ import android.app.trust.TrustManager
@@ -23,20 +23,20 @@ index f14e91a55..52b1bb421 100644
 +import android.pocket.IPocketCallback
 +import android.pocket.PocketManager
  import android.security.Flags.secureLockDevice
+ import android.security.Flags.secureLockDeviceFlexiglass
  import android.service.dreams.Flags.dreamsV2
- import com.android.keyguard.KeyguardUpdateMonitor
-@@ -122,7 +124,22 @@ constructor(
+@@ -126,7 +128,22 @@ constructor(
  
      private val listeners: MutableList<FaceAuthenticationListener> = mutableListOf()
  
-+    private var isDeviceInPocket: Boolean = false
++    private val isDeviceInPocket = MutableStateFlow(false)
 +    private var pocketManager: PocketManager? = context.getSystemService(Context.POCKET_SERVICE) as? PocketManager
 +    private val pocketCallback = object : IPocketCallback.Stub() {
 +        override fun onStateChanged(state: Boolean, reason: Int) {
 +            if (reason == PocketManager.REASON_SENSOR) {
-+                isDeviceInPocket = state
++                isDeviceInPocket.value = state
 +            } else {
-+                isDeviceInPocket = false
++                isDeviceInPocket.value = false
 +            }
 +        }
 +    }
@@ -48,23 +48,29 @@ index f14e91a55..52b1bb421 100644
          // Todo(b/310594096): there is a dependency cycle introduced by the repository depending on
          //  KeyguardBypassController, which in turn depends on KeyguardUpdateMonitor through
          //  its other dependencies. Once bypassEnabled state is available through a repository, we
-@@ -387,7 +404,7 @@ constructor(
+@@ -423,9 +440,12 @@ constructor(
  
      fun isAuthOrDetectRunning(): Boolean = isAuthRunning() || isDetectRunning()
  
--    override fun canFaceAuthRun(): Boolean = repository.canRunFaceAuth.value
-+    override fun canFaceAuthRun(): Boolean = repository.canRunFaceAuth.value && !isDeviceInPocket
+-    override val canFaceAuthRunFlow: StateFlow<Boolean> = repository.canRunFaceAuth
++    override val canFaceAuthRunFlow: StateFlow<Boolean> =
++        kotlinx.coroutines.flow.combine(repository.canRunFaceAuth, isDeviceInPocket) { allowed, inPocket ->
++            allowed && !inPocket
++        }.stateIn(applicationScope, SharingStarted.Eagerly, canFaceAuthRun())
+ 
+-    override fun canFaceAuthRun(): Boolean = canFaceAuthRunFlow.value
++    override fun canFaceAuthRun(): Boolean = repository.canRunFaceAuth.value && !isDeviceInPocket.value
  
      override fun isFaceAuthStrong(): Boolean =
          facePropertyRepository.sensorInfo.value?.strength == SensorStrength.STRONG
-@@ -450,6 +467,7 @@ constructor(
+@@ -491,6 +511,7 @@ constructor(
          authenticationStatus.filterIsInstance<SuccessFaceAuthenticationStatus>()
  
      private fun runFaceAuth(uiEvent: FaceAuthUiEvent, fallbackToDetect: Boolean) {
-+        if (isDeviceInPocket) return
++        if (isDeviceInPocket.value) return
          if (
              secureLockDevice() &&
                  (_pendingFaceAuthConfirmationInSecureLockDevice.value ||
 -- 
-2.56.0
+2.56.1
 

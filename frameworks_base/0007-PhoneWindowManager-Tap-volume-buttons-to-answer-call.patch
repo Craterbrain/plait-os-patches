@@ -1,7 +1,7 @@
-From 6f09b9dca1e02c3cc5f331fa6be9198be73892f5 Mon Sep 17 00:00:00 2001
+From 2695a8fc57b42c4937259a78b66268283ed8b35e Mon Sep 17 00:00:00 2001
 From: martincz <martincz@mokeedev.com>
 Date: Thu, 2 Apr 2015 22:21:36 +0800
-Subject: [PATCH 07/78] PhoneWindowManager: Tap volume buttons to answer call
+Subject: [PATCH] PhoneWindowManager: Tap volume buttons to answer call
 
 Change-Id: I5ebe1ad88950ba56ce1445b77b7f8cdf030463da
 
@@ -11,19 +11,19 @@ Change-Id: I5ebe1ad88950ba56ce1445b77b7f8cdf030463da
  1 file changed, 12 insertions(+)
 
 diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-index 9f35e44e9..f57bce391 100644
+index 0dc0f12d3..80c6ea2bb 100644
 --- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
 +++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-@@ -631,6 +631,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -648,6 +648,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
  
      private boolean mHandleVolumeKeysInWM;
  
 +    boolean mVolumeAnswerCall;
 +
+     @TrackedField(proto = KEYGUARD_OCCLUDED_PENDING)
      private boolean mPendingKeyguardOccluded;
  
-     Intent mHomeIntent;
-@@ -942,6 +944,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -963,6 +965,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
              resolver.registerContentObserver(Settings.System.getUriFor(
                      PLAIT_TORCH_LONG_PRESS_POWER_TIMEOUT), false, this,
                      UserHandle.USER_ALL);
@@ -33,7 +33,7 @@ index 9f35e44e9..f57bce391 100644
              updateSettings();
          }
  
-@@ -3291,6 +3296,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -3286,6 +3291,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
              appInfo = null;
          }
  
@@ -43,7 +43,7 @@ index 9f35e44e9..f57bce391 100644
          if (appInfo == null || (type != TYPE_APPLICATION_OVERLAY && appInfo.targetSdkVersion >= O)) {
              /**
               * Apps targeting >= {@link Build.VERSION_CODES#O} are required to hold
-@@ -4695,6 +4703,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -4802,6 +4810,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                          // When {@link #mHandleVolumeKeysInWM} is set, volume key events
                          // should be dispatched to WM.
                          if (telecomManager.isRinging()) {
@@ -55,5 +55,5 @@ index 9f35e44e9..f57bce391 100644
                              // "silence ringer".  We handle these keys here, rather than
                              // in the InCallScreen, to make sure we'll respond to them
 -- 
-2.56.0
+2.56.1
 

@@ -1,4 +1,4 @@
-From a34c6ef5f596d34bef75e11569e05e21fd19504b Mon Sep 17 00:00:00 2001
+From 6a8264d7ca7b4d51518e11b9e78a1f5f05299d50 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Wed, 18 Nov 2026 21:50:15 -0600
 Subject: [PATCH] PlaitOS: store-recorded restores have the device-restore
@@ -30,5 +30,5 @@ index 0a73a608e..c55e6c4d7 100644
          }
          params.installFlags |= PackageManager.INSTALL_REPLACE_EXISTING;
 -- 
-2.56.0
+2.56.1
 

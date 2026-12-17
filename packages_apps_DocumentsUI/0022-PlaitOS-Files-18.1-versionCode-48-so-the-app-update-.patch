@@ -1,4 +1,4 @@
-From 9ff8db0eded63ca6a89c4f4ac86de698f0d23dc7 Mon Sep 17 00:00:00 2001
+From b8a44d4b4fb41d5aef2eac3606bca8e92b55884e Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sun, 29 Nov 2026 17:48:21 -0600
 Subject: [PATCH] PlaitOS: Files 18.1 (versionCode 48), so the app update
@@ -11,7 +11,7 @@ Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
  1 file changed, 2 insertions(+), 2 deletions(-)
 
 diff --git a/AndroidManifest.xml b/AndroidManifest.xml
-index 4ea872b..e6e9a9d 100644
+index 72dc650..7dac5f3 100644
 --- a/AndroidManifest.xml
 +++ b/AndroidManifest.xml
 @@ -18,8 +18,8 @@

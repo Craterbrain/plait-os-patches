@@ -1,4 +1,4 @@
-From 81609146b28adcb8e487121d0811d1ea6a5c11be Mon Sep 17 00:00:00 2001
+From 1fb1b2ca8079fdbeb57fde5f2a8e816cf0db8c7c Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Fri, 11 Dec 2026 07:21:10 -0600
 Subject: [PATCH] PlaitOS: Settings search in the PlaitOS look
@@ -23,10 +23,10 @@ Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
  create mode 100644 src/com/android/settings/intelligence/search/PlaitGroupDecoration.java
 
 diff --git a/Android.bp b/Android.bp
-index 3412eb4..590d917 100644
+index 70a24c8..904c15d 100644
 --- a/Android.bp
 +++ b/Android.bp
-@@ -35,6 +35,7 @@ android_library {
+@@ -36,6 +36,7 @@ android_library {
          "androidx.legacy_legacy-preference-v14",
          "SettingsLibActivityEmbedding",
          "dynamiccolors",

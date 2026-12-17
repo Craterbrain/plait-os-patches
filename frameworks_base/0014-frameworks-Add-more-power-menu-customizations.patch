@@ -1,7 +1,7 @@
-From b99d5ac55c7474b8ebda65f48c66e2c05f322c2a Mon Sep 17 00:00:00 2001
+From 1789efe79dd15ddc2e52d73b43e3de64ccd3aed2 Mon Sep 17 00:00:00 2001
 From: Gegham Zakaryan <zakaryan.2004@outlook.com>
 Date: Mon, 29 Mar 2021 21:59:00 +0400
-Subject: [PATCH 14/78] frameworks: Add more power menu customizations
+Subject: [PATCH] frameworks: Add more power menu customizations
 
 * Forward-port the rest of power menu customizations (airplane mode,
   screenshot, lockdown, bugreport, user switcher).
@@ -174,7 +174,7 @@ index a9bcf40c5..2716b3b4a 100644
 +    <string name="global_action_users">Users</string>
  </resources>
 diff --git a/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialogLite.java b/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialogLite.java
-index 3a2c00ccd..5e0cd1f81 100644
+index bfa2cc042..df4e35923 100644
 --- a/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialogLite.java
 +++ b/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialogLite.java
 @@ -22,7 +22,8 @@ import static android.view.WindowManager.LayoutParams.FLAG_ALT_FOCUSABLE_IM;
@@ -187,7 +187,7 @@ index 3a2c00ccd..5e0cd1f81 100644
  
  import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.SOME_AUTH_REQUIRED_AFTER_USER_REQUEST;
  import static com.android.internal.widget.LockPatternUtils.StrongAuthTracker.STRONG_AUTH_NOT_REQUIRED;
-@@ -52,8 +53,16 @@ import android.content.res.ColorStateList;
+@@ -51,8 +52,16 @@ import android.content.res.ColorStateList;
  import android.content.res.Configuration;
  import android.content.res.Resources;
  import android.database.ContentObserver;
@@ -204,7 +204,7 @@ index 3a2c00ccd..5e0cd1f81 100644
  import android.graphics.drawable.Drawable;
  import android.media.AudioManager;
  import android.os.Build;
-@@ -114,6 +123,7 @@ import com.android.internal.logging.UiEventLogger;
+@@ -113,6 +122,7 @@ import com.android.internal.logging.UiEventLogger;
  import com.android.internal.logging.nano.MetricsProto.MetricsEvent;
  import com.android.internal.util.EmergencyAffordanceManager;
  import com.android.internal.util.ScreenshotHelper;
@@ -212,17 +212,17 @@ index 3a2c00ccd..5e0cd1f81 100644
  import com.android.internal.widget.LockPatternUtils;
  import com.android.keyguard.KeyguardUpdateMonitor;
  import com.android.systemui.Flags;
-@@ -165,6 +175,9 @@ import dagger.assisted.Assisted;
- import dagger.assisted.AssistedFactory;
+@@ -168,6 +178,9 @@ import dagger.assisted.AssistedFactory;
  import dagger.assisted.AssistedInject;
  
+ import java.io.File;
 +import lineageos.app.LineageGlobalActions;
 +import lineageos.providers.LineageSettings;
 +
  
  import java.util.ArrayList;
  import java.util.Arrays;
-@@ -286,6 +299,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -292,6 +305,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
      private final EmergencyAffordanceManager mEmergencyAffordanceManager;
      @NonNull
      private final ScreenshotHelper mScreenshotHelper;
@@ -231,7 +231,7 @@ index 3a2c00ccd..5e0cd1f81 100644
  
      // Used for RingerModeTracker
      private final LifecycleRegistry mLifecycle = new LifecycleRegistry(this);
-@@ -298,6 +313,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -304,6 +319,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
      final ArrayList<Action> mPowerItems = new ArrayList<>();
      @VisibleForTesting
      final ArrayList<Action> mRestartItems = new ArrayList<>();
@@ -240,7 +240,7 @@ index 3a2c00ccd..5e0cd1f81 100644
  
      @NonNull
      private Handler mMainHandler;
-@@ -313,6 +330,18 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -319,6 +336,18 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
      private MyOverflowAdapter mOverflowAdapter;
      private MyPowerOptionsAdapter mPowerAdapter;
      private MyRestartOptionsAdapter mRestartAdapter;
@@ -259,7 +259,7 @@ index 3a2c00ccd..5e0cd1f81 100644
  
      private boolean mKeyguardShowing = false;
      private boolean mDeviceProvisioned = false;
-@@ -536,6 +565,11 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -529,6 +558,11 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
  
          mEmergencyAffordanceManager = emergencyAffordanceManager;
          mScreenshotHelper = screenshotHelper;
@@ -271,7 +271,7 @@ index 3a2c00ccd..5e0cd1f81 100644
  
          mConfigurationController.addCallback(this);
      }
-@@ -548,12 +582,31 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -541,6 +575,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
          mTelephonyListenerManager.removeServiceStateListener(mPhoneStateListener);
          mGlobalSettings.unregisterContentObserverAsync(mAirplaneModeObserver);
          mGlobalSettings.unregisterContentObserverAsync(mGlobalActionsTimeoutObserver);
@@ -279,6 +279,7 @@ index 3a2c00ccd..5e0cd1f81 100644
          mConfigurationController.removeCallback(this);
          if (mShowSilentToggle) {
              mRingerModeTracker.getRingerMode().removeObservers(this);
+@@ -554,6 +589,24 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
          }
      }
  
@@ -303,7 +304,7 @@ index 3a2c00ccd..5e0cd1f81 100644
      /**
       * Show the global actions dialog (creating if necessary) or hide it if it's already showing.
       *
-@@ -712,8 +765,17 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -707,8 +760,17 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
          mOverflowItems.clear();
          mPowerItems.clear();
          mRestartItems.clear();
@@ -322,7 +323,7 @@ index 3a2c00ccd..5e0cd1f81 100644
          String[] restartActions = getRestartActions();
  
          ShutDownAction shutdownAction = new ShutDownAction();
-@@ -779,8 +841,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -774,8 +836,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                      }
                      break;
                  case USERS:
@@ -334,7 +335,7 @@ index 3a2c00ccd..5e0cd1f81 100644
                      }
                      break;
                  case SETTINGS:
-@@ -865,6 +928,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -860,6 +923,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
          mOverflowAdapter = new MyOverflowAdapter();
          mPowerAdapter = new MyPowerOptionsAdapter();
          mRestartAdapter = new MyRestartOptionsAdapter();
@@ -342,7 +343,7 @@ index 3a2c00ccd..5e0cd1f81 100644
      }
  
  
-@@ -906,6 +970,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -901,6 +965,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                  mOverflowAdapter,
                  mPowerAdapter,
                  mRestartAdapter,
@@ -350,7 +351,7 @@ index 3a2c00ccd..5e0cd1f81 100644
                  mStatusBarWindowControllerStore.forDisplay(context.getDisplayId()),
                  mKeyguardShowing,
                  this::onRefresh,
-@@ -1276,14 +1341,13 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -1280,14 +1345,13 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
      }
  
      @VisibleForTesting
@@ -367,7 +368,7 @@ index 3a2c00ccd..5e0cd1f81 100644
              // Add a little delay before executing, to give the
              // dialog a chance to go away before it takes a
              // screenshot.
-@@ -1291,7 +1355,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -1295,7 +1359,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
              mHandler.postDelayed(new Runnable() {
                  @Override
                  public void run() {
@@ -376,7 +377,7 @@ index 3a2c00ccd..5e0cd1f81 100644
                      mMetricsLogger.action(MetricsEvent.ACTION_SCREENSHOT_POWER_MENU);
                      mUiEventLogger.log(GlobalActionsEvent.GA_SCREENSHOT_PRESS);
                  }
-@@ -1299,26 +1363,26 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -1303,26 +1367,26 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
          }
  
          @Override
@@ -414,7 +415,7 @@ index 3a2c00ccd..5e0cd1f81 100644
      }
  
      @VisibleForTesting
-@@ -1688,10 +1752,18 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -1702,10 +1766,18 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                  if (user.isUiSwitchableHumanUser()) {
                      boolean isCurrentUser = currentUser == null
                              ? user.id == 0 : (currentUser.id == user.id);
@@ -436,7 +437,7 @@ index 3a2c00ccd..5e0cd1f81 100644
                              (user.name != null ? user.name : "Primary")
                                      + (isCurrentUser ? " \u2714" : "")) {
                          public void onPress() {
-@@ -1710,12 +1782,34 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -1724,12 +1796,34 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                              return false;
                          }
                      };
@@ -471,7 +472,7 @@ index 3a2c00ccd..5e0cd1f81 100644
      private void prepareDialog() {
          refreshSilentMode();
          mAirplaneModeOn.updateState(mAirplaneState);
-@@ -1907,7 +2001,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -1930,7 +2024,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                  if (mDelegate != null) {
                      // don't dismiss the dialog if we're opening the power options menu
                      if (!(item instanceof PowerOptionsAction)
@@ -481,7 +482,7 @@ index 3a2c00ccd..5e0cd1f81 100644
                          // Usually clicking an item shuts down the phone, locks, or starts an
                          // activity. We don't want to animate back into the power button when that
                          // happens, so we disable the dialog animation before dismissing.
-@@ -2020,6 +2115,32 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -2041,6 +2136,32 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
          }
      }
  
@@ -514,7 +515,7 @@ index 3a2c00ccd..5e0cd1f81 100644
      /**
       * The adapter used for items in the power options menu, triggered by the PowerOptionsAction.
       */
-@@ -2203,8 +2324,14 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -2224,8 +2345,14 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
              return true;
          }
  
@@ -531,7 +532,7 @@ index 3a2c00ccd..5e0cd1f81 100644
          }
  
          public abstract void onPress();
-@@ -2377,11 +2504,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -2398,11 +2525,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                  LayoutInflater inflater) {
              willCreate();
  
@@ -545,7 +546,7 @@ index 3a2c00ccd..5e0cd1f81 100644
  
              ImageView icon = v.findViewById(R.id.icon);
              TextView messageView = v.findViewById(R.id.message);
-@@ -2442,8 +2567,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -2463,8 +2588,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
      private class AirplaneModeAction extends ToggleAction {
          AirplaneModeAction() {
              super(
@@ -556,7 +557,7 @@ index 3a2c00ccd..5e0cd1f81 100644
                      R.string.global_actions_toggle_airplane_mode,
                      R.string.global_actions_airplane_mode_on_status,
                      R.string.global_actions_airplane_mode_off_status);
-@@ -2628,9 +2753,15 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -2649,9 +2774,15 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                              serviceState.getState() == ServiceState.STATE_POWER_OFF;
                      mAirplaneState = inAirplaneMode ? ToggleState.On : ToggleState.Off;
                      mAirplaneModeOn.updateState(mAirplaneState);
@@ -575,7 +576,7 @@ index 3a2c00ccd..5e0cd1f81 100644
                  }
              };
  
-@@ -2672,14 +2803,22 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -2693,14 +2824,22 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
      }
  
      private void onAirplaneModeChanged() {
@@ -600,7 +601,7 @@ index 3a2c00ccd..5e0cd1f81 100644
      }
  
      private void onGlobalActionsTimeoutChanged() {
-@@ -2704,6 +2843,24 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -2725,6 +2864,24 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
          }
      }
  
@@ -625,7 +626,7 @@ index 3a2c00ccd..5e0cd1f81 100644
      @NonNull
      @Override
      public Lifecycle getLifecycle() {
-@@ -2725,6 +2882,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -2746,6 +2903,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
          @NonNull
          private final MyRestartOptionsAdapter mRestartOptionsAdapter;
          @NonNull
@@ -634,7 +635,7 @@ index 3a2c00ccd..5e0cd1f81 100644
          private final StatusBarWindowController mStatusBarWindowController;
          private final boolean mKeyguardShowing;
          @NonNull
-@@ -2771,6 +2930,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -2792,6 +2951,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
          @Nullable
          private Dialog mRestartOptionsDialog;
          @Nullable
@@ -642,8 +643,8 @@ index 3a2c00ccd..5e0cd1f81 100644
 +        @Nullable
          private ListPopupWindow mOverflowPopup;
          private float mInitialWindowDimAmount;
- 
-@@ -2831,6 +2992,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+         private final boolean mShowBlur;
+@@ -2854,6 +3015,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                  @Assisted @NonNull MyOverflowAdapter overflowAdapter,
                  @Assisted @NonNull MyPowerOptionsAdapter powerAdapter,
                  @Assisted @NonNull MyRestartOptionsAdapter restartAdapter,
@@ -651,7 +652,7 @@ index 3a2c00ccd..5e0cd1f81 100644
                  @Assisted @NonNull StatusBarWindowController statusBarWindowController,
                  @Assisted boolean keyguardShowing,
                  @Assisted("onRefreshCallback") @NonNull Runnable onRefreshCallback,
-@@ -2853,6 +3015,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -2876,6 +3038,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
              mOverflowAdapter = overflowAdapter;
              mPowerOptionsAdapter = powerAdapter;
              mRestartOptionsAdapter = restartAdapter;
@@ -659,7 +660,7 @@ index 3a2c00ccd..5e0cd1f81 100644
              mStatusBarWindowController = statusBarWindowController;
              mKeyguardShowing = keyguardShowing;
              mOnRefreshCallback = onRefreshCallback;
-@@ -2964,6 +3127,11 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -2992,6 +3155,11 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
              mGlobalActionsLayout.updateList();
          }
  
@@ -671,7 +672,7 @@ index 3a2c00ccd..5e0cd1f81 100644
          private void showPowerOverflowMenu(@NonNull SystemUIDialog dialog) {
              mOverflowPopup = createPowerOverflowPopup(dialog);
              mOverflowPopup.show();
-@@ -3285,6 +3453,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -3402,6 +3570,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
              dismissOverflow();
              dismissPowerOptions();
              dismissRestartOptions();
@@ -679,7 +680,7 @@ index 3a2c00ccd..5e0cd1f81 100644
              mTopUiController.setRequestTopUi(false, TAG);
          }
  
-@@ -3306,6 +3475,12 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -3423,6 +3592,12 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
              }
          }
  
@@ -692,7 +693,7 @@ index 3a2c00ccd..5e0cd1f81 100644
          @Override
          public void onColorsChanged(ColorExtractor extractor, int which) {
              if (mCurrentDialog == null) {
-@@ -3331,6 +3506,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -3448,6 +3623,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
              dismissOverflow();
              dismissPowerOptions();
              dismissRestartOptions();
@@ -700,7 +701,7 @@ index 3a2c00ccd..5e0cd1f81 100644
  
              // Update the list as the max number of items per row has probably changed.
              mGlobalActionsLayout.updateList();
-@@ -3350,6 +3526,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -3467,6 +3643,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                      @NonNull MyOverflowAdapter overflowAdapter,
                      @NonNull MyPowerOptionsAdapter powerAdapter,
                      @NonNull MyRestartOptionsAdapter restartAdapter,
@@ -709,10 +710,10 @@ index 3a2c00ccd..5e0cd1f81 100644
                      boolean keyguardShowing,
                      @Assisted("onRefreshCallback") @NonNull Runnable onRefreshCallback,
 diff --git a/packages/SystemUI/tests/src/com/android/systemui/globalactions/GlobalActionsDialogLiteTest.java b/packages/SystemUI/tests/src/com/android/systemui/globalactions/GlobalActionsDialogLiteTest.java
-index 9d656e8a4..31e4303f2 100644
+index ca7fa7f84..db5e177ff 100644
 --- a/packages/SystemUI/tests/src/com/android/systemui/globalactions/GlobalActionsDialogLiteTest.java
 +++ b/packages/SystemUI/tests/src/com/android/systemui/globalactions/GlobalActionsDialogLiteTest.java
-@@ -55,7 +55,6 @@ import android.view.IWindowManager;
+@@ -66,7 +66,6 @@ import android.view.IWindowManager;
  import android.view.MotionEvent;
  import android.view.View;
  import android.view.ViewGroup;
@@ -720,7 +721,7 @@ index 9d656e8a4..31e4303f2 100644
  import android.view.accessibility.AccessibilityNodeInfo;
  import android.widget.Button;
  import android.widget.ImageView;
-@@ -491,30 +490,6 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
+@@ -550,30 +549,6 @@ public class GlobalActionsDialogLiteTest extends SysuiTestCase {
          verifyLogPosted(GlobalActionsEvent.GA_SCREENSHOT_PRESS, 0 /* position */);
      }
  
@@ -749,8 +750,8 @@ index 9d656e8a4..31e4303f2 100644
 -    }
 -
      @Test
-     public void testCreateActionItems_lockdownEnabled_doesShowLockdown()
-             throws InterruptedException {
+     public void testLogoutActionString_guestUser() {
+         setMaxShownPowerItems(1);
 -- 
-2.56.0
+2.56.1
 

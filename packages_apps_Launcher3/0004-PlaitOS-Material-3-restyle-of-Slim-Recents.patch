@@ -1,7 +1,7 @@
-From 2fb0e15c0c5d198ea42513614d27cd68d0e9bd73 Mon Sep 17 00:00:00 2001
+From 385f1fb6ad8e700d459efaf99b239a86669064e2 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sun, 15 Nov 2026 10:08:45 -0600
-Subject: [PATCH 04/15] PlaitOS: Material 3 restyle of Slim Recents
+Subject: [PATCH] PlaitOS: Material 3 restyle of Slim Recents
 
 Bring the look of Slim Recents up to current Android (Material 3 /
 Material You), keeping how it works:
@@ -1776,5 +1776,5 @@ index 9e68997..e47f666 100644
  
  
 -- 
-2.56.0
+2.56.1
 

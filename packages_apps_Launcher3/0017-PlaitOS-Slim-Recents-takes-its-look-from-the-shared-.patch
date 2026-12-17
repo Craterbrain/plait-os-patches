@@ -1,4 +1,4 @@
-From 1b9213e6d5a3a7f300c9eadcd33db921477dcdda Mon Sep 17 00:00:00 2001
+From bd1bd9f6020ebdf99ab6a75027714a801cf0628f Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Fri, 11 Dec 2026 11:18:51 -0600
 Subject: [PATCH] PlaitOS: Slim Recents takes its look from the shared
@@ -40,10 +40,10 @@ Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
  create mode 100644 slimrecent/res/values/plait_icons.xml
 
 diff --git a/Android.bp b/Android.bp
-index 23bce00..4670803 100644
+index ba8047f..15754c9 100644
 --- a/Android.bp
 +++ b/Android.bp
-@@ -422,6 +422,8 @@ android_library {
+@@ -216,6 +216,8 @@ android_library {
          "lottie",
          "SystemUISharedLib",
          "SettingsLibSettingsTheme",

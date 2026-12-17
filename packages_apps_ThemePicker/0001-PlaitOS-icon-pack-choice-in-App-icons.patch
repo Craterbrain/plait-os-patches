@@ -1,4 +1,4 @@
-From ac628fe2abae4d244e64484e4fa47b953126e2fd Mon Sep 17 00:00:00 2001
+From 129ba1faf9c6d2acd33d927880bc28ed38959d36 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sun, 15 Nov 2026 14:53:06 -0600
 Subject: [PATCH] PlaitOS: icon pack choice in App icons
@@ -14,16 +14,16 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01WNZzm3ssZ7eH5QDg4P9AiP
 ---
  AndroidManifest.xml                           |  25 ++++
- res/layout/floating_sheet_app_icon.xml        |  25 ++++
+ res/layout/floating_sheet_app_icon.xml        |  24 ++++
  res/values/plait_strings.xml                  |  10 ++
  .../ui/binder/AppIconFloatingSheetBinder.kt   |  10 ++
  .../icon/ui/binder/PlaitIconPackBinder.kt     | 132 ++++++++++++++++++
- 5 files changed, 202 insertions(+)
+ 5 files changed, 201 insertions(+)
  create mode 100644 res/values/plait_strings.xml
  create mode 100644 src/com/android/customization/picker/icon/ui/binder/PlaitIconPackBinder.kt
 
 diff --git a/AndroidManifest.xml b/AndroidManifest.xml
-index 58ddb48..6480d4a 100755
+index 81897b2..d92249c 100755
 --- a/AndroidManifest.xml
 +++ b/AndroidManifest.xml
 @@ -61,6 +61,31 @@
@@ -59,14 +59,13 @@ index 58ddb48..6480d4a 100755
  
      <application
 diff --git a/res/layout/floating_sheet_app_icon.xml b/res/layout/floating_sheet_app_icon.xml
-index 07d4a34..fdd1f82 100644
+index e21570a..95f9c1e 100644
 --- a/res/layout/floating_sheet_app_icon.xml
 +++ b/res/layout/floating_sheet_app_icon.xml
-@@ -145,6 +145,31 @@
-                     app:layout_constraintEnd_toEndOf="parent"
-                     android:theme="@style/Theme.Material3.DynamicColors.DayNight" />
-             </androidx.constraintlayout.widget.ConstraintLayout>
-+
+@@ -96,6 +96,30 @@
+                     android:clipChildren="false" />
+             </FrameLayout>
+ 
 +            <!-- PlaitOS: the system-wide icon pack -->
 +            <LinearLayout
 +                android:id="@+id/plait_icon_pack_entry"
@@ -111,11 +110,11 @@ index 0000000..b4282e2
 +    <string name="plait_icon_pack_get_more">Install an icon pack app to see it here</string>
 +</resources>
 diff --git a/src/com/android/customization/picker/icon/ui/binder/AppIconFloatingSheetBinder.kt b/src/com/android/customization/picker/icon/ui/binder/AppIconFloatingSheetBinder.kt
-index 67c38ce..e9a7818 100644
+index d0c6927..c8a5bd7 100644
 --- a/src/com/android/customization/picker/icon/ui/binder/AppIconFloatingSheetBinder.kt
 +++ b/src/com/android/customization/picker/icon/ui/binder/AppIconFloatingSheetBinder.kt
-@@ -148,6 +148,16 @@ object AppIconFloatingSheetBinder {
-         val themedIconBetaLabel = view.requireViewById<TextView>(R.id.themed_icon_beta_title)
+@@ -146,6 +146,16 @@ object AppIconFloatingSheetBinder {
+ 
          val showAppLabelsTitle = view.requireViewById<TextView>(R.id.show_app_labels_title)
          val showAppLabelsSwitch = view.requireViewById<MaterialSwitch>(R.id.show_app_labels_switch)
 +        // PlaitOS: the system-wide icon pack row (in the shape tab, below themed icons)
@@ -270,5 +269,5 @@ index 0000000..b10260e
 +    }
 +}
 -- 
-2.56.0
+2.56.1
 

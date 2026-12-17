@@ -1,7 +1,7 @@
-From 8971c66881ed09d75090672573b0385a3519fe02 Mon Sep 17 00:00:00 2001
+From 7973cf55e59a780933bab97dc40b731d26cbfd1e Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sat, 14 Nov 2026 22:12:07 -0600
-Subject: [PATCH 51/78] PlaitOS: adapt always-on display schedule to GrapheneOS
+Subject: [PATCH] PlaitOS: adapt always-on display schedule to GrapheneOS
 
 - Keys are Settings.Secure plait_doze_always_on_auto_mode (0 off, the
   default) and plait_doze_always_on_auto_time instead of new Settings API
@@ -232,5 +232,5 @@ index f30ddc1b7..bef8479f3 100644
      }
  }
 -- 
-2.56.0
+2.56.1
 

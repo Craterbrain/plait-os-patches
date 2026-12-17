@@ -1,8 +1,8 @@
-From 2c9d99c4b156e0f9f7f28a3f23b2b6f42663fccc Mon Sep 17 00:00:00 2001
+From 8d85ba1c40f2666e871600d98ae50e8e90b56518 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Fri, 20 Nov 2026 22:39:31 -0600
-Subject: [PATCH 89/91] PlaitOS: volume wake, home double-tap action, music
- player on headset
+Subject: [PATCH] PlaitOS: volume wake, home double-tap action, music player on
+ headset
 
 Volume keys wake the screen (plait_volume_wake_screen), home gets a double-tap action
 from the same list as the long presses (plait_home_double_tap_action), and a wired or
@@ -17,10 +17,10 @@ Claude-Session: https://claude.ai/code/session_01WNZzm3UdaCB3bu67ZPQkVe
  2 files changed, 72 insertions(+), 1 deletion(-)
 
 diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-index 7a1890184..f21498de7 100644
+index 5a369a938..ce2a62a3f 100644
 --- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
 +++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-@@ -415,6 +415,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -423,6 +423,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
      private static final String PLAIT_TORCH_LONG_PRESS_POWER_TIMEOUT = "plait_torch_long_press_power_timeout";
      private static final String PLAIT_VOLUME_ANSWER_CALL = "plait_volume_answer_call";
      private static final String PLAIT_HOME_ANSWER_CALL = "plait_home_answer_call";
@@ -29,17 +29,17 @@ index 7a1890184..f21498de7 100644
  
      private static final String ACTION_TORCH_OFF =
              "com.android.server.policy.PhoneWindowManager.ACTION_TORCH_OFF";
-@@ -641,6 +643,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -658,6 +660,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
  
      boolean mVolumeAnswerCall;
  
 +    // Whether the volume keys wake the screen (Settings.System plait_volume_wake_screen)
 +    boolean mWakeOnVolumeKeyPress;
 +
+     @TrackedField(proto = KEYGUARD_OCCLUDED_PENDING)
      private boolean mPendingKeyguardOccluded;
  
-     Intent mHomeIntent;
-@@ -744,6 +749,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -765,6 +770,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
      // Navigation bar key actions chosen in Plait Settings (NOTHING = stock behavior)
      private PlaitKeyActions.Action mHomeLongPressAction = PlaitKeyActions.Action.NOTHING;
      private PlaitKeyActions.Action mBackLongPressAction = PlaitKeyActions.Action.NOTHING;
@@ -47,7 +47,7 @@ index 7a1890184..f21498de7 100644
      private PlaitKeyActions.Action mRecentsLongPressAction = PlaitKeyActions.Action.NOTHING;
  
      // Created in systemBooted(); null before that, so volume keys behave normally during boot
-@@ -991,12 +997,18 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -1012,12 +1018,18 @@ public class PhoneWindowManager implements WindowManagerPolicy {
              resolver.registerContentObserver(Settings.System.getUriFor(
                      PLAIT_VOLUME_ANSWER_CALL), false, this,
                      UserHandle.USER_ALL);
@@ -66,7 +66,7 @@ index 7a1890184..f21498de7 100644
              resolver.registerContentObserver(Settings.System.getUriFor(
                      PlaitKeyActions.RECENTS_LONG_PRESS), false, this,
                      UserHandle.USER_ALL);
-@@ -2309,6 +2321,13 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -2302,6 +2314,13 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                  }
  
                  // Delay handling home if a double-tap is possible.
@@ -80,7 +80,7 @@ index 7a1890184..f21498de7 100644
                  if (mDoubleTapOnHomeBehavior != DOUBLE_TAP_HOME_NOTHING) {
                      // For the picture-in-picture menu, only add the delay if a pip is there.
                      if (mDoubleTapOnHomeBehavior != DOUBLE_TAP_HOME_PIP_MENU
-@@ -2374,6 +2393,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -2367,6 +2386,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
              if (mHomeConsumed) {
                  return;
              }
@@ -92,7 +92,7 @@ index 7a1890184..f21498de7 100644
              switch (mDoubleTapOnHomeBehavior) {
                  case DOUBLE_TAP_HOME_RECENT_SYSTEM_UI:
                      if (!isKeyEventForCurrentUser(
-@@ -2734,6 +2758,33 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -2730,6 +2754,33 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          filter.addAction(ACTION_TORCH_OFF);
          mContext.registerReceiver(torchReceiver, filter);
  
@@ -126,7 +126,7 @@ index 7a1890184..f21498de7 100644
          mVibrator = (Vibrator) mContext.getSystemService(Context.VIBRATOR_SERVICE);
  
          mGlobalKeyManager = new GlobalKeyManager(mContext);
-@@ -3249,10 +3300,14 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -3242,10 +3293,14 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                      UserHandle.USER_CURRENT);
              mVolumeAnswerCall = Settings.System.getIntForUser(resolver,
                      PLAIT_VOLUME_ANSWER_CALL, 0, UserHandle.USER_CURRENT) == 1;
@@ -141,17 +141,17 @@ index 7a1890184..f21498de7 100644
              mRecentsLongPressAction = PlaitKeyActions.Action.fromSettings(resolver,
                      PlaitKeyActions.RECENTS_LONG_PRESS);
  
-@@ -4693,7 +4748,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -4791,7 +4846,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          final int keyCode = event.getKeyCode();
          final boolean down = event.getAction() == KeyEvent.ACTION_DOWN;
-         boolean isWakeKey = (policyFlags & WindowManagerPolicy.FLAG_WAKE) != 0
+         boolean isWakeKey = (policyFlags & WindowManagerPolicyConstants.FLAG_WAKE) != 0
 -                || event.isWakeKey();
 +                || event.isWakeKey()
 +                || (mWakeOnVolumeKeyPress && isVolumeKey(keyCode));
-         boolean isKeyGestureTriggered = (policyFlags & FLAG_KEY_GESTURE_TRIGGERED) != 0;
- 
-         // There are key events that perform the operation as the current user,
-@@ -4894,6 +4950,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         boolean isKeyGestureTriggered =
+                 (policyFlags & WindowManagerPolicyConstants.FLAG_KEY_GESTURE_TRIGGERED) != 0;
+         // Events with unknown target display should fallback to the top focused display, except
+@@ -5001,6 +5057,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
              case KeyEvent.KEYCODE_VOLUME_DOWN:
              case KeyEvent.KEYCODE_VOLUME_UP:
              case KeyEvent.KEYCODE_VOLUME_MUTE: {
@@ -162,7 +162,7 @@ index 7a1890184..f21498de7 100644
                  int gestureType = keyCode == KEYCODE_VOLUME_DOWN
                          ? KeyGestureEvent.KEY_GESTURE_TYPE_VOLUME_DOWN
                          : keyCode == KEYCODE_VOLUME_UP
-@@ -5345,6 +5405,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -5486,6 +5546,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
       * We reserve all power management keys for the system since they require
       * very careful handling.
       */
@@ -174,7 +174,7 @@ index 7a1890184..f21498de7 100644
      private static boolean isValidGlobalKey(int keyCode) {
          switch (keyCode) {
              case KeyEvent.KEYCODE_POWER:
-@@ -5365,6 +5430,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -5506,6 +5571,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
       */
      private boolean isWakeKeyWhenScreenOff(int keyCode) {
          switch (keyCode) {
@@ -199,5 +199,5 @@ index b89512ac9..97a26b195 100644
  
      /** Order is the stored value: append only. */
 -- 
-2.56.0
+2.56.1
 

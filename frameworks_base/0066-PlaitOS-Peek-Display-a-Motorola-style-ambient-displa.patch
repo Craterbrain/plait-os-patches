@@ -1,7 +1,7 @@
-From 3a693b3b76d8f58d166f72aedc7a77547abe0483 Mon Sep 17 00:00:00 2001
+From cd6055c65c242abef8bc11aae6c86a31523b69ea Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sat, 14 Nov 2026 22:51:45 -0600
-Subject: [PATCH 66/78] PlaitOS: Peek Display, a Motorola-style ambient display
+Subject: [PATCH] PlaitOS: Peek Display, a Motorola-style ambient display
 
 New SystemUI feature (design: plait-os docs/peek-display-design.md), off
 unless Settings.Secure plait_peek_display is 1:
@@ -56,10 +56,10 @@ index ec5ac7001..5bb1ef4c0 100644
 +    <string name="plait_peek_release_to_dismiss">Release to dismiss</string>
  </resources>
 diff --git a/packages/SystemUI/src/com/android/systemui/dagger/SystemUICoreStartableModule.kt b/packages/SystemUI/src/com/android/systemui/dagger/SystemUICoreStartableModule.kt
-index 3190d08f6..312746e9d 100644
+index 90d4efcf8..8fb0359f9 100644
 --- a/packages/SystemUI/src/com/android/systemui/dagger/SystemUICoreStartableModule.kt
 +++ b/packages/SystemUI/src/com/android/systemui/dagger/SystemUICoreStartableModule.kt
-@@ -49,6 +49,7 @@ import com.android.systemui.media.taptotransfer.MediaTttCommandLineHelper
+@@ -51,6 +51,7 @@ import com.android.systemui.media.taptotransfer.MediaTttCommandLineHelper
  import com.android.systemui.media.taptotransfer.receiver.MediaTttChipControllerReceiver
  import com.android.systemui.media.taptotransfer.sender.MediaTttSenderCoordinator
  import com.android.systemui.mediaprojection.taskswitcher.MediaProjectionTaskSwitcherCoreStartable
@@ -67,7 +67,7 @@ index 3190d08f6..312746e9d 100644
  import com.android.systemui.shortcut.ShortcutKeyDispatcher
  import com.android.systemui.smartpixel.ui.SmartPixelManager
  import com.android.systemui.statusbar.ImmersiveModeConfirmation
-@@ -337,4 +338,10 @@ abstract class SystemUICoreStartableModule {
+@@ -350,4 +351,10 @@ abstract class SystemUICoreStartableModule {
      abstract fun bindSmartPixelManager(
          impl: SmartPixelManager
      ): CoreStartable
@@ -742,10 +742,10 @@ index 000000000..6df5e6cdb
 +private val SLIDE_DISTANCE = 72.dp
 +private const val MAX_SHIFT_DP = 12
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeServiceHost.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeServiceHost.java
-index d51220de2..a3fac5723 100644
+index a74f171c9..72b3735d7 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeServiceHost.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeServiceHost.java
-@@ -304,6 +304,21 @@ public final class DozeServiceHost implements DozeHost {
+@@ -305,6 +305,21 @@ public final class DozeServiceHost implements DozeHost {
          mStatusBarStateController.setIsDozing(dozing);
      }
  
@@ -767,7 +767,7 @@ index d51220de2..a3fac5723 100644
      @Override
      public void pulseWhileDozing(@NonNull PulseCallback callback, int reason) {
          if (reason == DozeLog.PULSE_REASON_SENSOR_LONG_PRESS) {
-@@ -328,12 +343,18 @@ public final class DozeServiceHost implements DozeHost {
+@@ -329,12 +344,18 @@ public final class DozeServiceHost implements DozeHost {
              public void onPulseStarted() {
                  callback.onPulseStarted(); // requestState(DozeMachine.State.DOZE_PULSING)
                  mCentralSurfaces.updateNotificationPanelTouchState();
@@ -787,5 +787,5 @@ index d51220de2..a3fac5723 100644
                  mCentralSurfaces.updateNotificationPanelTouchState();
                  if (mScrimController != null) {
 -- 
-2.56.0
+2.56.1
 

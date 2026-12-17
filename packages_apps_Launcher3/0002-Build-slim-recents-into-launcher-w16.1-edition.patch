@@ -1,7 +1,7 @@
-From fdeaaff4b07d92d1c67742225b3bda3e4bc9fc06 Mon Sep 17 00:00:00 2001
+From d7f41ece2f0f9a6589d2c16d7b778d21d2c530cc Mon Sep 17 00:00:00 2001
 From: SpiritCroc <dev@spiritcroc.de>
 Date: Sat, 12 Jul 2025 16:24:09 +0200
-Subject: [PATCH 02/15] Build slim recents into launcher, w16.1 edition
+Subject: [PATCH] Build slim recents into launcher, w16.1 edition
 
 Change-Id: Id2b714e86e633a8f7d43d2e7c2126229c1f7fac4
 [Craterbrain: applied by hand to GrapheneOS Launcher3 (Android 17).
@@ -13,18 +13,18 @@ Original: https://github.com/AICP/packages_apps_Launcher3/commit/e2530ecc53c27a2
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01WNZzm3ssZ7eH5QDg4P9AiP
 ---
- Android.bp                                    |  6 +-
- quickstep/AndroidManifest.xml                 |  4 ++
+ Android.bp                                    |  4 ++
+ AndroidManifest-common.xml                    |  2 +
  .../quickstep/AicpOverviewCommandHelper.kt    | 67 +++++++++++++++++++
  .../quickstep/OverviewCommandHelper.kt        | 11 +++
- 4 files changed, 87 insertions(+), 1 deletion(-)
+ 4 files changed, 84 insertions(+)
  create mode 100644 quickstep/src/com/android/quickstep/AicpOverviewCommandHelper.kt
 
 diff --git a/Android.bp b/Android.bp
-index 3c4b25d..23bce00 100644
+index 9d40c3d..b65fc02 100644
 --- a/Android.bp
 +++ b/Android.bp
-@@ -57,6 +57,8 @@ filegroup {
+@@ -77,6 +77,8 @@ filegroup {
      srcs: [
          "quickstep/src/**/*.kt",
          "quickstep/src/**/*.java",
@@ -33,46 +33,34 @@ index 3c4b25d..23bce00 100644
      ],
      device_common_srcs: [
          ":launcher-quickstep-processed-protolog-src",
-@@ -410,6 +412,7 @@ android_library {
-     srcs: [],
+@@ -160,12 +162,14 @@ android_library {
      resource_dirs: [
+         "res",
          "quickstep/res",
 +        "slimrecent/res",
+         "res-stock",
      ],
      libs: [
          "framework-statsd.stubs.module_lib",
-@@ -520,6 +523,7 @@ java_defaults {
+     ],
      static_libs: [
-         "SystemUI-statsd",
-         "QuickstepResLib",
 +        "androidx.cardview_cardview",
-         // Compose dep
-         "androidx.compose.runtime_runtime",
-     ],
-@@ -578,7 +582,7 @@ android_app {
-         "launcher.quickstep.protolog.pb",
-     ],
- 
--    resource_dirs: ["quickstep/res"],
-+    resource_dirs: ["quickstep/res", "slimrecent/res"],
- 
-     additional_manifests: [
-         "quickstep/AndroidManifest-launcher.xml",
-diff --git a/quickstep/AndroidManifest.xml b/quickstep/AndroidManifest.xml
-index 789e0a5..a148007 100644
---- a/quickstep/AndroidManifest.xml
-+++ b/quickstep/AndroidManifest.xml
-@@ -43,6 +43,10 @@
+         "dynamiccolors",
+         "LauncherPluginLib",
+         "launcher_log_protos_lite",
+diff --git a/AndroidManifest-common.xml b/AndroidManifest-common.xml
+index b910a7a..95c0218 100644
+--- a/AndroidManifest-common.xml
++++ b/AndroidManifest-common.xml
+@@ -80,6 +80,8 @@
+     <uses-permission android:name="android.permission.ALLOW_SLIPPERY_TOUCHES"/>
+     <uses-permission android:name="android.permission.ACCESS_SHORTCUTS"/>
      <uses-permission android:name="android.permission.READ_REMOTE_TASKS"/>
-     <uses-permission android:name="android.permission.REQUEST_TASK_HANDOFF"/>
- 
-+    <!-- Slim recents -->
 +    <uses-permission android:name="android.permission.REORDER_TASKS" />
 +    <uses-permission android:name="android.permission.FORCE_STOP_PACKAGES" />
-+
-     <uses-permission android:name="android.permission.REPORT_UI_LATENCY_STATS"
-                      android:featureFlag="com.android.server.ui_latency_stats.ui_latency_stats_service" />
-     <uses-permission android:name="android.permission.SYSTEM_APPLICATION_OVERLAY" />
+     <uses-permission android:name="android.permission.REQUEST_TASK_HANDOFF"/>
+     <uses-permission android:name="android.permission.DEVICE_POWER"/>
+ 
 diff --git a/quickstep/src/com/android/quickstep/AicpOverviewCommandHelper.kt b/quickstep/src/com/android/quickstep/AicpOverviewCommandHelper.kt
 new file mode 100644
 index 0000000..43c4bfc
@@ -147,10 +135,10 @@ index 0000000..43c4bfc
 +    }
 +}
 diff --git a/quickstep/src/com/android/quickstep/OverviewCommandHelper.kt b/quickstep/src/com/android/quickstep/OverviewCommandHelper.kt
-index 779d413..ee7230b 100644
+index 8bb27ac..cbc100c 100644
 --- a/quickstep/src/com/android/quickstep/OverviewCommandHelper.kt
 +++ b/quickstep/src/com/android/quickstep/OverviewCommandHelper.kt
-@@ -100,6 +100,7 @@ constructor(
+@@ -103,6 +103,7 @@ constructor(
          CoroutineScope(SupervisorJob() + dispatcherProvider.lightweightBackground)
  
      private val commandQueue = ConcurrentLinkedDeque<CommandInfo>()
@@ -158,7 +146,7 @@ index 779d413..ee7230b 100644
  
      /**
       * Index of the TaskView that should be focused when launching Overview. Persisted so that we do
-@@ -227,6 +228,16 @@ constructor(
+@@ -230,6 +231,16 @@ constructor(
      fun executeCommand(command: CommandInfo, onCallbackResult: () -> Unit): Boolean {
          val recentsView = getVisibleRecentsView(command.displayId)
          OverviewCommandHelperProtoLogProxy.logExecutingCommand(command, recentsView)
@@ -176,5 +164,5 @@ index 779d413..ee7230b 100644
              executeWhenRecentsIsVisible(command, recentsView, onCallbackResult)
          } else {
 -- 
-2.56.0
+2.56.1
 

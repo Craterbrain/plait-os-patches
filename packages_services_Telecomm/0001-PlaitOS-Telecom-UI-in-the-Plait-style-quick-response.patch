@@ -1,4 +1,4 @@
-From 64bd1592c58b6475b4267f59864f9e32c6019142 Mon Sep 17 00:00:00 2001
+From 2b7ac57ac1c59c419be3b2aacc86f5aa2d98ee47 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Mon, 7 Dec 2026 18:14:22 -0600
 Subject: [PATCH] PlaitOS: Telecom UI in the Plait style (quick responses,
@@ -12,12 +12,12 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
 ---
  TelecomUi/res/drawable/ps_back.xml            |  14 ++
- TelecomUi/res/values-night/styles.xml         |  14 ++
- TelecomUi/res/values/styles.xml               |  17 +++
+ TelecomUi/res/values-night/styles.xml         |  10 ++
+ TelecomUi/res/values/styles.xml               |  14 ++
  .../telecomui/RespondViaSmsSettings.java      |  36 ++++-
  .../settings/BlockedNumbersActivity.java      |   8 +-
  .../telecomui/settings/SettingsConstants.java | 136 ++++++++++++++++++
- 6 files changed, 211 insertions(+), 14 deletions(-)
+ 6 files changed, 204 insertions(+), 14 deletions(-)
  create mode 100644 TelecomUi/res/drawable/ps_back.xml
 
 diff --git a/TelecomUi/res/drawable/ps_back.xml b/TelecomUi/res/drawable/ps_back.xml
@@ -41,29 +41,22 @@ index 0000000..fe56910
 +    </group>
 +</vector>
 diff --git a/TelecomUi/res/values-night/styles.xml b/TelecomUi/res/values-night/styles.xml
-index e716495..5c9f324 100644
+index 7d77fd9..3639b39 100644
 --- a/TelecomUi/res/values-night/styles.xml
 +++ b/TelecomUi/res/values-night/styles.xml
-@@ -18,6 +18,10 @@
- <resources>
- 
-     <style name="Theme.Telecom.BlockedNumbers" parent="@android:style/Theme.DeviceDefault.Light">
-+    <item name="android:windowActionBarOverlay">false</item>
-+    <item name="android:actionBarSize">56dp</item>
-+    <item name="android:windowBackground">@android:color/system_surface_dark</item>
-+    <item name="android:colorBackground">@android:color/system_surface_dark</item>
-         <item name="android:forceDarkAllowed">true</item>
-         <item name="android:actionBarStyle">@style/TelecomDialerSettingsActionBarStyle</item>
-         <item name="android:windowLightNavigationBar">true</item>
-@@ -72,7 +76,17 @@
+@@ -33,6 +33,10 @@
      </style>
  
-     <style name="CallSettingsWithoutDividerTheme" parent="Theme.Telecom.DialerSettings">
-+    <item name="android:windowActionBarOverlay">false</item>
-+    <item name="android:actionBarSize">56dp</item>
-+    <item name="android:windowBackground">@android:color/system_surface_dark</item>
-+    <item name="android:colorBackground">@android:color/system_surface_dark</item>
-         <item name="android:listDivider">@null</item>
+     <style name="Theme.Telecom.BlockedNumbers" parent="@android:style/Theme.DeviceDefault.Light">
++        <item name="android:windowActionBarOverlay">false</item>
++        <item name="android:actionBarSize">56dp</item>
++        <item name="android:windowBackground">@android:color/system_surface_dark</item>
++        <item name="android:colorBackground">@android:color/system_surface_dark</item>
+         <item name="android:forceDarkAllowed">true</item>
+         <item name="android:actionBarStyle">@style/TelecomDialerSettingsActionBarStyle</item>
+         <item name="android:navigationBarColor">@android:color/transparent</item>
+@@ -47,4 +51,10 @@
+         <item name="android:windowOptOutEdgeToEdgeEnforcement">true</item>
      </style>
  
 +  <color name="plait_title_surface">@android:color/system_surface_dark</color>
@@ -73,33 +66,36 @@ index e716495..5c9f324 100644
 +  <color name="plait_list_group">@android:color/system_surface_container_dark</color>
 +  <color name="plait_list_divider">@android:color/system_outline_variant_dark</color>
  </resources>
-\ No newline at end of file
 diff --git a/TelecomUi/res/values/styles.xml b/TelecomUi/res/values/styles.xml
-index f8904c3..520ccb1 100644
+index 926bc11..0679b4b 100644
 --- a/TelecomUi/res/values/styles.xml
 +++ b/TelecomUi/res/values/styles.xml
-@@ -25,6 +25,10 @@
+@@ -48,6 +48,10 @@
      </style>
  
-   <style name="Theme.Telecom.BlockedNumbers" parent="Theme.Telecom.DialerSettings">
-+    <item name="android:windowActionBarOverlay">false</item>
-+    <item name="android:actionBarSize">56dp</item>
-+    <item name="android:windowBackground">@android:color/system_surface_light</item>
-+    <item name="android:colorBackground">@android:color/system_surface_light</item>
-       <item name="android:listDivider">@null</item>
-       <item name="android:windowContentOverlay">@null</item>
-   </style>
-@@ -65,4 +69,17 @@
-         <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
+     <style name="Theme.Telecom.BlockedNumbers" parent="Theme.Telecom.DialerSettings">
++        <item name="android:windowActionBarOverlay">false</item>
++        <item name="android:actionBarSize">56dp</item>
++        <item name="android:windowBackground">@android:color/system_surface_light</item>
++        <item name="android:colorBackground">@android:color/system_surface_light</item>
+         <item name="android:listDivider">@null</item>
+         <item name="android:windowContentOverlay">@null</item>
+     </style>
+@@ -93,6 +97,10 @@
      </style>
  
-+  <style name="CallSettingsWithoutDividerTheme" parent="android:Theme.DeviceDefault.Light">
-+    <item name="android:windowActionBarOverlay">false</item>
-+    <item name="android:actionBarSize">56dp</item>
-+    <item name="android:windowBackground">@android:color/system_surface_light</item>
-+    <item name="android:colorBackground">@android:color/system_surface_light</item>
-+    <item name="android:listDivider">@null</item>
-+  </style>
+     <style name="CallSettingsWithoutDividerTheme" parent="Theme.Telecom.DialerSettings">
++        <item name="android:windowActionBarOverlay">false</item>
++        <item name="android:actionBarSize">56dp</item>
++        <item name="android:windowBackground">@android:color/system_surface_light</item>
++        <item name="android:colorBackground">@android:color/system_surface_light</item>
+         <item name="android:listDivider">@null</item>
+     </style>
+ 
+@@ -169,4 +177,10 @@
+         <item name="android:textColor">@color/settingslib_materialColorOnSurface</item>
+     </style>
+ 
 +  <color name="plait_title_surface">@android:color/system_surface_light</color>
 +  <color name="plait_title_text">@android:color/system_on_surface_light</color>
 +  <color name="plait_back_tile">@android:color/system_primary_container_light</color>

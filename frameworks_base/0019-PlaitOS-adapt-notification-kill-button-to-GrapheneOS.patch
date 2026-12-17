@@ -1,7 +1,7 @@
-From 4f257c51fa4489d1a33f296e97e657bb22058e2f Mon Sep 17 00:00:00 2001
+From e5fd8af9d21d87cb7ae6c52b6208ca7f8756206c Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sat, 14 Nov 2026 19:21:41 -0600
-Subject: [PATCH 19/78] PlaitOS: adapt notification kill button to GrapheneOS
+Subject: [PATCH] PlaitOS: adapt notification kill button to GrapheneOS
 
 Read the switch from a plain Settings.System key, plait_notification_kill_app_button
 (default off, written by Plait Settings), instead of a new Settings API
@@ -15,10 +15,10 @@ Claude-Session: https://claude.ai/code/session_01WNZzm3ssZ7eH5QDg4P9AiP
  2 files changed, 6 insertions(+), 6 deletions(-)
 
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationConversationInfo.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationConversationInfo.java
-index 98d12a68b..d5043a73c 100644
+index 72d0901ba..0a3446432 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationConversationInfo.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationConversationInfo.java
-@@ -44,7 +44,6 @@ import android.content.Context;
+@@ -45,7 +45,6 @@ import android.content.Context;
  import android.content.DialogInterface;
  import android.content.Intent;
  import android.content.pm.ApplicationInfo;
@@ -26,7 +26,7 @@ index 98d12a68b..d5043a73c 100644
  import android.content.pm.PackageManager;
  import android.content.pm.ShortcutInfo;
  import android.content.pm.ShortcutManager;
-@@ -83,7 +82,6 @@ import com.android.systemui.shade.ShadeController;
+@@ -84,7 +83,6 @@ import com.android.systemui.shade.ShadeController;
  import com.android.systemui.statusbar.notification.NotificationChannelHelper;
  import com.android.systemui.statusbar.notification.collection.EntryAdapter;
  import com.android.systemui.statusbar.notification.stack.StackStateAnimator;
@@ -34,16 +34,16 @@ index 98d12a68b..d5043a73c 100644
  import com.android.systemui.statusbar.phone.SystemUIDialog;
  import com.android.systemui.wmshell.BubblesManager;
  
-@@ -98,6 +96,8 @@ import java.util.List;
+@@ -99,6 +97,8 @@ import java.util.List;
  public class NotificationConversationInfo extends LinearLayout implements
          NotificationGuts.GutsContent {
      private static final String TAG = "ConversationGuts";
 +    /** Settings.System key (written by Plait Settings): show the force stop button. */
 +    private static final String PLAIT_KILL_APP_BUTTON = "plait_notification_kill_app_button";
  
+     private NotificationManager mNotificationManager;
      private INotificationManager mINotificationManager;
-     private ShortcutManager mShortcutManager;
-@@ -323,7 +323,7 @@ public class NotificationConversationInfo extends LinearLayout implements
+@@ -327,7 +327,7 @@ public class NotificationConversationInfo extends LinearLayout implements
          if (killButton != null) {
              boolean killButtonEnabled = Settings.System.getIntForUser(
                      mContext.getContentResolver(),
@@ -53,10 +53,10 @@ index 98d12a68b..d5043a73c 100644
              killButton.setOnClickListener(new View.OnClickListener() {
                  public void onClick(View v) {
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationInfo.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationInfo.java
-index 74e9ff160..5a3379ba1 100644
+index 9f4802a94..2f15e1b0c 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationInfo.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationInfo.java
-@@ -44,7 +44,6 @@ import android.content.DialogInterface;
+@@ -46,7 +46,6 @@ import android.content.DialogInterface;
  import android.content.Intent;
  import android.content.pm.ActivityInfo;
  import android.content.pm.ApplicationInfo;
@@ -64,15 +64,15 @@ index 74e9ff160..5a3379ba1 100644
  import android.content.pm.PackageManager;
  import android.content.pm.ResolveInfo;
  import android.graphics.Typeface;
-@@ -83,7 +82,6 @@ import com.android.systemui.res.R;
+@@ -87,7 +86,6 @@ import com.android.systemui.res.R;
  import com.android.systemui.statusbar.notification.collection.EntryAdapter;
  import com.android.systemui.statusbar.notification.promoted.domain.interactor.PackageDemotionInteractor;
- import com.android.systemui.statusbar.notification.row.icon.NotificationIconStyleProvider;
+ import com.android.systemui.statusbar.notification.stack.shared.HighlightsSectionUi;
 -import com.android.systemui.statusbar.phone.CentralSurfaces;
  import com.android.systemui.statusbar.phone.SystemUIDialog;
  
  import java.lang.annotation.Retention;
-@@ -95,6 +93,8 @@ import java.util.List;
+@@ -99,6 +97,8 @@ import java.util.List;
   */
  public class NotificationInfo extends LinearLayout implements NotificationGuts.GutsContent {
      private static final String TAG = "InfoGuts";
@@ -81,7 +81,7 @@ index 74e9ff160..5a3379ba1 100644
      private int mActualHeight;
  
      private TextView mPriorityDescriptionView;
-@@ -341,7 +341,7 @@ public class NotificationInfo extends LinearLayout implements NotificationGuts.G
+@@ -357,7 +357,7 @@ public class NotificationInfo extends LinearLayout implements NotificationGuts.G
          if (killButton != null) {
              boolean killButtonEnabled = Settings.System.getIntForUser(
                      mContext.getContentResolver(),
@@ -91,5 +91,5 @@ index 74e9ff160..5a3379ba1 100644
              killButton.setOnClickListener(new View.OnClickListener() {
                  public void onClick(View v) {
 -- 
-2.56.0
+2.56.1
 

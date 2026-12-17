@@ -1,7 +1,7 @@
-From 7b016ae4682c2f7fe61338c9758c0d0803376067 Mon Sep 17 00:00:00 2001
+From 66888c15d0f1bee6522e5fead17202a484f8719b Mon Sep 17 00:00:00 2001
 From: ReallySnow <reallysnow233@gmail.com>
 Date: Thu, 19 Jan 2023 09:01:45 +0800
-Subject: [PATCH 04/14] Settings: Add missing icon for media output
+Subject: [PATCH] Settings: Add missing icon for media output
 
 Change-Id: Id4ac89dba079ab46dcb7d97cca7b2c4c8f9fb612
 Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
@@ -15,7 +15,7 @@ Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
 
 diff --git a/res/drawable/ic_media_output.xml b/res/drawable/ic_media_output.xml
 new file mode 100644
-index 0000000..8f1351f
+index 00000000..8f1351f8
 --- /dev/null
 +++ b/res/drawable/ic_media_output.xml
 @@ -0,0 +1,32 @@
@@ -52,7 +52,7 @@ index 0000000..8f1351f
 +        android:fillColor="#000000"/>
 +</vector>
 diff --git a/res/xml/sound_settings.xml b/res/xml/sound_settings.xml
-index 6c66917..ce3fcea 100644
+index eed31a5d..05160ab9 100644
 --- a/res/xml/sound_settings.xml
 +++ b/res/xml/sound_settings.xml
 @@ -37,6 +37,7 @@
@@ -64,5 +64,5 @@ index 6c66917..ce3fcea 100644
              android:dialogTitle="@string/media_output_title"
              android:order="-185"
 -- 
-2.56.0
+2.56.1
 

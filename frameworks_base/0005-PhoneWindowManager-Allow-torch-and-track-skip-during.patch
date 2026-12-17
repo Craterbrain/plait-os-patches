@@ -1,8 +1,8 @@
-From a02e24b7c8e264f5c97d656358a6faa4eb0cc5e1 Mon Sep 17 00:00:00 2001
+From ff22b47f6228097d996638bbb3968724068ca6a3 Mon Sep 17 00:00:00 2001
 From: ezio84 <brabus84@gmail.com>
 Date: Wed, 13 Jun 2018 21:24:55 -0700
-Subject: [PATCH 05/78] PhoneWindowManager: Allow torch and track skip during
- ambient display
+Subject: [PATCH] PhoneWindowManager: Allow torch and track skip during ambient
+ display
 
 This allows long press power button for torch and long press
 volume buttons for track skip to work during ambient display.
@@ -13,24 +13,24 @@ Change-Id: I2463579e056364652b549524bc9775da4fa35b1f
 
 [PlaitOS: ported from LineageOS frameworks_base lineage-24.0]
 ---
- .../server/policy/PhoneWindowManager.java     | 35 +++++++++++++------
- 1 file changed, 25 insertions(+), 10 deletions(-)
+ .../server/policy/PhoneWindowManager.java     | 36 +++++++++++++------
+ 1 file changed, 26 insertions(+), 10 deletions(-)
 
 diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-index d8b328d68..a8b99a214 100644
+index 66d848d21..07db17b2d 100644
 --- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
 +++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-@@ -1147,7 +1147,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -1178,7 +1178,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          if (!handled) {
              if ((event.getFlags() & KeyEvent.FLAG_LONG_PRESS) == 0) {
                  // See if we deferred screen wake because long press power for torch is enabled
 -                if (mResolvedLongPressOnPowerBehavior == LONG_PRESS_POWER_TORCH && !isScreenOn()) {
 +                if (mResolvedLongPressOnPowerBehavior == LONG_PRESS_POWER_TORCH &&
 +                        (!isScreenOn() || isDozeMode())) {
-                     wakeUpFromWakeKey(event);
+                     wakeUpFromWakeKey(event, event.getDisplayId());
                  }
              }
-@@ -1649,11 +1650,24 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -1642,11 +1643,24 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          }
      }
  
@@ -56,10 +56,11 @@ index d8b328d68..a8b99a214 100644
              return LONG_PRESS_POWER_TORCH;
          }
  
-@@ -5178,6 +5192,13 @@ public class PhoneWindowManager implements WindowManagerPolicy {
-             return false;
+@@ -5321,6 +5335,14 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+         if (!isDefaultDisplay && !displayOff) {
+             return true;
          }
- 
++
 +        final boolean isDozing = isDozeMode();
 +
 +        if ((keyCode == KeyEvent.KEYCODE_VOLUME_DOWN || keyCode == KeyEvent.KEYCODE_VOLUME_UP)
@@ -70,7 +71,7 @@ index d8b328d68..a8b99a214 100644
          // Send events to keyguard while the screen is on and it's showing.
          if (isKeyguardShowingAndNotOccluded()) {
              return true;
-@@ -5187,14 +5208,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -5329,14 +5351,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          if (isDefaultDisplay) {
              // Send events to a dozing dream since the dream is in control of the state of the
              // screen.
@@ -86,7 +87,7 @@ index d8b328d68..a8b99a214 100644
 +                return true;
              }
          }
- 
+         // Otherwise, consume events since the user can't see what is being
 -- 
-2.56.0
+2.56.1
 

@@ -1,8 +1,8 @@
-From 4d88bc23e02ca0c9f0bbd01c88eda46acb0f5056 Mon Sep 17 00:00:00 2001
+From 2872db8cfb7f56688a4556f2bc9cf4185f28efaa Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sat, 14 Nov 2026 20:49:07 -0600
-Subject: [PATCH 27/78] PlaitOS: import NetworkTraffic and LineageStatusBarItem
- from lineage-sdk
+Subject: [PATCH] PlaitOS: import NetworkTraffic and LineageStatusBarItem from
+ lineage-sdk
 
 Both live in lineage-sdk (org.lineageos.internal.statusbar), which PlaitOS
 doesn't ship; bring them into SystemUI as com.android.systemui.statusbar with
@@ -22,13 +22,13 @@ Co-authored-by: althafvly <althafvly@gmail.com>
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01WNZzm3ssZ7eH5QDg4P9AiP
 ---
- .../res/drawable/stat_sys_network_traffic_down.xml |  22 +
- .../res/drawable/stat_sys_network_traffic_up.xml   |  22 +
- .../drawable/stat_sys_network_traffic_updown.xml   |  22 +
- packages/SystemUI/res/values/lineage_dimens.xml    |   4 +
- packages/SystemUI/res/values/plait_strings.xml     |   8 +
- .../systemui/statusbar/LineageStatusBarItem.java   |  47 ++
- .../android/systemui/statusbar/NetworkTraffic.java | 564 +++++++++++++++++++++
+ .../stat_sys_network_traffic_down.xml         |  22 +
+ .../drawable/stat_sys_network_traffic_up.xml  |  22 +
+ .../stat_sys_network_traffic_updown.xml       |  22 +
+ .../SystemUI/res/values/lineage_dimens.xml    |   4 +
+ .../SystemUI/res/values/plait_strings.xml     |   8 +
+ .../statusbar/LineageStatusBarItem.java       |  47 ++
+ .../systemui/statusbar/NetworkTraffic.java    | 564 ++++++++++++++++++
  7 files changed, 689 insertions(+)
  create mode 100644 packages/SystemUI/res/drawable/stat_sys_network_traffic_down.xml
  create mode 100644 packages/SystemUI/res/drawable/stat_sys_network_traffic_up.xml
@@ -774,5 +774,5 @@ index 000000000..42e3b3b4f
 +    }
 +}
 -- 
-2.56.0
+2.56.1
 

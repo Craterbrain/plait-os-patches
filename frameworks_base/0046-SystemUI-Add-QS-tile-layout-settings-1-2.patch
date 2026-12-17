@@ -1,7 +1,7 @@
-From 0af5a88c1f285fc76b5909886c98d2137b4dd8bc Mon Sep 17 00:00:00 2001
+From b9fb0bd60ae9073def0148891b857d4266986820 Mon Sep 17 00:00:00 2001
 From: Pranav Vashi <neobuddy89@gmail.com>
 Date: Sun, 28 Aug 2022 14:25:01 +0530
-Subject: [PATCH 46/78] SystemUI: Add QS tile layout settings [1/2]
+Subject: [PATCH] SystemUI: Add QS tile layout settings [1/2]
 
 * Updated for A16 QS Refactor + Split shade layout.
 * Renamed settings since we want to reset this for A15 -> A16 upgrade users.
@@ -451,10 +451,10 @@ index 5f001df7a..3ef5f019c 100644
 +    val defaultRows = quickQuickSettingsRowRepository.defaultRows
  }
 diff --git a/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/PaginatedGridLayout.kt b/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/PaginatedGridLayout.kt
-index b82d25972..0948d999b 100644
+index 660440af2..9eee45cbd 100644
 --- a/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/PaginatedGridLayout.kt
 +++ b/packages/SystemUI/src/com/android/systemui/qs/panels/ui/compose/PaginatedGridLayout.kt
-@@ -78,7 +78,7 @@ constructor(
+@@ -92,7 +92,7 @@ constructor(
                  delegateGridLayout.viewModelFactory.create()
              }
  
@@ -490,5 +490,5 @@ index 55546054e..b1c020f65 100644
          pointerDeviceInteractor.isAnyPointerDeviceConnected.hydratedStateOf(initialValue = false)
  
 -- 
-2.56.0
+2.56.1
 

@@ -1,4 +1,4 @@
-From 4411089fce55d59ee5973eefe80196c6dc8fd95f Mon Sep 17 00:00:00 2001
+From eecde849723b8d643b44b4a6c5a3203e442c0502 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Wed, 18 Nov 2026 17:06:46 -0600
 Subject: [PATCH] PlaitOS: plait_backup can record an app store as the
@@ -104,5 +104,5 @@ index bd3a508e1..646f9b661 100644
          int sessionId = -1;
          try (InputStream in = new ParcelFileDescriptor.AutoCloseInputStream(readEnd)) {
 -- 
-2.56.0
+2.56.1
 

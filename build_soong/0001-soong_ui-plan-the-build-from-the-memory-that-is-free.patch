@@ -1,4 +1,4 @@
-From a85e9f45fbd6b8fbb6d1ed72d1f4bf80ee5e748f Mon Sep 17 00:00:00 2001
+From 2f62283d2ae95dd8b26ad0ab4a3cddde3d24674c Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sun, 15 Nov 2026 20:43:46 -0600
 Subject: [PATCH] soong_ui: plan the build from the memory that is free now
@@ -55,28 +55,28 @@ Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
  create mode 100644 ui/build/memory_budget_test.go
 
 diff --git a/cmd/soong_build/main.go b/cmd/soong_build/main.go
-index 335d3d8..5f69f2f 100644
+index bdbbdd1..43cac3d 100644
 --- a/cmd/soong_build/main.go
 +++ b/cmd/soong_build/main.go
-@@ -329,6 +329,10 @@ func main() {
+@@ -303,6 +303,10 @@ func main() {
  
  	availableEnv := parseAvailableEnv()
  
 +	// PlaitOS: GOGC/GOMEMLIMIT from soong_ui (see shared/gomemory.go). Read without dependency tracking, so a new
 +	// value never re-runs the analysis; soong_ui has already printed what it chose.
-+	shared.ApplyGoMemorySettings(availableEnv)
++	shared.ApplyGoMemorySettings(availableEnv.Entries)
 +
- 	if availableEnv["SOONG_ENFORCE_NO_REANALYSIS"] == "true" {
- 		fmt.Fprintln(os.Stderr, "Reanalysis will run due to build graph or product configuration change.")
- 		os.Exit(1)
+ 	configuration, err := android.NewConfig(cmdlineArgs, availableEnv)
+ 	maybeQuit(err, "")
+ 	if configuration.Getenv("ALLOW_MISSING_DEPENDENCIES") == "true" {
 diff --git a/shared/Android.bp b/shared/Android.bp
-index d5e8614..765fbe1 100644
+index e0e13f7..ae3584f 100644
 --- a/shared/Android.bp
 +++ b/shared/Android.bp
-@@ -10,9 +10,11 @@ bootstrap_go_package {
-         "paths.go",
+@@ -11,9 +11,11 @@ bootstrap_go_package {
          "debug.go",
          "proto.go",
+         "wait_group.go",
 +        "gomemory.go",
      ],
      testSrcs: [
@@ -257,19 +257,19 @@ index 0000000..121a764
 +	}
 +}
 diff --git a/ui/build/Android.bp b/ui/build/Android.bp
-index 03c5f34..0612c6a 100644
+index 4981c98..63fa452 100644
 --- a/ui/build/Android.bp
 +++ b/ui/build/Android.bp
-@@ -58,6 +58,7 @@ bootstrap_go_package {
+@@ -62,6 +62,7 @@ bootstrap_go_package {
          "cipd.go",
          "cleanbuild.go",
          "config.go",
 +        "memory_budget.go",
          "context.go",
-         "staging_snapshot.go",
+         "daemon.go",
          "dumpvars.go",
-@@ -79,6 +80,7 @@ bootstrap_go_package {
-     testSrcs: [
+@@ -84,6 +85,7 @@ bootstrap_go_package {
+         "cipd_test.go",
          "cleanbuild_test.go",
          "config_test.go",
 +        "memory_budget_test.go",
@@ -277,11 +277,11 @@ index 03c5f34..0612c6a 100644
          "proc_sync_test.go",
          "rbe_test.go",
 diff --git a/ui/build/config.go b/ui/build/config.go
-index d2431f3..d6004ab 100644
+index b8cb9c9..014d85b 100644
 --- a/ui/build/config.go
 +++ b/ui/build/config.go
-@@ -144,9 +144,13 @@ type configImpl struct {
- 	enforceNoReanalysis bool
+@@ -183,9 +183,13 @@ type configImpl struct {
+ 	enforceNoEnvChanges bool
  
  	// Autodetected
 -	totalRAM      uint64
@@ -297,7 +297,7 @@ index d2431f3..d6004ab 100644
  
  	brokenDupRules       bool
  	brokenUsesNetwork    bool
-@@ -315,6 +319,7 @@ func newConfig(ctx Context, isDumpVar bool, args ...string) Config {
+@@ -364,6 +368,7 @@ func newConfig(ctx Context, isDumpVar bool, args ...string) Config {
  	ret.keepGoing = 1
  
  	ret.totalRAM = detectTotalRAM(ctx)
@@ -305,7 +305,7 @@ index d2431f3..d6004ab 100644
  	ret.systemCpuInfo, err = metrics.NewCpuInfo(fs.OsFs)
  	if err != nil {
  		ctx.Fatalln("Failed to get cpuinfo:", err)
-@@ -1585,10 +1590,70 @@ func (c *configImpl) SetLogsPrefix(prefix string) {
+@@ -1866,6 +1871,59 @@ func (c *configImpl) SetLogsPrefix(prefix string) {
  	c.logsPrefix = prefix
  }
  
@@ -363,7 +363,10 @@ index d2431f3..d6004ab 100644
 +}
 +
  func (c *configImpl) HighmemParallel() int {
- 	if i, ok := c.environ.GetInt("NINJA_HIGHMEM_NUM_JOBS"); ok {
+ 	return c.memParallel("NINJA_HIGHMEM_NUM_JOBS", false, 8*1024*1024*1024)
+ }
+@@ -1882,6 +1940,13 @@ func (c *configImpl) memParallel(envVar string, ignoreRemote bool, minMemPerPool
+ 	if i, ok := c.environ.GetInt(envVar); ok {
  		return i
  	}
 +	if c.memBudgetKnown && !c.UseRemoteBuild() {
@@ -374,8 +377,8 @@ index d2431f3..d6004ab 100644
 +		return c.parallel
 +	}
  
- 	const minMemPerHighmemProcess = 8 * 1024 * 1024 * 1024
  	parallel := c.Parallel()
+ 	if !ignoreRemote && c.UseRemoteBuild() {
 diff --git a/ui/build/config_darwin.go b/ui/build/config_darwin.go
 index fe74e31..4dff839 100644
 --- a/ui/build/config_darwin.go

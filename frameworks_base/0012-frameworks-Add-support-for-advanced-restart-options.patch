@@ -1,7 +1,7 @@
-From 37941d0a9c45d98d4ac84018653e54b93fc1d3dd Mon Sep 17 00:00:00 2001
+From f6b4ac5b4ce1286668097f17bcf188db6317f97d Mon Sep 17 00:00:00 2001
 From: Michael Bestas <mkbestas@lineageos.org>
 Date: Sun, 21 Jan 2018 00:22:10 +0200
-Subject: [PATCH 12/78] frameworks: Add support for advanced restart options
+Subject: [PATCH] frameworks: Add support for advanced restart options
 MIME-Version: 1.0
 Content-Type: text/plain; charset=UTF-8
 Content-Transfer-Encoding: 8bit
@@ -61,7 +61,7 @@ plait_strings.xml (GrapheneOS has no cm_strings.xml); rebootCustom placed inside
  create mode 100644 packages/SystemUI/res/values/plait_strings.xml
 
 diff --git a/core/java/android/os/IPowerManager.aidl b/core/java/android/os/IPowerManager.aidl
-index 0d89a3472..7735f6478 100644
+index e88d8f131..4ae94aa4d 100644
 --- a/core/java/android/os/IPowerManager.aidl
 +++ b/core/java/android/os/IPowerManager.aidl
 @@ -184,4 +184,6 @@ interface IPowerManager
@@ -72,11 +72,11 @@ index 0d89a3472..7735f6478 100644
 +    void rebootCustom(boolean confirm, String reason, boolean wait);
  }
 diff --git a/core/java/android/os/PowerManager.java b/core/java/android/os/PowerManager.java
-index ee3c62eb9..d7899ccb3 100644
+index 1225375d7..ceabd0b07 100644
 --- a/core/java/android/os/PowerManager.java
 +++ b/core/java/android/os/PowerManager.java
-@@ -965,6 +965,27 @@ public final class PowerManager {
-      */
+@@ -967,6 +967,27 @@ public final class PowerManager {
+     @Hide
      public static final String REBOOT_RECOVERY_UPDATE = "recovery-update";
  
 +    /**
@@ -103,7 +103,7 @@ index ee3c62eb9..d7899ccb3 100644
      /**
       * The value to pass as the 'reason' argument to reboot() when device owner requests a reboot on
       * the device.
-@@ -2234,6 +2255,23 @@ public final class PowerManager {
+@@ -2206,6 +2227,23 @@ public final class PowerManager {
          }
      }
  
@@ -128,23 +128,23 @@ index ee3c62eb9..d7899ccb3 100644
      /**
       * Reboot the device. Will not return if the reboot is successful.
 diff --git a/core/java/com/android/internal/statusbar/IStatusBar.aidl b/core/java/com/android/internal/statusbar/IStatusBar.aidl
-index 97e75b131..0582b67f8 100644
+index 5d81befa9..a60d65895 100644
 --- a/core/java/com/android/internal/statusbar/IStatusBar.aidl
 +++ b/core/java/com/android/internal/statusbar/IStatusBar.aidl
-@@ -199,7 +199,7 @@ oneway interface IStatusBar
+@@ -201,7 +201,7 @@ oneway interface IStatusBar
      void showPinningEnterExitToast(boolean entering);
      void showPinningEscapeToast();
  
 -    void showShutdownUi(boolean isReboot, String reason);
 +    void showShutdownUi(boolean isReboot, String reason, boolean rebootCustom);
  
-     /**
-     * Used to show the authentication dialog (Biometrics, Device Credential).
+     /* Used to notify the biometric service of events that occur outside of an operation. */
+     void setBiometicContextListener(in IBiometricContextListener listener);
 diff --git a/core/java/com/android/internal/statusbar/IStatusBarService.aidl b/core/java/com/android/internal/statusbar/IStatusBarService.aidl
-index 20d07c5c9..1c9179461 100644
+index 5ee89f01f..51e564b0a 100644
 --- a/core/java/com/android/internal/statusbar/IStatusBarService.aidl
 +++ b/core/java/com/android/internal/statusbar/IStatusBarService.aidl
-@@ -126,7 +126,7 @@ interface IStatusBarService
+@@ -130,7 +130,7 @@ interface IStatusBarService
       * These methods are needed for global actions control which the UI is shown in sysui.
       */
      void shutdown();
@@ -435,10 +435,10 @@ index d76cbb4ef..7fedb7b1f 100644
      <dimen name="controls_management_titles_margin">8dp</dimen>
      <dimen name="controls_management_indicator_top_margin">8dp</dimen>
 diff --git a/packages/SystemUI/res/values/dimens.xml b/packages/SystemUI/res/values/dimens.xml
-index 6f388d006..937b1a03c 100644
+index 8ae13a14f..3415f67be 100644
 --- a/packages/SystemUI/res/values/dimens.xml
 +++ b/packages/SystemUI/res/values/dimens.xml
-@@ -1108,9 +1108,9 @@
+@@ -1138,9 +1138,9 @@
      <dimen name="global_actions_controls_y_translation">20dp</dimen>
  
      <!-- Shutdown and restart actions are larger in power options dialog -->
@@ -516,10 +516,10 @@ index 566e4418e..d8a851523 100644
          }
      }
 diff --git a/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialogLite.java b/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialogLite.java
-index dc11e240c..153d3a71c 100644
+index c21a8be29..c80c794c4 100644
 --- a/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialogLite.java
 +++ b/packages/SystemUI/src/com/android/systemui/globalactions/GlobalActionsDialogLite.java
-@@ -74,6 +74,7 @@ import android.telephony.ServiceState;
+@@ -73,6 +73,7 @@ import android.telephony.ServiceState;
  import android.telephony.TelephonyCallback;
  import android.telephony.TelephonyManager;
  import android.util.Log;
@@ -527,16 +527,16 @@ index dc11e240c..153d3a71c 100644
  import android.view.ContextThemeWrapper;
  import android.view.GestureDetector;
  import android.view.IWindowManager;
-@@ -164,6 +165,8 @@ import dagger.assisted.Assisted;
- import dagger.assisted.AssistedFactory;
+@@ -167,6 +168,8 @@ import dagger.assisted.AssistedFactory;
  import dagger.assisted.AssistedInject;
  
+ import java.io.File;
 +import org.lineageos.internal.util.PowerMenuUtils;
 +
  import java.util.ArrayList;
  import java.util.Arrays;
  import java.util.List;
-@@ -198,6 +201,12 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -202,6 +205,12 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
  
      private static final boolean SHOW_SILENT_TOGGLE = true;
  
@@ -549,7 +549,7 @@ index dc11e240c..153d3a71c 100644
      // See NotificationManagerService#scheduleDurationReachedLocked
      private static final long TOAST_FADE_TIME = 333;
      // See NotificationManagerService.LONG_DELAY
-@@ -288,6 +297,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -294,6 +303,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
      final ArrayList<Action> mOverflowItems = new ArrayList<>();
      @VisibleForTesting
      final ArrayList<Action> mPowerItems = new ArrayList<>();
@@ -558,7 +558,7 @@ index dc11e240c..153d3a71c 100644
  
      @NonNull
      private Handler mMainHandler;
-@@ -302,6 +313,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -308,6 +319,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
      private MyAdapter mAdapter;
      private MyOverflowAdapter mOverflowAdapter;
      private MyPowerOptionsAdapter mPowerAdapter;
@@ -566,7 +566,7 @@ index dc11e240c..153d3a71c 100644
  
      private boolean mKeyguardShowing = false;
      private boolean mDeviceProvisioned = false;
-@@ -666,6 +678,16 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -661,6 +673,16 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
          }
      }
  
@@ -583,7 +583,7 @@ index dc11e240c..153d3a71c 100644
      @VisibleForTesting
      void createActionItems() {
          // Simple toggle style if there's no vibrator, otherwise use a tri-state
-@@ -681,11 +703,19 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -676,11 +698,19 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
          mItems.clear();
          mOverflowItems.clear();
          mPowerItems.clear();
@@ -603,7 +603,7 @@ index dc11e240c..153d3a71c 100644
          var restartSafeModeAction = new RestartSafeModeAction(mContext);
          List<Action> tempActions = new ArrayList<>();
          CurrentUserProvider currentUser = new CurrentUserProvider();
-@@ -698,6 +728,23 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -693,6 +723,23 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
              handledEmergencyAffordance = true;
          }
  
@@ -627,7 +627,7 @@ index dc11e240c..153d3a71c 100644
          for (int i = 0; i < actionTypes.size(); i++) {
              GlobalActionType actionType = actionTypes.get(i);
              switch (actionType) {
-@@ -809,6 +856,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -804,6 +851,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
          mAdapter = new MyAdapter();
          mOverflowAdapter = new MyOverflowAdapter();
          mPowerAdapter = new MyPowerOptionsAdapter();
@@ -635,7 +635,7 @@ index dc11e240c..153d3a71c 100644
      }
  
  
-@@ -849,6 +897,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -844,6 +892,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                  mAdapter,
                  mOverflowAdapter,
                  mPowerAdapter,
@@ -643,7 +643,7 @@ index dc11e240c..153d3a71c 100644
                  mStatusBarWindowControllerStore.forDisplay(context.getDisplayId()),
                  mKeyguardShowing,
                  this::onRefresh,
-@@ -963,7 +1012,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -967,7 +1016,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
              mUiEventLogger.log(GlobalActionsEvent.GA_SHUTDOWN_LONG_PRESS);
              if (!mUserManager.hasUserRestrictionForUser(UserManager.DISALLOW_SAFE_BOOT,
                      mUserTracker.getUserHandle())) {
@@ -652,7 +652,7 @@ index dc11e240c..153d3a71c 100644
                  return true;
              }
              return false;
-@@ -1084,7 +1133,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -1088,7 +1137,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
      final class RestartAction extends SinglePressAction implements LongPressAction {
          RestartAction() {
              super(com.android.systemui.res.R.drawable.ic_global_actions_restart,
@@ -663,7 +663,7 @@ index dc11e240c..153d3a71c 100644
          }
  
          @Override
-@@ -1097,7 +1148,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -1101,7 +1152,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
              mUiEventLogger.log(GlobalActionsEvent.GA_REBOOT_LONG_PRESS);
              if (!mUserManager.hasUserRestrictionForUser(UserManager.DISALLOW_SAFE_BOOT,
                      mUserTracker.getUserHandle())) {
@@ -672,7 +672,7 @@ index dc11e240c..153d3a71c 100644
                  return true;
              }
              return false;
-@@ -1121,8 +1172,65 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -1125,8 +1176,65 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                  return;
              }
              mUiEventLogger.log(GlobalActionsEvent.GA_REBOOT_PRESS);
@@ -739,7 +739,7 @@ index dc11e240c..153d3a71c 100644
      }
  
      @VisibleForTesting
-@@ -1649,10 +1757,21 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -1666,10 +1774,21 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
       * The adapter used for power menu items shown in the global actions dialog.
       */
      public class MyAdapter extends MultiListAdapter {
@@ -763,7 +763,7 @@ index dc11e240c..153d3a71c 100644
  
                  if (action.shouldBeSeparated() == separated) {
                      count++;
-@@ -1689,8 +1808,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -1706,8 +1825,9 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
          @Override
          public Action getItem(int position) {
              int filteredPos = 0;
@@ -775,7 +775,7 @@ index dc11e240c..153d3a71c 100644
                  if (!shouldShowAction(action)) {
                      continue;
                  }
-@@ -1778,7 +1898,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -1801,7 +1921,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
              if (!(item instanceof SilentModeTriStateAction)) {
                  if (mDelegate != null) {
                      // don't dismiss the dialog if we're opening the power options menu
@@ -785,7 +785,7 @@ index dc11e240c..153d3a71c 100644
                          // Usually clicking an item shuts down the phone, locks, or starts an
                          // activity. We don't want to animate back into the power button when that
                          // happens, so we disable the dialog animation before dismissing.
-@@ -1879,6 +2000,18 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -1900,6 +2021,18 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
          }
      }
  
@@ -804,7 +804,7 @@ index dc11e240c..153d3a71c 100644
      /**
       * The adapter used for items in the power options menu, triggered by the PowerOptionsAction.
       */
-@@ -2582,6 +2715,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -2603,6 +2736,8 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
          @NonNull
          private final MyPowerOptionsAdapter mPowerOptionsAdapter;
          @NonNull
@@ -813,7 +813,7 @@ index dc11e240c..153d3a71c 100644
          private final StatusBarWindowController mStatusBarWindowController;
          private final boolean mKeyguardShowing;
          @NonNull
-@@ -2626,13 +2761,12 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -2647,15 +2782,14 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
          @Nullable
          private Dialog mPowerOptionsDialog;
          @Nullable
@@ -821,6 +821,8 @@ index dc11e240c..153d3a71c 100644
 +        @Nullable
          private ListPopupWindow mOverflowPopup;
          private float mInitialWindowDimAmount;
+         private final boolean mShowBlur;
+         private final int mBlurRadius;
  
 -        private final OnBackInvokedCallback mOnBackInvokedCallback = () -> {
 -            logOnBackInvocation();
@@ -830,7 +832,7 @@ index dc11e240c..153d3a71c 100644
  
          @VisibleForTesting
          final GestureDetector.SimpleOnGestureListener mGestureListener =
-@@ -2688,6 +2822,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -2711,6 +2845,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                  @Assisted @NonNull MyAdapter adapter,
                  @Assisted @NonNull MyOverflowAdapter overflowAdapter,
                  @Assisted @NonNull MyPowerOptionsAdapter powerAdapter,
@@ -838,7 +840,7 @@ index dc11e240c..153d3a71c 100644
                  @Assisted @NonNull StatusBarWindowController statusBarWindowController,
                  @Assisted boolean keyguardShowing,
                  @Assisted("onRefreshCallback") @NonNull Runnable onRefreshCallback,
-@@ -2709,6 +2844,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -2732,6 +2867,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
              mAdapter = adapter;
              mOverflowAdapter = overflowAdapter;
              mPowerOptionsAdapter = powerAdapter;
@@ -846,10 +848,10 @@ index dc11e240c..153d3a71c 100644
              mStatusBarWindowController = statusBarWindowController;
              mKeyguardShowing = keyguardShowing;
              mOnRefreshCallback = onRefreshCallback;
-@@ -2727,6 +2863,15 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
-             mSystemUIDialogFactory = systemUIDialogFactory;
-             mGestureDetector = new GestureDetector(context, mGestureListener);
-             mDeviceEntryInteractor = deviceEntryInteractor;
+@@ -2755,6 +2891,15 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+                             com.android.systemui.res.R.bool.config_translucentStandalonePowerMenu);
+             mBlurRadius = mContext.getResources().getDimensionPixelSize(
+                     com.android.systemui.res.R.dimen.global_actions_blur_radius);
 +            mOnBackInvokedCallback = () -> {
 +                logOnBackInvocation();
 +                if (mAdapter.isShowingRestartOptions()) {
@@ -862,7 +864,7 @@ index dc11e240c..153d3a71c 100644
          }
  
          @NonNull
-@@ -2806,6 +2951,11 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -2834,6 +2979,11 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
              mPowerOptionsDialog.show();
          }
  
@@ -874,7 +876,7 @@ index dc11e240c..153d3a71c 100644
          private void showPowerOverflowMenu(@NonNull SystemUIDialog dialog) {
              mOverflowPopup = createPowerOverflowPopup(dialog);
              mOverflowPopup.show();
-@@ -3123,8 +3273,10 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -3240,8 +3390,10 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
          }
  
          private void onDismiss() {
@@ -885,7 +887,7 @@ index dc11e240c..153d3a71c 100644
              mTopUiController.setRequestTopUi(false, TAG);
          }
  
-@@ -3140,6 +3292,12 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -3257,6 +3409,12 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
              }
          }
  
@@ -898,7 +900,7 @@ index dc11e240c..153d3a71c 100644
          @Override
          public void onColorsChanged(ColorExtractor extractor, int which) {
              if (mCurrentDialog == null) {
-@@ -3164,6 +3322,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -3281,6 +3439,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
              // Dismiss the dropdown menus.
              dismissOverflow();
              dismissPowerOptions();
@@ -906,7 +908,7 @@ index dc11e240c..153d3a71c 100644
  
              // Update the list as the max number of items per row has probably changed.
              mGlobalActionsLayout.updateList();
-@@ -3182,6 +3341,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
+@@ -3299,6 +3458,7 @@ public class GlobalActionsDialogLite implements DialogInterface.OnDismissListene
                      @NonNull MyAdapter adapter,
                      @NonNull MyOverflowAdapter overflowAdapter,
                      @NonNull MyPowerOptionsAdapter powerAdapter,
@@ -1061,10 +1063,10 @@ index ec4d9570c..ff9e888f7 100644
          }
  
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/CommandQueue.java b/packages/SystemUI/src/com/android/systemui/statusbar/CommandQueue.java
-index ddb3abf43..bc286ef22 100644
+index 030963928..f285262f4 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/CommandQueue.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/CommandQueue.java
-@@ -386,7 +386,7 @@ public class CommandQueue extends IStatusBar.Stub implements
+@@ -399,7 +399,7 @@ public class CommandQueue extends IStatusBar.Stub implements
          default void showPinningEscapeToast() { }
          default void handleShowGlobalActionsMenu() { }
          default void handleShowOrHideGlobalActionsMenu() { }
@@ -1073,7 +1075,7 @@ index ddb3abf43..bc286ef22 100644
  
          default void showWirelessChargingAnimation(int batteryLevel) {  }
  
-@@ -1134,10 +1134,10 @@ public class CommandQueue extends IStatusBar.Stub implements
+@@ -1135,10 +1135,10 @@ public class CommandQueue extends IStatusBar.Stub implements
      }
  
      @Override
@@ -1086,7 +1088,7 @@ index ddb3abf43..bc286ef22 100644
                      .sendToTarget();
          }
      }
-@@ -1840,7 +1840,8 @@ public class CommandQueue extends IStatusBar.Stub implements
+@@ -1824,7 +1824,8 @@ public class CommandQueue extends IStatusBar.Stub implements
                      break;
                  case MSG_SHOW_SHUTDOWN_UI:
                      for (Callbacks callback : mCallbacks) {
@@ -1118,10 +1120,10 @@ index 071893b55..7177eb4b4 100644
          verify(shadeController).instantCollapseShade()
      }
 diff --git a/packages/SystemUI/tests/utils/src/android/internal/statusbar/FakeStatusBarService.kt b/packages/SystemUI/tests/utils/src/android/internal/statusbar/FakeStatusBarService.kt
-index ed1262482..b09e6dd36 100644
+index 293df0c43..b9182932b 100644
 --- a/packages/SystemUI/tests/utils/src/android/internal/statusbar/FakeStatusBarService.kt
 +++ b/packages/SystemUI/tests/utils/src/android/internal/statusbar/FakeStatusBarService.kt
-@@ -338,7 +338,7 @@ class FakeStatusBarService : IStatusBarService.Stub() {
+@@ -340,7 +340,7 @@ class FakeStatusBarService : IStatusBarService.Stub() {
  
      override fun shutdown() {}
  
@@ -1131,10 +1133,10 @@ index ed1262482..b09e6dd36 100644
      override fun restart() {}
  
 diff --git a/services/core/java/com/android/server/policy/WindowManagerPolicy.java b/services/core/java/com/android/server/policy/WindowManagerPolicy.java
-index f925ad4a7..a74975109 100644
+index 02a301290..130155125 100644
 --- a/services/core/java/com/android/server/policy/WindowManagerPolicy.java
 +++ b/services/core/java/com/android/server/policy/WindowManagerPolicy.java
-@@ -255,6 +255,7 @@ public interface WindowManagerPolicy extends WindowManagerPolicyConstants {
+@@ -265,6 +265,7 @@ public interface WindowManagerPolicy {
  
          public void shutdown(boolean confirm);
          public void reboot(boolean confirm);
@@ -1143,10 +1145,10 @@ index f925ad4a7..a74975109 100644
  
          /**
 diff --git a/services/core/java/com/android/server/power/PowerManagerService.java b/services/core/java/com/android/server/power/PowerManagerService.java
-index 505530cc2..af47e412d 100644
+index 6e9df11dd..b25f8c14f 100644
 --- a/services/core/java/com/android/server/power/PowerManagerService.java
 +++ b/services/core/java/com/android/server/power/PowerManagerService.java
-@@ -4447,7 +4447,7 @@ public final class PowerManagerService extends SystemService
+@@ -4533,7 +4533,7 @@ public final class PowerManagerService extends SystemService
      }
  
      private void shutdownOrRebootInternal(final @HaltMode int haltMode, final boolean confirm,
@@ -1155,7 +1157,7 @@ index 505530cc2..af47e412d 100644
          if (PowerManager.REBOOT_USERSPACE.equals(reason)) {
              if (!PowerManager.isRebootingUserspaceSupportedImpl()) {
                  throw new UnsupportedOperationException(
-@@ -4473,7 +4473,11 @@ public final class PowerManagerService extends SystemService
+@@ -4559,7 +4559,11 @@ public final class PowerManagerService extends SystemService
                      if (haltMode == HALT_MODE_REBOOT_SAFE_MODE) {
                          ShutdownThread.rebootSafeMode(getUiContext(), confirm);
                      } else if (haltMode == HALT_MODE_REBOOT) {
@@ -1168,7 +1170,7 @@ index 505530cc2..af47e412d 100644
                      } else {
                          ShutdownThread.shutdown(getUiContext(), reason, confirm);
                      }
-@@ -7364,7 +7368,7 @@ public final class PowerManagerService extends SystemService
+@@ -7442,7 +7446,7 @@ public final class PowerManagerService extends SystemService
              ShutdownCheckPoints.recordCheckPoint(Binder.getCallingPid(), reason);
              final long ident = Binder.clearCallingIdentity();
              try {
@@ -1177,7 +1179,7 @@ index 505530cc2..af47e412d 100644
              } finally {
                  Binder.restoreCallingIdentity(ident);
              }
-@@ -7384,7 +7388,29 @@ public final class PowerManagerService extends SystemService
+@@ -7462,7 +7466,29 @@ public final class PowerManagerService extends SystemService
              ShutdownCheckPoints.recordCheckPoint(Binder.getCallingPid(), reason);
              final long ident = Binder.clearCallingIdentity();
              try {
@@ -1208,7 +1210,7 @@ index 505530cc2..af47e412d 100644
              } finally {
                  Binder.restoreCallingIdentity(ident);
              }
-@@ -7404,7 +7430,7 @@ public final class PowerManagerService extends SystemService
+@@ -7482,7 +7508,7 @@ public final class PowerManagerService extends SystemService
              ShutdownCheckPoints.recordCheckPoint(Binder.getCallingPid(), reason);
              final long ident = Binder.clearCallingIdentity();
              try {
@@ -1218,10 +1220,10 @@ index 505530cc2..af47e412d 100644
                  Binder.restoreCallingIdentity(ident);
              }
 diff --git a/services/core/java/com/android/server/power/ShutdownThread.java b/services/core/java/com/android/server/power/ShutdownThread.java
-index 7e93aa767..b44ae9c1c 100644
+index 3704af1b5..eea97d0dd 100644
 --- a/services/core/java/com/android/server/power/ShutdownThread.java
 +++ b/services/core/java/com/android/server/power/ShutdownThread.java
-@@ -97,6 +97,7 @@ public final class ShutdownThread extends Thread {
+@@ -102,6 +102,7 @@ public final class ShutdownThread extends Thread {
      private static boolean sIsStarted = false;
  
      private static boolean mReboot;
@@ -1229,7 +1231,7 @@ index 7e93aa767..b44ae9c1c 100644
      private static boolean mRebootSafeMode;
      private static boolean mRebootHasProgressBar;
      private static String mReason;
-@@ -163,6 +164,7 @@ public final class ShutdownThread extends Thread {
+@@ -177,6 +178,7 @@ public final class ShutdownThread extends Thread {
       */
      public static void shutdown(final Context context, String reason, boolean confirm) {
          mReboot = false;
@@ -1237,7 +1239,7 @@ index 7e93aa767..b44ae9c1c 100644
          mRebootSafeMode = false;
          mReason = reason;
          shutdownInner(context, confirm);
-@@ -290,6 +292,26 @@ public final class ShutdownThread extends Thread {
+@@ -301,6 +303,26 @@ public final class ShutdownThread extends Thread {
       */
      public static void reboot(final Context context, String reason, boolean confirm) {
          mReboot = true;
@@ -1264,7 +1266,7 @@ index 7e93aa767..b44ae9c1c 100644
          mRebootSafeMode = false;
          mRebootHasProgressBar = false;
          mReason = reason;
-@@ -311,6 +333,7 @@ public final class ShutdownThread extends Thread {
+@@ -327,6 +349,7 @@ public final class ShutdownThread extends Thread {
          }
  
          mReboot = true;
@@ -1272,7 +1274,7 @@ index 7e93aa767..b44ae9c1c 100644
          mRebootSafeMode = true;
          mRebootHasProgressBar = false;
          mReason = null;
-@@ -383,7 +406,7 @@ public final class ShutdownThread extends Thread {
+@@ -399,7 +422,7 @@ public final class ShutdownThread extends Thread {
                  pd.setTitle(context.getText(com.android.internal.R.string.power_off));
                  pd.setMessage(context.getText(com.android.internal.R.string.shutdown_progress));
                  pd.setIndeterminate(true);
@@ -1281,7 +1283,7 @@ index 7e93aa767..b44ae9c1c 100644
                  return null;
              } else {
                  // Factory reset path. Set the dialog message accordingly.
-@@ -414,7 +437,7 @@ public final class ShutdownThread extends Thread {
+@@ -430,7 +453,7 @@ public final class ShutdownThread extends Thread {
          try {
              StatusBarManagerInternal service = LocalServices.getService(
                      StatusBarManagerInternal.class);
@@ -1291,10 +1293,10 @@ index 7e93aa767..b44ae9c1c 100644
                  if (DEBUG) {
                      Log.d(TAG, "SysUI handling shutdown UI");
 diff --git a/services/core/java/com/android/server/statusbar/StatusBarManagerInternal.java b/services/core/java/com/android/server/statusbar/StatusBarManagerInternal.java
-index a100b2941..55f5f5d01 100644
+index c45648701..8dc8cdf49 100644
 --- a/services/core/java/com/android/server/statusbar/StatusBarManagerInternal.java
 +++ b/services/core/java/com/android/server/statusbar/StatusBarManagerInternal.java
-@@ -148,7 +148,7 @@ public interface StatusBarManagerInternal {
+@@ -150,7 +150,7 @@ public interface StatusBarManagerInternal {
       */
      void setTopAppHidesStatusBar(int displayId, boolean hidesStatusBar);
  
@@ -1304,10 +1306,10 @@ index a100b2941..55f5f5d01 100644
      /**
       * Notify system UI the immersive prompt should be dismissed as confirmed, and the confirmed
 diff --git a/services/core/java/com/android/server/statusbar/StatusBarManagerService.java b/services/core/java/com/android/server/statusbar/StatusBarManagerService.java
-index 7f4846909..470498910 100644
+index 5bad297e1..cb8a6aeec 100644
 --- a/services/core/java/com/android/server/statusbar/StatusBarManagerService.java
 +++ b/services/core/java/com/android/server/statusbar/StatusBarManagerService.java
-@@ -630,11 +630,12 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
+@@ -643,11 +643,12 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
          }
  
          @Override
@@ -1322,7 +1324,7 @@ index 7f4846909..470498910 100644
          }
  
          @Override
-@@ -1671,13 +1672,10 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
+@@ -1650,13 +1651,10 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
       * Allows the status bar to reboot the device.
       */
      @Override
@@ -1337,7 +1339,7 @@ index 7f4846909..470498910 100644
          ShutdownCheckPoints.recordCheckPoint(Binder.getCallingPid(), reason);
          final long identity = Binder.clearCallingIdentity();
          try {
-@@ -1687,7 +1685,7 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
+@@ -1666,7 +1664,7 @@ public class StatusBarManagerService extends IStatusBarService.Stub implements D
                  if (safeMode) {
                      ShutdownThread.rebootSafeMode(getUiContext(), true);
                  } else {
@@ -1347,10 +1349,10 @@ index 7f4846909..470498910 100644
              });
          } finally {
 diff --git a/services/core/java/com/android/server/wm/WindowManagerService.java b/services/core/java/com/android/server/wm/WindowManagerService.java
-index ea99d989a..4d121bac4 100644
+index bf32835f0..634ca3064 100644
 --- a/services/core/java/com/android/server/wm/WindowManagerService.java
 +++ b/services/core/java/com/android/server/wm/WindowManagerService.java
-@@ -4160,6 +4160,14 @@ public class WindowManagerService extends IWindowManager.Stub
+@@ -4185,6 +4185,14 @@ public class WindowManagerService extends IWindowManager.Stub
                  PowerManager.SHUTDOWN_USER_REQUESTED, confirm);
      }
  
@@ -1366,5 +1368,5 @@ index ea99d989a..4d121bac4 100644
      @Override
      public void rebootSafeMode(boolean confirm) {
 -- 
-2.56.0
+2.56.1
 

@@ -1,7 +1,7 @@
-From 1d17fcfc454b88437f77e5b992212e7bd306b894 Mon Sep 17 00:00:00 2001
+From bf84432f05bbd5c834e56d92cf58d4790c265413 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 11:30:13 -0600
-Subject: [PATCH 33/33] PlaitOS: consolidate Files color definitions
+Subject: [PATCH] PlaitOS: consolidate Files color definitions
 
 ---
  res/color/item_doc_grid_border.xml            |   2 +-
@@ -90,7 +90,6 @@ Subject: [PATCH 33/33] PlaitOS: consolidate Files color definitions
  .../drawable/inspector_separator_m3.xml       |   2 +-
  .../drawable/list_checker_m3.xml              |   2 +-
  .../drawable/list_item_mask.xml               |   2 +-
- .../drawable/menu_dropdown_panel_m3.xml       |   4 +-
  .../nav_rail_burger_icon_background.xml       |   2 +-
  .../nav_rail_item_icon_background.xml         |   2 +-
  .../drawable/nav_rail_item_icon_mask.xml      |   2 +-
@@ -132,7 +131,7 @@ Subject: [PATCH 33/33] PlaitOS: consolidate Files color definitions
  res/values-sw720dp/colors.xml                 |   2 +-
  res/values-v31/colors.xml                     |  22 ++--
  res/values-v31/styles.xml                     |  10 +-
- res/values/colors.xml                         |  68 ++++++------
+ res/values/colors.xml                         |  66 ++++++------
  res/values/ic_launcher_background.xml         |   2 +-
  res/values/plait_files_palette.xml            | 102 ++++++++++++++++++
  res/values/plait_files_theme.xml              |  23 ++--
@@ -149,8 +148,7 @@ Subject: [PATCH 33/33] PlaitOS: consolidate Files color definitions
  .../android/documentsui/base/DebugHelper.java |  14 ++-
  .../documentsui/inspector/DebugView.java      |   2 +-
  .../inspector/InspectorActivity.java          |   7 +-
- .../peek/MetadataModalSheetController.kt      |   1 +
- 146 files changed, 546 insertions(+), 497 deletions(-)
+ 144 files changed, 542 insertions(+), 494 deletions(-)
  delete mode 100644 res/values-night/plait_files_theme.xml
  delete mode 100644 res/values-night/plait_type_colors.xml
  delete mode 100644 res/values/plait_type_colors.xml
@@ -1609,21 +1607,6 @@ index 59ded3e..2d54799 100644
 +    <solid android:color="@color/plait_files_photo_ink" />
  </shape>
 \ No newline at end of file
-diff --git a/res/flag(com.android.documentsui.flags.use_material3)/drawable/menu_dropdown_panel_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/drawable/menu_dropdown_panel_m3.xml
-index 7330fa4..8292e9b 100644
---- a/res/flag(com.android.documentsui.flags.use_material3)/drawable/menu_dropdown_panel_m3.xml
-+++ b/res/flag(com.android.documentsui.flags.use_material3)/drawable/menu_dropdown_panel_m3.xml
-@@ -22,8 +22,8 @@
-             xmlns:android="http://schemas.android.com/apk/res/android"
-             android:shape="rectangle"
-             android:tint="?android:attr/colorBackgroundFloating">
--            <stroke android:width="2dp" android:color="#3C4043" />
--            <solid android:color="#5F6368" />
-+            <stroke android:width="2dp" android:color="@color/plait_static_3c4043" />
-+            <solid android:color="@color/plait_static_5f6368" />
-             <corners
-                 android:topRightRadius="@dimen/material_round_radius_m3"
-                 android:topLeftRadius="@dimen/material_round_radius_m3"
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/drawable/nav_rail_burger_icon_background.xml b/res/flag(com.android.documentsui.flags.use_material3)/drawable/nav_rail_burger_icon_background.xml
 index 0957d36..c1ae6d5 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/drawable/nav_rail_burger_icon_background.xml
@@ -1829,7 +1812,7 @@ index 3f0c48b..15f452a 100644
      </aapt:attr>
    </path>
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/layout-w600dp/peek_layout.xml b/res/flag(com.android.documentsui.flags.use_material3)/layout-w600dp/peek_layout.xml
-index e2b9329..59e5072 100644
+index fdf6f3f..3514a24 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/layout-w600dp/peek_layout.xml
 +++ b/res/flag(com.android.documentsui.flags.use_material3)/layout-w600dp/peek_layout.xml
 @@ -45,7 +45,7 @@
@@ -1840,9 +1823,9 @@ index e2b9329..59e5072 100644
 +            app:navigationIconTint="@color/plait_files_photo_ink"
              app:titleMarginStart="@dimen/space_extra_small_2"
              app:titleTextAppearance="@style/PeekTopBarTitleText" />
-     </FrameLayout>
+     </com.google.android.material.appbar.AppBarLayout>
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/layout-w900dp/peek_layout.xml b/res/flag(com.android.documentsui.flags.use_material3)/layout-w900dp/peek_layout.xml
-index 248fa0b..2a0f0e0 100644
+index 482d671..73c735f 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/layout-w900dp/peek_layout.xml
 +++ b/res/flag(com.android.documentsui.flags.use_material3)/layout-w900dp/peek_layout.xml
 @@ -45,7 +45,7 @@
@@ -1853,9 +1836,9 @@ index 248fa0b..2a0f0e0 100644
 +            app:navigationIconTint="@color/plait_files_photo_ink"
              app:titleMarginStart="@dimen/space_extra_small_2"
              app:titleTextAppearance="@style/PeekTopBarTitleText" />
-     </FrameLayout>
+     </com.google.android.material.appbar.AppBarLayout>
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/layout/directory_app_bar_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/layout/directory_app_bar_m3.xml
-index dceb8d8..ced6c1d 100644
+index 3974e02..78e26c5 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/layout/directory_app_bar_m3.xml
 +++ b/res/flag(com.android.documentsui.flags.use_material3)/layout/directory_app_bar_m3.xml
 @@ -30,7 +30,7 @@
@@ -1881,7 +1864,7 @@ index 68cd441..be10f99 100644
                          android:layout_height="match_parent"/>
                  </FrameLayout>
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/layout/fragment_directory_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/layout/fragment_directory_m3.xml
-index f763c43..dbd3bde 100644
+index e13d707..622d8f1 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/layout/fragment_directory_m3.xml
 +++ b/res/flag(com.android.documentsui.flags.use_material3)/layout/fragment_directory_m3.xml
 @@ -28,7 +28,7 @@
@@ -1920,7 +1903,7 @@ index f9ba85d..3ad1709 100644
  
              <LinearLayout
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/layout/peek_layout.xml b/res/flag(com.android.documentsui.flags.use_material3)/layout/peek_layout.xml
-index d6bd357..13bba28 100644
+index eb45a46..7d326a0 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/layout/peek_layout.xml
 +++ b/res/flag(com.android.documentsui.flags.use_material3)/layout/peek_layout.xml
 @@ -45,7 +45,7 @@
@@ -1931,7 +1914,7 @@ index d6bd357..13bba28 100644
 +            app:navigationIconTint="@color/plait_files_photo_ink"
              app:titleMarginStart="@dimen/space_extra_small_2"
              app:titleTextAppearance="@style/PeekTopBarTitleText" />
-     </FrameLayout>
+     </com.google.android.material.appbar.AppBarLayout>
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/values-night/colors_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/values-night/colors_m3.xml
 index 44a6a93..17ce2ef 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/values-night/colors_m3.xml
@@ -2001,7 +1984,7 @@ index c23d67a..be417de 100644
 +    <color name="menu_search_background_m3">@color/plait_static_2852ab</color>
  </resources>
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/values/colors_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/values/colors_m3.xml
-index 470974d..f2197cd 100644
+index a42c20c..b4e9e96 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/values/colors_m3.xml
 +++ b/res/flag(com.android.documentsui.flags.use_material3)/values/colors_m3.xml
 @@ -20,27 +20,27 @@
@@ -2071,9 +2054,9 @@ index 470974d..f2197cd 100644
 +  <color name="tool_bar_gradient_max_m3">@color/plait_static_7f000000</color>
  
    <!-- drag selection box colors -->
--  <color name="band_select_background_m3">?attr/colorPrimaryInverse</color>
+-  <color name="band_select_background_m3">?attr/colorPrimary</color>
 +  <color name="band_select_background_m3">@color/plait_files_tonal</color>
-   <color name="band_select_border_m3">?attr/colorPrimaryContainer</color>
+   <color name="band_select_border_m3">?attr/colorPrimary</color>
  
    <!-- TODO(b/379776735): remove this after use_material3 flag is launched.
         This is currently used in ic_launcher_downloads.xml (inside non flagged resource folder),
@@ -2136,7 +2119,7 @@ index 470974d..f2197cd 100644
 +  <color name="peek_circle_black">@color/plait_static_99000000</color>
  </resources>
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/values/styles_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/values/styles_m3.xml
-index bd03c9c..afdf62f 100644
+index ac883c2..c5a1a51 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/values/styles_m3.xml
 +++ b/res/flag(com.android.documentsui.flags.use_material3)/values/styles_m3.xml
 @@ -47,6 +47,7 @@
@@ -2164,8 +2147,8 @@ index bd03c9c..afdf62f 100644
 +        <item name="android:tint">@color/plait_files_ink</item>
      </style>
  
-     <style name="OverflowMenuStyleM3" parent="@style/Widget.Material3.PopupMenu.Overflow">
-@@ -207,7 +208,7 @@
+     <!-- Remove this after use_custom_menu flag is fully launched. -->
+@@ -208,7 +209,7 @@
  
      <style name="ProfileTabStyle" parent="@style/Widget.Material3.TabLayout">
          <!-- Use transparent bg color to hide the underline for tab layout. -->
@@ -2175,10 +2158,10 @@ index bd03c9c..afdf62f 100644
          <item name="tabIndicatorHeight">@dimen/tab_selector_indicator_height_m3</item>
          <item name="tabTextColor">?attr/colorOnSurfaceVariant</item>
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/values/styles_text_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/values/styles_text_m3.xml
-index bed37ae..c437dea 100644
+index d9e3243..51caf77 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/values/styles_text_m3.xml
 +++ b/res/flag(com.android.documentsui.flags.use_material3)/values/styles_text_m3.xml
-@@ -223,7 +223,7 @@
+@@ -228,7 +228,7 @@
      </style>
  
      <style name="PeekTopBarTitleText" parent="@style/TextAppearance.DocumentsUI.TitleMedium">
@@ -2188,10 +2171,10 @@ index bed37ae..c437dea 100644
  
      <style name="PeekNoPreviewLabelText" parent="@style/TextAppearance.DocumentsUI.LabelLarge.Emphasized">
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/values/themes_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/values/themes_m3.xml
-index 24bd9bb..fb6e64f 100644
+index a543c63..d022828 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/values/themes_m3.xml
 +++ b/res/flag(com.android.documentsui.flags.use_material3)/values/themes_m3.xml
-@@ -92,7 +92,7 @@
+@@ -93,7 +93,7 @@
      </style>
  
      <style name="PickDialogTheme" parent="DocumentsThemeM3">
@@ -2240,7 +2223,7 @@ index d08c17d..bfffe35 100644
                      android:layout_height="match_parent"/>
              </FrameLayout>
 diff --git a/res/layout/fragment_directory.xml b/res/layout/fragment_directory.xml
-index 015039a..40b543c 100644
+index c5b4656..c2cdc8a 100644
 --- a/res/layout/fragment_directory.xml
 +++ b/res/layout/fragment_directory.xml
 @@ -34,7 +34,7 @@
@@ -2605,7 +2588,7 @@ index c82ff58..ecf5283 100644
    </style>
  </resources>
 diff --git a/res/values/colors.xml b/res/values/colors.xml
-index 7c87372..2e2c94e 100644
+index 4ae5b2c..8ee60ea 100644
 --- a/res/values/colors.xml
 +++ b/res/values/colors.xml
 @@ -18,44 +18,44 @@
@@ -2654,11 +2637,10 @@ index 7c87372..2e2c94e 100644
 +  <color name="search_bar_background_dark">@color/plait_static_1affffff</color>
  
 -  <color name="downloads_icon_background">#ff4688f2</color>
--  <color name="app_icon_background">#ff4688f2</color>
++  <color name="downloads_icon_background">@color/plait_static_4688f2</color>
+   <color name="app_icon_background">@android:color/white</color>
 -  <color name="shortcut_foreground">#ff3367d6</color>
 -  <color name="shortcut_background">#fff5f5f5</color>
-+  <color name="downloads_icon_background">@color/plait_static_4688f2</color>
-+  <color name="app_icon_background">@color/plait_static_4688f2</color>
 +  <color name="shortcut_foreground">@color/plait_static_3367d6</color>
 +  <color name="shortcut_background">@color/plait_static_f5f5f5</color>
  
@@ -2906,10 +2888,10 @@ index 91b3652..3d4b531 100644
          <item name="android:colorControlHighlight">@color/ripple_material_light</item>
          <item name="android:colorControlActivated">@color/primary</item>
 diff --git a/src/com/android/documentsui/AbstractActionHandler.java b/src/com/android/documentsui/AbstractActionHandler.java
-index 9d524e3..478c058 100644
+index 47aa33b..aa3a39f 100644
 --- a/src/com/android/documentsui/AbstractActionHandler.java
 +++ b/src/com/android/documentsui/AbstractActionHandler.java
-@@ -28,6 +28,7 @@ import static com.android.documentsui.util.FlagUtils.isTrashFlowEnabled;
+@@ -35,6 +35,7 @@ import static com.android.documentsui.util.FlagUtils.isTrashFlowEnabled;
  import static com.android.documentsui.util.FlagUtils.isUseMaterial3FlagEnabled;
  import static com.android.documentsui.util.FlagUtils.isUsePeekPreviewFlagEnabled;
  import static com.android.documentsui.util.FlagUtils.isZipNgFlagEnabled;
@@ -2917,7 +2899,7 @@ index 9d524e3..478c058 100644
  
  import android.app.PendingIntent;
  import android.content.ActivityNotFoundException;
-@@ -958,7 +959,7 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
+@@ -1007,7 +1008,7 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
              showDebugMessage();
          } else {
              mActivity.getWindow().setStatusBarColor(
@@ -2926,7 +2908,7 @@ index 9d524e3..478c058 100644
          }
      }
  
-@@ -966,12 +967,12 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
+@@ -1015,12 +1016,12 @@ public abstract class AbstractActionHandler<T extends FragmentActivity & CommonA
      public void showDebugMessage() {
          assert (mInjector.features.isDebugSupportEnabled());
  
@@ -2942,10 +2924,10 @@ index 9d524e3..478c058 100644
  
      @Override
 diff --git a/src/com/android/documentsui/BaseActivity.java b/src/com/android/documentsui/BaseActivity.java
-index f81b3e8..e2a5b43 100644
+index 3a1a3c6..2307a7e 100644
 --- a/src/com/android/documentsui/BaseActivity.java
 +++ b/src/com/android/documentsui/BaseActivity.java
-@@ -748,8 +748,7 @@ public abstract class BaseActivity
+@@ -784,8 +784,7 @@ public abstract class BaseActivity
          // Top-bar icons in the readable on-surface colour, like Broker's
          if (isUseMaterial3FlagEnabled()) {
              android.content.res.ColorStateList onSurface = android.content.res.ColorStateList.valueOf(
@@ -3308,18 +3290,6 @@ index 0a09625..f72463d 100644
  
          setContentView(getRes(R.layout.inspector_activity));
  
-diff --git a/src/com/android/documentsui/peek/MetadataModalSheetController.kt b/src/com/android/documentsui/peek/MetadataModalSheetController.kt
-index 732a255..5f48ea9 100644
---- a/src/com/android/documentsui/peek/MetadataModalSheetController.kt
-+++ b/src/com/android/documentsui/peek/MetadataModalSheetController.kt
-@@ -24,6 +24,7 @@ class MetadataModalSheetController(context: Context, viewModel: PeekViewModel) :
-     private val sheetDialog = SideSheetDialog(context, R.style.PeekMetadataSheetDialogTheme)
- 
-     init {
-+        sheetDialog.context.theme.applyStyle(R.style.PlaitFilesColorRoles, true)
-         sheetDialog.setContentView(metadataView)
-         sheetDialog.setOnShowListener { dialog -> viewModel.toggleMetadataSheet(true) }
-         sheetDialog.setOnDismissListener { dialog -> viewModel.toggleMetadataSheet(false) }
 -- 
 2.56.1
 

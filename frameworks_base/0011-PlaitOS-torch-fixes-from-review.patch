@@ -1,7 +1,7 @@
-From 3c40ab5410b8ab76c48f06b4cbb5a2f95d11bf82 Mon Sep 17 00:00:00 2001
+From f2a798020736402941ca51b6665da22f696e2498 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sat, 14 Nov 2026 18:22:01 -0600
-Subject: [PATCH 11/78] PlaitOS: torch fixes from review
+Subject: [PATCH] PlaitOS: torch fixes from review
 
 - A screen-off power press now always wakes the screen unless it may become the torch long
   press; before, it did not wake at all when no long-press behavior was configured
@@ -12,10 +12,10 @@ Subject: [PATCH 11/78] PlaitOS: torch fixes from review
  1 file changed, 18 insertions(+), 8 deletions(-)
 
 diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-index 9cd0bb718..35a3dfc10 100644
+index d835bbff4..99986d558 100644
 --- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
 +++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-@@ -1137,13 +1137,14 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -1168,13 +1168,14 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          if (!mPowerKeyHandled) {
              mResolvedLongPressOnPowerBehavior = getResolvedLongPressOnPowerBehavior();
              if (!interactive) {
@@ -27,16 +27,16 @@ index 9cd0bb718..35a3dfc10 100644
 +                        && hasLongPressOnPowerBehavior()
 +                        && mResolvedLongPressOnPowerBehavior == LONG_PRESS_POWER_TORCH;
 +                if (!mayBeTorch) {
-                     wakeUpFromWakeKey(event);
+                     wakeUpFromWakeKey(event, event.getDisplayId());
 -                } else if (mSupportLongPressPowerWhenNonInteractive &&
 -                        hasLongPressOnPowerBehavior()) {
 -                    if (mResolvedLongPressOnPowerBehavior != LONG_PRESS_POWER_TORCH) {
--                        wakeUpFromWakeKey(event);
+-                        wakeUpFromWakeKey(event, event.getDisplayId());
 -                    }
                  }
              }
          } else {
-@@ -6741,10 +6742,19 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -6917,10 +6918,19 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          return mRearFlashCameraId;
      }
  
@@ -57,7 +57,7 @@ index 9cd0bb718..35a3dfc10 100644
              mTorchEnabled = enabled;
              if (!mTorchEnabled) {
                  cancelTorchOff();
-@@ -6753,7 +6763,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -6929,7 +6939,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
  
          @Override
          public void onTorchModeUnavailable(String cameraId) {
@@ -67,5 +67,5 @@ index 9cd0bb718..35a3dfc10 100644
              cancelTorchOff();
          }
 -- 
-2.56.0
+2.56.1
 

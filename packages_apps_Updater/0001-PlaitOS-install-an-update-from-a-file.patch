@@ -218,5 +218,5 @@ index 700d1cc..3f138e6 100644
          public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
              switch (key) {
 -- 
-2.56.0
+2.56.1
 

@@ -1,7 +1,7 @@
-From f35ab0506d9b475fe02f17a1751fcbc7e7a62754 Mon Sep 17 00:00:00 2001
+From 46f9b3a44c62965c27aaaf3a6058ff9d15385f80 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sun, 15 Nov 2026 17:12:33 -0600
-Subject: [PATCH 2/3] installd: PlaitOS backup streams, review fixes
+Subject: [PATCH] installd: PlaitOS backup streams, review fixes
 
 - zstd reader: drain output zstd still holds before reading more input,
   and treat the end of input inside a frame as a damaged archive.
@@ -24,10 +24,10 @@ Claude-Session: https://claude.ai/code/session_01WNZzm3ssZ7eH5QDg4P9AiP
  2 files changed, 151 insertions(+), 46 deletions(-)
 
 diff --git a/cmds/installd/InstalldNativeService.cpp b/cmds/installd/InstalldNativeService.cpp
-index 4dc5199..c3ccd3d 100644
+index 6e204cc..c81fca3 100644
 --- a/cmds/installd/InstalldNativeService.cpp
 +++ b/cmds/installd/InstalldNativeService.cpp
-@@ -2149,10 +2149,16 @@ binder::Status InstalldNativeService::plaitRestoreAppData(const std::optional<st
+@@ -2066,10 +2066,16 @@ binder::Status InstalldNativeService::plaitRestoreAppData(const std::optional<st
  binder::Status InstalldNativeService::plaitBackupApks(const std::string& codePath,
          const android::os::ParcelFileDescriptor& out) {
      ENFORCE_UID(AID_SYSTEM);
@@ -421,5 +421,5 @@ index 2f4f16e..a88b80d 100644
  
  int zstdDecompress(int inFd, int outFd, std::string* err) {
 -- 
-2.56.0
+2.56.1
 

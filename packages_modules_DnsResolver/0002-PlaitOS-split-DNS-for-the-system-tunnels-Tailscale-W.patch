@@ -1,4 +1,4 @@
-From 5dfe4b176bb32dcf00a1b3d221b427c6a687be85 Mon Sep 17 00:00:00 2001
+From e8fc7c2682f60c44b1043871c8654e5dcccada6e Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Tue, 8 Dec 2026 12:20:40 -0600
 Subject: [PATCH] PlaitOS: split DNS for the system tunnels (Tailscale,
@@ -10,22 +10,23 @@ nameservers, in every Private DNS mode; if they do not answer the lookup fails
 instead of leaking the name to the public resolver.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
 ---
  Android.bp              |   2 +
  SystemTunnelDns.cpp     | 250 ++++++++++++++++++++++++++++++++++++++++
  SystemTunnelDns.h       |  66 +++++++++++
  SystemTunnelDnsTest.cpp |  60 ++++++++++
- res_send.cpp            |  15 +++
- 5 files changed, 393 insertions(+)
+ res_send.cpp            |  27 +++++
+ 5 files changed, 405 insertions(+)
  create mode 100644 SystemTunnelDns.cpp
  create mode 100644 SystemTunnelDns.h
  create mode 100644 SystemTunnelDnsTest.cpp
 
 diff --git a/Android.bp b/Android.bp
-index 78cb7ed..28e4bda 100644
+index 92bb7c8..d1f54ae 100644
 --- a/Android.bp
 +++ b/Android.bp
-@@ -273,6 +273,7 @@ cc_library {
+@@ -300,6 +300,7 @@ cc_library {
          "res_stats.cpp",
          "util.cpp",
          "VpnSplitDns.cpp",
@@ -33,7 +34,7 @@ index 78cb7ed..28e4bda 100644
          "Dns64Configuration.cpp",
          "DnsProxyListener.cpp",
          "DnsQueryLog.cpp",
-@@ -419,5 +420,6 @@ filegroup {
+@@ -449,5 +450,6 @@ filegroup {
          "OperationLimiterTest.cpp",
          "PrivateDnsConfigurationTest.cpp",
          "VpnSplitDnsTest.cpp",
@@ -435,18 +436,18 @@ index 0000000..e107f53
 +
 +}  // namespace android::net
 diff --git a/res_send.cpp b/res_send.cpp
-index 9b76024..9dfaf5c 100644
+index 7c9addf..ca86340 100644
 --- a/res_send.cpp
 +++ b/res_send.cpp
-@@ -108,6 +108,7 @@
- #include "DnsTlsTransport.h"
+@@ -109,6 +109,7 @@
  #include "Experiments.h"
  #include "PrivateDnsConfiguration.h"
+ #include "PrivateDnsCommon.h"
 +#include "SystemTunnelDns.h"
  #include "VpnSplitDns.h"
  #include "netd_resolv/resolv.h"
  #include "private/android_filesystem_config.h"
-@@ -504,6 +505,20 @@ int res_nsend(ResState* statp, span<const uint8_t> msg, span<uint8_t> ans, int*
+@@ -494,6 +495,20 @@ int res_nsend(ResState* statp, span<const uint8_t> msg, span<uint8_t> ans, int*
          }
      }
  
@@ -464,9 +465,28 @@ index 9b76024..9dfaf5c 100644
 +        return resplen;
 +    }
 +
-     int anslen = 0;
-     Stopwatch cacheStopwatch;
-     ResolvCacheStatus cache_status = resolv_cache_lookup(statp->netid, msg, ans, &anslen, flags);
+     const std::vector<unsigned> candidateConfigIds =
+             PrivateDnsConfiguration::getInstance().getConfigIds(statp->netid, statp->uid);
+ 
+@@ -502,6 +517,18 @@ int res_nsend(ResState* statp, span<const uint8_t> msg, span<uint8_t> ans, int*
+     bool forceCleartext =
+             statp->netcontext_flags & NET_CONTEXT_FLAG_USE_LOCAL_NAMESERVERS;
+     if (!isLegacy) {
++        // Multi-config bypasses res_private_dns_send. Select the VPN resolver before
++        // looking up a private name in any provider's cache.
++        if (!forceCleartext && resolv_is_vpn_network(statp->netid)) {
++            const auto mode = android::net::vpnSplitDnsMode(
++                    Experiments::getInstance()->getFlag("vpn_split_dns", 1));
++            if (mode != android::net::VpnSplitDnsMode::kOff) {
++                resolv_populate_res_for_net(statp);
++                const auto name = android::net::vpnSplitDnsQuestionName(msg);
++                forceCleartext = name && android::net::vpnSplitDnsMatches(
++                        *name, statp->search_domains, mode);
++            }
++        }
+         return res_nsend_multi_config(statp, msg, ans, rcode, flags, sleepTimeMs,
+                                       forceCleartext
+                                           ? std::vector<unsigned>{kCleartextConfigId}
 -- 
 2.56.1
 

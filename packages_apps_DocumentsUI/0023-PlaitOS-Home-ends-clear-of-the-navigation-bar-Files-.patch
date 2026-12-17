@@ -1,4 +1,4 @@
-From 21895c44e129dbae01790ab6c2bf0908cbe84f87 Mon Sep 17 00:00:00 2001
+From fb02314dbe00a88f19e57522476ec31f7508fadb Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sun, 29 Nov 2026 17:54:45 -0600
 Subject: [PATCH] PlaitOS: Home ends clear of the navigation bar (Files 18.2)
@@ -16,7 +16,7 @@ Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
  3 files changed, 11 insertions(+), 3 deletions(-)
 
 diff --git a/AndroidManifest.xml b/AndroidManifest.xml
-index e6e9a9d..dcd7065 100644
+index 7dac5f3..55325e8 100644
 --- a/AndroidManifest.xml
 +++ b/AndroidManifest.xml
 @@ -18,8 +18,8 @@
@@ -31,10 +31,10 @@ index e6e9a9d..dcd7065 100644
  
      <uses-sdk android:minSdkVersion="30"/>
 diff --git a/src/com/android/documentsui/BaseActivity.java b/src/com/android/documentsui/BaseActivity.java
-index e24828d..2c3e143 100644
+index 1c4f366..4210f88 100644
 --- a/src/com/android/documentsui/BaseActivity.java
 +++ b/src/com/android/documentsui/BaseActivity.java
-@@ -859,6 +859,8 @@ public abstract class BaseActivity
+@@ -903,6 +903,8 @@ public abstract class BaseActivity
                          // different bottom paddings for the left section (navigation tree area) and
                          // the right section (picker saver container).
                          v.setPadding(systemInsets.left, systemInsets.top, systemInsets.right, 0);

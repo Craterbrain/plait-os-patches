@@ -1,4 +1,4 @@
-From 1e9b7c7dfe29cf0b492168c717538e4fd9e3a1b0 Mon Sep 17 00:00:00 2001
+From dba5faab6b8e60632572c027946b169ae0bfa6c6 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sun, 29 Nov 2026 10:45:36 -0600
 Subject: [PATCH] PlaitOS: file kinds as sections only when sorted by type

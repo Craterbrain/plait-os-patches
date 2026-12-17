@@ -1,4 +1,4 @@
-From 140f44957b92004b86115bf906cf61d5568978ec Mon Sep 17 00:00:00 2001
+From 4eed13c9441ad7ab9587f0995ebf296f6109ddb2 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Fri, 11 Dec 2026 11:18:51 -0600
 Subject: [PATCH] PlaitOS: Files uses the shared plait-design library and the
@@ -521,21 +521,21 @@ Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
  delete mode 100644 plait-design/res/drawable/ps_zip.xml
 
 diff --git a/Android.bp b/Android.bp
-index 76b2867..4dd94da 100644
+index 3ee4a76..a8b1f94 100644
 --- a/Android.bp
 +++ b/Android.bp
-@@ -140,7 +140,8 @@ android_library {
+@@ -130,7 +130,8 @@ android_library {
      static_libs: [
          "androidx.compose.runtime_runtime",
          "docsui-flags-aconfig-java-lib",
 -        "DocumentsUI-plait-design",
 +        "plait-design-compose",
 +        "plait-design-res",
+         "docsui-statsd",
      ],
      flags_packages: ["docsui-flags-aconfig"],
- 
 diff --git a/AndroidManifest.xml b/AndroidManifest.xml
-index eb38f87..c7615b5 100644
+index 4afa8da..8f49a99 100644
 --- a/AndroidManifest.xml
 +++ b/AndroidManifest.xml
 @@ -18,7 +18,7 @@
@@ -6228,7 +6228,7 @@ index 40868b4..61a8b38 100644
 +  <color name="fragment_pick_active_text_color">@color/plait_on_primary</color>
  </resources>
 diff --git a/res/values/colors.xml b/res/values/colors.xml
-index 9e6c0a9..7b9ac55 100644
+index 36d7c58..b9985ad 100644
 --- a/res/values/colors.xml
 +++ b/res/values/colors.xml
 @@ -67,7 +67,7 @@

@@ -55,7 +55,7 @@ internal fun Fragment.settingsView(
 internal fun Fragment.pluginList(device: Device, open: (Plugin) -> Unit) =
     settingsView(getString(R.string.device_menu_plugins), actions = {
         var stats by remember { mutableStateOf<String?>(null) }
-        PlaitIconButton(PlaitIcon.Info, stringResource(R.string.plugin_stats), {
+        PlaitActionTile(PlaitIcon.Info, stringResource(R.string.plugin_stats), {
             stats = DeviceStats.getStatsForDevice(device.deviceId)
         })
         stats?.let {

@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Run a GrapheneOS build command for the Pixel 8 Pro with speed settings.
 #   scripts/build.sh fast    m services                      # quick dev build of one module (no LTO, no CFI)
-#   scripts/build.sh fast    m vendorbootimage vendorkernelbootimage target-files-package
-#   scripts/build.sh release m vendorbootimage vendorkernelbootimage target-files-package
+#   scripts/build.sh fast    m target-files-package
+#   scripts/build.sh release m target-files-package
 # Syncs the overlay into the tree first (scripts/sync-vendor.sh; NO_SYNC=1 to skip).
 #
 # Why two profiles: native linking with LTO + CFI is the slowest and most memory-hungry step. Soong also limits itself to 2

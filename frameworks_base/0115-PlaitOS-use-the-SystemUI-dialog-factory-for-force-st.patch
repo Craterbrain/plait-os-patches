@@ -1,0 +1,154 @@
+From 399aa23aa96dc804cb9cd07d1c6ee576d1816e0d Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 18:02:58 -0600
+Subject: [PATCH] PlaitOS: use the SystemUI dialog factory for force-stop and
+ update clock and brightness dependencies
+
+---
+ packages/SystemUI/Android.bp                           |  1 +
+ .../notification/row/NotificationConversationInfo.java |  3 ++-
+ .../notification/row/NotificationGutsManager.java      | 10 ++++++++++
+ .../statusbar/notification/row/NotificationInfo.java   |  3 ++-
+ .../com/android/systemui/statusbar/policy/Clock.java   |  2 +-
+ .../row/NotificationGutsManagerWithScenesTest.kt       |  2 ++
+ 6 files changed, 18 insertions(+), 3 deletions(-)
+
+diff --git a/packages/SystemUI/Android.bp b/packages/SystemUI/Android.bp
+index cc2110275..665637cf0 100644
+--- a/packages/SystemUI/Android.bp
++++ b/packages/SystemUI/Android.bp
+@@ -531,6 +531,7 @@ android_library {
+         "SettingsLib",
+         "SettingsLibAdaptiveIcon",
+         "SettingsLibDeviceStateRotationLock",
++        "SettingsLibDisplayUtils",
+         "SettingsLibIllustrationPreference",
+         "SettingsLibRestrictedLockUtils",
+         "SurfaceEffectsComposeLib",
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationConversationInfo.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationConversationInfo.java
+index 11a9395ca..f63638af8 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationConversationInfo.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationConversationInfo.java
+@@ -111,6 +111,7 @@ public class NotificationConversationInfo extends LinearLayout implements
+     private Handler mBgHandler;
+     private Optional<BubblesManager> mBubblesManagerOptional;
+     private ShadeController mShadeController;
++    SystemUIDialog.Factory mKillDialogFactory;
+     private String mPackageName;
+     private String mAppName;
+     private int mAppUid;
+@@ -334,7 +335,7 @@ public class NotificationConversationInfo extends LinearLayout implements
+                     if (isKeyguardLocked()) {
+                         return;
+                     }
+-                    final SystemUIDialog killDialog = new SystemUIDialog(mContext);
++                    final SystemUIDialog killDialog = mKillDialogFactory.create(mContext);
+                     killDialog.setTitle(mContext.getText(R.string.force_stop_dlg_title));
+                     killDialog.setMessage(mContext.getText(R.string.force_stop_dlg_text));
+                     killDialog.setPositiveButton(
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationGutsManager.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationGutsManager.java
+index 059e293e8..499f95c54 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationGutsManager.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationGutsManager.java
+@@ -89,6 +89,8 @@ import com.android.systemui.wmshell.BubblesManager;
+ 
+ import java.util.Optional;
+ 
++import com.android.systemui.statusbar.phone.SystemUIDialog;
++
+ import javax.inject.Inject;
+ 
+ /**
+@@ -106,6 +108,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
+     private final Context mContext;
+     private final AccessibilityManager mAccessibilityManager;
+     private final HighPriorityProvider mHighPriorityProvider;
++    private final SystemUIDialog.Factory mKillDialogFactory;
+     private final ChannelEditorDialogController mChannelEditorDialogController;
+     private final PackageDemotionInteractor mPackageDemotionInteractor;
+     private final OnUserInteractionCallback mOnUserInteractionCallback;
+@@ -165,6 +168,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
+             PeopleSpaceWidgetManager peopleSpaceWidgetManager,
+             LauncherApps launcherApps,
+             ShortcutManager shortcutManager,
++            SystemUIDialog.Factory killDialogFactory,
+             ChannelEditorDialogController channelEditorDialogController,
+             PackageDemotionInteractor packageDemotionInteractor,
+             UserContextProvider contextTracker,
+@@ -197,6 +201,7 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
+         mLauncherApps = launcherApps;
+         mShortcutManager = shortcutManager;
+         mContextTracker = contextTracker;
++        mKillDialogFactory = killDialogFactory;
+         mChannelEditorDialogController = channelEditorDialogController;
+         mPackageDemotionInteractor = packageDemotionInteractor;
+         mBubblesManagerOptional = bubblesManagerOptional;
+@@ -332,6 +337,11 @@ public class NotificationGutsManager implements NotifGutsViewManager, CoreStarta
+         });
+ 
+         Object gutsContent = item.getGutsContent();
++        if (gutsContent instanceof NotificationInfo info) {
++            info.mKillDialogFactory = mKillDialogFactory;
++        } else if (gutsContent instanceof NotificationConversationInfo conversation) {
++            conversation.mKillDialogFactory = mKillDialogFactory;
++        }
+ 
+         try {
+             if (gutsContent instanceof NotificationSnooze ns) {
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationInfo.java b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationInfo.java
+index a7b331df0..3d29ea4f3 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationInfo.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/notification/row/NotificationInfo.java
+@@ -113,6 +113,7 @@ public class NotificationInfo extends LinearLayout implements NotificationGuts.G
+     private MetricsLogger mMetricsLogger;
+     private ChannelEditorDialogController mChannelEditorDialogController;
+ 
++    SystemUIDialog.Factory mKillDialogFactory;
+     private String mPackageName;
+     protected String mAppName;
+     private int mAppUid;
+@@ -364,7 +365,7 @@ public class NotificationInfo extends LinearLayout implements NotificationGuts.G
+                     if (isKeyguardLocked()) {
+                         return;
+                     }
+-                    final SystemUIDialog killDialog = new SystemUIDialog(mContext);
++                    final SystemUIDialog killDialog = mKillDialogFactory.create(mContext);
+                     killDialog.setTitle(mContext.getText(R.string.force_stop_dlg_title));
+                     killDialog.setMessage(mContext.getText(R.string.force_stop_dlg_text));
+                     killDialog.setPositiveButton(
+diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java b/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java
+index b7b05de0b..306481b4f 100644
+--- a/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java
++++ b/packages/SystemUI/src/com/android/systemui/statusbar/policy/Clock.java
+@@ -103,7 +103,7 @@ public class Clock extends TextView implements
+                 public void onChange(boolean selfChange) {
+                     mAmPmStyle = readAmPmStyle();
+                     // Force the formats to be rebuilt
+-                    mContentDescriptionFormatString = "";
++                    mClockFormatString = "";
+                     mDateTimePatternGenerator = null;
+                     updateClock();
+                 }
+diff --git a/packages/SystemUI/tests/src/com/android/systemui/statusbar/notification/row/NotificationGutsManagerWithScenesTest.kt b/packages/SystemUI/tests/src/com/android/systemui/statusbar/notification/row/NotificationGutsManagerWithScenesTest.kt
+index ebc0ac9c0..2b1c1a287 100644
+--- a/packages/SystemUI/tests/src/com/android/systemui/statusbar/notification/row/NotificationGutsManagerWithScenesTest.kt
++++ b/packages/SystemUI/tests/src/com/android/systemui/statusbar/notification/row/NotificationGutsManagerWithScenesTest.kt
+@@ -166,6 +166,7 @@ class NotificationGutsManagerWithScenesTest(flags: FlagsParameterization) : Sysu
+     @Mock private lateinit var iNotificationManager: INotificationManager
+     @Mock private lateinit var notificationManager: NotificationManager
+     @Mock private lateinit var shortcutManager: ShortcutManager
++    @Mock private lateinit var killDialogFactory: com.android.systemui.statusbar.phone.SystemUIDialog.Factory
+     @Mock private lateinit var channelEditorDialogController: ChannelEditorDialogController
+     @Mock private lateinit var packageDemotionInteractor: PackageDemotionInteractor
+     @Mock private lateinit var peopleNotificationIdentifier: PeopleNotificationIdentifier
+@@ -208,6 +209,7 @@ class NotificationGutsManagerWithScenesTest(flags: FlagsParameterization) : Sysu
+                 peopleSpaceWidgetManager,
+                 launcherApps,
+                 shortcutManager,
++                killDialogFactory,
+                 channelEditorDialogController,
+                 packageDemotionInteractor,
+                 contextTracker,
+-- 
+2.56.1
+

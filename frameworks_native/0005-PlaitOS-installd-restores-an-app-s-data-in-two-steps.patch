@@ -1,4 +1,4 @@
-From 70056bc10b57b6c519c16d67c8048b2be0d23bf0 Mon Sep 17 00:00:00 2001
+From 085dff7f217f376c01b4d20d26a1e2cf7031fd22 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sat, 21 Nov 2026 08:24:08 -0600
 Subject: [PATCH] PlaitOS: installd restores an app's data in two steps (stage,
@@ -19,10 +19,10 @@ Claude-Session: https://claude.ai/code/session_01WNZzm3UdaCB3bu67ZPQkVe
  5 files changed, 153 insertions(+), 6 deletions(-)
 
 diff --git a/cmds/installd/InstalldNativeService.cpp b/cmds/installd/InstalldNativeService.cpp
-index d56fecc..4752f8d 100644
+index 7d76a5d..adb37d3 100644
 --- a/cmds/installd/InstalldNativeService.cpp
 +++ b/cmds/installd/InstalldNativeService.cpp
-@@ -2146,6 +2146,68 @@ binder::Status InstalldNativeService::plaitRestoreAppData(const std::optional<st
+@@ -2063,6 +2063,68 @@ binder::Status InstalldNativeService::plaitRestoreAppData(const std::optional<st
      return ok();
  }
  
@@ -92,10 +92,10 @@ index d56fecc..4752f8d 100644
          const android::os::ParcelFileDescriptor& out) {
      ENFORCE_UID(AID_SYSTEM);
 diff --git a/cmds/installd/InstalldNativeService.h b/cmds/installd/InstalldNativeService.h
-index 84b1dff..3992909 100644
+index ee3350e..592d231 100644
 --- a/cmds/installd/InstalldNativeService.h
 +++ b/cmds/installd/InstalldNativeService.h
-@@ -230,6 +230,13 @@ public:
+@@ -202,6 +202,13 @@ public:
                                         const std::string& packageName, int32_t userId, int32_t appId,
                                         const std::string& seInfo, int32_t part,
                                         const android::os::ParcelFileDescriptor& source);
@@ -271,10 +271,10 @@ index 30c4fec..a3d229a 100644
  int zstdDecompress(int inFd, int outFd, std::string* err);
  
 diff --git a/cmds/installd/binder/android/os/IInstalld.aidl b/cmds/installd/binder/android/os/IInstalld.aidl
-index 078d200..1bf7dfc 100644
+index 476bcec..5d601de 100644
 --- a/cmds/installd/binder/android/os/IInstalld.aidl
 +++ b/cmds/installd/binder/android/os/IInstalld.aidl
-@@ -216,6 +216,12 @@ interface IInstalld {
+@@ -167,6 +167,12 @@ interface IInstalld {
              int userId, int appId, @utf8InCpp String seInfo, int part, in ParcelFileDescriptor source);
      /** The *.apk files of an installed package's code dir (under /data/app). */
      void plaitBackupApks(@utf8InCpp String codePath, in ParcelFileDescriptor sink);
@@ -288,5 +288,5 @@ index 078d200..1bf7dfc 100644
      void plaitZstdDecompress(in ParcelFileDescriptor source, in ParcelFileDescriptor sink);
  
 -- 
-2.56.0
+2.56.1
 

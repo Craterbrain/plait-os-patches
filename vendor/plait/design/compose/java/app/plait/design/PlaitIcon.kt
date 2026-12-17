@@ -332,4 +332,10 @@ object PlaitIcon {
     @get:DrawableRes val FolderShared: Int get() = R.drawable.ps_folder_shared
     @get:DrawableRes val ArrowSelectorTool: Int get() = R.drawable.ps_arrow_selector_tool
     @get:DrawableRes val VolumeOff: Int get() = R.drawable.ps_volume_off
+    @get:DrawableRes val Flight: Int get() = R.drawable.ps_flight
+    @get:DrawableRes val Payments: Int get() = R.drawable.ps_payments
+    @get:DrawableRes val Flag: Int get() = R.drawable.ps_flag
+    @get:DrawableRes val Forum: Int get() = R.drawable.ps_forum
+    @get:DrawableRes val Sell: Int get() = R.drawable.ps_sell
+    @get:DrawableRes val DoneAll: Int get() = R.drawable.ps_done_all
 }

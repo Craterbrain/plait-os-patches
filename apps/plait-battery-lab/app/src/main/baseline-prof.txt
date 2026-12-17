@@ -1,0 +1,5 @@
+# Precompile the code every launch runs
+HSPLapp\/plait\/batterylab/**;->**(**)**
+Lapp\/plait\/batterylab/**;
+HSPLapp/plait/design/**;->**(**)**
+Lapp/plait/design/**;

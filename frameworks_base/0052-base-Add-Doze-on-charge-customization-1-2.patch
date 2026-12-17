@@ -1,7 +1,7 @@
-From 2331929528db7e6dc83befbe64af4385afcb8431 Mon Sep 17 00:00:00 2001
+From 572ad398cee0e845241c1afba2c86a1828e79acc Mon Sep 17 00:00:00 2001
 From: darkobas <darkobas@gmail.com>
 Date: Mon, 7 Oct 2019 20:31:48 +0200
-Subject: [PATCH 52/78] base: Add Doze-on-charge customization [1/2]
+Subject: [PATCH] base: Add Doze-on-charge customization [1/2]
 
 @idoybh edits: Adapted to A11's settings backup
 [jhonboy121]: adapt to A12 changes in DozeParameters. Also in the og commit DOZE_ALWAYS_ON was being read from System namespace instead of Secure, fixed it here. Make use of SettingsProxy utlity classes for settings / getting values
@@ -39,11 +39,11 @@ Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
  3 files changed, 35 insertions(+), 9 deletions(-)
 
 diff --git a/core/java/android/hardware/display/AmbientDisplayConfiguration.java b/core/java/android/hardware/display/AmbientDisplayConfiguration.java
-index 3dde2e46f..069a8503e 100644
+index 3b8f9cd15..4d51eb0eb 100644
 --- a/core/java/android/hardware/display/AmbientDisplayConfiguration.java
 +++ b/core/java/android/hardware/display/AmbientDisplayConfiguration.java
-@@ -20,7 +20,10 @@ import static android.provider.Settings.Secure.SCREEN_OFF_UNLOCK_UDFPS_ENABLED;
- 
+@@ -21,7 +21,10 @@ import static android.provider.Settings.Secure.SCREEN_OFF_UNLOCK_UDFPS_ENABLED;
+ import android.annotation.Hide;
  import android.annotation.TestApi;
  import android.content.Context;
 +import android.content.Intent;
@@ -53,7 +53,7 @@ index 3dde2e46f..069a8503e 100644
  import android.os.Build;
  import android.os.SystemProperties;
  import android.provider.Settings;
-@@ -40,7 +43,8 @@ import java.util.Map;
+@@ -39,7 +42,8 @@ import java.util.Map;
   */
  @TestApi
  public class AmbientDisplayConfiguration {
@@ -63,7 +63,7 @@ index 3dde2e46f..069a8503e 100644
      private final Context mContext;
      private final boolean mAlwaysOnByDefault;
      private final boolean mPickupGestureEnabledByDefault;
-@@ -58,7 +62,8 @@ public class AmbientDisplayConfiguration {
+@@ -57,7 +61,8 @@ public class AmbientDisplayConfiguration {
              Settings.Secure.DOZE_DOUBLE_TAP_GESTURE,
              Settings.Secure.DOZE_WAKE_LOCK_SCREEN_GESTURE,
              Settings.Secure.DOZE_WAKE_DISPLAY_GESTURE,
@@ -73,7 +73,7 @@ index 3dde2e46f..069a8503e 100644
      };
  
      /** Non-user configurable doze settings */
-@@ -255,8 +260,29 @@ public class AmbientDisplayConfiguration {
+@@ -247,8 +252,29 @@ public class AmbientDisplayConfiguration {
       */
      @TestApi
      public boolean alwaysOnEnabled(int user) {
@@ -106,10 +106,10 @@ index 3dde2e46f..069a8503e 100644
  
      /**
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeParameters.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeParameters.java
-index 43a93d2d1..0d8106c00 100644
+index 24a9b76f8..7e1b43a98 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeParameters.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeParameters.java
-@@ -98,7 +98,6 @@ public class DozeParameters implements
+@@ -97,7 +97,6 @@ public class DozeParameters implements
      private final SecureSettings mSecureSettings;
      private final Optional<MinModeManager> mMinModeManager;
  
@@ -117,7 +117,7 @@ index 43a93d2d1..0d8106c00 100644
      private boolean mControlScreenOffAnimation;
      private boolean mIsQuickPickupEnabled;
  
-@@ -298,7 +297,8 @@ public class DozeParameters implements
+@@ -293,7 +292,8 @@ public class DozeParameters implements
       * @return {@code true} if enabled and available.
       */
      public boolean getAlwaysOn() {
@@ -127,7 +127,7 @@ index 43a93d2d1..0d8106c00 100644
      }
  
      /**
-@@ -454,8 +454,6 @@ public class DozeParameters implements
+@@ -453,8 +453,6 @@ public class DozeParameters implements
  
      @Override
      public void onTuningChanged(String key, String newValue) {
@@ -137,10 +137,10 @@ index 43a93d2d1..0d8106c00 100644
              updateControlScreenOff();
          }
 diff --git a/services/core/java/com/android/server/power/PowerManagerService.java b/services/core/java/com/android/server/power/PowerManagerService.java
-index af47e412d..1af0a1272 100644
+index b25f8c14f..ca4ebc8f5 100644
 --- a/services/core/java/com/android/server/power/PowerManagerService.java
 +++ b/services/core/java/com/android/server/power/PowerManagerService.java
-@@ -1702,7 +1702,9 @@ public final class PowerManagerService extends SystemService
+@@ -1682,7 +1682,9 @@ public final class PowerManagerService extends SystemService
                  Settings.Global.STAY_ON_WHILE_PLUGGED_IN, BatteryManager.BATTERY_PLUGGED_AC);
          mTheaterModeEnabled = Settings.Global.getInt(mContext.getContentResolver(),
                  Settings.Global.THEATER_MODE_ON, 0) == 1;
@@ -152,5 +152,5 @@ index af47e412d..1af0a1272 100644
          if (mSupportsDoubleTapWakeConfig) {
              boolean doubleTapWakeEnabled = Settings.Secure.getIntForUser(resolver,
 -- 
-2.56.0
+2.56.1
 

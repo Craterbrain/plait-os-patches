@@ -1,7 +1,7 @@
-From b7828eeec34a664922a2d0111f6a8b08da5b682f Mon Sep 17 00:00:00 2001
+From 9cd824824046d5c2b4e17e8439ad8ddcc5dbe5f5 Mon Sep 17 00:00:00 2001
 From: Pranav Vashi <neobuddy89@gmail.com>
 Date: Mon, 2 Feb 2026 22:41:52 +0530
-Subject: [PATCH 10/15] Launcher3: Fix NPE in DragView with custom theme icon
+Subject: [PATCH] Launcher3: Fix NPE in DragView with custom theme icon
 
 Log:
 
@@ -26,10 +26,10 @@ Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/src/com/android/launcher3/dragndrop/DragView.java b/src/com/android/launcher3/dragndrop/DragView.java
-index 73d6772..7137206 100644
+index fdf5ecf..1f2d2c1 100644
 --- a/src/com/android/launcher3/dragndrop/DragView.java
 +++ b/src/com/android/launcher3/dragndrop/DragView.java
-@@ -277,7 +277,7 @@ public class DragView extends FrameLayout {
+@@ -233,7 +233,7 @@ public class DragView extends FrameLayout {
              int h = mHeight;
              var fullDrawable = mActivity.getActivityComponent().getIconLoader().getFullDrawable(
                      info, w, h, themeManager.isIconThemeEnabled());
@@ -39,5 +39,5 @@ index 73d6772..7137206 100644
                  int blurMargin = (int) getContext().getResources()
                          .getDimension(R.dimen.blur_size_medium_outline) / 2;
 -- 
-2.56.0
+2.56.1
 

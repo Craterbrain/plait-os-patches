@@ -1,7 +1,7 @@
-From 3f3892b4bc1b56fe4aa832706a71d02eeb9c5810 Mon Sep 17 00:00:00 2001
+From 9f5da742648d439d00beb44551db23542d059204 Mon Sep 17 00:00:00 2001
 From: rmp22 <195054967+rmp22@users.noreply.github.com>
 Date: Mon, 9 Mar 2026 08:08:43 +0800
-Subject: [PATCH 63/78] SystemUI: Add smart pixels support
+Subject: [PATCH] SystemUI: Add smart pixels support
 
 Change-Id: I003b0ef78309bbf18f0c7bf3d877102108f9931f
 Co-authored-by: Saikrishna1504 <saikrishna26918@gmail.com>
@@ -77,10 +77,10 @@ index 000000000..fa110b9c3
 +        android:pathData="M15,6h-1.5v13.28c1.36,-0.84 2.55,-1.96 3.5,-3.28V6.5C16.27,6.17 15.55,6 15,6z" />
 +</vector>
 diff --git a/packages/SystemUI/src/com/android/systemui/dagger/SystemUICoreStartableModule.kt b/packages/SystemUI/src/com/android/systemui/dagger/SystemUICoreStartableModule.kt
-index 6463529a8..3190d08f6 100644
+index 6d2771cda..90d4efcf8 100644
 --- a/packages/SystemUI/src/com/android/systemui/dagger/SystemUICoreStartableModule.kt
 +++ b/packages/SystemUI/src/com/android/systemui/dagger/SystemUICoreStartableModule.kt
-@@ -50,6 +50,7 @@ import com.android.systemui.media.taptotransfer.receiver.MediaTttChipControllerR
+@@ -52,6 +52,7 @@ import com.android.systemui.media.taptotransfer.receiver.MediaTttChipControllerR
  import com.android.systemui.media.taptotransfer.sender.MediaTttSenderCoordinator
  import com.android.systemui.mediaprojection.taskswitcher.MediaProjectionTaskSwitcherCoreStartable
  import com.android.systemui.shortcut.ShortcutKeyDispatcher
@@ -88,10 +88,10 @@ index 6463529a8..3190d08f6 100644
  import com.android.systemui.statusbar.ImmersiveModeConfirmation
  import com.android.systemui.statusbar.gesture.GesturePointerEventListener
  import com.android.systemui.statusbar.notification.InstantAppNotifier
-@@ -329,4 +330,11 @@ abstract class SystemUICoreStartableModule {
-     abstract fun bindSysUIKeyGestureEventInitializer(
-         keyGestureEventInitializer: SysUIKeyGestureEventInitializer
-     ): CoreStartable
+@@ -342,4 +343,11 @@ abstract class SystemUICoreStartableModule {
+     @IntoMap
+     @ClassKey(KeyguardOcclusionStartable::class)
+     abstract fun bindKeyguardOcclusionStartable(impl: KeyguardOcclusionStartable): CoreStartable
 +
 +    @Binds
 +    @IntoMap
@@ -784,5 +784,5 @@ index 000000000..e22b73f43
 +    override fun onViewDetached() {}
 +}
 -- 
-2.56.0
+2.56.1
 

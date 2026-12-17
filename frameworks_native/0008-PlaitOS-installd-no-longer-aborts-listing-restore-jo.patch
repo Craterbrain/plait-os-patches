@@ -1,4 +1,4 @@
-From df049645c79042319cb93fbe6f7addfb020c2eaf Mon Sep 17 00:00:00 2001
+From 2dcc35c1fc26b929d31df69eff3cea3bd63fe4cc Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Wed, 2 Dec 2026 17:10:12 -0600
 Subject: [PATCH] PlaitOS: installd no longer aborts listing restore journals

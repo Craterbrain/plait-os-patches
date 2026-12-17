@@ -1,8 +1,7 @@
-From 5cb965a9cbc98e983f7662b511e0e9799a5e2a36 Mon Sep 17 00:00:00 2001
+From 56814ed3fa89971d7210d93d54e94f5464c7a377 Mon Sep 17 00:00:00 2001
 From: LuK1337 <priv.luk@gmail.com>
 Date: Sun, 28 Dec 2025 22:49:08 +0100
-Subject: [PATCH 33/78] SystemUI: Bring back good ol' circle battery style once
- again
+Subject: [PATCH] SystemUI: Bring back good ol' circle battery style once again
 
 Change-Id: I8547891db0cecfaac703a049148c666b2b9940c8
 
@@ -10,13 +9,13 @@ Change-Id: I8547891db0cecfaac703a049148c666b2b9940c8
 ---
  .../systemui/statusbar/events/StatusEvent.kt  |  13 +-
  .../events/SystemEventCoordinator.kt          |  12 +-
- .../ui/view/BatteryStatusEventComposeChip.kt  |  73 ++++++-
- .../data/repository/BatteryRepository.kt      |  80 +++++++-
+ .../ui/view/BatteryStatusEventComposeChip.kt  |  75 ++++++-
+ .../data/repository/BatteryRepository.kt      |  80 ++++++-
  .../domain/interactor/BatteryInteractor.kt    |   3 +
  .../ui/composable/BatteryWithPercent.kt       |   4 +-
- .../battery/ui/composable/UnifiedBattery.kt   | 194 +++++++++++++++---
+ .../battery/ui/composable/UnifiedBattery.kt   | 197 +++++++++++++++---
  .../battery/ui/viewmodel/BatteryViewModel.kt  |   7 +
- 8 files changed, 351 insertions(+), 35 deletions(-)
+ 8 files changed, 355 insertions(+), 36 deletions(-)
 
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/events/StatusEvent.kt b/packages/SystemUI/src/com/android/systemui/statusbar/events/StatusEvent.kt
 index 204391c3b..1f5a6da57 100644
@@ -50,10 +49,10 @@ index 204391c3b..1f5a6da57 100644
              BatteryStatusChip(context).apply { setBatteryLevel(batteryLevel) }
          }
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/events/SystemEventCoordinator.kt b/packages/SystemUI/src/com/android/systemui/statusbar/events/SystemEventCoordinator.kt
-index 6d6daf1d6..ffe29916f 100644
+index 1b7f2dd9a..8144d9aa0 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/events/SystemEventCoordinator.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/events/SystemEventCoordinator.kt
-@@ -35,6 +35,7 @@ import com.android.systemui.privacy.PrivacyItem
+@@ -34,6 +34,7 @@ import com.android.systemui.privacy.PrivacyItem
  import com.android.systemui.privacy.PrivacyItemController
  import com.android.systemui.privacy.PrivacyType
  import com.android.systemui.res.R
@@ -61,7 +60,7 @@ index 6d6daf1d6..ffe29916f 100644
  import com.android.systemui.statusbar.policy.BatteryController
  import com.android.systemui.util.time.SystemClock
  import javax.inject.Inject
-@@ -53,6 +54,7 @@ class SystemEventCoordinator
+@@ -52,6 +53,7 @@ class SystemEventCoordinator
  constructor(
      private val systemClock: SystemClock,
      private val batteryController: BatteryController,
@@ -69,7 +68,7 @@ index 6d6daf1d6..ffe29916f 100644
      private val privacyController: PrivacyItemController,
      @DisplayAware private val context: Context,
      @DisplayAware private val scope: CoroutineScope,
-@@ -92,7 +94,15 @@ constructor(
+@@ -96,7 +98,15 @@ constructor(
      }
  
      fun notifyPluggedIn(@IntRange(from = 0, to = 100) batteryLevel: Int) {
@@ -87,10 +86,10 @@ index 6d6daf1d6..ffe29916f 100644
  
      fun notifyPrivacyItemsEmpty() {
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/events/ui/view/BatteryStatusEventComposeChip.kt b/packages/SystemUI/src/com/android/systemui/statusbar/events/ui/view/BatteryStatusEventComposeChip.kt
-index f17b6c793..95eee39e4 100644
+index 19700eefa..88b25ee4e 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/events/ui/view/BatteryStatusEventComposeChip.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/events/ui/view/BatteryStatusEventComposeChip.kt
-@@ -22,23 +22,31 @@ import android.util.AttributeSet
+@@ -22,21 +22,31 @@ import android.util.AttributeSet
  import android.view.View
  import android.widget.FrameLayout
  import android.widget.LinearLayout
@@ -104,8 +103,9 @@ index f17b6c793..95eee39e4 100644
 +import androidx.compose.ui.Alignment
  import androidx.compose.ui.Modifier
  import androidx.compose.ui.platform.ComposeView
- import androidx.compose.ui.platform.LocalContext
- import androidx.compose.ui.platform.LocalDensity
+ import androidx.compose.ui.res.dimensionResource
++import androidx.compose.ui.platform.LocalContext
++import androidx.compose.ui.platform.LocalDensity
 +import androidx.compose.ui.unit.dp
  import com.android.compose.theme.PlatformTheme
  import com.android.systemui.res.R
@@ -116,13 +116,12 @@ index f17b6c793..95eee39e4 100644
  import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryColors
  import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryGlyph
  import com.android.systemui.statusbar.pipeline.battery.ui.composable.BatteryLayout
- import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewModel
  import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewModel.Companion.glyphRepresentation
 +import java.text.NumberFormat
  
  /**
   * [StatusEvent] chip for the battery plugged in status event. Shows the current battery level and
-@@ -49,8 +57,13 @@ import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewM
+@@ -47,8 +57,13 @@ import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewM
  @SuppressLint("ViewConstructor")
  class BatteryStatusEventComposeChip
  @JvmOverloads
@@ -138,7 +137,7 @@ index f17b6c793..95eee39e4 100644
      private val roundedContainer: LinearLayout
      private val composeInner: ComposeView
      override val contentView: View
-@@ -62,7 +75,13 @@ constructor(level: Int, context: Context, attrs: AttributeSet? = null) :
+@@ -60,7 +75,13 @@ constructor(level: Int, context: Context, attrs: AttributeSet? = null) :
          inflate(context, R.layout.status_bar_event_chip_compose, this)
          roundedContainer = requireViewById(R.id.rounded_container)
          composeInner = requireViewById(R.id.compose_view)
@@ -153,8 +152,8 @@ index f17b6c793..95eee39e4 100644
          updateResources()
      }
  
-@@ -90,7 +109,9 @@ private fun UnifiedBatteryChip(level: Int) {
-         }
+@@ -85,7 +106,9 @@ private fun UnifiedBatteryChip(level: Int) {
+     val height = dimensionResource(R.dimen.status_bar_composable_battery_icon_height)
      BatteryLayout(
          attribution = BatteryGlyph.Bolt, // Always charging
 +        iconStyleProvider = { BatteryRepository.ICON_STYLE_DEFAULT },
@@ -163,7 +162,7 @@ index f17b6c793..95eee39e4 100644
          isFullProvider = { isFull },
          glyphsProvider = { level.glyphRepresentation() },
          colorsProvider = { BatteryColors.DarkTheme.Charging },
-@@ -99,3 +120,49 @@ private fun UnifiedBatteryChip(level: Int) {
+@@ -94,3 +117,49 @@ private fun UnifiedBatteryChip(level: Int) {
          contentDescription = "",
      )
  }
@@ -214,10 +213,10 @@ index f17b6c793..95eee39e4 100644
 +    }
 +}
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/data/repository/BatteryRepository.kt b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/data/repository/BatteryRepository.kt
-index 260e223d8..578221cc1 100644
+index c1c118bd3..8633451cf 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/data/repository/BatteryRepository.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/data/repository/BatteryRepository.kt
-@@ -74,6 +74,12 @@ interface BatteryRepository {
+@@ -75,6 +75,12 @@ interface BatteryRepository {
      /** State unknown means that we can't detect a battery */
      val isStateUnknown: Flow<Boolean>
  
@@ -230,7 +229,7 @@ index 260e223d8..578221cc1 100644
      /**
       * [LineageSettings.System.STATUS_BAR_SHOW_BATTERY_PERCENT]. A user setting to indicate whether
       * we should show the battery percentage in the home screen status bar
-@@ -81,6 +87,10 @@ interface BatteryRepository {
+@@ -82,6 +88,10 @@ interface BatteryRepository {
      val showBatteryPercentMode: StateFlow<Int>
  
      companion object {
@@ -241,7 +240,7 @@ index 260e223d8..578221cc1 100644
          const val SHOW_PERCENT_HIDDEN = 0
          const val SHOW_PERCENT_INSIDE = 1
          const val SHOW_PERCENT_NEXT_TO = 2
-@@ -254,19 +264,19 @@ constructor(
+@@ -260,19 +270,19 @@ constructor(
              )
              .stateIn(scope, SharingStarted.WhileSubscribed(), batteryState.value.isStateUnknown)
  
@@ -265,7 +264,7 @@ index 260e223d8..578221cc1 100644
                          UserHandle.USER_CURRENT,
                      )
                  }
-@@ -290,6 +300,68 @@ constructor(
+@@ -296,6 +306,68 @@ constructor(
  
                  awaitClose { resolver.unregisterContentObserver(observer) }
              }
@@ -335,10 +334,10 @@ index 260e223d8..578221cc1 100644
              .distinctUntilChanged()
              .logDiffsForTable(
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/domain/interactor/BatteryInteractor.kt b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/domain/interactor/BatteryInteractor.kt
-index bb7d35eec..239124482 100644
+index cf9128c98..f2e717482 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/domain/interactor/BatteryInteractor.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/domain/interactor/BatteryInteractor.kt
-@@ -79,6 +79,9 @@ class BatteryInteractor @Inject constructor(
+@@ -80,6 +80,9 @@ class BatteryInteractor @Inject constructor(
      /** @see [BatteryRepository.isPowerSaveEnabled] */
      val powerSave = repo.isPowerSaveEnabled
  
@@ -378,31 +377,32 @@ index 21093a0aa..dc510ba6d 100644
                  viewModel = viewModel,
                  isDarkProvider = isDarkProvider,
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/ui/composable/UnifiedBattery.kt b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/ui/composable/UnifiedBattery.kt
-index f1a61333a..a050bca95 100644
+index 46305abb0..93eb2c9ea 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/ui/composable/UnifiedBattery.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/ui/composable/UnifiedBattery.kt
-@@ -19,6 +19,7 @@ package com.android.systemui.statusbar.pipeline.battery.ui.composable
+@@ -18,6 +18,8 @@ package com.android.systemui.statusbar.pipeline.battery.ui.composable
+ 
  import android.graphics.Rect
  import androidx.compose.foundation.Canvas
- import androidx.compose.foundation.layout.fillMaxSize
++import androidx.compose.foundation.layout.fillMaxSize
 +import androidx.compose.material3.MaterialTheme
  import androidx.compose.runtime.Composable
  import androidx.compose.runtime.getValue
- import androidx.compose.runtime.mutableFloatStateOf
-@@ -33,10 +34,12 @@ import androidx.compose.ui.geometry.Size
+ import androidx.compose.runtime.mutableStateOf
+@@ -31,10 +33,12 @@ import androidx.compose.ui.geometry.Size
  import androidx.compose.ui.graphics.BlendMode
  import androidx.compose.ui.graphics.Color
  import androidx.compose.ui.graphics.CompositingStrategy
 +import androidx.compose.ui.graphics.PathEffect
  import androidx.compose.ui.graphics.drawscope.Stroke
  import androidx.compose.ui.graphics.drawscope.clipRect
- import androidx.compose.ui.graphics.drawscope.inset
  import androidx.compose.ui.graphics.drawscope.scale
+ import androidx.compose.ui.graphics.drawscope.translate
 +import androidx.compose.ui.graphics.drawscope.withTransform
  import androidx.compose.ui.graphics.graphicsLayer
  import androidx.compose.ui.layout.Layout
  import androidx.compose.ui.layout.Measurable
-@@ -47,13 +50,18 @@ import androidx.compose.ui.layout.Placeable
+@@ -45,14 +49,19 @@ import androidx.compose.ui.layout.Placeable
  import androidx.compose.ui.layout.layoutId
  import androidx.compose.ui.layout.onLayoutRectChanged
  import androidx.compose.ui.platform.LocalLayoutDirection
@@ -418,11 +418,12 @@ index f1a61333a..a050bca95 100644
  import com.android.systemui.common.ui.compose.load
  import com.android.systemui.compose.modifiers.sysuiResTag
  import com.android.systemui.statusbar.phone.domain.interactor.IsAreaDark
+ import com.android.systemui.statusbar.pipeline.battery.shared.BATTERY_FULL
 +import com.android.systemui.statusbar.pipeline.battery.data.repository.BatteryRepository
  import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryColors
  import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryFrame
  import com.android.systemui.statusbar.pipeline.battery.shared.ui.BatteryGlyph
-@@ -179,7 +187,9 @@ fun UnifiedBattery(
+@@ -99,7 +108,9 @@ fun UnifiedBattery(
  
      BatteryLayout(
          attribution = viewModel.attribution,
@@ -432,7 +433,7 @@ index f1a61333a..a050bca95 100644
          isFullProvider = { viewModel.isFull },
          glyphsProvider = { viewModel.glyphList },
          colorsProvider = colorProvider,
-@@ -196,7 +206,9 @@ fun UnifiedBattery(
+@@ -117,7 +128,9 @@ fun UnifiedBattery(
  @Composable
  fun BatteryLayout(
      attribution: BatteryGlyph?,
@@ -442,7 +443,7 @@ index f1a61333a..a050bca95 100644
      isFullProvider: () -> Boolean,
      glyphsProvider: () -> List<BatteryGlyph>,
      colorsProvider: () -> BatteryColors,
-@@ -205,31 +217,50 @@ fun BatteryLayout(
+@@ -127,32 +140,51 @@ fun BatteryLayout(
  ) {
      Layout(
          content = {
@@ -454,6 +455,7 @@ index f1a61333a..a050bca95 100644
 -                colorsProvider = colorsProvider,
 -                modifier = Modifier.layoutId(BatteryMeasurePolicy.LayoutId.Frame),
 -                contentDescription = contentDescription,
+-                showProtection = showProtection,
 -            )
 -            if (attribution != null) {
 -                BatteryAttribution(
@@ -483,6 +485,7 @@ index f1a61333a..a050bca95 100644
 -                    colorsProvider = colorsProvider,
 -                    isFullProvider = isFullProvider,
 +                BatteryBody(
++                    showProtection = showProtection,
 +                    pathSpec = BatteryFrame.bodyPathSpec,
 +                    levelProvider = levelProvider,
                      glyphsProvider = glyphsProvider,
@@ -512,7 +515,7 @@ index f1a61333a..a050bca95 100644
              }
          },
          measurePolicy = BatteryMeasurePolicy(),
-@@ -242,6 +273,8 @@ class BatteryMeasurePolicy : MeasurePolicy {
+@@ -165,6 +197,8 @@ class BatteryMeasurePolicy : MeasurePolicy {
      sealed class LayoutId {
          data object Frame : LayoutId()
  
@@ -521,7 +524,7 @@ index f1a61333a..a050bca95 100644
          data object Cap : LayoutId()
  
          // We don't have to depend on the whole [BatteryGlyph] here, we just need to know the
-@@ -253,7 +286,10 @@ class BatteryMeasurePolicy : MeasurePolicy {
+@@ -176,7 +210,10 @@ class BatteryMeasurePolicy : MeasurePolicy {
          measurables: List<Measurable>,
          constraints: Constraints,
      ): MeasureResult {
@@ -532,8 +535,8 @@ index f1a61333a..a050bca95 100644
 +            } ?: return layout(0, 0) {}
  
          // We will scale the entire battery icon based on the given height
-         val scale = constraints.maxHeight / BatteryFrame.innerHeight
-@@ -263,8 +299,18 @@ class BatteryMeasurePolicy : MeasurePolicy {
+         val scale =
+@@ -189,8 +226,18 @@ class BatteryMeasurePolicy : MeasurePolicy {
              batteryFrame.measure(
                  constraints =
                      constraints.copy(
@@ -554,7 +557,7 @@ index f1a61333a..a050bca95 100644
                          minHeight = batterySize.height.roundToInt(),
                          maxHeight = batterySize.height.roundToInt(),
                      )
-@@ -372,6 +418,108 @@ class BatteryMeasurePolicy : MeasurePolicy {
+@@ -302,6 +349,108 @@ class BatteryMeasurePolicy : MeasurePolicy {
      }
  }
  
@@ -664,10 +667,10 @@ index f1a61333a..a050bca95 100644
   * Draws just the round-rect piece of the battery frame. If [glyphsProvider] is non-empty, then this
   * composable also renders the glyphs centered in the frame.
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/ui/viewmodel/BatteryViewModel.kt b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/ui/viewmodel/BatteryViewModel.kt
-index aa99d525a..7366cbce9 100644
+index 6baca269e..4d1ea56b0 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/ui/viewmodel/BatteryViewModel.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/ui/viewmodel/BatteryViewModel.kt
-@@ -28,6 +28,7 @@ import com.android.systemui.common.shared.model.ContentDescription
+@@ -27,6 +27,7 @@ import com.android.systemui.common.shared.model.ContentDescription
  import com.android.systemui.dagger.qualifiers.Application
  import com.android.systemui.lifecycle.HydratedActivatable
  import com.android.systemui.res.R
@@ -675,7 +678,7 @@ index aa99d525a..7366cbce9 100644
  import com.android.systemui.statusbar.pipeline.battery.domain.interactor.BatteryAttributionModel.Charging
  import com.android.systemui.statusbar.pipeline.battery.domain.interactor.BatteryAttributionModel.Defend
  import com.android.systemui.statusbar.pipeline.battery.domain.interactor.BatteryAttributionModel.PowerSave
-@@ -61,6 +62,9 @@ sealed class BatteryViewModel(
+@@ -60,6 +61,9 @@ sealed class BatteryViewModel(
      val isBatteryPercentSettingEnabled: Boolean by
          interactor.showPercentNextToIcon.hydratedStateOf(initialValue = false)
  
@@ -685,7 +688,7 @@ index aa99d525a..7366cbce9 100644
      /** A [List<BatteryGlyph>] representation of the current [level] */
      private val levelGlyphs: Flow<List<BatteryGlyph>> =
          interactor.level.map { it?.glyphRepresentation() ?: emptyList() }
-@@ -173,6 +177,9 @@ sealed class BatteryViewModel(
+@@ -172,6 +176,9 @@ sealed class BatteryViewModel(
              }
              .hydratedStateOf(initialValue = ContentDescription.Loaded(null))
  
@@ -696,5 +699,5 @@ index aa99d525a..7366cbce9 100644
      val batteryTimeRemainingEstimate: String? by
          interactor.isCharging
 -- 
-2.56.0
+2.56.1
 

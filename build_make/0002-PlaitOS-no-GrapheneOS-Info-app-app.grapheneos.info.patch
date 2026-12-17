@@ -1,4 +1,4 @@
-From 8dc24f56ca0f165d9af8aa2953657648633f9a72 Mon Sep 17 00:00:00 2001
+From 50637141e8ff31e3c6b5156b7041ae156ef51aa9 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Fri, 20 Nov 2026 09:55:10 -0600
 Subject: [PATCH] PlaitOS: no GrapheneOS Info app (app.grapheneos.info)
@@ -22,5 +22,5 @@ index 2a4602d..5578085 100644
      Music \
      PdfViewerGOS \
 -- 
-2.56.0
+2.56.1
 

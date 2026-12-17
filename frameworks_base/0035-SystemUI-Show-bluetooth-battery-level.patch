@@ -1,7 +1,7 @@
-From 06c9d448f6a8dfc7fcc8692dff1fe689b5269079 Mon Sep 17 00:00:00 2001
+From 1b65ac9497a7eb4eb3187ee8253014d058e1db1f Mon Sep 17 00:00:00 2001
 From: LuK1337 <priv.luk@gmail.com>
 Date: Wed, 31 Oct 2018 16:31:19 +0100
-Subject: [PATCH 35/78] SystemUI: Show bluetooth battery level
+Subject: [PATCH] SystemUI: Show bluetooth battery level
 
 * Somewhat inspired by change committed by Gavin Ni <gisngy@gmail.com>
   back in cm-13.0 days (see commit 88e7a6c). Since then completely
@@ -568,10 +568,10 @@ index 000000000..26ff15141
 +    </group>
 +</vector>
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBarPolicy.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBarPolicy.java
-index b44db69f8..f93d453ae 100644
+index 40cbefb1d..6c6ed9b56 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBarPolicy.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/PhoneStatusBarPolicy.java
-@@ -480,6 +480,28 @@ public class PhoneStatusBarPolicy
+@@ -488,6 +488,28 @@ public class PhoneStatusBarPolicy
              if (mBluetooth.isBluetoothConnected()
                      && (mBluetooth.isBluetoothAudioActive()
                      || !mBluetooth.isBluetoothAudioProfileOnly())) {
@@ -692,5 +692,5 @@ index e685d4fb8..5b34d0421 100644
 +    }
  }
 -- 
-2.56.0
+2.56.1
 

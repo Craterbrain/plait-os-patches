@@ -1,4 +1,4 @@
-From f3949b93e3a3bcacebbe28a99e597e8dddab61d7 Mon Sep 17 00:00:00 2001
+From 7e228b2556e3c3a7c22ad3e761b67663343fd691 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Fri, 11 Dec 2026 11:18:51 -0600
 Subject: [PATCH] PlaitOS: Contacts takes its look from the shared plait-design
@@ -125,7 +125,7 @@ index a1baa30..cca0f84 100644
  
      certificate: "shared",
 diff --git a/AndroidManifest.xml b/AndroidManifest.xml
-index ea5e55f..b6b7997 100644
+index db3b5e8..c6f5f2b 100644
 --- a/AndroidManifest.xml
 +++ b/AndroidManifest.xml
 @@ -16,7 +16,7 @@
@@ -2363,10 +2363,10 @@ index 60af0d9..f8ea844 100644
  
      <style name="ListViewStyle" parent="@android:style/Widget.Material.ListView">
 diff --git a/src/com/android/contacts/activities/PeopleActivity.java b/src/com/android/contacts/activities/PeopleActivity.java
-index a2ec81c..8a2902c 100644
+index 5358e14..81c2918 100644
 --- a/src/com/android/contacts/activities/PeopleActivity.java
 +++ b/src/com/android/contacts/activities/PeopleActivity.java
-@@ -1069,7 +1069,7 @@ public class PeopleActivity extends AppCompatContactsActivity implements
+@@ -1071,7 +1071,7 @@ public class PeopleActivity extends AppCompatContactsActivity implements
      // Reset toolbar and status bar color to Contacts theme color.
      private void resetToolBarStatusBarColor() {
          findViewById(R.id.toolbar_frame).setBackgroundColor(

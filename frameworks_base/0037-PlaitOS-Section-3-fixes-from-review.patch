@@ -1,7 +1,7 @@
-From 28b400e4a1dd9d8b8ced3f682aec881affa5e71d Mon Sep 17 00:00:00 2001
+From 5cd21915a3d7f0e1cde347e98bd92d555e8fa05e Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sat, 14 Nov 2026 21:35:29 -0600
-Subject: [PATCH 37/78] PlaitOS: Section 3 fixes from review
+Subject: [PATCH] PlaitOS: Section 3 fixes from review
 
 - Battery percentage: keep GrapheneOS's Quick Settings header (always the
   percentage plus the time-left estimate, shade-blur text color) and lock
@@ -28,10 +28,10 @@ Claude-Session: https://claude.ai/code/session_01WNZzm3ssZ7eH5QDg4P9AiP
  6 files changed, 28 insertions(+), 22 deletions(-)
 
 diff --git a/packages/SystemUI/src/com/android/systemui/shade/NotificationPanelViewController.java b/packages/SystemUI/src/com/android/systemui/shade/NotificationPanelViewController.java
-index 6b9a436fe..5b521f639 100644
+index 5d9937023..ecb2d5957 100644
 --- a/packages/SystemUI/src/com/android/systemui/shade/NotificationPanelViewController.java
 +++ b/packages/SystemUI/src/com/android/systemui/shade/NotificationPanelViewController.java
-@@ -4027,8 +4027,9 @@ public final class NotificationPanelViewController implements
+@@ -4041,8 +4041,9 @@ public final class NotificationPanelViewController implements
                  return false;
              }
  
@@ -44,7 +44,7 @@ index 6b9a436fe..5b521f639 100644
              }
  
 diff --git a/packages/SystemUI/src/com/android/systemui/shade/ShadeHeaderController.kt b/packages/SystemUI/src/com/android/systemui/shade/ShadeHeaderController.kt
-index e19b6b2ed..2c5fa7ec7 100644
+index e9087ec71..513464f66 100644
 --- a/packages/SystemUI/src/com/android/systemui/shade/ShadeHeaderController.kt
 +++ b/packages/SystemUI/src/com/android/systemui/shade/ShadeHeaderController.kt
 @@ -39,6 +39,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
@@ -80,7 +80,7 @@ index e19b6b2ed..2c5fa7ec7 100644
  import com.android.systemui.statusbar.pipeline.battery.ui.viewmodel.BatteryViewModel
  import com.android.systemui.statusbar.pipeline.shared.ui.view.SystemStatusIconsLayoutHelper
  import com.android.systemui.statusbar.policy.Clock
-@@ -113,7 +114,7 @@ constructor(
+@@ -114,7 +115,7 @@ constructor(
      @ShadeDisplayAware private val context: Context,
      private val shadeDisplaysRepositoryLazy: Lazy<ShadeDisplaysRepository>,
      private val variableDateViewControllerFactory: VariableDateViewController.Factory,
@@ -89,7 +89,7 @@ index e19b6b2ed..2c5fa7ec7 100644
      private val dumpManager: DumpManager,
      private val shadeCarrierGroupControllerBuilder: ShadeCarrierGroupController.Builder,
      private val combinedShadeHeadersConstraintManager: CombinedShadeHeadersConstraintManager,
-@@ -396,15 +397,14 @@ constructor(
+@@ -397,15 +398,14 @@ constructor(
                      id = R.id.battery_meter_composable_view
                      val showBatteryEstimate by showBatteryEstimate.collectAsStateWithLifecycle()
                      val dark = isSystemInDarkTheme()
@@ -112,10 +112,10 @@ index e19b6b2ed..2c5fa7ec7 100644
                      )
                  }
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesImpl.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesImpl.java
-index b771a3e7d..e6b15b703 100644
+index 22cc0d958..dd2eabc36 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesImpl.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesImpl.java
-@@ -1546,8 +1546,6 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
+@@ -1566,8 +1566,6 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
          return mDisplayMetrics.density;
      }
  
@@ -124,7 +124,7 @@ index b771a3e7d..e6b15b703 100644
      private void adjustBrightness(int x) {
          mBrightnessChanged = true;
          if (mBrightnessAtTouchStart < 0f) {
-@@ -1640,6 +1638,8 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
+@@ -1660,6 +1658,8 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
          mLinger = BRIGHTNESS_CONTROL_LINGER_THRESHOLD + 1;
      }
  
@@ -134,10 +134,10 @@ index b771a3e7d..e6b15b703 100644
          return mDisplayMetrics.widthPixels;
      }
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/KeyguardStatusBarViewController.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/KeyguardStatusBarViewController.java
-index 7fc9b0367..b8f0d9058 100644
+index 11fae2f4d..22f7d9465 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/KeyguardStatusBarViewController.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/KeyguardStatusBarViewController.java
-@@ -135,7 +135,7 @@ public class KeyguardStatusBarViewController extends ViewController<KeyguardStat
+@@ -137,7 +137,7 @@ public class KeyguardStatusBarViewController extends ViewController<KeyguardStat
      private final UserInfoController mUserInfoController;
      private final StatusBarIconController mStatusBarIconController;
      private final TintedIconManager.Factory mTintedIconManagerFactory;
@@ -156,10 +156,10 @@ index 7fc9b0367..b8f0d9058 100644
              KeyguardStateController keyguardStateController,
              KeyguardBypassController bypassController,
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/ui/viewmodel/BatteryViewModel.kt b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/ui/viewmodel/BatteryViewModel.kt
-index 7366cbce9..5309bdd1d 100644
+index 4d1ea56b0..471459939 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/ui/viewmodel/BatteryViewModel.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/ui/viewmodel/BatteryViewModel.kt
-@@ -237,10 +237,12 @@ sealed class BatteryViewModel(
+@@ -236,10 +236,12 @@ sealed class BatteryViewModel(
          BatteryViewModel(
              interactor = interactor,
              shouldShowPercent =
@@ -197,5 +197,5 @@ index be0fe2594..1113b529c 100644
  
      private void updateBattery() {
 -- 
-2.56.0
+2.56.1
 

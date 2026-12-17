@@ -1,7 +1,7 @@
-From dee9af18c6735c149835f697d268945a4038a00a Mon Sep 17 00:00:00 2001
+From c31405e464ae3d8095ed70bec1ee66b9a65c363b Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Fri, 20 Nov 2026 20:27:27 -0600
-Subject: [PATCH 17/18] Add Mobile data during calls toggle to SIM settings
+Subject: [PATCH] Add Mobile data during calls toggle to SIM settings
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01WNZzm3UdaCB3bu67ZPQkVe
@@ -14,7 +14,7 @@ Claude-Session: https://claude.ai/code/session_01WNZzm3UdaCB3bu67ZPQkVe
  create mode 100644 src/com/android/settings/network/telephony/DataDuringCallsPreferenceController.java
 
 diff --git a/res/values/plait_strings.xml b/res/values/plait_strings.xml
-index c7e285c..de87fd6 100644
+index c7e285cc..de87fd60 100644
 --- a/res/values/plait_strings.xml
 +++ b/res/values/plait_strings.xml
 @@ -140,4 +140,8 @@
@@ -27,7 +27,7 @@ index c7e285c..de87fd6 100644
 +    <string name="plait_data_during_calls_summary">Use this SIM for mobile data while you\'re on a call with it, since the data SIM can\'t be used then</string>
  </resources>
 diff --git a/res/xml/mobile_network_settings.xml b/res/xml/mobile_network_settings.xml
-index 3179140..6b9f293 100644
+index bbc039a7..5912a8d0 100644
 --- a/res/xml/mobile_network_settings.xml
 +++ b/res/xml/mobile_network_settings.xml
 @@ -92,6 +92,14 @@
@@ -47,7 +47,7 @@ index 3179140..6b9f293 100644
              android:key="button_roaming_key"
 diff --git a/src/com/android/settings/network/telephony/DataDuringCallsPreferenceController.java b/src/com/android/settings/network/telephony/DataDuringCallsPreferenceController.java
 new file mode 100644
-index 0000000..16f3cc7
+index 00000000..16f3cc71
 --- /dev/null
 +++ b/src/com/android/settings/network/telephony/DataDuringCallsPreferenceController.java
 @@ -0,0 +1,65 @@
@@ -117,10 +117,10 @@ index 0000000..16f3cc7
 +    }
 +}
 diff --git a/src/com/android/settings/network/telephony/MobileNetworkSettings.java b/src/com/android/settings/network/telephony/MobileNetworkSettings.java
-index 4d73dbc..3a00476 100644
+index da11673b..defc7dde 100644
 --- a/src/com/android/settings/network/telephony/MobileNetworkSettings.java
 +++ b/src/com/android/settings/network/telephony/MobileNetworkSettings.java
-@@ -273,6 +273,7 @@ public class MobileNetworkSettings extends AbstractMobileNetworkSettings impleme
+@@ -277,6 +277,7 @@ public class MobileNetworkSettings extends AbstractMobileNetworkSettings impleme
          // settings (backup calling).
          new ViewModelProvider(this).get(CrossSimCallingViewModel.class);
          use(AutoDataSwitchPreferenceController.class).init(mSubId);
@@ -129,5 +129,5 @@ index 4d73dbc..3a00476 100644
              use(DisabledSubscriptionController.class).init(mSubId);
          }
 -- 
-2.56.0
+2.56.1
 

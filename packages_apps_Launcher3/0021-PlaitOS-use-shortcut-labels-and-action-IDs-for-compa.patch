@@ -1,0 +1,35 @@
+From 632b0780eb0c84b26debcd695d57db15c186a1b5 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 17:53:33 -0600
+Subject: [PATCH] PlaitOS: use shortcut labels and action IDs for compact
+ Recents
+
+---
+ quickstep/src/com/android/quickstep/views/PlaitTaskHeader.kt | 4 ++--
+ 1 file changed, 2 insertions(+), 2 deletions(-)
+
+diff --git a/quickstep/src/com/android/quickstep/views/PlaitTaskHeader.kt b/quickstep/src/com/android/quickstep/views/PlaitTaskHeader.kt
+index a0f3e00..b51da07 100644
+--- a/quickstep/src/com/android/quickstep/views/PlaitTaskHeader.kt
++++ b/quickstep/src/com/android/quickstep/views/PlaitTaskHeader.kt
+@@ -183,7 +183,7 @@ class PlaitTaskHeader(
+         button.isEnabled = header.isEnabled
+         button.alpha = 1f
+         button.importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+-        button.contentDescription = taskView.context.getString(shortcut.labelResId)
++        button.contentDescription = shortcut.label.getText(taskView.context)
+         button.setOnClickListener { v ->
+             if (confirmSecondSplitSelectApp()) return@setOnClickListener
+             // Look it up again: what the task offers can change (another app closed, a real snapshot came)
+@@ -197,7 +197,7 @@ class PlaitTaskHeader(
+             when (action) {
+                 Action.APP_INFO -> it is SystemShortcut.AppInfo<*>
+                 Action.SPLIT -> it is TaskShortcutFactory.SplitSelectSystemShortcut
+-                Action.SCREENSHOT -> it.labelResId == R.string.action_screenshot
++                Action.SCREENSHOT -> it.hasHandlerForAction(R.string.action_screenshot)
+                 Action.KILL -> it is TaskShortcutFactory.KillAppSystemShortcut
+                 Action.PIN -> it is TaskShortcutFactory.PinSystemShortcut
+                 Action.NONE -> false
+-- 
+2.56.1
+

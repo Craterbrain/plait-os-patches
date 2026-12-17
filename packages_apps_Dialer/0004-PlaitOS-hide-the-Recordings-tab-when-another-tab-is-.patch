@@ -1,4 +1,4 @@
-From 4d7bf3ada24e0edcbafdfd0b452663b38b201f54 Mon Sep 17 00:00:00 2001
+From f18641b0188073311566696b33e76f457665896a Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sat, 21 Nov 2026 21:13:56 -0600
 Subject: [PATCH] PlaitOS: hide the Recordings tab when another tab is shown

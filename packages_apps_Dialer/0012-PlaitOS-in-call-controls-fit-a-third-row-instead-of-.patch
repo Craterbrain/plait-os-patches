@@ -1,4 +1,4 @@
-From a9f3ec0c328eeabc7e5113d9fc86b4a80b04b539 Mon Sep 17 00:00:00 2001
+From eb7bf23283c7fdf46b645bcdca8ba80d44800f05 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Tue, 8 Dec 2026 20:08:41 -0600
 Subject: [PATCH] PlaitOS: in-call controls fit a third row instead of clipping
@@ -9,6 +9,7 @@ so the rows scrolled and the top and bottom ones were cut off. The grid fragment
 grows the pager to its rows (and back), the cap fits three rows and the row gap is 24dp.
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
 ---
  AndroidManifest.xml                           |  2 +-
  .../incall/impl/InCallButtonGridFragment.java | 39 +++++++++++++++++++

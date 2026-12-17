@@ -1,7 +1,7 @@
-From 05bf8439db310ca05ae31aa7bf76cef5fdc32e8d Mon Sep 17 00:00:00 2001
+From de422a47bcd82db68845c79bbcff049be975a3db Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sat, 14 Nov 2026 17:21:18 -0600
-Subject: [PATCH 06/78] PlaitOS: screen-off volume long-press skips tracks
+Subject: [PATCH] PlaitOS: screen-off volume long-press skips tracks
 
 Port of LineageOS's volume rocker music controls: Simon Shields' PhoneWindowManager hook
 (LineageOS frameworks_base dc15f1f9ef2a, "PhoneWindowManager: add LineageButtons volumekey hook")
@@ -19,20 +19,20 @@ Co-authored-by: Simon Shields <simon@lineageos.org>
  create mode 100644 services/core/java/com/android/server/policy/VolumeKeyMusicControls.java
 
 diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-index a8b99a214..9f35e44e9 100644
+index 07db17b2d..0dc0f12d3 100644
 --- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
 +++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-@@ -728,6 +728,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -749,6 +749,9 @@ public class PhoneWindowManager implements WindowManagerPolicy {
      // Whether or not the device supports interactive doze.
      private boolean mInteractiveDozeEnabled;
  
 +    // Created in systemBooted(); null before that, so volume keys behave normally during boot
 +    private VolumeKeyMusicControls mVolumeKeyMusicControls;
 +
-     private final boolean mVisibleBackgroundUsersEnabled = isVisibleBackgroundUsersEnabled();
+     private final boolean mVisibleBackgroundUsersEnabled = isVisibleBackgroundFullUsersEnabled();
  
      private static final int MSG_DISPATCH_MEDIA_KEY_WITH_WAKE_LOCK = 3;
-@@ -4732,6 +4735,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -4839,6 +4842,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                      // {@link interceptKeyBeforeDispatching()}.
                      result |= ACTION_PASS_TO_USER;
                  } else if ((result & ACTION_PASS_TO_USER) == 0) {
@@ -44,7 +44,7 @@ index a8b99a214..9f35e44e9 100644
                      // If we aren't passing to the user and no one else
                      // handled it send it to the session manager to
                      // figure out.
-@@ -6046,6 +6054,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -6167,6 +6175,7 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                  mKeyguardDelegate.onBootCompleted();
              }
          }
@@ -258,5 +258,5 @@ index 000000000..abf9d4c84
 +    }
 +}
 -- 
-2.56.0
+2.56.1
 

@@ -57,6 +57,8 @@ class MainActivity : AppCompatActivity(), OnSharedPreferenceChangeListener, app.
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
+        // The Compose surfaces supply the navigation bar background.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) window.isNavigationBarContrastEnforced = false
         super.onCreate(savedInstanceState)
         DeviceHelper.initializeDeviceId(this)
         setContentView(binding.root)

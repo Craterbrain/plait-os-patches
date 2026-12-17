@@ -49,14 +49,14 @@ internal fun AppCompatActivity.tool(
 
 @Composable
 internal fun ToolSettings(open: () -> Unit) {
-    PlaitIconButton(PlaitIcon.Settings, stringResource(R.string.settings), open)
+    PlaitActionTile(PlaitIcon.Settings, stringResource(R.string.settings), open)
 }
 
 @Composable
 internal fun ToolMenu(items: @Composable ColumnScope.(close: () -> Unit) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
-        PlaitIconButton(PlaitIcon.MoreVert, stringResource(R.string.connect_more), { open = true })
+        PlaitActionTile(PlaitIcon.MoreVert, stringResource(R.string.connect_more), { open = true })
         PlaitMenu(open, { open = false }) { items { open = false } }
     }
 }
@@ -70,7 +70,7 @@ internal fun ColumnScope.BottomTools(content: @Composable ColumnScope.() -> Unit
 
 @Composable
 internal fun ToolRow(content: @Composable RowScope.() -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically, content = content)
 }
 

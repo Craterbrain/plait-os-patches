@@ -1,7 +1,7 @@
-From 274f8d6a976aa9a331ecba3de19939daba297dab Mon Sep 17 00:00:00 2001
+From 5618857d73d0e6cdf346f5a78f6f586a1a9d4292 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sat, 14 Nov 2026 22:40:11 -0600
-Subject: [PATCH 65/78] PlaitOS: Smart Pixels dialog uses Android 17's
+Subject: [PATCH] PlaitOS: Smart Pixels dialog uses Android 17's
  AlertDialogContent
 
 AlertDialogContent moved from com.android.systemui.dialog.ui.composable to
@@ -31,5 +31,5 @@ index e1f8c06bf..f76f6fd79 100644
  import com.android.systemui.shade.domain.interactor.ShadeDialogContextInteractor
  import com.android.systemui.statusbar.phone.SystemUIDialog
 -- 
-2.56.0
+2.56.1
 

@@ -1,4 +1,4 @@
-From 556249085f1cec8eeb93eb17888871912667e6ea Mon Sep 17 00:00:00 2001
+From 09e0374a7dc39364aa2dbfbf1960c14c9e6226fd Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 21:28:24 -0600
 Subject: [PATCH] PlaitOS: Files fixes from the phone; the same background as
@@ -112,7 +112,7 @@ index 67026fd..ba739af 100644
  
      <!-- Column headers: Name only for compact/medium size screen -->
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/layout/directory_app_bar_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/layout/directory_app_bar_m3.xml
-index 83cc5b8..dc76bf8 100644
+index c8e2c1b..f4f9139 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/layout/directory_app_bar_m3.xml
 +++ b/res/flag(com.android.documentsui.flags.use_material3)/layout/directory_app_bar_m3.xml
 @@ -36,7 +36,7 @@
@@ -174,10 +174,10 @@ index 54a3941..68cd441 100644
  
                  <androidx.coordinatorlayout.widget.CoordinatorLayout
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/layout/fixed_layout_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/layout/fixed_layout_m3.xml
-index 280bb52..a057f85 100644
+index fb80929..8f1878e 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/layout/fixed_layout_m3.xml
 +++ b/res/flag(com.android.documentsui.flags.use_material3)/layout/fixed_layout_m3.xml
-@@ -157,7 +157,7 @@
+@@ -158,7 +158,7 @@
                  <com.android.documentsui.breadcrumbs.BreadcrumbView
                      android:id="@+id/breadcrumb_view_v2"
                      android:focusable="false"
@@ -187,7 +187,7 @@ index 280bb52..a057f85 100644
                      android:layout_height="wrap_content"
                      android:paddingHorizontal="@dimen/breadcrumb_padding_horizontal" />
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/layout/item_doc_grid_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/layout/item_doc_grid_m3.xml
-index 0c18f78..8e1f94a 100644
+index 333a8c4..c44f295 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/layout/item_doc_grid_m3.xml
 +++ b/res/flag(com.android.documentsui.flags.use_material3)/layout/item_doc_grid_m3.xml
 @@ -111,26 +111,24 @@
@@ -239,7 +239,7 @@ index 5a5ff64..d70e5c3 100644
      <include android:id="@+id/content" layout="@layout/item_doc_inflated_message_content_m3"/>
      <include android:id="@+id/cross_profile"
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/layout/nav_rail_layout.xml b/res/flag(com.android.documentsui.flags.use_material3)/layout/nav_rail_layout.xml
-index 13c4f19..40598bd 100644
+index 12ce084..f699090 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/layout/nav_rail_layout.xml
 +++ b/res/flag(com.android.documentsui.flags.use_material3)/layout/nav_rail_layout.xml
 @@ -193,7 +193,7 @@
@@ -252,12 +252,12 @@ index 13c4f19..40598bd 100644
                  </LinearLayout>
  
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/menu/action_mode_menu_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/menu/action_mode_menu_m3.xml
-index e6c4266..ba61f80 100644
+index f850c5a..118b1b5 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/menu/action_mode_menu_m3.xml
 +++ b/res/flag(com.android.documentsui.flags.use_material3)/menu/action_mode_menu_m3.xml
-@@ -95,6 +95,7 @@
-             android:id="@+id/action_menu_move_to_trash"
-             android:icon="@drawable/ic_menu_delete"
+@@ -108,6 +108,7 @@
+             app:alphabeticModifiers="ALT"
+             android:icon="@drawable/ic_menu_delete_m3"
              android:title="@string/menu_move_to_trash"
 +            android:titleCondensed="@string/menu_delete"
              android:visible="false"
@@ -290,10 +290,10 @@ index 0000000..7e335c0
 +    <color name="color_surface_header_m3">@android:color/system_surface_light</color>
 +</resources>
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/values/themes_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/values/themes_m3.xml
-index 657ce31..24bd9bb 100644
+index 8c577a5..a543c63 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/values/themes_m3.xml
 +++ b/res/flag(com.android.documentsui.flags.use_material3)/values/themes_m3.xml
-@@ -66,9 +66,9 @@
+@@ -67,9 +67,9 @@
          <!-- Menu text appearance -->
          <item name="android:itemTextAppearance">@style/MenuItemTextAppearanceM3</item>
  
@@ -307,10 +307,10 @@ index 657ce31..24bd9bb 100644
  
      <!-- Similar to Widget.Material3.SideSheet.Modal.Detached, but with a different width. Manually
 diff --git a/src/com/android/documentsui/MenuManager.java b/src/com/android/documentsui/MenuManager.java
-index 964a37c..8a644dc 100644
+index f2e271e..a615d8e 100644
 --- a/src/com/android/documentsui/MenuManager.java
 +++ b/src/com/android/documentsui/MenuManager.java
-@@ -132,7 +132,13 @@ public abstract class MenuManager {
+@@ -162,7 +162,13 @@ public abstract class MenuManager {
  
          final boolean showCopyToMoveTo =
                  mContext.getResources().getBoolean(R.bool.show_copy_to_move_to_menus);

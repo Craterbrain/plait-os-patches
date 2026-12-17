@@ -1,7 +1,7 @@
-From a1ba58142fa610f66cfca25e73b067e32b55f461 Mon Sep 17 00:00:00 2001
+From 0f5e1e30a4351da2e0c980476c45b4740f3eaf1a Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sun, 15 Nov 2026 16:07:52 -0600
-Subject: [PATCH 75/78] PlaitOS: plait_backup system service
+Subject: [PATCH] PlaitOS: plait_backup system service
 
 Plait Backup (the app with Android-DataBackup's UI) gets root-depth app
 backups on a locked PlaitOS through this Binder service: installd
@@ -826,10 +826,10 @@ index 000000000..98e4e7e4b
 +    }
 +}
 diff --git a/services/core/java/com/android/server/pm/Installer.java b/services/core/java/com/android/server/pm/Installer.java
-index 18b2933f9..e0c9dae30 100644
+index 8ba6514c2..2bb934ad7 100644
 --- a/services/core/java/com/android/server/pm/Installer.java
 +++ b/services/core/java/com/android/server/pm/Installer.java
-@@ -705,6 +705,52 @@ public class Installer extends SystemService {
+@@ -693,6 +693,52 @@ public class Installer extends SystemService {
          }
      }
  
@@ -883,10 +883,10 @@ index 18b2933f9..e0c9dae30 100644
       * Snapshots user data of the given package.
       *
 diff --git a/services/java/com/android/server/SystemServer.java b/services/java/com/android/server/SystemServer.java
-index fb3a9e758..0f13355c3 100644
+index 586075d0e..15429957f 100644
 --- a/services/java/com/android/server/SystemServer.java
 +++ b/services/java/com/android/server/SystemServer.java
-@@ -247,6 +247,7 @@ import com.android.server.pm.permission.PermissionMigrationHelper;
+@@ -249,6 +249,7 @@ import com.android.server.pm.permission.PermissionMigrationHelper;
  import com.android.server.pm.permission.PermissionMigrationHelperImpl;
  import com.android.server.pm.verify.domain.DomainVerificationService;
  import com.android.server.pocket.PocketBridgeService;
@@ -894,7 +894,7 @@ index fb3a9e758..0f13355c3 100644
  import com.android.server.pocket.PocketService;
  import com.android.server.policy.AppOpsPolicy;
  import com.android.server.policy.PermissionPolicyService;
-@@ -529,6 +530,8 @@ public final class SystemServer implements Dumpable {
+@@ -537,6 +538,8 @@ public final class SystemServer implements Dumpable {
  
      private Context mSystemContext;
      private SystemServiceManager mSystemServiceManager;
@@ -903,7 +903,7 @@ index fb3a9e758..0f13355c3 100644
  
      // TODO: remove all of these references by improving dependency resolution and boot phases
      private PowerManagerService mPowerManagerService;
-@@ -1258,6 +1261,7 @@ public final class SystemServer implements Dumpable {
+@@ -1260,6 +1263,7 @@ public final class SystemServer implements Dumpable {
          // permissions.  We need this to complete before we initialize other services.
          t.traceBegin("StartInstaller");
          Installer installer = mSystemServiceManager.startService(Installer.class);
@@ -911,7 +911,7 @@ index fb3a9e758..0f13355c3 100644
          t.traceEnd();
  
          // In some cases after launching an app we need to access device identifiers,
-@@ -2884,6 +2888,15 @@ public final class SystemServer implements Dumpable {
+@@ -2949,6 +2953,15 @@ public final class SystemServer implements Dumpable {
              mSystemServiceManager.startService(CrossProfileAppsService.class);
              t.traceEnd();
  
@@ -928,5 +928,5 @@ index fb3a9e758..0f13355c3 100644
                      com.android.internal.R.bool.config_pocketModeSupported)) {
                  t.traceBegin("StartPocketService");
 -- 
-2.56.0
+2.56.1
 

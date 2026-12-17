@@ -1,8 +1,8 @@
-From 664686f01a2e634c88221ad23589968a6a031a99 Mon Sep 17 00:00:00 2001
+From a9bc0f8b729768439dfaccd3459906a633194bfd Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Mon, 7 Dec 2026 18:14:11 -0600
-Subject: [PATCH 10/10] PlaitOS: Dialer review pass (legibility, Plait styling,
- thumb reach, calls)
+Subject: [PATCH] PlaitOS: Dialer review pass (legibility, Plait styling, thumb
+ reach, calls)
 
 - Dark mode: readable Settings titles and summaries, themed menus,
   sheets, dialogs and licenses, one window surface everywhere.
@@ -530,10 +530,10 @@ index 0c4874c..94087d8 100644
    android:layout_marginTop="@dimen/action_bar_height">
  </FrameLayout>
 diff --git a/java/com/android/dialer/app/res/values/strings.xml b/java/com/android/dialer/app/res/values/strings.xml
-index e5092f0..908dfbd 100644
+index 1ea8877..de45c60 100644
 --- a/java/com/android/dialer/app/res/values/strings.xml
 +++ b/java/com/android/dialer/app/res/values/strings.xml
-@@ -718,4 +718,8 @@
+@@ -720,4 +720,8 @@
    <!-- If a user deletes a call that has attachments (photo, message, ect) bundled with it, they need
          to be told that they need to go to the SMS app to delete the attachments. [CHAR LIMIT=NONE] -->
    <string name="multiple_ec_data_deleted">Calls deleted. View and delete attachments shared during calls in Messages.</string>

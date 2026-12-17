@@ -1,7 +1,7 @@
-From 93b2a3635ce02391f5c271021aa1ca136be92c15 Mon Sep 17 00:00:00 2001
+From ae8e9287b3de60b96e7f228b482ec58ce225bc26 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Mon, 16 Nov 2026 08:46:03 -0600
-Subject: [PATCH 78/78] PlaitOS: name PlaitOS in the deprecated-ABI message
+Subject: [PATCH] PlaitOS: name PlaitOS in the deprecated-ABI message
 
 Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01WNZzm3ssZ7eH5QDg4P9AiP
@@ -10,10 +10,10 @@ Claude-Session: https://claude.ai/code/session_01WNZzm3ssZ7eH5QDg4P9AiP
  1 file changed, 1 insertion(+), 1 deletion(-)
 
 diff --git a/core/res/res/values/strings.xml b/core/res/res/values/strings.xml
-index 4d564133d..da178c886 100644
+index cc5b0af48..f179a0f02 100644
 --- a/core/res/res/values/strings.xml
 +++ b/core/res/res/values/strings.xml
-@@ -7326,7 +7326,7 @@
+@@ -7480,7 +7480,7 @@
      <string name="aerr_show_details">Show details</string>
      <java-symbol type="string" name="aerr_show_details" />
  
@@ -23,5 +23,5 @@ index 4d564133d..da178c886 100644
      <string name="no_blink_accessibility_text_cursor_blink_label">Don\'t blink</string>
  
 -- 
-2.56.0
+2.56.1
 

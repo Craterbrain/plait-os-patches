@@ -1,7 +1,7 @@
-From d698194841950ec7d2edc12877e9564dee3dcd26 Mon Sep 17 00:00:00 2001
+From 431c7fcc69fa259b5bca95ea65047e1848172b0d Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sat, 14 Nov 2026 22:18:54 -0600
-Subject: [PATCH 64/78] PlaitOS: adapt Smart Pixels to GrapheneOS
+Subject: [PATCH] PlaitOS: adapt Smart Pixels to GrapheneOS
 
 - Keys are Settings.Secure plait_smart_pixel_filter_enabled (default off)
   and plait_smart_pixel_filter_percent instead of new Settings API constants
@@ -32,15 +32,15 @@ Claude-Session: https://claude.ai/code/session_01WNZzm3ssZ7eH5QDg4P9AiP
  create mode 100644 packages/SystemUI/src/com/android/systemui/smartpixel/SmartPixelModule.kt
 
 diff --git a/packages/SystemUI/res/values/config.xml b/packages/SystemUI/res/values/config.xml
-index 4d6045908..fe17d9834 100644
+index 8ee794868..5d53d997d 100644
 --- a/packages/SystemUI/res/values/config.xml
 +++ b/packages/SystemUI/res/values/config.xml
-@@ -106,7 +106,7 @@
+@@ -118,7 +118,7 @@
  
-     <!-- Tiles native to System UI. Order should match "quick_settings_tiles_default" -->
+     <!-- Tiles native to System UI -->
      <string name="quick_settings_tiles_stock" translatable="false">
--        internet,wifi,bt,flashlight,dnd,modes_dnd,alarm,airplane,controls,wallet,rotation,battery,batteryShare,cast,screenrecord,mictoggle,cameratoggle,location,nfc,hotspot,inversion,saver,dark,work,night,reverse,reduce_brightness,qr_code_scanner,onehanded,color_correction,font_scaling,record_issue,hearing_devices,notes,desktopeffects,cell
-+        internet,wifi,bt,flashlight,dnd,modes_dnd,alarm,airplane,controls,wallet,rotation,battery,batteryShare,cast,screenrecord,mictoggle,cameratoggle,location,nfc,hotspot,inversion,saver,dark,work,night,reverse,reduce_brightness,qr_code_scanner,onehanded,color_correction,font_scaling,record_issue,hearing_devices,notes,desktopeffects,cell,smart_pixels
+-        internet,wifi,bt,flashlight,dnd,modes_dnd,alarm,airplane,controls,wallet,rotation,battery,batteryShare,cast,screenrecord,mictoggle,cameratoggle,location,nfc,hotspot,inversion,saver,dark,work,night,reverse,reduce_brightness,qr_code_scanner,onehanded,color_correction,font_scaling,record_issue,hearing_devices,notes,cell,battery_charging,ime,wireless_connected_displays,camera
++        internet,wifi,bt,flashlight,dnd,modes_dnd,alarm,airplane,controls,wallet,rotation,battery,batteryShare,cast,screenrecord,mictoggle,cameratoggle,location,nfc,hotspot,inversion,saver,dark,work,night,reverse,reduce_brightness,qr_code_scanner,onehanded,color_correction,font_scaling,record_issue,hearing_devices,notes,cell,battery_charging,ime,wireless_connected_displays,camera,smart_pixels
      </string>
  
      <!-- The tiles to display in QuickSettings -->
@@ -61,10 +61,10 @@ index e28d5c5ad..ec5ac7001 100644
 +    <string name="smart_pixels_percent_format"><xliff:g id="percent" example="25">%d</xliff:g>%%</string>
  </resources>
 diff --git a/packages/SystemUI/src/com/android/systemui/dagger/ReferenceSystemUIModule.java b/packages/SystemUI/src/com/android/systemui/dagger/ReferenceSystemUIModule.java
-index 9b2c98685..554a08fdd 100644
+index 438572f01..5c1a602fd 100644
 --- a/packages/SystemUI/src/com/android/systemui/dagger/ReferenceSystemUIModule.java
 +++ b/packages/SystemUI/src/com/android/systemui/dagger/ReferenceSystemUIModule.java
-@@ -77,6 +77,7 @@ import com.android.systemui.settings.MultiUserUtilsModule;
+@@ -82,6 +82,7 @@ import com.android.systemui.settings.MultiUserUtilsModule;
  import com.android.systemui.settings.UserTracker;
  import com.android.systemui.shade.NotificationShadeWindowControllerImpl;
  import com.android.systemui.shade.ShadeModule;
@@ -72,14 +72,14 @@ index 9b2c98685..554a08fdd 100644
  import com.android.systemui.startable.Dependencies;
  import com.android.systemui.statusbar.CommandQueue;
  import com.android.systemui.statusbar.NotificationLockscreenUserManager;
-@@ -137,6 +138,7 @@ import javax.inject.Provider;
+@@ -143,6 +144,7 @@ import javax.inject.Provider;
   */
  @Module(includes = {
          AccessibilityModule.class,
 +        SmartPixelModule.class,
          AccessibilityRepositoryModule.class,
          AospPolicyModule.class,
-         BatterySaverModule.class,
+         AppsDataModule.class,
 diff --git a/packages/SystemUI/src/com/android/systemui/smartpixel/SmartPixelModule.kt b/packages/SystemUI/src/com/android/systemui/smartpixel/SmartPixelModule.kt
 new file mode 100644
 index 000000000..86d804b7c
@@ -237,5 +237,5 @@ index b208f2ecb..8d957e6e3 100644
 +    }
  }
 -- 
-2.56.0
+2.56.1
 

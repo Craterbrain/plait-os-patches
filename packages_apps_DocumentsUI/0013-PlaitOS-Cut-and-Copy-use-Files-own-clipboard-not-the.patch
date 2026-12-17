@@ -1,4 +1,4 @@
-From 234f7bc1461a4c68f642228811b25a9334ee87fd Mon Sep 17 00:00:00 2001
+From 5ec4b4cef5ff005b00e37e96f445fab33d441882 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 22:59:24 -0600
 Subject: [PATCH] PlaitOS: Cut and Copy use Files' own clipboard, not the
@@ -18,9 +18,9 @@ Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
 ---
  .../documentsui/clipping/PlaitClipboard.java  | 67 +++++++++++++++++++
  .../clipping/RuntimeDocumentClipper.java      | 23 ++++---
- .../documentsui/files/ActionHandler.java      |  6 +-
+ .../documentsui/files/ActionHandler.java      | 11 ++-
  .../documentsui/files/FilesActivity.java      | 15 +++--
- 4 files changed, 92 insertions(+), 19 deletions(-)
+ 4 files changed, 92 insertions(+), 24 deletions(-)
  create mode 100644 src/com/android/documentsui/clipping/PlaitClipboard.java
 
 diff --git a/src/com/android/documentsui/clipping/PlaitClipboard.java b/src/com/android/documentsui/clipping/PlaitClipboard.java
@@ -97,10 +97,10 @@ index 0000000..c8bec2b
 +    }
 +}
 diff --git a/src/com/android/documentsui/clipping/RuntimeDocumentClipper.java b/src/com/android/documentsui/clipping/RuntimeDocumentClipper.java
-index 8e9aa78..1941bf8 100644
+index 09eb6ec..76d9418 100644
 --- a/src/com/android/documentsui/clipping/RuntimeDocumentClipper.java
 +++ b/src/com/android/documentsui/clipping/RuntimeDocumentClipper.java
-@@ -49,6 +49,7 @@ import java.util.Set;
+@@ -53,6 +53,7 @@ import java.util.concurrent.Executor;
  import java.util.function.Function;
  
  /**
@@ -108,7 +108,7 @@ index 8e9aa78..1941bf8 100644
   * ClipboardManager wrapper class providing higher level logical
   * support for dealing with Documents.
   */
-@@ -78,8 +79,8 @@ final class RuntimeDocumentClipper implements DocumentClipper {
+@@ -94,8 +95,8 @@ final class RuntimeDocumentClipper implements DocumentClipper {
  
      @Override
      public boolean hasItemsToPaste() {
@@ -116,10 +116,10 @@ index 8e9aa78..1941bf8 100644
 -            ClipData clipData = mClipboard.getPrimaryClip();
 +        if (PlaitClipboard.hasPrimaryClip()) {
 +            ClipData clipData = PlaitClipboard.getPrimaryClip();
- 
-             int count = clipData.getItemCount();
-             if (count > 0) {
-@@ -97,7 +98,7 @@ final class RuntimeDocumentClipper implements DocumentClipper {
+             if (clipData == null) {
+                 return false;
+             }
+@@ -116,7 +117,7 @@ final class RuntimeDocumentClipper implements DocumentClipper {
  
      @Override
      public boolean hasDocumentOperation() {
@@ -128,7 +128,7 @@ index 8e9aa78..1941bf8 100644
          if (description == null || description.getExtras() == null) return false;
          int operation = description.getExtras().getInt(OP_TYPE_KEY);
          return operation == FileOperationService.OPERATION_COPY
-@@ -107,13 +108,13 @@ final class RuntimeDocumentClipper implements DocumentClipper {
+@@ -126,13 +127,13 @@ final class RuntimeDocumentClipper implements DocumentClipper {
      @Override
      public int plaitOperationCount() {
          if (!hasDocumentOperation()) return 0;
@@ -144,7 +144,7 @@ index 8e9aa78..1941bf8 100644
          if (description == null || description.getExtras() == null) return null;
          String parent = description.getExtras().getString(SRC_PARENT_KEY);
          return parent == null ? null : Uri.parse(parent);
-@@ -121,7 +122,7 @@ final class RuntimeDocumentClipper implements DocumentClipper {
+@@ -140,7 +141,7 @@ final class RuntimeDocumentClipper implements DocumentClipper {
  
      @Override
      public boolean plaitIsMove() {
@@ -153,43 +153,42 @@ index 8e9aa78..1941bf8 100644
          return description != null && description.getExtras() != null
                  && description.getExtras().getInt(OP_TYPE_KEY) == FileOperationService.OPERATION_MOVE;
      }
-@@ -238,7 +239,7 @@ final class RuntimeDocumentClipper implements DocumentClipper {
-                 getClipDataForDocuments(uriBuilder, selection, FileOperationService.OPERATION_COPY);
-         assert(data != null);
- 
--        mClipboard.setPrimaryClip(data);
-+        PlaitClipboard.setPrimaryClip(data);
-     }
- 
-     @Override
 @@ -262,7 +263,7 @@ final class RuntimeDocumentClipper implements DocumentClipper {
-             bundle.putString(SRC_IS_RECENTS_VIEW_KEY, String.valueOf(isFromRecents));
-         }
+         ClipperSupportedDestination.setSupportedDestinationAuthority(
+                 data, supportedDestinationAuthority);
  
 -        mClipboard.setPrimaryClip(data);
 +        PlaitClipboard.setPrimaryClip(data);
      }
  
+     @Override
+@@ -291,7 +292,7 @@ final class RuntimeDocumentClipper implements DocumentClipper {
+         ClipperSupportedDestination.setSupportedDestinationAuthority(
+                 data, supportedDestinationAuthority);
  
-@@ -272,7 +273,7 @@ final class RuntimeDocumentClipper implements DocumentClipper {
-             DocumentStack docStack,
-             FileOperations.Callback callback) {
- 
--        copyFromClipData(destination, docStack, mClipboard.getPrimaryClip(), callback);
-+        copyFromClipData(destination, docStack, PlaitClipboard.getPrimaryClip(), callback);
+-        mClipboard.setPrimaryClip(data);
++        PlaitClipboard.setPrimaryClip(data);
      }
  
      @Override
-@@ -280,7 +281,7 @@ final class RuntimeDocumentClipper implements DocumentClipper {
-             DocumentStack docStack,
+@@ -301,14 +302,14 @@ final class RuntimeDocumentClipper implements DocumentClipper {
+             DocumentsAccess docsAccess,
              FileOperations.Callback callback) {
  
--        copyFromClipData(docStack, mClipboard.getPrimaryClip(), callback);
-+        copyFromClipData(docStack, PlaitClipboard.getPrimaryClip(), callback);
+-        copyFromClipData(destination, docStack, mClipboard.getPrimaryClip(), docsAccess, callback);
++        copyFromClipData(destination, docStack, PlaitClipboard.getPrimaryClip(), docsAccess, callback);
      }
  
      @Override
-@@ -395,7 +396,7 @@ final class RuntimeDocumentClipper implements DocumentClipper {
+     public void copyFromClipboard(
+             DocumentStack docStack, DocumentsAccess docsAccess, FileOperations.Callback callback) {
+ 
+-        copyFromClipData(docStack, mClipboard.getPrimaryClip(), docsAccess, callback);
++        copyFromClipData(docStack, PlaitClipboard.getPrimaryClip(), docsAccess, callback);
+     }
+ 
+     @Override
+@@ -514,7 +515,7 @@ final class RuntimeDocumentClipper implements DocumentClipper {
                          if (status == FileOperations.Callback.STATUS_ACCEPTED
                                  && fileOpType == FileOperationService.OPERATION_MOVE) {
                              Log.i(TAG, "Clearing the primary clip after a move operation.");
@@ -199,34 +198,39 @@ index 8e9aa78..1941bf8 100644
                      },
                      FileOperations.createJobId());
 diff --git a/src/com/android/documentsui/files/ActionHandler.java b/src/com/android/documentsui/files/ActionHandler.java
-index eb9cd8c..0a630a2 100644
+index a47a38d..c35247f 100644
 --- a/src/com/android/documentsui/files/ActionHandler.java
 +++ b/src/com/android/documentsui/files/ActionHandler.java
-@@ -341,7 +341,8 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
-         mClipper.clipDocumentsForCut(
-                 mModel::getItemUri, selection, mState.stack.peek(), mState.stack.isRecents());
+@@ -378,9 +378,8 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
+                 mState.stack.isRecents(),
+                 supportedDestinationAuthority);
  
--        mDialogs.showDocumentsClipped(selection.size());
+-        if (!SdkLevel.isAtLeastT() || !isUseMaterial3FlagEnabled()) {
+-            mDialogs.showDocumentsClipped(selection.size());
+-        }
 +        // PlaitOS: the Paste here bar says what is waiting; no snackbar over it
 +        if (!isUseMaterial3FlagEnabled()) mDialogs.showDocumentsClipped(selection.size());
      }
  
      @Override
-@@ -376,7 +377,8 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
+@@ -419,10 +418,8 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
  
-         mClipper.clipDocumentsForCopy(mModel::getItemUri, selection);
+         mClipper.clipDocumentsForCopy(mModel::getItemUri, selection, supportedDestinationAuthority);
  
--        mDialogs.showDocumentsClipped(selection.size());
+-        // Rely on standard visual confirmation of copying to clipboard when using material3
+-        if (!SdkLevel.isAtLeastT() || !isUseMaterial3FlagEnabled()) {
+-            mDialogs.showDocumentsClipped(selection.size());
+-        }
 +        // PlaitOS: the Paste here bar says what is waiting; no snackbar over it
 +        if (!isUseMaterial3FlagEnabled()) mDialogs.showDocumentsClipped(selection.size());
      }
  
      /** Base method for creating a share intent. */
 diff --git a/src/com/android/documentsui/files/FilesActivity.java b/src/com/android/documentsui/files/FilesActivity.java
-index 8e47c7c..21bf91c 100644
+index 40c8cee..bf9a042 100644
 --- a/src/com/android/documentsui/files/FilesActivity.java
 +++ b/src/com/android/documentsui/files/FilesActivity.java
-@@ -122,10 +122,13 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
+@@ -127,10 +127,13 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
      private PlaitPickerFooter mPlaitPaste;
      private DocumentClipper mPlaitClipper;
      private boolean mDismissedPaste;
@@ -244,7 +248,7 @@ index 8e47c7c..21bf91c 100644
      private int mActiveTab;
      private Parcelable mPendingTabScroll;
      private Uri mPendingTabUri;
-@@ -681,7 +684,7 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
+@@ -713,7 +716,7 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
      @Override
      public void onResume() {
          super.onResume();
@@ -253,7 +257,7 @@ index 8e47c7c..21bf91c 100644
          updatePlaitPaste();
  
          final RootInfo root = getCurrentRoot();
-@@ -697,7 +700,7 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
+@@ -729,7 +732,7 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
  
      @Override
      protected void onPause() {

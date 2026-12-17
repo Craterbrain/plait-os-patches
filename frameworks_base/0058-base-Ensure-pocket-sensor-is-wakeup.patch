@@ -1,7 +1,7 @@
-From 697e525d3bc98b7128352912037c4a40c9bfe27b Mon Sep 17 00:00:00 2001
+From a1203f8b746ded17a49d07c1cf53cf6e6abf3b7b Mon Sep 17 00:00:00 2001
 From: Fabian Leutenegger <fabian.leutenegger@bluewin.ch>
 Date: Wed, 7 Aug 2024 15:10:15 +0200
-Subject: [PATCH 58/78] base: Ensure pocket sensor is wakeup
+Subject: [PATCH] base: Ensure pocket sensor is wakeup
 
 Change-Id: I2784c23ad456e1ce5b042e5cc31f919f6b5a5436
 Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
@@ -25,5 +25,5 @@ index 639a41f72..5f1fd0756 100644
              }
          }
 -- 
-2.56.0
+2.56.1
 

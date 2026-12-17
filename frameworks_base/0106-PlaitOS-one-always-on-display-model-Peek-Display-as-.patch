@@ -1,4 +1,4 @@
-From 7acf6ae5ec720f13fc5e7cbe7c2a351b43c3fadb Mon Sep 17 00:00:00 2001
+From cfed6a24416759ed22816c44a3f21ee91c73fbb7 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Thu, 26 Nov 2026 11:14:44 -0600
 Subject: [PATCH] PlaitOS: one always-on display model, Peek Display as the
@@ -43,10 +43,10 @@ Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
  9 files changed, 394 insertions(+), 239 deletions(-)
 
 diff --git a/core/java/android/hardware/display/AmbientDisplayConfiguration.java b/core/java/android/hardware/display/AmbientDisplayConfiguration.java
-index 325c39008..eb20c607a 100644
+index 9d7217882..a1c82f748 100644
 --- a/core/java/android/hardware/display/AmbientDisplayConfiguration.java
 +++ b/core/java/android/hardware/display/AmbientDisplayConfiguration.java
-@@ -45,8 +45,23 @@ import java.util.Map;
+@@ -44,8 +44,23 @@ import java.util.Map;
  public class AmbientDisplayConfiguration {
      private static final IntentFilter sIntentFilter = new IntentFilter(Intent.ACTION_BATTERY_CHANGED);
  
@@ -72,7 +72,7 @@ index 325c39008..eb20c607a 100644
  
      private final Context mContext;
      private final boolean mAlwaysOnByDefault;
-@@ -66,7 +81,7 @@ public class AmbientDisplayConfiguration {
+@@ -65,7 +80,7 @@ public class AmbientDisplayConfiguration {
              Settings.Secure.DOZE_WAKE_LOCK_SCREEN_GESTURE,
              Settings.Secure.DOZE_WAKE_DISPLAY_GESTURE,
              Settings.Secure.DOZE_TAP_SCREEN_GESTURE,
@@ -81,7 +81,7 @@ index 325c39008..eb20c607a 100644
      };
  
      /** Non-user configurable doze settings */
-@@ -263,10 +278,30 @@ public class AmbientDisplayConfiguration {
+@@ -255,10 +270,30 @@ public class AmbientDisplayConfiguration {
       */
      @TestApi
      public boolean alwaysOnEnabled(int user) {
@@ -114,7 +114,7 @@ index 325c39008..eb20c607a 100644
      public boolean alwaysOnEnabledSetting(int user) {
          final boolean alwaysOnEnabled = Settings.Secure.getIntForUser(
                  mContext.getContentResolver(), Settings.Secure.DOZE_ALWAYS_ON,
-@@ -274,25 +309,18 @@ public class AmbientDisplayConfiguration {
+@@ -266,25 +301,18 @@ public class AmbientDisplayConfiguration {
          return alwaysOnEnabled && alwaysOnAvailable() && !accessibilityInversionEnabled(user);
      }
  
@@ -559,10 +559,10 @@ index 6df5e6cdb..afe9c1c0a 100644
      val time = DateFormat.format(if (is24) "HH:mm" else "h:mm", now).toString()
      val locale = context.resources.configuration.locales[0]
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeParameters.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeParameters.java
-index 0d8106c00..7fcbffdfc 100644
+index 7e1b43a98..006126574 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeParameters.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeParameters.java
-@@ -99,6 +99,9 @@ public class DozeParameters implements
+@@ -98,6 +98,9 @@ public class DozeParameters implements
      private final Optional<MinModeManager> mMinModeManager;
  
      private boolean mControlScreenOffAnimation;
@@ -572,15 +572,15 @@ index 0d8106c00..7fcbffdfc 100644
      private boolean mIsQuickPickupEnabled;
  
      private boolean mKeyguardVisible;
-@@ -162,6 +165,7 @@ public class DozeParameters implements
+@@ -161,6 +164,7 @@ public class DozeParameters implements
          mTransitionInteractor = transitionInteractor;
          mSecureSettings = secureSettings;
          mMinModeManager = minModeManager;
 +        mUiExecutor = uiExecutor;
  
-         if (DisplayComponentRepositoryFlag.INSTANCE.isEagerInitializationEnabled()) {
-             uiExecutor.execute(
-@@ -192,6 +196,15 @@ public class DozeParameters implements
+         uiExecutor.execute(
+                 () -> keyguardUpdateMonitor.registerCallback(mKeyguardVisibilityCallback));
+@@ -187,6 +191,15 @@ public class DozeParameters implements
                  public void onPowerSaveChanged(boolean isPowerSave) {
                      dispatchAlwaysOnEvent();
                  }
@@ -596,7 +596,7 @@ index 0d8106c00..7fcbffdfc 100644
              });
      }
  
-@@ -522,6 +535,11 @@ public class DozeParameters implements
+@@ -521,6 +534,11 @@ public class DozeParameters implements
                  Settings.Secure.getUriFor(Settings.Secure.DOZE_PICK_UP_GESTURE);
          private final Uri mAlwaysOnEnabled =
                  Settings.Secure.getUriFor(Settings.Secure.DOZE_ALWAYS_ON);
@@ -608,7 +608,7 @@ index 0d8106c00..7fcbffdfc 100644
          private final Context mContext;
  
          private final Handler mHandler;
-@@ -539,6 +557,10 @@ public class DozeParameters implements
+@@ -538,6 +556,10 @@ public class DozeParameters implements
                      this, UserHandle.USER_ALL);
              mSecureSettings.registerContentObserverForUserAsync(mPickupGesture,
                      this, UserHandle.USER_ALL);
@@ -619,7 +619,7 @@ index 0d8106c00..7fcbffdfc 100644
              mSecureSettings.registerContentObserverForUserAsync(mAlwaysOnEnabled,
                      this, UserHandle.USER_ALL,
                      // The register calls are called in order, so this ensures that update()
-@@ -560,6 +582,10 @@ public class DozeParameters implements
+@@ -559,6 +581,10 @@ public class DozeParameters implements
                  // the pickup gesture being enabled
                  updateQuickPickupEnabled();
              }
@@ -1081,10 +1081,10 @@ index bef8479f3..f4d0abeba 100644
      }
  }
 diff --git a/services/core/java/com/android/server/power/PowerManagerService.java b/services/core/java/com/android/server/power/PowerManagerService.java
-index d0b10fa01..90de70dbb 100644
+index babb9698a..cd2b4404a 100644
 --- a/services/core/java/com/android/server/power/PowerManagerService.java
 +++ b/services/core/java/com/android/server/power/PowerManagerService.java
-@@ -727,8 +727,10 @@ public final class PowerManagerService extends SystemService
+@@ -689,8 +689,10 @@ public final class PowerManagerService extends SystemService
      // True if always on display is enabled
      private boolean mAlwaysOnEnabled;
  
@@ -1096,7 +1096,7 @@ index d0b10fa01..90de70dbb 100644
  
      // True if double tap to wake is enabled
      private boolean mDoubleTapWakeEnabled;
-@@ -1591,7 +1593,13 @@ public final class PowerManagerService extends SystemService
+@@ -1604,7 +1606,13 @@ public final class PowerManagerService extends SystemService
                  Settings.Secure.DOZE_ALWAYS_ON),
                  false, mSettingsObserver, UserHandle.USER_ALL);
          resolver.registerContentObserver(Settings.Secure.getUriFor(
@@ -1111,7 +1111,7 @@ index d0b10fa01..90de70dbb 100644
                  false, mSettingsObserver, UserHandle.USER_ALL);
          resolver.registerContentObserver(Settings.Secure.getUriFor(
                  Settings.Secure.DOUBLE_TAP_TO_WAKE),
-@@ -1709,8 +1717,11 @@ public final class PowerManagerService extends SystemService
+@@ -1689,8 +1697,11 @@ public final class PowerManagerService extends SystemService
          mTheaterModeEnabled = Settings.Global.getInt(mContext.getContentResolver(),
                  Settings.Global.THEATER_MODE_ON, 0) == 1;
          mAlwaysOnEnabled = mAmbientDisplayConfiguration.alwaysOnEnabledSetting(UserHandle.USER_CURRENT);
@@ -1125,7 +1125,7 @@ index d0b10fa01..90de70dbb 100644
  
          if (mSupportsDoubleTapWakeConfig) {
              boolean doubleTapWakeEnabled = Settings.Secure.getIntForUser(resolver,
-@@ -2963,6 +2974,15 @@ public final class PowerManagerService extends SystemService
+@@ -2980,6 +2991,15 @@ public final class PowerManagerService extends SystemService
          }
      }
  
@@ -1141,7 +1141,7 @@ index d0b10fa01..90de70dbb 100644
      @GuardedBy("mLock")
      private boolean shouldWakeUpWhenPluggedOrUnpluggedLocked(
              boolean wasPowered, int oldPlugType, boolean dockedOnWirelessCharger) {
-@@ -3002,13 +3022,12 @@ public final class PowerManagerService extends SystemService
+@@ -3019,13 +3039,12 @@ public final class PowerManagerService extends SystemService
              return false;
          }
  

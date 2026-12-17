@@ -1,7 +1,7 @@
-From efcc1981798ebe0141b88e46863178e78badd9a4 Mon Sep 17 00:00:00 2001
+From 01882ebcc737ec36aefe8cdceed09cfa8236403a Mon Sep 17 00:00:00 2001
 From: Rizky Benggolo <travarilo@gmail.com>
 Date: Mon, 26 Dec 2022 23:39:38 +0700
-Subject: [PATCH 72/78] SettingsLib: Change collapsed header color to match
+Subject: [PATCH] SettingsLib: Change collapsed header color to match
  background color
 
 [neobuddy89: Updated for A15 material colors.]
@@ -15,7 +15,7 @@ Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
  1 file changed, 2 insertions(+), 2 deletions(-)
 
 diff --git a/packages/SettingsLib/CollapsingToolbarBaseActivity/res/values-v36/styles_expressive.xml b/packages/SettingsLib/CollapsingToolbarBaseActivity/res/values-v36/styles_expressive.xml
-index 344b336dc..55eb09b0b 100644
+index 9e268b89d..dd97e2fa3 100644
 --- a/packages/SettingsLib/CollapsingToolbarBaseActivity/res/values-v36/styles_expressive.xml
 +++ b/packages/SettingsLib/CollapsingToolbarBaseActivity/res/values-v36/styles_expressive.xml
 @@ -23,7 +23,7 @@
@@ -37,5 +37,5 @@ index 344b336dc..55eb09b0b 100644
  
      <style name="SettingsLibCollapsingToolbarTitle.Collapsed" parent="@style/TextAppearance.SettingsLib.TitleLarge.Emphasized">
 -- 
-2.56.0
+2.56.1
 

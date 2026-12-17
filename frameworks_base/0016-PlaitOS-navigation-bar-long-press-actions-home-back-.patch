@@ -1,8 +1,8 @@
-From fecd5ec9cf4b4e98638c02fdc20a0dd1af627603 Mon Sep 17 00:00:00 2001
+From 0a6037e6d6e8526c73bf574ae61e924fc241ebb9 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sat, 14 Nov 2026 18:51:34 -0600
-Subject: [PATCH 16/78] PlaitOS: navigation bar long-press actions (home, back)
- with power menu and kill app
+Subject: [PATCH] PlaitOS: navigation bar long-press actions (home, back) with
+ power menu and kill app
 
 Selective port of LineageOS's hardware keys custom rebinding (frameworks_base 61456c0d9311,
 Phil Tunstall et al.): the performKeyAction dispatcher and SystemUI's hand-off of a home
@@ -50,10 +50,10 @@ index 000000000..4009642ee
 +    <java-symbol type="string" name="plait_app_killed_message" />
 +</resources>
 diff --git a/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBar.java b/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBar.java
-index c0ded474f..9d516bbe2 100644
+index 89a59ca8b..10fc8155a 100644
 --- a/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBar.java
 +++ b/packages/SystemUI/src/com/android/systemui/navigationbar/views/NavigationBar.java
-@@ -1490,6 +1490,16 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
+@@ -1504,6 +1504,16 @@ public class NavigationBar extends ViewController<NavigationBarView> implements
          if (shouldDisableNavbarGestures()) {
              return false;
          }
@@ -71,10 +71,10 @@ index c0ded474f..9d516bbe2 100644
          mUiEventLogger.log(NavBarActionEvent.NAVBAR_ASSIST_LONGPRESS);
          Bundle args = new Bundle();
 diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-index 35a3dfc10..e99236691 100644
+index 99986d558..ad1e0706f 100644
 --- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
 +++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-@@ -735,6 +735,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -756,6 +756,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
      // Whether or not the device supports interactive doze.
      private boolean mInteractiveDozeEnabled;
  
@@ -85,7 +85,7 @@ index 35a3dfc10..e99236691 100644
      // Created in systemBooted(); null before that, so volume keys behave normally during boot
      private VolumeKeyMusicControls mVolumeKeyMusicControls;
  
-@@ -956,6 +960,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -977,6 +981,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
              resolver.registerContentObserver(Settings.System.getUriFor(
                      PLAIT_VOLUME_ANSWER_CALL), false, this,
                      UserHandle.USER_ALL);
@@ -98,7 +98,7 @@ index 35a3dfc10..e99236691 100644
              updateSettings();
          }
  
-@@ -1633,6 +1643,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -1626,6 +1636,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
      private void backLongPress() {
          mBackKeyHandled = true;
  
@@ -111,7 +111,7 @@ index 35a3dfc10..e99236691 100644
          switch (mLongPressOnBackBehavior) {
              case LONG_PRESS_BACK_NOTHING:
                  break;
-@@ -1878,7 +1894,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -1871,7 +1887,8 @@ public class PhoneWindowManager implements WindowManagerPolicy {
      }
  
      private boolean hasLongPressOnBackBehavior() {
@@ -121,7 +121,7 @@ index 35a3dfc10..e99236691 100644
      }
  
      private boolean hasLongPressOnStemPrimaryBehavior() {
-@@ -1931,6 +1948,72 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -1924,6 +1941,72 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          mHandler.sendEmptyMessage(MSG_DISPATCH_SHOW_GLOBAL_ACTIONS);
      }
  
@@ -194,7 +194,7 @@ index 35a3dfc10..e99236691 100644
      void showGlobalActionsInternal() {
          if (mGlobalActions == null) {
              mGlobalActions = mGlobalActionsFactory.get();
-@@ -2258,6 +2341,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -2251,6 +2334,12 @@ public class PhoneWindowManager implements WindowManagerPolicy {
              if (mHomeConsumed) {
                  return;
              }
@@ -207,7 +207,7 @@ index 35a3dfc10..e99236691 100644
              if (mLongPressOnHomeBehavior == LONG_PRESS_HOME_NOTHING) {
                  return;
              }
-@@ -3096,6 +3185,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -3089,6 +3178,10 @@ public class PhoneWindowManager implements WindowManagerPolicy {
                      UserHandle.USER_CURRENT);
              mVolumeAnswerCall = Settings.System.getIntForUser(resolver,
                      PLAIT_VOLUME_ANSWER_CALL, 0, UserHandle.USER_CURRENT) == 1;
@@ -381,5 +381,5 @@ index 000000000..660e420cb
 +    }
 +}
 -- 
-2.56.0
+2.56.1
 

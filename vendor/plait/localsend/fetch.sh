@@ -4,8 +4,8 @@
 # To update: change VERSION and SHA256 (GitHub API: releases/latest -> assets[].digest), build, check, commit.
 # Same developer key as the F-Droid build, so F-Droid/Obtainium updates install over the ROM copy.
 set -euo pipefail
-VERSION=1.19.0
-SHA256=bdc69f794ef493dbcf437f2ba8d959ece1712eff50f3f6274970f11c5bdb1bce
+VERSION=1.19.1
+SHA256=9e392521bab55d38a893b506da66700a5712b874fea63182932ed0b8aa8ccf2d
 URL="https://github.com/localsend/localsend/releases/download/v$VERSION/LocalSend-$VERSION-android-arm64v8.apk"
 here="$(cd "$(dirname "$0")" && pwd)"
 apk="$here/LocalSend.apk"

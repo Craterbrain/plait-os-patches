@@ -1,7 +1,7 @@
-From 2adbf740e83a69712a2a582491ea2046c5f5d090 Mon Sep 17 00:00:00 2001
+From 0ab8068fb8b145f4182e36cce6cec31e1aac0a8b Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sun, 15 Nov 2026 09:46:36 -0600
-Subject: [PATCH 12/14] PlaitOS: colored-background icon style on by default
+Subject: [PATCH] PlaitOS: colored-background icon style on by default
 
 The PlaitOS look (colored background, white icon, circle) is the default
 Settings icon style; "Material expressive (stock)" is still one of the
@@ -15,7 +15,7 @@ Claude-Session: https://claude.ai/code/session_01WNZzm3ssZ7eH5QDg4P9AiP
  2 files changed, 9 insertions(+), 6 deletions(-)
 
 diff --git a/src/com/android/settings/plait/PlaitIconStyler.kt b/src/com/android/settings/plait/PlaitIconStyler.kt
-index c799380..842397b 100644
+index c799380a..842397b4 100644
 --- a/src/com/android/settings/plait/PlaitIconStyler.kt
 +++ b/src/com/android/settings/plait/PlaitIconStyler.kt
 @@ -22,8 +22,8 @@ import kotlin.random.Random
@@ -53,7 +53,7 @@ index c799380..842397b 100644
      /** Whether a non-stock style is chosen. */
      @JvmStatic
 diff --git a/src/com/android/settings/plait/PlaitSettings.kt b/src/com/android/settings/plait/PlaitSettings.kt
-index c2ef8d7..f9190c8 100644
+index c2ef8d7a..f9190c8e 100644
 --- a/src/com/android/settings/plait/PlaitSettings.kt
 +++ b/src/com/android/settings/plait/PlaitSettings.kt
 @@ -86,7 +86,7 @@ object PlaitSettings {
@@ -66,5 +66,5 @@ index c2ef8d7..f9190c8 100644
              "plait_settings_icon_random_colors" to Key(SYSTEM, 0),
          )
 -- 
-2.56.0
+2.56.1
 

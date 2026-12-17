@@ -1,7 +1,7 @@
-From 815c1cf17608f45904bef333f49cf6031054fb28 Mon Sep 17 00:00:00 2001
+From 7c299f8e27f5ff5ba76d858bf5022d6f34c39ea5 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sat, 14 Nov 2026 23:00:51 -0600
-Subject: [PATCH 67/78] PlaitOS: Peek Display fixes from review
+Subject: [PATCH] PlaitOS: Peek Display fixes from review
 
 - Wake from doze before opening a notification, as a tap on a pulsing
   notification does (NotificationClicker.wakeUpIfDozing); otherwise the
@@ -56,10 +56,10 @@ index 9ed6c83d6..329e8927b 100644
              // Like a lock-screen tap: report the click once the intent is sent (auto-cancel)
              clickNotifier.onNotificationClick(entry.key, visibilityProvider.obtain(entry, true))
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeServiceHost.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeServiceHost.java
-index a3fac5723..2e3a81284 100644
+index 72b3735d7..30fa9eb94 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeServiceHost.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/DozeServiceHost.java
-@@ -339,10 +339,15 @@ public final class DozeServiceHost implements DozeHost {
+@@ -340,10 +340,15 @@ public final class DozeServiceHost implements DozeHost {
          // are black, indicating that CentralSurfaces is ready to present the rest of the UI.
          mPulsing = true;
          mDozeScrimController.pulse(new PulseCallback() {
@@ -75,7 +75,7 @@ index a3fac5723..2e3a81284 100644
                  for (PulseListener listener : mPulseListeners) {
                      listener.onPulseStarted(reason);
                  }
-@@ -352,8 +357,11 @@ public final class DozeServiceHost implements DozeHost {
+@@ -353,8 +358,11 @@ public final class DozeServiceHost implements DozeHost {
              @Override
              public void onPulseFinished() {
                  mPulsing = false;
@@ -90,5 +90,5 @@ index a3fac5723..2e3a81284 100644
                  callback.onPulseFinished(); // requestState(DozeMachine.State.DOZE_PULSE_DONE)
                  mCentralSurfaces.updateNotificationPanelTouchState();
 -- 
-2.56.0
+2.56.1
 

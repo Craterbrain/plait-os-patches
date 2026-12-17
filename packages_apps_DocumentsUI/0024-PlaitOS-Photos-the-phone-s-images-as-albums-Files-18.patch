@@ -1,4 +1,4 @@
-From f5892a7be7aa5a6366373492c410540af6d98e80 Mon Sep 17 00:00:00 2001
+From 4e7cd5b260ed028cb0adc70afec078e0c754f804 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sun, 29 Nov 2026 18:14:49 -0600
 Subject: [PATCH] PlaitOS: Photos: the phone's images as albums (Files 18.3)
@@ -24,7 +24,7 @@ Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
  create mode 100644 src/com/android/documentsui/PlaitGallery.kt
 
 diff --git a/AndroidManifest.xml b/AndroidManifest.xml
-index dcd7065..cb520ba 100644
+index 55325e8..b18b26e 100644
 --- a/AndroidManifest.xml
 +++ b/AndroidManifest.xml
 @@ -18,8 +18,8 @@
@@ -58,10 +58,10 @@ index a09fc26..2912649 100644
      <string name="plait_new_tab">New tab</string>
      <string name="plait_close_tab">Close %1$s tab</string>
 diff --git a/src/com/android/documentsui/BaseActivity.java b/src/com/android/documentsui/BaseActivity.java
-index 2c3e143..639c069 100644
+index 4210f88..11624a6 100644
 --- a/src/com/android/documentsui/BaseActivity.java
 +++ b/src/com/android/documentsui/BaseActivity.java
-@@ -1007,8 +1007,13 @@ public abstract class BaseActivity
+@@ -1051,8 +1051,13 @@ public abstract class BaseActivity
      }
  
      final void openPlaitFolder(RootInfo root, String folder) {
@@ -76,7 +76,7 @@ index 2c3e143..639c069 100644
          mInjector.actions.loadDocument(uri, root.userId, stack -> {
                      if (navigation != mRootNavigationGeneration || !isPlaitPlacesVisible()) return;
                      if (stack == null || stack.peek() == null || !stack.peek().isDirectory()) {
-@@ -1051,7 +1056,12 @@ public abstract class BaseActivity
+@@ -1095,7 +1100,12 @@ public abstract class BaseActivity
      }
  
      /** PlaitOS: Places (Home) over the folder view; the top bar stays and shows Home. */
@@ -89,7 +89,7 @@ index 2c3e143..639c069 100644
          if (mPlaitPlaces == null || isPlaitPlacesVisible()) return;
          mSearchManager.cancelSearch();
          for (int id : new int[] {R.id.collapsing_content, R.id.container_directory,
-@@ -1095,8 +1105,11 @@ public abstract class BaseActivity
+@@ -1139,8 +1149,11 @@ public abstract class BaseActivity
  
      @Override
      public void onBackPressed() {
@@ -440,10 +440,10 @@ index 99f0557..aa1fd55 100644
          val networkTiles = buildList {
              addAll(network.map { Place(it.title.orEmpty(), PlaitIcon.Lan, null) { activity.onRootPicked(it) } })
 diff --git a/src/com/android/documentsui/dirlist/GridDocumentHolder.java b/src/com/android/documentsui/dirlist/GridDocumentHolder.java
-index e45517e..6773f6d 100644
+index 372122a..3d87087 100644
 --- a/src/com/android/documentsui/dirlist/GridDocumentHolder.java
 +++ b/src/com/android/documentsui/dirlist/GridDocumentHolder.java
-@@ -336,7 +336,10 @@ final class GridDocumentHolder extends DocumentHolder {
+@@ -339,7 +339,10 @@ final class GridDocumentHolder extends DocumentHolder {
          } else {
              mTitle.setText(mDoc.displayName, TextView.BufferType.SPANNABLE);
          }

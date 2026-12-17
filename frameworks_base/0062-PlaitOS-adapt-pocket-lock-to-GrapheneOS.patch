@@ -1,7 +1,7 @@
-From ef205ab5be5e127c5ed213220b26521cf0d3b572 Mon Sep 17 00:00:00 2001
+From 740413afc6b77f1d155aea716ee4ede03b3cf821 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sat, 14 Nov 2026 22:16:49 -0600
-Subject: [PATCH 62/78] PlaitOS: adapt pocket lock to GrapheneOS
+Subject: [PATCH] PlaitOS: adapt pocket lock to GrapheneOS
 
 - Switch is Settings.System plait_pocket_judge (default off, as in crDroid),
   observed for all users, instead of a new Settings API constant
@@ -205,5 +205,5 @@ index 5f1fd0756..3aaabb90e 100644
              }
          }
 -- 
-2.56.0
+2.56.1
 

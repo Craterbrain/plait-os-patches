@@ -1,7 +1,7 @@
-From 81478b4963b5d5edce3fc93489670762e249dc44 Mon Sep 17 00:00:00 2001
+From 5e29f120c7771ae7975bfa708a126f9fdf97a366 Mon Sep 17 00:00:00 2001
 From: kleidione Freitas <kleidione@gmail.com>
 Date: Sat, 1 Apr 2023 16:39:03 +0530
-Subject: [PATCH 03/14] Settings: Add missing icon for Adaptive connectivity
+Subject: [PATCH] Settings: Add missing icon for Adaptive connectivity
 
 Change-Id: If51d68b298a0b4315e0c3b8c1fa8290d37116292
 Signed-off-by: kleidione <kleidione@gmail.com>
@@ -16,7 +16,7 @@ Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
 
 diff --git a/res/drawable/ic_adaptive_connectivity.xml b/res/drawable/ic_adaptive_connectivity.xml
 new file mode 100644
-index 0000000..f7a61f0
+index 00000000..f7a61f0b
 --- /dev/null
 +++ b/res/drawable/ic_adaptive_connectivity.xml
 @@ -0,0 +1,26 @@
@@ -47,7 +47,7 @@ index 0000000..f7a61f0
 +        android:pathData="M15.5,11.5c0,2 -2.5,3.5 -2.5,5h-2c0,-1.5 -2.5,-3 -2.5,-5C8.5,9.57 10.07,8 12,8S15.5,9.57 15.5,11.5zM13,17.5h-2V19h2V17.5zM22,12c0,-2.76 -1.12,-5.26 -2.93,-7.07l-1.06,1.06C19.55,7.53 20.5,9.66 20.5,12c0,2.34 -0.95,4.47 -2.49,6.01l1.06,1.06C20.88,17.26 22,14.76 22,12zM3.5,12c0,-2.34 0.95,-4.47 2.49,-6.01L4.93,4.93C3.12,6.74 2,9.24 2,12c0,2.76 1.12,5.26 2.93,7.07l1.06,-1.06C4.45,16.47 3.5,14.34 3.5,12zM17.5,12c0,1.52 -0.62,2.89 -1.61,3.89l1.06,1.06C18.22,15.68 19,13.93 19,12c0,-1.93 -0.78,-3.68 -2.05,-4.95l-1.06,1.06C16.88,9.11 17.5,10.48 17.5,12zM7.05,16.95l1.06,-1.06c-1,-1 -1.61,-2.37 -1.61,-3.89c0,-1.52 0.62,-2.89 1.61,-3.89L7.05,7.05C5.78,8.32 5,10.07 5,12C5,13.93 5.78,15.68 7.05,16.95z"/>
 +</vector>
 diff --git a/res/xml/network_provider_internet.xml b/res/xml/network_provider_internet.xml
-index 0ed7956..06f2da1 100644
+index 0ed7956c..06f2da18 100644
 --- a/res/xml/network_provider_internet.xml
 +++ b/res/xml/network_provider_internet.xml
 @@ -117,6 +117,7 @@
@@ -59,5 +59,5 @@ index 0ed7956..06f2da1 100644
          settings:controller="com.android.settings.network.AdaptiveConnectivityPreferenceController"/>
  
 -- 
-2.56.0
+2.56.1
 

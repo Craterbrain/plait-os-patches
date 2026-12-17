@@ -1,7 +1,7 @@
-From c1afc6c32b7d86ae49be0892aac10e9047719f98 Mon Sep 17 00:00:00 2001
+From 1ab6c0c2d6336722ee7eeb190c40561937e4bde6 Mon Sep 17 00:00:00 2001
 From: Pranav Vashi <neobuddy89@gmail.com>
 Date: Sat, 12 Oct 2024 14:43:50 +0530
-Subject: [PATCH 59/78] services: Start pocket mode service only if supported
+Subject: [PATCH] services: Start pocket mode service only if supported
 
 Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
 
@@ -13,10 +13,10 @@ Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
  3 files changed, 14 insertions(+), 6 deletions(-)
 
 diff --git a/core/java/android/app/SystemServiceRegistry.java b/core/java/android/app/SystemServiceRegistry.java
-index ca699001a..d3ed68650 100644
+index dac2c3242..c67fdf8ba 100644
 --- a/core/java/android/app/SystemServiceRegistry.java
 +++ b/core/java/android/app/SystemServiceRegistry.java
-@@ -1260,6 +1260,9 @@ public final class SystemServiceRegistry {
+@@ -1338,6 +1338,9 @@ public final class SystemServiceRegistry {
                  new CachedServiceFetcher<PocketManager>() {
                      @Override
                      public PocketManager createService(ContextImpl ctx) {
@@ -27,10 +27,10 @@ index ca699001a..d3ed68650 100644
                          IPocketService service = IPocketService.Stub.asInterface(binder);
                          return new PocketManager(ctx.getOuterContext(), service);
 diff --git a/services/core/java/com/android/server/policy/PhoneWindowManager.java b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-index 78872283a..44d0a914d 100644
+index 686975021..9774ae5a7 100644
 --- a/services/core/java/com/android/server/policy/PhoneWindowManager.java
 +++ b/services/core/java/com/android/server/policy/PhoneWindowManager.java
-@@ -6276,9 +6276,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
+@@ -6397,9 +6397,11 @@ public class PhoneWindowManager implements WindowManagerPolicy {
          // So it is better not to bind keyguard here.
          mKeyguardDelegate.onSystemReady();
  
@@ -46,10 +46,10 @@ index 78872283a..44d0a914d 100644
          mVrManagerInternal = LocalServices.getService(VrManagerInternal.class);
          if (mVrManagerInternal != null) {
 diff --git a/services/java/com/android/server/SystemServer.java b/services/java/com/android/server/SystemServer.java
-index 685b5745d..1cc168131 100644
+index acac1f24b..b44a833f3 100644
 --- a/services/java/com/android/server/SystemServer.java
 +++ b/services/java/com/android/server/SystemServer.java
-@@ -2889,9 +2889,12 @@ public final class SystemServer implements Dumpable {
+@@ -2954,9 +2954,12 @@ public final class SystemServer implements Dumpable {
              mSystemServiceManager.startService(CrossProfileAppsService.class);
              t.traceEnd();
  
@@ -66,5 +66,5 @@ index 685b5745d..1cc168131 100644
              if (!context.getResources().getString(
                      com.android.internal.R.string.config_pocketBridgeSysfsInpocket).isEmpty()) {
 -- 
-2.56.0
+2.56.1
 

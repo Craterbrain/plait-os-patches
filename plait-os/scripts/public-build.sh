@@ -10,7 +10,7 @@
 #          as they are; the branch each project was on is saved and restored at the end, even after a failure)
 #   3-5    fresh clone (with submodules) -> apply-patches.sh -> build-apps.sh -> copy its vendor/plait into the tree
 #   6      adevtool generate-all -d husky (PLAIT_MEM_BUDGET=off)
-#   7      lunch plait_husky-cur-user; m vendorbootimage vendorkernelbootimage target-files-package otatools-package;
+#   7      lunch plait_husky-cur-user; m target-files-package otatools-package;
 #          copy plait_husky-* to releases/<n>/husky-*
 #   9      generate-release.sh with the personal keys (TMPDIR on disk)
 #   after  the release moves to work/public-build-<n>/ (out of releases/, so make-ota and prune never take it for a
@@ -25,7 +25,7 @@ HERE="$(cd "$(dirname "$0")/.." && pwd)"
 SRC="${SRC:-$HOME/grapheneos-2026100600}"
 KEYS="${KEYS:-$HOME/plait-keys/husky}"
 PUBLIC_URL="${PUBLIC_URL:-https://github.com/Craterbrain/plait-os-patches.git}"
-TAG="${TAG:-2026111300}"
+TAG="${TAG:-2026121000}"
 DEVICE=husky
 STATE="${STATE:-$HOME/.cache/plait-public-build}"
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
@@ -105,11 +105,16 @@ set +u
 source build/envsetup.sh >/dev/null
 lunch plait_husky-cur-user >/dev/null
 set -u
-m vendorbootimage vendorkernelbootimage target-files-package otatools-package
+m target-files-package otatools-package
 mkdir -p "releases/$BUILD_NUMBER"
-cp "$OUT/obj/PACKAGING/target_files_intermediates/plait_husky-target_files.zip" "releases/$BUILD_NUMBER/husky-target_files.zip"
-cp "$ANDROID_HOST_OUT/obj/ETC/otatools-packagelinux_glibc_x86_64_intermediates/otatools-packagelinux_glibc_x86_64" \
-   "releases/$BUILD_NUMBER/husky-otatools.zip"
+# Husky is Soong-only from 2026121000. Match GrapheneOS script/finalize.sh.
+intermediates=out/soong/.intermediates
+targets=("$intermediates/build/soong/fsgen/plait_husky_generated_device"/*/target_files.zip)
+[[ ${#targets[@]} -eq 1 && -f ${targets[0]} ]] || { echo "Expected one target_files.zip, got ${targets[*]}" >&2; exit 1; }
+TF="${targets[0]}"
+OT="$intermediates/build/make/tools/otatools_package/otatools-package/linux_glibc_x86_64/gen/otatools.zip"
+cp "$TF" "releases/$BUILD_NUMBER/husky-target_files.zip"
+cp "$OT" "releases/$BUILD_NUMBER/husky-otatools.zip"
 
 say "Step 9: sign with the personal keys"
 mkdir -p keys

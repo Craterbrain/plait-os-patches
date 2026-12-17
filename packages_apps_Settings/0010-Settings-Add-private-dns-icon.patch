@@ -1,7 +1,7 @@
-From c334fec5548ccab73159f8e4897c815a0654caa0 Mon Sep 17 00:00:00 2001
+From 5729120c14b0d76c9b5330a2657f1f5523220655 Mon Sep 17 00:00:00 2001
 From: penglezos <panagiotisegl@gmail.com>
 Date: Sun, 1 Oct 2023 16:02:58 +0300
-Subject: [PATCH 10/14] Settings: Add private dns icon
+Subject: [PATCH] Settings: Add private dns icon
 
 - Taken from Google's material symbols and icons
 
@@ -17,7 +17,7 @@ Signed-off-by: penglezos <panagiotisegl@gmail.com>
 
 diff --git a/res/drawable/ic_settings_private_dns.xml b/res/drawable/ic_settings_private_dns.xml
 new file mode 100644
-index 0000000..06b7f11
+index 00000000..06b7f116
 --- /dev/null
 +++ b/res/drawable/ic_settings_private_dns.xml
 @@ -0,0 +1,15 @@
@@ -37,7 +37,7 @@ index 0000000..06b7f11
 +        android:pathData="M19,15v4H5v-4h14m1,-2H4c-0.55,0 -1,0.45 -1,1v6c0,0.55 0.45,1 1,1h16c0.55,0 1,-0.45 1,-1v-6c0,-0.55 -0.45,-1 -1,-1zM7,18.5c-0.82,0 -1.5,-0.67 -1.5,-1.5s0.68,-1.5 1.5,-1.5 1.5,0.67 1.5,1.5 -0.67,1.5 -1.5,1.5zM19,5v4H5V5h14m1,-2H4c-0.55,0 -1,0.45 -1,1v6c0,0.55 0.45,1 1,1h16c0.55,0 1,-0.45 1,-1V4c0,-0.55 -0.45,-1 -1,-1zM7,8.5c-0.82,0 -1.5,-0.67 -1.5,-1.5S6.18,5.5 7,5.5s1.5,0.68 1.5,1.5S7.83,8.5 7,8.5z"/>
 +</vector>
 diff --git a/res/xml/network_provider_internet.xml b/res/xml/network_provider_internet.xml
-index 06f2da1..7fc8517 100644
+index 06f2da18..7fc85178 100644
 --- a/res/xml/network_provider_internet.xml
 +++ b/res/xml/network_provider_internet.xml
 @@ -106,6 +106,7 @@
@@ -49,5 +49,5 @@ index 06f2da1..7fc8517 100644
          android:dialogTitle="@string/select_private_dns_configuration_dialog_title"
          android:dialogLayout="@layout/private_dns_mode_dialog"
 -- 
-2.56.0
+2.56.1
 

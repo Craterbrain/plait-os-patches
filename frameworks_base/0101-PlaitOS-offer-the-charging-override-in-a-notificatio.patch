@@ -1,4 +1,4 @@
-From bc7ce5c1fa2c5e9275cbc08ca01aca02c40a70b0 Mon Sep 17 00:00:00 2001
+From a620ea4eb5d7076640db42f8f7d33be973b44912 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Tue, 24 Nov 2026 11:03:33 -0600
 Subject: [PATCH] PlaitOS: offer the charging override in a notification
@@ -25,14 +25,15 @@ index 000000000..fda4a2754
 +    <string name="plait_charge_notification_action">Charge to 100% once</string>
 +</resources>
 diff --git a/core/res/res/values/symbols.xml b/core/res/res/values/symbols.xml
-index 5300fe8a3..09c48ef20 100644
+index bb0a61896..9e0d0bbc4 100644
 --- a/core/res/res/values/symbols.xml
 +++ b/core/res/res/values/symbols.xml
-@@ -6631,4 +6631,9 @@
-   <java-symbol type="drawable" name="ic_cross_device_sync_airplane" />
-   <!-- Disable the Video Capability over IWLAN when Wi-Fi Calling is turned off  -->
-   <java-symbol type="bool" name="config_disable_video_capability_when_wfc_off" />
--  </resources>
+@@ -6924,5 +6924,10 @@
+ 
+   <!-- Whether the device enables the Wear Activity Prewarming Service -->
+   <java-symbol type="bool" name="config_enableWearActivityPrewarmingService" />
+-</resources>
+ 
 +  <java-symbol type="string" name="plait_charge_notification_channel" />
 +  <java-symbol type="string" name="plait_charge_notification_title" />
 +  <java-symbol type="string" name="plait_charge_notification_limit" />

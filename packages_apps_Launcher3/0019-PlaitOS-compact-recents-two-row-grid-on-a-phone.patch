@@ -1,4 +1,4 @@
-From 2debf706ae7f7e9b8a81b5ac8710c75d2f7c5982 Mon Sep 17 00:00:00 2001
+From 1bbce642f895d25d0e21bb15a318089d09dc325d Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sun, 13 Dec 2026 18:50:14 -0600
 Subject: [PATCH] PlaitOS: compact recents (two-row grid on a phone)
@@ -26,7 +26,7 @@ buttons beside the app icon (Settings.System plait_recents_grid, _left_action, _
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
 ---
- quickstep/AndroidManifest.xml                 |   6 +-
+ AndroidManifest.xml                           |   2 +-
  .../plait_overview_close_all_background.xml   |  11 ++
  .../drawable/plait_task_button_background.xml |  10 ++
  .../res/layout/overview_actions_container.xml |  11 ++
@@ -40,7 +40,7 @@ Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
  .../android/quickstep/AbsSwipeUpHandler.java  |   2 +-
  .../quickstep/BaseContainerInterface.java     |  21 ++-
  .../src/com/android/quickstep/PlaitRecents.kt | 120 +++++++++++++
- .../quickstep/TaskShortcutFactory.java        |  53 ++++++
+ .../quickstep/TaskShortcutFactory.java        |  56 ++++++
  .../android/quickstep/TaskViewShortFactory.kt |   4 +-
  .../com/android/quickstep/TaskViewUtils.java  |   4 +-
  .../quickstep/TouchInteractionService.kt      |   1 +
@@ -49,17 +49,16 @@ Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
  .../AnimatorControllerWithResistance.java     |   2 +-
  .../util/RecentsAtomicAnimationFactory.kt     |   2 +-
  .../quickstep/util/TaskViewSimulator.java     |   4 +-
- .../quickstep/views/DigitalWellBeingToast.kt  |   2 +-
  .../quickstep/views/FloatingTaskView.java     |   2 +-
  .../quickstep/views/IconAppChipView.kt        |  42 +++++
- .../quickstep/views/OverviewActionsView.java  |  21 ++-
+ .../quickstep/views/OverviewActionsView.java  |  20 ++-
  .../quickstep/views/PlaitTaskHeader.kt        | 160 ++++++++++++++++++
  .../quickstep/views/RecentsDismissUtils.kt    |   7 +-
  .../android/quickstep/views/RecentsView.java  |  25 ++-
  .../quickstep/views/RecentsViewUtils.kt       |   7 +-
  .../android/quickstep/views/TaskMenuView.kt   |   5 +-
  .../com/android/quickstep/views/TaskView.kt   |  18 +-
- 33 files changed, 574 insertions(+), 42 deletions(-)
+ 32 files changed, 571 insertions(+), 41 deletions(-)
  create mode 100644 quickstep/res/drawable/plait_overview_close_all_background.xml
  create mode 100644 quickstep/res/drawable/plait_task_button_background.xml
  create mode 100644 quickstep/res/layout/plait_task_header.xml
@@ -67,25 +66,19 @@ Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
  create mode 100644 quickstep/src/com/android/quickstep/PlaitRecents.kt
  create mode 100644 quickstep/src/com/android/quickstep/views/PlaitTaskHeader.kt
 
-diff --git a/quickstep/AndroidManifest.xml b/quickstep/AndroidManifest.xml
-index a148007..50c31b5 100644
---- a/quickstep/AndroidManifest.xml
-+++ b/quickstep/AndroidManifest.xml
-@@ -18,9 +18,13 @@
- */
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index 1d41a76..887fc0c 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -19,7 +19,7 @@
  -->
+ <manifest
+     xmlns:android="http://schemas.android.com/apk/res/android"
+-    package="com.android.launcher3">
++    package="com.android.launcher3" android:versionCode="3706">
  
-+<!-- PlaitOS: a version code of its own (platform 37, then PlaitOS's revision), so a Launcher3 built
-+     on its own can be installed over the ROM's for testing (scripts/push-app.sh launcher). Raise it for
-+     each pushed build; uninstall the pushed copy before an OTA (pm uninstall-system-updates). -->
- <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-      xmlns:tools="http://schemas.android.com/tools"
--     package="com.android.launcher3">
-+     package="com.android.launcher3"
-+     android:versionCode="3706">
- 
-     <uses-permission android:name="android.permission.BROADCAST_CLOSE_SYSTEM_DIALOGS" />
-     <uses-permission android:name="android.permission.CONTROL_REMOTE_APP_TRANSITION_ANIMATIONS"/>
+     <!--
+     Manifest entries specific to Launcher3. This is merged with AndroidManifest-common.xml.
 diff --git a/quickstep/res/drawable/plait_overview_close_all_background.xml b/quickstep/res/drawable/plait_overview_close_all_background.xml
 new file mode 100644
 index 0000000..9bc7683
@@ -120,12 +113,12 @@ index 0000000..eb613d0
 +    </item>
 +</ripple>
 diff --git a/quickstep/res/layout/overview_actions_container.xml b/quickstep/res/layout/overview_actions_container.xml
-index ce54028..ead7834 100644
+index b89fce2..d71a76d 100644
 --- a/quickstep/res/layout/overview_actions_container.xml
 +++ b/quickstep/res/layout/overview_actions_container.xml
-@@ -45,6 +45,17 @@
-             android:text="@string/action_split"
-             android:visibility="gone" />
+@@ -37,6 +37,17 @@
+             android:drawableStart="@drawable/ic_screenshot"
+             android:text="@string/action_screenshot" />
  
 +        <!-- PlaitOS compact recents (phone grid): Close all, in thumb reach. -->
 +        <Button
@@ -140,7 +133,8 @@ index ce54028..ead7834 100644
 +
      </LinearLayout>
  
-     <!-- Currently, the only "group action button" is this save app pair button. If more are added,
+ </com.android.quickstep.views.OverviewActionsView>
+\ No newline at end of file
 diff --git a/quickstep/res/layout/plait_task_header.xml b/quickstep/res/layout/plait_task_header.xml
 new file mode 100644
 index 0000000..5c44178
@@ -189,7 +183,7 @@ index 0000000..5c44178
 +        android:tint="@color/materialColorOnSecondaryContainer" />
 +</LinearLayout>
 diff --git a/quickstep/res/layout/task.xml b/quickstep/res/layout/task.xml
-index fa1d9f0..d053dfa 100644
+index ee9d31a..d30975d 100644
 --- a/quickstep/res/layout/task.xml
 +++ b/quickstep/res/layout/task.xml
 @@ -37,6 +37,8 @@
@@ -200,7 +194,8 @@ index fa1d9f0..d053dfa 100644
 +
      <include layout="@layout/task_dismiss_button" />
  
-     <ViewStub
+ </com.android.quickstep.views.TaskView>
+\ No newline at end of file
 diff --git a/quickstep/res/values/plait_recents.xml b/quickstep/res/values/plait_recents.xml
 new file mode 100644
 index 0000000..caf0aa6
@@ -229,10 +224,10 @@ index 0000000..caf0aa6
 +    <string name="plait_recents_app_killed"><xliff:g id="app" example="Clock" xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">%1$s</xliff:g> stopped</string>
 +</resources>
 diff --git a/quickstep/src/com/android/launcher3/dagger/Modules.kt b/quickstep/src/com/android/launcher3/dagger/Modules.kt
-index 2d8c318..73e5cc3 100644
+index 58382e6..a340ef0 100644
 --- a/quickstep/src/com/android/launcher3/dagger/Modules.kt
 +++ b/quickstep/src/com/android/launcher3/dagger/Modules.kt
-@@ -346,6 +346,8 @@ object TaskOverlayModule {
+@@ -373,6 +373,8 @@ object TaskOverlayModule {
              wellbeingShortcutFactory,
              TaskShortcutFactory.SAVE_APP_PAIR,
              TaskShortcutFactory.SCREENSHOT,
@@ -242,20 +237,20 @@ index 2d8c318..73e5cc3 100644
              TaskShortcutFactory.STORAGE_SCOPES,
              TaskShortcutFactory.CONTACT_SCOPES,
 diff --git a/quickstep/src/com/android/launcher3/uioverrides/RecentsViewStateController.kt b/quickstep/src/com/android/launcher3/uioverrides/RecentsViewStateController.kt
-index ca47719..f914823 100644
+index e489fe7..5537b91 100644
 --- a/quickstep/src/com/android/launcher3/uioverrides/RecentsViewStateController.kt
 +++ b/quickstep/src/com/android/launcher3/uioverrides/RecentsViewStateController.kt
-@@ -235,7 +235,7 @@ class RecentsViewStateController(private val launcher: QuickstepLauncher) :
+@@ -266,7 +266,7 @@ class RecentsViewStateController(private val launcher: QuickstepLauncher) :
  
          val timings =
              AnimUtils.getDeviceOverviewToSplitTimings(
--                launcher.deviceProfile.getDeviceProperties().isLargeScreen
+-                launcher.deviceProfile.deviceProperties.isLargeScreen
 +                com.android.quickstep.PlaitRecents.isGrid(launcher.deviceProfile)
              )
          if (!goingToOverviewFromWorkspaceContextual) {
              // This animation is already done for the contextual case, don't redo it
 diff --git a/quickstep/src/com/android/launcher3/uioverrides/states/OverviewState.java b/quickstep/src/com/android/launcher3/uioverrides/states/OverviewState.java
-index e890b5e..031afdc 100644
+index af04c68..cca8683 100644
 --- a/quickstep/src/com/android/launcher3/uioverrides/states/OverviewState.java
 +++ b/quickstep/src/com/android/launcher3/uioverrides/states/OverviewState.java
 @@ -174,7 +174,7 @@ public class OverviewState extends LauncherState {
@@ -281,10 +276,10 @@ index 492f1af..bef91eb 100644
          } else if (isToState) {
              return SplitAnimationTimings.PHONE_ENTER_DURATION;
 diff --git a/quickstep/src/com/android/quickstep/AbsSwipeUpHandler.java b/quickstep/src/com/android/quickstep/AbsSwipeUpHandler.java
-index afa87a5..1280d74 100644
+index 409c038..5ccf9b3 100644
 --- a/quickstep/src/com/android/quickstep/AbsSwipeUpHandler.java
 +++ b/quickstep/src/com/android/quickstep/AbsSwipeUpHandler.java
-@@ -3134,7 +3134,7 @@ public abstract class AbsSwipeUpHandler<
+@@ -3276,7 +3276,7 @@ public abstract class AbsSwipeUpHandler<
      // Scaling of RecentsView during quick switch based on amount of recents scroll
      private float getScaleProgressDueToScroll() {
          if (mContainer == null || mRecentsView == null
@@ -294,10 +289,10 @@ index afa87a5..1280d74 100644
              return 0;
          }
 diff --git a/quickstep/src/com/android/quickstep/BaseContainerInterface.java b/quickstep/src/com/android/quickstep/BaseContainerInterface.java
-index 37eac47..99cd028 100644
+index 67428ed..8fd60df 100644
 --- a/quickstep/src/com/android/quickstep/BaseContainerInterface.java
 +++ b/quickstep/src/com/android/quickstep/BaseContainerInterface.java
-@@ -385,7 +385,7 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
+@@ -457,7 +457,7 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
  
      public final void calculateTaskSize(Context context, DeviceProfile dp, Rect outRect,
              RecentsPagedOrientationHandler orientationHandler) {
@@ -306,7 +301,7 @@ index 37eac47..99cd028 100644
              calculateLargeTileSize(context, dp, outRect);
          } else {
              Resources res = context.getResources();
-@@ -413,7 +413,15 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
+@@ -485,7 +485,15 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
          float maxScale = res.getFloat(R.dimen.overview_max_scale);
          Rect gridRect = new Rect();
          calculateGridSize(dp, gridRect);
@@ -323,7 +318,7 @@ index 37eac47..99cd028 100644
      }
  
      private void calculateTaskSizeInternal(Context context, DeviceProfile dp, int claimedSpaceAbove,
-@@ -501,6 +509,11 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
+@@ -581,6 +589,11 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
          outRect.set(0, 0, dp.getDeviceProperties().getWidthPx(), dp.getDeviceProperties().getHeightPx());
          outRect.inset(Math.max(insets.left, sideMargin), insets.top,
                  Math.max(insets.right, sideMargin), Math.max(insets.bottom, bottomMargin));
@@ -335,7 +330,7 @@ index 37eac47..99cd028 100644
      }
  
      /**
-@@ -532,7 +545,7 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
+@@ -612,7 +625,7 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
              RecentsPagedOrientationHandler orientationHandler) {
          calculateTaskSize(context, dp, outRect, orientationHandler);
          int minimumHorizontalPadding = 0;
@@ -344,7 +339,7 @@ index 37eac47..99cd028 100644
              float maxScale = context.getResources().getFloat(R.dimen.overview_modal_max_scale);
              minimumHorizontalPadding =
                      Math.round((dp.getDeviceProperties().getAvailableWidthPx() - outRect.width() * maxScale) / 2);
-@@ -541,7 +554,7 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
+@@ -621,7 +634,7 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
                  context,
                  dp,
                  dp.getOverviewProfile().getTaskMarginPx(),
@@ -480,18 +475,21 @@ index 0000000..54a862e
 +    }
 +}
 diff --git a/quickstep/src/com/android/quickstep/TaskShortcutFactory.java b/quickstep/src/com/android/quickstep/TaskShortcutFactory.java
-index 1f7db18..026f8e5 100644
+index 5866d90..c941352 100644
 --- a/quickstep/src/com/android/quickstep/TaskShortcutFactory.java
 +++ b/quickstep/src/com/android/quickstep/TaskShortcutFactory.java
-@@ -27,6 +27,7 @@ import android.app.ActivityOptions;
- import android.graphics.Bitmap;
+@@ -25,6 +25,10 @@ import static com.android.launcher3.util.SplitConfigurationOptions.STAGE_POSITIO
+ 
+ import android.app.ActivityOptions;
  import android.graphics.Rect;
- import android.os.Handler;
++import android.os.Handler;
 +import android.content.Context;
- import android.os.Looper;
- import android.os.RemoteException;
++import android.os.Looper;
++import android.os.RemoteException;
  import android.provider.Settings;
-@@ -492,6 +493,58 @@ public interface TaskShortcutFactory {
+ import android.view.View;
+ import android.view.WindowInsets;
+@@ -426,6 +430,58 @@ public interface TaskShortcutFactory {
          }
      };
  
@@ -572,10 +570,10 @@ index 1cd561f..7776e64 100644
      }
  }
 diff --git a/quickstep/src/com/android/quickstep/TaskViewUtils.java b/quickstep/src/com/android/quickstep/TaskViewUtils.java
-index fb16a70..7a4dc6c 100644
+index 42964ab..e39b103 100644
 --- a/quickstep/src/com/android/quickstep/TaskViewUtils.java
 +++ b/quickstep/src/com/android/quickstep/TaskViewUtils.java
-@@ -349,7 +349,7 @@ public final class TaskViewUtils {
+@@ -402,7 +402,7 @@ public final class TaskViewUtils {
          }
  
          int taskIndex = recentsView.indexOfChild(taskView);
@@ -584,7 +582,7 @@ index fb16a70..7a4dc6c 100644
                  && taskIndex != recentsView.getCurrentPage();
          if (!skipViewChanges && parallaxCenterAndAdjacentTask && topMostSimulators != null) {
              out.addFloat(taskView, VIEW_ALPHA, 1, 0, clampToProgress(LINEAR, 0.2f, 0.4f));
-@@ -848,7 +848,7 @@ public final class TaskViewUtils {
+@@ -928,7 +928,7 @@ public final class TaskViewUtils {
          }
          int scrollOffset = recentsView.getScrollOffset(
                  recentsView.indexOfChild(taskView));
@@ -606,7 +604,7 @@ index 256c991..6f857c3 100644
              appComponent.sysUIConnectionComponentBuilder.setConnectionCleaner(cleanupTask).build()
          appComponent.sysUIConnectionTracker.setActiveComponent(component)
 diff --git a/quickstep/src/com/android/quickstep/fallback/RecentsState.kt b/quickstep/src/com/android/quickstep/fallback/RecentsState.kt
-index 33d5f5c..b02a6df 100644
+index 199a1f8..b02b964 100644
 --- a/quickstep/src/com/android/quickstep/fallback/RecentsState.kt
 +++ b/quickstep/src/com/android/quickstep/fallback/RecentsState.kt
 @@ -100,7 +100,7 @@ open class RecentsState(@JvmField val ordinal: Int, private val mFlags: Int) :
@@ -619,10 +617,10 @@ index 33d5f5c..b02a6df 100644
      override fun showTaskThumbnailSplash() = hasFlag(FLAG_TASK_THUMBNAIL_SPLASH)
  
 diff --git a/quickstep/src/com/android/quickstep/split/SplitAnimationController.kt b/quickstep/src/com/android/quickstep/split/SplitAnimationController.kt
-index e3b7f06..1f836ad 100644
+index c9f5f2f..a020ec6 100644
 --- a/quickstep/src/com/android/quickstep/split/SplitAnimationController.kt
 +++ b/quickstep/src/com/android/quickstep/split/SplitAnimationController.kt
-@@ -397,7 +397,7 @@ class SplitAnimationController(val splitSelectStateController: SplitSelectStateC
+@@ -399,7 +399,7 @@ class SplitAnimationController(
          splitSelectStateController.splitInstructionsView = splitInstructionsView
          val timings =
              AnimUtils.getDeviceOverviewToSplitTimings(
@@ -632,10 +630,10 @@ index e3b7f06..1f836ad 100644
          val anim = PendingAnimation(100 /*duration */)
          splitInstructionsView.alpha = 0f
 diff --git a/quickstep/src/com/android/quickstep/util/AnimatorControllerWithResistance.java b/quickstep/src/com/android/quickstep/util/AnimatorControllerWithResistance.java
-index 8b0f497..4e0ce0d 100644
+index 628bbee..325917b 100644
 --- a/quickstep/src/com/android/quickstep/util/AnimatorControllerWithResistance.java
 +++ b/quickstep/src/com/android/quickstep/util/AnimatorControllerWithResistance.java
-@@ -317,7 +317,7 @@ public class AnimatorControllerWithResistance {
+@@ -351,7 +351,7 @@ public class AnimatorControllerWithResistance {
              this.translationProperty = translationProperty;
              if (resistanceParams != null) {
                  this.resistanceParams = resistanceParams;
@@ -645,11 +643,11 @@ index 8b0f497..4e0ce0d 100644
              } else {
                  this.resistanceParams = RecentsResistanceParams.FROM_APP;
 diff --git a/quickstep/src/com/android/quickstep/util/RecentsAtomicAnimationFactory.kt b/quickstep/src/com/android/quickstep/util/RecentsAtomicAnimationFactory.kt
-index c7cff3a..a95f4f8 100644
+index 7a015e4..05c3ac6 100644
 --- a/quickstep/src/com/android/quickstep/util/RecentsAtomicAnimationFactory.kt
 +++ b/quickstep/src/com/android/quickstep/util/RecentsAtomicAnimationFactory.kt
-@@ -246,7 +246,7 @@ open class RecentsAtomicAnimationFactory<CONTAINER, STATE_TYPE : BaseState<STATE
-             AllAppsSwipeController.applyNormalToAllAppsAnimConfig(config)
+@@ -249,7 +249,7 @@ open class RecentsAtomicAnimationFactory<CONTAINER, STATE_TYPE : BaseState<STATE
+             AllAppsSwipeController.applyNormalToAllAppsAnimConfig(config, isDesktop)
          } else if (fromState == OVERVIEW && toState == OVERVIEW_SPLIT_SELECT) {
              val timings =
 -                if (container.deviceProfile.deviceProperties.isLargeScreen)
@@ -658,10 +656,10 @@ index c7cff3a..a95f4f8 100644
                  else SplitAnimationTimings.PHONE_OVERVIEW_TO_SPLIT
              config.setInterpolator(
 diff --git a/quickstep/src/com/android/quickstep/util/TaskViewSimulator.java b/quickstep/src/com/android/quickstep/util/TaskViewSimulator.java
-index bb14b3d..00f2265 100644
+index 96c27f3..c4efbb2 100644
 --- a/quickstep/src/com/android/quickstep/util/TaskViewSimulator.java
 +++ b/quickstep/src/com/android/quickstep/util/TaskViewSimulator.java
-@@ -155,7 +155,7 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
+@@ -166,7 +166,7 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
          mDp = dp;
          mLayoutValid = false;
          mOrientationState.setDeviceProfile(dp);
@@ -670,7 +668,7 @@ index bb14b3d..00f2265 100644
          calculateTaskSize();
      }
  
-@@ -318,7 +318,7 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
+@@ -341,7 +341,7 @@ public class TaskViewSimulator implements TransformParams.BuilderProxy {
      public void addAppToCarouselAnim(PendingAnimation pa, Interpolator interpolator,
              boolean isHandlingAtomicEvent) {
          pa.addFloat(fullScreenProgress, AnimatedFloat.VALUE, 1, 0, interpolator);
@@ -679,24 +677,11 @@ index bb14b3d..00f2265 100644
              mIsAnimatingToCarousel = true;
              carouselScale.value = mCarouselTaskSize.width() / (float) mFullTaskSize.width();
          }
-diff --git a/quickstep/src/com/android/quickstep/views/DigitalWellBeingToast.kt b/quickstep/src/com/android/quickstep/views/DigitalWellBeingToast.kt
-index 9081aa6..e95326f 100644
---- a/quickstep/src/com/android/quickstep/views/DigitalWellBeingToast.kt
-+++ b/quickstep/src/com/android/quickstep/views/DigitalWellBeingToast.kt
-@@ -178,7 +178,7 @@ constructor(
-         val splitBounds = splitBounds
-         return when {
-             splitBounds == null ||
--                !recentsViewContainer.deviceProfile.deviceProperties.isLargeScreen ||
-+                !com.android.quickstep.PlaitRecents.isGrid(recentsViewContainer.deviceProfile) ||
-                 taskView.isLargeTile -> SplitBannerConfig.SPLIT_BANNER_FULLSCREEN
-             // For portrait grid only height of task changes, not width. So we keep the text the
-             // same
 diff --git a/quickstep/src/com/android/quickstep/views/FloatingTaskView.java b/quickstep/src/com/android/quickstep/views/FloatingTaskView.java
-index 9eb2372..87c6ae9 100644
+index b83679b..7f4d6a7 100644
 --- a/quickstep/src/com/android/quickstep/views/FloatingTaskView.java
 +++ b/quickstep/src/com/android/quickstep/views/FloatingTaskView.java
-@@ -258,7 +258,7 @@ public class FloatingTaskView extends FrameLayout {
+@@ -264,7 +264,7 @@ public class FloatingTaskView extends FrameLayout {
       */
      public void addStagingAnimation(PendingAnimation animation, RectF startingBounds,
              Rect endBounds, boolean fadeWithThumbnail, boolean isStagedTask) {
@@ -706,7 +691,7 @@ index 9eb2372..87c6ae9 100644
          SplitAnimationTimings timings;
  
 diff --git a/quickstep/src/com/android/quickstep/views/IconAppChipView.kt b/quickstep/src/com/android/quickstep/views/IconAppChipView.kt
-index af7efb4..e797f84 100644
+index 59e2c8e..6cd32ba 100644
 --- a/quickstep/src/com/android/quickstep/views/IconAppChipView.kt
 +++ b/quickstep/src/com/android/quickstep/views/IconAppChipView.kt
 @@ -28,6 +28,7 @@ import android.text.TextUtils.TruncateAt
@@ -717,7 +702,7 @@ index af7efb4..e797f84 100644
  import android.view.View
  import android.view.ViewAnimationUtils
  import android.view.ViewOutlineProvider
-@@ -233,11 +234,52 @@ constructor(
+@@ -234,11 +235,52 @@ constructor(
          animateFocusBorder(isAppearing = gainFocus)
      }
  
@@ -771,24 +756,24 @@ index af7efb4..e797f84 100644
          super.onFinishInflate()
          iconView = findViewById(R.id.icon_view)
 diff --git a/quickstep/src/com/android/quickstep/views/OverviewActionsView.java b/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
-index 13c6ffe..9b9f8a7 100644
+index cd16f72..6119fd2 100644
 --- a/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
 +++ b/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
-@@ -149,6 +149,10 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
-      * mActionButtons, since it is the sole button that appears for a grouped task.
-      */
-     private Button mSaveAppPairButton;
+@@ -126,6 +126,10 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+ 
+     /** Container for the action buttons below a focused, non-split Overview tile. */
+     protected LinearLayout mActionButtons;
 +    /** PlaitOS compact recents: Close all, shown instead of Screenshot on a phone grid. */
-+    private Button mPlaitCloseAllButton;
++    private View mPlaitCloseAllButton;
 +    @Nullable
 +    private View.OnClickListener mPlaitCloseAllAction;
  
      @ActionsHiddenFlags
      private int mHiddenFlags;
-@@ -213,6 +217,13 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
-         mSplitButton = findViewById(R.id.action_split);
-         mSplitButton.setOnClickListener(this);
-         mSaveAppPairButton.setOnClickListener(this);
+@@ -169,6 +173,13 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+         // casting this.
+         View screenshotButton = findViewById(R.id.action_screenshot);
+         screenshotButton.setOnClickListener(this);
 +        mPlaitCloseAllButton = findViewById(R.id.action_plait_close_all);
 +        mPlaitCloseAllButton.setOnClickListener(this);
 +    }
@@ -799,7 +784,7 @@ index 13c6ffe..9b9f8a7 100644
      }
  
      /**
-@@ -226,10 +237,14 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+@@ -182,10 +193,14 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
  
      @Override
      public void onClick(View view) {
@@ -814,18 +799,17 @@ index 13c6ffe..9b9f8a7 100644
 -        int id = view.getId();
          if (id == R.id.action_screenshot) {
              mCallbacks.onScreenshot();
-         } else if (id == R.id.action_split) {
-@@ -303,6 +318,10 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
-         // Update flags to see if split button should be hidden.
-         updateSplitButtonHiddenFlags(FLAG_SMALL_SCREEN_HIDE_SPLIT,
-                 !mDp.getDeviceProperties().isLargeScreen());
-+        // PlaitOS compact recents: on a phone grid the row is Close all; Screenshot is in the task menu
-+        boolean phoneGrid = com.android.quickstep.PlaitRecents.isPhoneGrid(mDp);
+         }
+@@ -325,6 +340,9 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+      */
+     public void updateDimension(DeviceProfile dp, Rect taskSize) {
+         mDp = dp;
++        boolean phoneGrid = com.android.quickstep.PlaitRecents.isPhoneGrid(dp);
 +        findViewById(R.id.action_screenshot).setVisibility(phoneGrid ? GONE : VISIBLE);
 +        mPlaitCloseAllButton.setVisibility(phoneGrid ? VISIBLE : GONE);
-         updateActionButtonsVisibility();
-     }
- 
+         mTaskSize.set(taskSize);
+         updateVerticalMargin(DisplayController.getNavigationMode(getContext()));
+         requestLayout();
 diff --git a/quickstep/src/com/android/quickstep/views/PlaitTaskHeader.kt b/quickstep/src/com/android/quickstep/views/PlaitTaskHeader.kt
 new file mode 100644
 index 0000000..1597f31
@@ -993,10 +977,10 @@ index 0000000..1597f31
 +        }
 +}
 diff --git a/quickstep/src/com/android/quickstep/views/RecentsDismissUtils.kt b/quickstep/src/com/android/quickstep/views/RecentsDismissUtils.kt
-index 266cdcc..0df55df 100644
+index 4fbb9b6..6ac80b3 100644
 --- a/quickstep/src/com/android/quickstep/views/RecentsDismissUtils.kt
 +++ b/quickstep/src/com/android/quickstep/views/RecentsDismissUtils.kt
-@@ -1176,10 +1176,9 @@ constructor(
+@@ -1193,10 +1193,9 @@ constructor(
                  dispatchScrollChanged()
                  if (
                      isClearAllHidden &&
@@ -1011,18 +995,18 @@ index 266cdcc..0df55df 100644
                      actionsView.updateDisabledFlags(OverviewActionsView.DISABLED_SCROLLING, false)
                  }
 diff --git a/quickstep/src/com/android/quickstep/views/RecentsView.java b/quickstep/src/com/android/quickstep/views/RecentsView.java
-index 4ca0a11..b27e7da 100644
+index cc14638..bbfb786 100644
 --- a/quickstep/src/com/android/quickstep/views/RecentsView.java
 +++ b/quickstep/src/com/android/quickstep/views/RecentsView.java
-@@ -179,6 +179,7 @@ import com.android.launcher3.util.ViewPool;
+@@ -184,6 +184,7 @@ import com.android.launcher3.util.ViewEx;
+ import com.android.launcher3.util.ViewPool;
  import com.android.quickstep.BaseContainerInterface;
  import com.android.quickstep.GestureState;
- import com.android.quickstep.HighResLoadingState;
 +import com.android.quickstep.PlaitRecents;
  import com.android.quickstep.OverviewCommandHelper;
  import com.android.quickstep.OverviewComponentObserver;
  import com.android.quickstep.RecentsAnimationController;
-@@ -864,6 +865,7 @@ public abstract class RecentsView<
+@@ -849,6 +850,7 @@ public abstract class RecentsView<
  
      public RecentsView(Context context, @Nullable AttributeSet attrs, int defStyleAttr) {
          super(context, attrs, defStyleAttr);
@@ -1030,16 +1014,16 @@ index 4ca0a11..b27e7da 100644
          setEnableFreeScroll(true);
  
          mContainer = RecentsViewContainer.containerFromContext(context);
-@@ -1041,6 +1043,8 @@ public abstract class RecentsView<
+@@ -1038,6 +1040,8 @@ public abstract class RecentsView<
          // OverviewActionsView related.
          mIs3PLauncher = !mOverviewComponentObserver.isHomeAndOverviewSame();
          mActionsView = actionsView;
 +        // PlaitOS compact recents: the Close all pill does what the end-of-list Clear all does
 +        mActionsView.setPlaitCloseAllAction(this::dismissAllTasks);
          mActionsView.updateHiddenFlags(HIDDEN_NO_TASKS, !hasTaskViews());
-         // Update flags for 1p/3p launchers
-         mActionsView.updateFor3pLauncher(mIs3PLauncher);
-@@ -1560,7 +1564,7 @@ public abstract class RecentsView<
+ 
+         // RecentsViewContainer provided dependencies.
+@@ -1541,7 +1545,7 @@ public abstract class RecentsView<
      @Override
      protected void onPageBeginTransition() {
          super.onPageBeginTransition();
@@ -1048,7 +1032,7 @@ index 4ca0a11..b27e7da 100644
              mActionsView.updateDisabledFlags(OverviewActionsView.DISABLED_SCROLLING, true);
          }
          if (toRecentsState(getStateManager().getState()) == RecentsState.DEFAULT) {
-@@ -1572,7 +1576,7 @@ public abstract class RecentsView<
+@@ -1553,7 +1557,7 @@ public abstract class RecentsView<
      protected void onPageEndTransition() {
          super.onPageEndTransition();
          ActiveGestureProtoLogProxy.logOnPageEndTransition(getNextPage());
@@ -1057,7 +1041,7 @@ index 4ca0a11..b27e7da 100644
              mActionsView.updateDisabledFlags(OverviewActionsView.DISABLED_SCROLLING, false);
          }
          InteractionJankMonitorWrapper.end(Cuj.CUJ_RECENTS_SCROLLING);
-@@ -1581,7 +1585,7 @@ public abstract class RecentsView<
+@@ -1562,7 +1566,7 @@ public abstract class RecentsView<
      @Override
      protected boolean isSignificantMove(float absoluteDelta, int pageOrientedSize) {
          DeviceProfile deviceProfile = mContainer.getDeviceProfile();
@@ -1066,7 +1050,7 @@ index 4ca0a11..b27e7da 100644
              return super.isSignificantMove(absoluteDelta, pageOrientedSize);
          }
  
-@@ -2140,8 +2144,11 @@ public abstract class RecentsView<
+@@ -2161,8 +2165,11 @@ public abstract class RecentsView<
          DeviceProfile dp = mContainer.getDeviceProfile();
          setOverviewGridEnabled(
                  getStateManager().getState().displayOverviewTasksAsGrid(dp));
@@ -1078,7 +1062,7 @@ index 4ca0a11..b27e7da 100644
          setPageSpacing(dp.getOverviewProfile().getPageSpacing());
  
          // Propagate DeviceProfile change event.
-@@ -2290,7 +2297,7 @@ public abstract class RecentsView<
+@@ -2312,7 +2319,7 @@ public abstract class RecentsView<
       */
      private float getTaskAlignmentTranslationY() {
          DeviceProfile deviceProfile = mContainer.getDeviceProfile();
@@ -1087,16 +1071,16 @@ index 4ca0a11..b27e7da 100644
              return deviceProfile.getOverviewProfile().getRowSpacing();
          }
          return 0f;
-@@ -2393,7 +2400,7 @@ public abstract class RecentsView<
+@@ -2426,7 +2433,7 @@ public abstract class RecentsView<
  
      @Override
      protected int getDestinationPage(int scaledScroll) {
 -        if (!mContainer.getDeviceProfile().getDeviceProperties().isLargeScreen()) {
 +        if (!PlaitRecents.isGrid(mContainer.getDeviceProfile())) {
-             return super.getDestinationPage(scaledScroll);
-         }
-         if (!isPageScrollsInitialized()) {
-@@ -3297,7 +3304,7 @@ public abstract class RecentsView<
+             int destinationPage = super.getDestinationPage(scaledScroll);
+             int homeTaskIndex = getHomeTaskIndex();
+             if (enableHomeTaskDismissHandling()
+@@ -3379,7 +3386,7 @@ public abstract class RecentsView<
                  mSplitPlaceholderInset, mContainer.getDeviceProfile(),
                  mSplitSelectStateController.getActiveSplitStagePosition(), mTempRect);
          SplitAnimationTimings timings = AnimUtils.getDeviceOverviewToSplitTimings(
@@ -1105,16 +1089,16 @@ index 4ca0a11..b27e7da 100644
  
          RectF startingTaskRect = new RectF();
          safeRemoveDragLayerView(mSplitSelectStateController.getFirstFloatingTaskView());
-@@ -4237,7 +4244,7 @@ public abstract class RecentsView<
+@@ -4281,7 +4288,7 @@ public abstract class RecentsView<
              return;
          }
          SplitAnimationTimings timings = AnimUtils.getDeviceOverviewToSplitTimings(
 -                mContainer.getDeviceProfile().getDeviceProperties().isLargeScreen());
 +                PlaitRecents.isGrid(mContainer.getDeviceProfile()));
-         getTaskViews().forEachWithIndexInParent((index, taskView) -> {
+         mUtils.forEachTaskViewsWithIndexInParent((index, taskView) -> {
              if (taskView instanceof DesktopTaskView) {
                  // Setting pivot to scale down from screen centre.
-@@ -4328,7 +4335,7 @@ public abstract class RecentsView<
+@@ -4372,7 +4379,7 @@ public abstract class RecentsView<
          builder.addOnFrameListener((animator) -> {
              SplitAnimationTimings splitTimings =
                      AnimUtils.getDeviceOverviewToSplitTimings(
@@ -1123,7 +1107,7 @@ index 4ca0a11..b27e7da 100644
              if (animator.getAnimatedFraction() > splitTimings.getGridSlideStartOffset()
                      && !hasRunDismiss.get()) {
                  RecentsDismissUtils.SpringSet dismissSpringSet =
-@@ -4488,7 +4495,7 @@ public abstract class RecentsView<
+@@ -4532,7 +4539,7 @@ public abstract class RecentsView<
          if (mSplitHiddenTaskViewIndex == -1) {
              return;
          }
@@ -1133,10 +1117,10 @@ index 4ca0a11..b27e7da 100644
              if (mSplitHiddenTaskViewIndex <= pageToSnapTo) {
                  pageToSnapTo += 1;
 diff --git a/quickstep/src/com/android/quickstep/views/RecentsViewUtils.kt b/quickstep/src/com/android/quickstep/views/RecentsViewUtils.kt
-index a9ade6a..8a36092 100644
+index d633da5..8019370 100644
 --- a/quickstep/src/com/android/quickstep/views/RecentsViewUtils.kt
 +++ b/quickstep/src/com/android/quickstep/views/RecentsViewUtils.kt
-@@ -58,6 +58,7 @@ import com.android.launcher3.statemanager.BaseState
+@@ -63,6 +63,7 @@ import com.android.launcher3.statemanager.BaseState
  import com.android.launcher3.util.IntArray
  import com.android.launcher3.util.RunnableList
  import com.android.launcher3.util.SafeCloseable
@@ -1144,7 +1128,7 @@ index a9ade6a..8a36092 100644
  import com.android.quickstep.GestureState
  import com.android.quickstep.RemoteTargetGluer.RemoteTargetHandle
  import com.android.quickstep.RotationTouchHelper
-@@ -371,7 +372,7 @@ constructor(
+@@ -438,7 +439,7 @@ constructor(
              if (desktopTaskView != null) return recentsView.indexOfChild(desktopTaskView)
          }
          val firstTaskViewIndex = recentsView.indexOfChild(getFirstTaskView())
@@ -1153,7 +1137,7 @@ index a9ade6a..8a36092 100644
              var index = firstTaskViewIndex
              if (runningTaskView !is DesktopTaskView) {
                  // For fullsreen tasks, skip over Desktop tasks in its section
-@@ -666,7 +667,7 @@ constructor(
+@@ -720,7 +721,7 @@ constructor(
          outTopRowRect: Rect,
          outBottomRowRect: Rect,
      ) {
@@ -1162,7 +1146,7 @@ index a9ade6a..8a36092 100644
              getRowRect(getFirstTaskView(), getLastTaskView(), outTaskViewRowRect)
              return
          }
-@@ -733,7 +734,7 @@ constructor(
+@@ -787,7 +788,7 @@ constructor(
  
          val centralTaskIds: Set<Int> =
              when {
@@ -1172,10 +1156,10 @@ index a9ade6a..8a36092 100644
                  else -> emptySet()
              }
 diff --git a/quickstep/src/com/android/quickstep/views/TaskMenuView.kt b/quickstep/src/com/android/quickstep/views/TaskMenuView.kt
-index 38e141d..9c13dff 100644
+index 657a713..407dea6 100644
 --- a/quickstep/src/com/android/quickstep/views/TaskMenuView.kt
 +++ b/quickstep/src/com/android/quickstep/views/TaskMenuView.kt
-@@ -192,9 +192,12 @@ constructor(context: Context?, attrs: AttributeSet?, defStyleAttr: Int = 0) :
+@@ -196,9 +196,12 @@ constructor(context: Context?, attrs: AttributeSet?, defStyleAttr: Int = 0) :
          )
          val insets = recentsViewContainer.dragLayer.insets
          val params = layoutParams as BaseDragLayer.LayoutParams
@@ -1190,18 +1174,18 @@ index 38e141d..9c13dff 100644
          // Gravity set to Left instead of Start as sTempRect.left measures Left distance not Start
          params.gravity =
 diff --git a/quickstep/src/com/android/quickstep/views/TaskView.kt b/quickstep/src/com/android/quickstep/views/TaskView.kt
-index f530ac8..273f4e2 100644
+index 7c50f4f..bd401d6 100644
 --- a/quickstep/src/com/android/quickstep/views/TaskView.kt
 +++ b/quickstep/src/com/android/quickstep/views/TaskView.kt
-@@ -75,6 +75,7 @@ import com.android.launcher3.util.TraceHelper
- import com.android.launcher3.util.TransformingTouchDelegate
+@@ -75,6 +75,7 @@ import com.android.launcher3.util.SplitConfigurationOptions.StagePosition
+ import com.android.launcher3.util.TraceHelper
  import com.android.launcher3.util.ViewPool
  import com.android.launcher3.util.rects.set
 +import com.android.quickstep.PlaitRecents
  import com.android.quickstep.FullscreenDrawParams
  import com.android.quickstep.RemoteAnimationTargets
  import com.android.quickstep.RemoteTargetGluer.RemoteTargetHandle
-@@ -150,7 +151,7 @@ constructor(
+@@ -155,7 +156,7 @@ constructor(
  
      val isGridTask: Boolean
          /** Returns whether the task is part of overview grid and not being focused. */
@@ -1210,7 +1194,7 @@ index f530ac8..273f4e2 100644
  
      val isRunningTask: Boolean
          get() = this === recentsView?.runningTaskView
-@@ -728,7 +729,7 @@ constructor(
+@@ -771,7 +772,7 @@ constructor(
              pivotX = modalPivot.x
              pivotY = modalPivot.y
          } else {
@@ -1219,7 +1203,7 @@ index f530ac8..273f4e2 100644
                  pivotX =
                      (if (layoutDirection == LAYOUT_DIRECTION_RTL) 0 else right - left).toFloat()
                  pivotY = 0f
-@@ -847,8 +848,15 @@ constructor(
+@@ -859,8 +860,15 @@ constructor(
          super.onFinishInflate()
          inflateViewStubs()
          taskDismissButton = findViewById(R.id.task_dismiss_button)
@@ -1235,7 +1219,7 @@ index f530ac8..273f4e2 100644
      fun onIntersectScreenEdgeChanged(intersectsScreenEdge: Boolean) {
          systemGestureExclusionRects =
              if (intersectsScreenEdge) systemGestureExclusionRectList else emptyList()
-@@ -1186,7 +1194,7 @@ constructor(
+@@ -1218,7 +1226,7 @@ constructor(
          val boxTranslationY: Float
          val expectedWidth: Int
          val expectedHeight: Int
@@ -1244,19 +1228,20 @@ index f530ac8..273f4e2 100644
              val boxWidth: Int
              val boxHeight: Int
  
-@@ -1252,9 +1260,11 @@ constructor(
-             if (state is TaskData.Data) {
-                 setIcon(container.iconView, state.icon)
+@@ -1280,10 +1288,12 @@ constructor(
+                 setAppChipIcon(container.iconView, state.icon)
+                 setAppChipClickEnabled(container.iconView, true)
                  container.iconView.setText(state.title)
 +                plaitHeader?.bind(container, state.icon)
              } else {
-                 setIcon(container.iconView, null)
+                 setAppChipIcon(container.iconView, null)
+                 setAppChipClickEnabled(container.iconView, false)
                  container.iconView.setText(null)
 +                plaitHeader?.bind(container, null)
              }
          }
  
-@@ -1602,7 +1612,7 @@ constructor(
+@@ -1618,7 +1628,7 @@ constructor(
              return true
          }
          if (

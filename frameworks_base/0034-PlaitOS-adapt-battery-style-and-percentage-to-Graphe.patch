@@ -1,8 +1,7 @@
-From ded09e3c4b4bd37e63c20b85501a619662d97d06 Mon Sep 17 00:00:00 2001
+From 28b51a5323d825d21c26ab5e88a6e013ca13d1fc Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sat, 14 Nov 2026 20:59:22 -0600
-Subject: [PATCH 34/78] PlaitOS: adapt battery style and percentage to
- GrapheneOS
+Subject: [PATCH] PlaitOS: adapt battery style and percentage to GrapheneOS
 
 - Settings.System plait_status_bar_battery_style (0 = stock icon) and
   plait_status_bar_battery_percent (0 hidden, 1 inside, 2 next to)
@@ -18,7 +17,7 @@ Claude-Session: https://claude.ai/code/session_01WNZzm3ssZ7eH5QDg4P9AiP
  1 file changed, 46 insertions(+), 22 deletions(-)
 
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/data/repository/BatteryRepository.kt b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/data/repository/BatteryRepository.kt
-index 578221cc1..a274005b3 100644
+index 8633451cf..bec4a8b43 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/data/repository/BatteryRepository.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/battery/data/repository/BatteryRepository.kt
 @@ -21,6 +21,7 @@ import android.database.ContentObserver
@@ -29,7 +28,7 @@ index 578221cc1..a274005b3 100644
  import com.android.systemui.dagger.SysUISingleton
  import com.android.systemui.dagger.qualifiers.Application
  import com.android.systemui.dagger.qualifiers.Background
-@@ -47,7 +48,6 @@ import kotlinx.coroutines.flow.map
+@@ -48,7 +49,6 @@ import kotlinx.coroutines.flow.map
  import kotlinx.coroutines.flow.scan
  import kotlinx.coroutines.flow.stateIn
  import kotlinx.coroutines.suspendCancellableCoroutine
@@ -37,7 +36,7 @@ index 578221cc1..a274005b3 100644
  
  /** Repository-style state for battery information. */
  interface BatteryRepository {
-@@ -75,18 +75,23 @@ interface BatteryRepository {
+@@ -76,18 +76,23 @@ interface BatteryRepository {
      val isStateUnknown: Flow<Boolean>
  
      /**
@@ -63,7 +62,7 @@ index 578221cc1..a274005b3 100644
          const val ICON_STYLE_DEFAULT = 0
          const val ICON_STYLE_CIRCLE = 1
          const val ICON_STYLE_TEXT = 2
-@@ -267,15 +272,12 @@ constructor(
+@@ -273,15 +278,12 @@ constructor(
      override val batteryIconStyle =
          callbackFlow {
                  val resolver = context.contentResolver
@@ -82,7 +81,7 @@ index 578221cc1..a274005b3 100644
                          BatteryRepository.ICON_STYLE_DEFAULT,
                          UserHandle.USER_CURRENT,
                      )
-@@ -313,31 +315,53 @@ constructor(
+@@ -319,31 +321,53 @@ constructor(
                  val resolver = context.contentResolver
                  val uris =
                      listOf(
@@ -150,5 +149,5 @@ index 578221cc1..a274005b3 100644
                  }
  
 -- 
-2.56.0
+2.56.1
 

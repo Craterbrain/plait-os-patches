@@ -1,4 +1,4 @@
-From 70a16239bbefe839aacbba617f2ee74e17e6323a Mon Sep 17 00:00:00 2001
+From 9632101a5dc6c70942e184ef356068344969cc38 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Tue, 17 Nov 2026 23:04:43 -0600
 Subject: [PATCH] PlaitOS: plait_backup keeps GrapheneOS's denied
@@ -78,5 +78,5 @@ index b6868cf61..859475153 100644
                      try {
                          pm.grantRuntimePermission(call.pkg, p, UserHandle.of(call.userId));
 -- 
-2.56.0
+2.56.1
 

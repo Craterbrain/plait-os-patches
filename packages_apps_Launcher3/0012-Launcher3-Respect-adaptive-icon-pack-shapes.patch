@@ -1,7 +1,7 @@
-From 0526c1a62277144849cdc8fe89aff0c6407445cd Mon Sep 17 00:00:00 2001
+From 9bd87fbed369e39c79643e6510ea8fb3ae32a330 Mon Sep 17 00:00:00 2001
 From: DenlNister <dcnnn950711@gmail.com>
 Date: Mon, 1 Jun 2026 09:06:32 +0800
-Subject: [PATCH 12/15] Launcher3: Respect adaptive icon pack shapes
+Subject: [PATCH] Launcher3: Respect adaptive icon pack shapes
 
 Only mark icon pack drawables as no-wrap when they are not AdaptiveIconDrawable instances. This preserves fixed-shape legacy icon pack assets while allowing adaptive icon pack icons to follow the launcher icon shape pipeline.
 
@@ -40,5 +40,5 @@ index c618ffb..a5105f2 100644
      }
  }
 -- 
-2.56.0
+2.56.1
 

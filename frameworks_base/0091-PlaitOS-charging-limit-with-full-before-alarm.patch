@@ -1,7 +1,7 @@
-From f8c2ccc14400942d98dfe8dd8aeb31fd5afa7248 Mon Sep 17 00:00:00 2001
+From 5bd3ff440499804cf864959a69902cff63935337 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Fri, 20 Nov 2026 22:39:31 -0600
-Subject: [PATCH 91/91] PlaitOS: charging limit with full-before-alarm
+Subject: [PATCH] PlaitOS: charging limit with full-before-alarm
 
 PlaitChargeLimitService sets sys.plait.charge_* properties from the Charging limit
 settings; init (vendor/plait/chargelimit) writes them to the Pixel charger, since the
@@ -190,10 +190,10 @@ index 000000000..7945e0b5c
 +    }
 +}
 diff --git a/services/java/com/android/server/SystemServer.java b/services/java/com/android/server/SystemServer.java
-index 0f13355c3..dee7562d4 100644
+index 15429957f..b8b84cf86 100644
 --- a/services/java/com/android/server/SystemServer.java
 +++ b/services/java/com/android/server/SystemServer.java
-@@ -248,6 +248,7 @@ import com.android.server.pm.permission.PermissionMigrationHelperImpl;
+@@ -250,6 +250,7 @@ import com.android.server.pm.permission.PermissionMigrationHelperImpl;
  import com.android.server.pm.verify.domain.DomainVerificationService;
  import com.android.server.pocket.PocketBridgeService;
  import com.android.server.plait.PlaitBackupService;
@@ -201,7 +201,7 @@ index 0f13355c3..dee7562d4 100644
  import com.android.server.pocket.PocketService;
  import com.android.server.policy.AppOpsPolicy;
  import com.android.server.policy.PermissionPolicyService;
-@@ -2897,6 +2898,10 @@ public final class SystemServer implements Dumpable {
+@@ -2962,6 +2963,10 @@ public final class SystemServer implements Dumpable {
              }
              t.traceEnd();
  
@@ -213,5 +213,5 @@ index 0f13355c3..dee7562d4 100644
                      com.android.internal.R.bool.config_pocketModeSupported)) {
                  t.traceBegin("StartPocketService");
 -- 
-2.56.0
+2.56.1
 

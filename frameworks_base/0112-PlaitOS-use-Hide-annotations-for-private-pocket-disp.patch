@@ -1,0 +1,163 @@
+From 5ec441a2ca4ee547e6366a58d3b17dfa06b01640 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Tue, 15 Dec 2026 11:47:42 -0600
+Subject: [PATCH] PlaitOS: use Hide annotations for private pocket, display and
+ reboot APIs
+
+---
+ core/java/android/content/Context.java        |  6 +++---
+ .../display/AmbientDisplayConfiguration.java  | 19 +++++++++++--------
+ core/java/android/os/PowerManager.java        |  8 ++++----
+ core/java/android/pocket/PocketConstants.java |  2 +-
+ core/java/android/pocket/PocketManager.java   |  2 +-
+ 5 files changed, 20 insertions(+), 17 deletions(-)
+
+diff --git a/core/java/android/content/Context.java b/core/java/android/content/Context.java
+index 37469929c..77eabd2b7 100644
+--- a/core/java/android/content/Context.java
++++ b/core/java/android/content/Context.java
+@@ -7044,12 +7044,12 @@ public abstract class Context {
+ 
+     /**
+      * Use with {@link #getSystemService} to retrieve a
+-     * {@link android.os.PocketManager} for accessing and listening to device pocket state.
++     * {@link android.pocket.PocketManager} for accessing and listening to device pocket state.
+      *
+-     * @hide
+      * @see #getSystemService
+-     * @see android.os.PocketManager
++     * @see android.pocket.PocketManager
+      */
++    @Hide
+     public static final String POCKET_SERVICE = "pocket";
+ 
+     /**
+diff --git a/core/java/android/hardware/display/AmbientDisplayConfiguration.java b/core/java/android/hardware/display/AmbientDisplayConfiguration.java
+index a1c82f748..c7e37ddc3 100644
+--- a/core/java/android/hardware/display/AmbientDisplayConfiguration.java
++++ b/core/java/android/hardware/display/AmbientDisplayConfiguration.java
+@@ -50,16 +50,17 @@ public class AmbientDisplayConfiguration {
+      * AutoAODService, which publishes {@link #AOD_SCHEDULE_ACTIVE}) or only while plugged in
+      * ({@link #AOD_MODE_CHARGING}). With a schedule, {@link #AOD_ON_CHARGE} also shows it
+      * outside the schedule while plugged in. Settings.Secure keys, written by Plait Settings.
+-     * @hide
+      */
++    @android.annotation.Hide
+     public static final String AOD_MODE = "plait_doze_always_on_auto_mode";
+-    /** @hide */
++    @android.annotation.Hide
+     public static final String AOD_ON_CHARGE = "plait_doze_on_charge";
+-    /** @hide Written by AutoAODService only. */
++    /** Written by AutoAODService only. */
++    @android.annotation.Hide
+     public static final String AOD_SCHEDULE_ACTIVE = "plait_doze_always_on_schedule_active";
+-    /** @hide */
++    @android.annotation.Hide
+     public static final int AOD_MODE_ALWAYS = 0;
+-    /** @hide */
++    @android.annotation.Hide
+     public static final int AOD_MODE_CHARGING = 5;
+ 
+     private final Context mContext;
+@@ -281,8 +282,8 @@ public class AmbientDisplayConfiguration {
+      * PlaitOS: {@link #alwaysOnEnabled(int)} for a given plug state, for callers that know it
+      * (PowerManagerService must not query the battery broadcast: it deadlocks with
+      * ActivityManager).
+-     * @hide
+      */
++    @android.annotation.Hide
+     public boolean alwaysOnEnabled(int user, boolean pluggedIn) {
+         if (!alwaysOnEnabledSetting(user)) return false;
+         final int mode = alwaysOnMode(user);
+@@ -293,7 +294,8 @@ public class AmbientDisplayConfiguration {
+                 || (pluggedIn && boolSetting(AOD_ON_CHARGE, user, 0));
+     }
+ 
+-    /** @hide The user's always-on switch (doze_always_on), if the display supports it. */
++    /** The user's always-on switch (doze_always_on), if the display supports it. */
++    @android.annotation.Hide
+     public boolean alwaysOnEnabledSetting(int user) {
+         final boolean alwaysOnEnabled = Settings.Secure.getIntForUser(
+                 mContext.getContentResolver(), Settings.Secure.DOZE_ALWAYS_ON,
+@@ -301,7 +303,8 @@ public class AmbientDisplayConfiguration {
+         return alwaysOnEnabled && alwaysOnAvailable() && !accessibilityInversionEnabled(user);
+     }
+ 
+-    /** @hide When the always-on display shows: {@link #AOD_MODE_ALWAYS}, 1-4 or charging. */
++    /** When the always-on display shows: {@link #AOD_MODE_ALWAYS}, 1-4 or charging. */
++    @android.annotation.Hide
+     public int alwaysOnMode(int user) {
+         return Settings.Secure.getIntForUser(mContext.getContentResolver(), AOD_MODE,
+                 AOD_MODE_ALWAYS, user);
+diff --git a/core/java/android/os/PowerManager.java b/core/java/android/os/PowerManager.java
+index ceabd0b07..ea648a407 100644
+--- a/core/java/android/os/PowerManager.java
++++ b/core/java/android/os/PowerManager.java
+@@ -970,22 +970,22 @@ public final class PowerManager {
+     /**
+      * The value to pass as the 'reason' argument to reboot() to
+      * reboot into bootloader mode
+-     * @hide
+      */
++    @Hide
+     public static final String REBOOT_BOOTLOADER = "bootloader";
+ 
+     /**
+      * The value to pass as the 'reason' argument to reboot() to
+      * reboot into download mode
+-     * @hide
+      */
++    @Hide
+     public static final String REBOOT_DOWNLOAD = "download";
+ 
+     /**
+      * The value to pass as the 'reason' argument to reboot() to
+      * reboot into fastboot mode
+-     * @hide
+      */
++    @Hide
+     public static final String REBOOT_FASTBOOT = "fastboot";
+ 
+     /**
+@@ -2235,8 +2235,8 @@ public final class PowerManager {
+      *
+      * @param reason code to pass to the kernel (e.g., "recovery", "bootloader", "download") to
+      *               request special boot modes, or null.
+-     * @hide
+      */
++    @Hide
+     public void rebootCustom(String reason) {
+         try {
+             mService.rebootCustom(false, reason, true);
+diff --git a/core/java/android/pocket/PocketConstants.java b/core/java/android/pocket/PocketConstants.java
+index 70aa74a7f..0734deb3e 100644
+--- a/core/java/android/pocket/PocketConstants.java
++++ b/core/java/android/pocket/PocketConstants.java
+@@ -3,9 +3,9 @@ package android.pocket;
+ /**
+  * This class contains global pocket setup constants.
+  * @author Carlo Savignano
+- * @hide
+  */
+ 
++@android.annotation.Hide
+ public class PocketConstants {
+ 
+     public static final boolean DEBUG = false;
+diff --git a/core/java/android/pocket/PocketManager.java b/core/java/android/pocket/PocketManager.java
+index e404edf6a..b99082dd4 100644
+--- a/core/java/android/pocket/PocketManager.java
++++ b/core/java/android/pocket/PocketManager.java
+@@ -55,8 +55,8 @@ import android.util.Slog;
+  * }
+  *
+  * @author Carlo Savignano
+- * @hide
+  */
++@android.annotation.Hide
+ public class PocketManager {
+ 
+     private static final String TAG = PocketManager.class.getSimpleName();
+-- 
+2.56.1
+

@@ -1,7 +1,7 @@
-From e63230dfe96b420d191bc62b750bcda63658f4c6 Mon Sep 17 00:00:00 2001
+From ca10f7457e905b67e7dab1938e14f26a52478e83 Mon Sep 17 00:00:00 2001
 From: Sam Mortimer <sam@mortimer.me.uk>
 Date: Sun, 8 Feb 2026 19:28:34 -0500
-Subject: [PATCH 28/78] SystemUI: Network Traffic
+Subject: [PATCH] SystemUI: Network Traffic
 
 Co-authored-by: Bruno Martins <bgcngm@gmail.com>
 Co-authored-by: LuK1337 <priv.luk@gmail.com>
@@ -16,12 +16,12 @@ Change-Id: Ib947832860970a3bccfac70d27a4761f6164d3d5
  3 files changed, 85 insertions(+), 1 deletion(-)
 
 diff --git a/packages/SystemUI/res/layout/status_bar.xml b/packages/SystemUI/res/layout/status_bar.xml
-index e0912a896..8edcd1ba4 100644
+index 7fbcdb14b..69bc6a2f9 100644
 --- a/packages/SystemUI/res/layout/status_bar.xml
 +++ b/packages/SystemUI/res/layout/status_bar.xml
 @@ -116,6 +116,23 @@
-                             android:clipChildren="false"/>
-                     </FrameLayout>
+                         android:orientation="horizontal"
+                         android:clipChildren="false"/>
  
 +                    <com.android.systemui.statusbar.LineageStatusBarItemHolder
 +                        android:id="@+id/network_traffic_holder_start"
@@ -156,19 +156,19 @@ index c560c9eba..da75464b7 100644
      }
  }
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/binder/HomeStatusBarViewBinder.kt b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/binder/HomeStatusBarViewBinder.kt
-index 8ece7f069..b7b5f96a5 100644
+index b39cece5c..27659ea12 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/binder/HomeStatusBarViewBinder.kt
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/pipeline/shared/ui/binder/HomeStatusBarViewBinder.kt
-@@ -73,6 +73,8 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
-         // Set some top-level views to gone before we get started
-         val systemInfoView = view.requireViewById<View>(R.id.status_bar_end_side_content)
-         val clockView = view.requireViewById<View>(R.id.clock)
+@@ -77,6 +77,8 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
+             } else {
+                 view.requireViewById<View>(R.id.notificationIcons)
+             }
 +        val networkTrafficCenterView = view.findViewById<View>(R.id.network_traffic_holder_center)
 +        val networkTrafficStartView = view.findViewById<View>(R.id.network_traffic_holder_start)
-         val notificationIconsArea = view.requireViewById<View>(R.id.notificationIcons)
  
          // GONE because this shouldn't take space in the layout
-@@ -163,9 +165,13 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
+         primaryChipView.hideInitially(state = View.GONE)
+@@ -143,9 +145,13 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
                              // Now apply the animation state, with its animator
                              when (animState) {
                                  AnimatingIn -> {
@@ -182,7 +182,7 @@ index 8ece7f069..b7b5f96a5 100644
                                      systemEventChipAnimateOut?.invoke(systemInfoView)
                                  }
                                  else -> {
-@@ -173,6 +179,8 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
+@@ -153,6 +159,8 @@ class HomeStatusBarViewBinderImpl @Inject constructor() : HomeStatusBarViewBinde
                                  }
                              }
                          } else {
@@ -192,5 +192,5 @@ index 8ece7f069..b7b5f96a5 100644
                          }
                      }
 -- 
-2.56.0
+2.56.1
 

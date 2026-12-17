@@ -1,7 +1,7 @@
-From 77bd749a82ae25fadc6036606df045b5efdc4272 Mon Sep 17 00:00:00 2001
+From 5e37910f677e9d06765af331ab41d9d43d266ae3 Mon Sep 17 00:00:00 2001
 From: Pranav Vashi <neobuddy89@gmail.com>
 Date: Thu, 28 Nov 2024 00:44:30 +0530
-Subject: [PATCH 3/3] iconloaderlib: Do not wrap themed icons
+Subject: [PATCH] iconloaderlib: Do not wrap themed icons
 
 Fixes: https://github.com/crdroidandroid/issue_tracker/issues/570
 Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
@@ -42,5 +42,5 @@ index 1692e49..bab721e 100644
          private const val MAX_SQUARE_AREA_FACTOR = 375.0 / 576
  
 -- 
-2.56.0
+2.56.1
 

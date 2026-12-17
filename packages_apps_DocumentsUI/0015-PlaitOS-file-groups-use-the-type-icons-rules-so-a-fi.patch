@@ -1,4 +1,4 @@
-From be19ac2c6d445e337ae9e2b6c388cbc96486b99b Mon Sep 17 00:00:00 2001
+From 43e8b3ddbb2884f63a6a69630252a1c520c21b3b Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sun, 29 Nov 2026 10:04:36 -0600
 Subject: [PATCH] PlaitOS: file groups use the type icons' rules, so a file's

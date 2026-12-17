@@ -1,7 +1,7 @@
-From b47f6efc3d5f811bcad5e84cd49ca746f23489c9 Mon Sep 17 00:00:00 2001
+From 40e768444c652161e8c8eae8c132a8074be93794 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 22:21:56 -0600
-Subject: [PATCH 43/43] PlaitOS: count storage through the Files provider
+Subject: [PATCH] PlaitOS: count storage through the Files provider
 
 ---
  src/com/android/documentsui/PlaitCleaning.kt | 63 +++++++++-----------

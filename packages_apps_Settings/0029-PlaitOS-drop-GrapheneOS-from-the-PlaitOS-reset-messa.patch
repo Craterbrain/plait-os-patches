@@ -1,0 +1,27 @@
+From c91f4104d4a669aaf2b8ef6b43447cb999c25f25 Mon Sep 17 00:00:00 2001
+From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
+Date: Thu, 3 Dec 2026 20:31:22 -0600
+Subject: [PATCH] PlaitOS: drop GrapheneOS from the PlaitOS reset message
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
+---
+ res/values/plait_strings.xml | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/res/values/plait_strings.xml b/res/values/plait_strings.xml
+index 2970e5e8..5c3fcd55 100644
+--- a/res/values/plait_strings.xml
++++ b/res/values/plait_strings.xml
+@@ -12,7 +12,7 @@
+ 
+     <!-- Reset -->
+     <string name="plait_reset_title">Reset PlaitOS settings</string>
+-    <string name="plait_reset_message">Every PlaitOS option goes back to its default, as on stock GrapheneOS. Stock Android settings are not changed.</string>
++    <string name="plait_reset_message">Every PlaitOS option goes back to its default. Stock Android settings are not changed.</string>
+     <string name="plait_reset_confirm">Reset</string>
+ 
+     <!-- Power button page -->
+-- 
+2.56.1
+

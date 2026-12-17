@@ -1,4 +1,4 @@
-From d41996369675b3ac7b98aec98ed6ec519e12f411 Mon Sep 17 00:00:00 2001
+From ee11de23b20b6450aca2a00a156c7cabb1006ed6 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 10:25:52 -0600
 Subject: [PATCH] PlaitOS: the LocalSend button is labelled LocalSend with the
@@ -18,10 +18,10 @@ Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
  5 files changed, 33 insertions(+), 8 deletions(-)
 
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/menu/action_mode_menu_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/menu/action_mode_menu_m3.xml
-index d4c13c7..e6c4266 100644
+index 403a2ca..f850c5a 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/menu/action_mode_menu_m3.xml
 +++ b/res/flag(com.android.documentsui.flags.use_material3)/menu/action_mode_menu_m3.xml
-@@ -48,7 +48,6 @@
+@@ -54,7 +54,6 @@
          <item
              android:id="@+id/plait_menu_send_nearby"
              android:title="@string/plait_send_nearby"
@@ -46,10 +46,10 @@ index 46582c7..aa4288f 100644
      <plurals name="plait_items_to_move">
          <item quantity="one">%1$d item to move</item>
 diff --git a/src/com/android/documentsui/MenuManager.java b/src/com/android/documentsui/MenuManager.java
-index 32cea8f..964a37c 100644
+index db3d428..f2e271e 100644
 --- a/src/com/android/documentsui/MenuManager.java
 +++ b/src/com/android/documentsui/MenuManager.java
-@@ -108,6 +108,7 @@ public abstract class MenuManager {
+@@ -138,6 +138,7 @@ public abstract class MenuManager {
              MenuItem share = menu.findItem(getRes(R.id.action_menu_share));
              Menus.setEnabledAndVisible(nearby, share != null && share.isVisible()
                      && share.isEnabled() && plaitSendNearbyAvailable());
@@ -57,7 +57,7 @@ index 32cea8f..964a37c 100644
          }
          updateRename(menu.findItem(getRes(R.id.action_menu_rename)), selection);
          updateCompress(menu.findItem(getRes(R.id.action_menu_compress)), selection);
-@@ -566,6 +567,11 @@ public abstract class MenuManager {
+@@ -620,6 +621,11 @@ public abstract class MenuManager {
          return false;
      }
  
@@ -67,8 +67,8 @@ index 32cea8f..964a37c 100644
 +    }
 +
      protected void updateDelete(MenuItem delete, SelectionDetails selectionDetails) {
-         boolean enabled = selectionDetails.canDelete();
-         Menus.setEnabledAndVisible(delete, enabled);
+         boolean canDelete = selectionDetails.canDelete();
+         if (!isTrashFlowEnabled()) {
 diff --git a/src/com/android/documentsui/PlaitCompose.kt b/src/com/android/documentsui/PlaitCompose.kt
 index d02b6a9..a9ea5d7 100644
 --- a/src/com/android/documentsui/PlaitCompose.kt
@@ -120,10 +120,10 @@ index d02b6a9..a9ea5d7 100644
          val actions = if (more.isEmpty()) direct else direct + PlaitCompose.SheetRow(
              activity.getString(R.string.plait_more), art.More, null,
 diff --git a/src/com/android/documentsui/files/MenuManager.java b/src/com/android/documentsui/files/MenuManager.java
-index 573d200..5067517 100644
+index 82c5906..21e5d8f 100644
 --- a/src/com/android/documentsui/files/MenuManager.java
 +++ b/src/com/android/documentsui/files/MenuManager.java
-@@ -318,6 +318,15 @@ public final class MenuManager extends com.android.documentsui.MenuManager {
+@@ -355,6 +355,15 @@ public final class MenuManager extends com.android.documentsui.MenuManager {
          return ActionHandler.plaitSendNearbyIntent(mContext) != null;
      }
  

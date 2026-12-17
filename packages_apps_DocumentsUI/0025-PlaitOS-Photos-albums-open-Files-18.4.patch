@@ -1,4 +1,4 @@
-From 6b418b88dc3afd4d040469e48e2b4b5cb1e397ad Mon Sep 17 00:00:00 2001
+From 1796eafcd9e4e2e72b8e184f007836073939b5fc Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sun, 29 Nov 2026 18:24:06 -0600
 Subject: [PATCH] PlaitOS: Photos albums open (Files 18.4)
@@ -16,7 +16,7 @@ Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
  3 files changed, 36 insertions(+), 3 deletions(-)
 
 diff --git a/AndroidManifest.xml b/AndroidManifest.xml
-index cb520ba..ba7ff1b 100644
+index b18b26e..839da0f 100644
 --- a/AndroidManifest.xml
 +++ b/AndroidManifest.xml
 @@ -18,8 +18,8 @@
@@ -31,10 +31,10 @@ index cb520ba..ba7ff1b 100644
  
      <uses-sdk android:minSdkVersion="30"/>
 diff --git a/src/com/android/documentsui/BaseActivity.java b/src/com/android/documentsui/BaseActivity.java
-index 639c069..67c2cd2 100644
+index 11624a6..1189ce1 100644
 --- a/src/com/android/documentsui/BaseActivity.java
 +++ b/src/com/android/documentsui/BaseActivity.java
-@@ -1010,6 +1010,39 @@ public abstract class BaseActivity
+@@ -1054,6 +1054,39 @@ public abstract class BaseActivity
          openPlaitDocument(root, root.documentId + folder);
      }
  

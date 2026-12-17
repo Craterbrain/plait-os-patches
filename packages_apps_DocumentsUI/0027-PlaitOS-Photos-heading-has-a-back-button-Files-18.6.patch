@@ -1,4 +1,4 @@
-From 5304470fa833efe3866fe82133ed9c2da424bdd8 Mon Sep 17 00:00:00 2001
+From fc2a1df581f480dc060b3b7fd1b97b50e55d1d09 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sun, 29 Nov 2026 20:24:56 -0600
 Subject: [PATCH] PlaitOS: Photos heading has a back button (Files 18.6)
@@ -12,7 +12,7 @@ Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
  3 files changed, 19 insertions(+), 12 deletions(-)
 
 diff --git a/AndroidManifest.xml b/AndroidManifest.xml
-index 5955d80..324e2a8 100644
+index 8085ed9..b9e157f 100644
 --- a/AndroidManifest.xml
 +++ b/AndroidManifest.xml
 @@ -18,8 +18,8 @@

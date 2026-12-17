@@ -1,4 +1,4 @@
-From c425887e4134db1826c8d422a01fe53a22dac6f7 Mon Sep 17 00:00:00 2001
+From a3f138b070e1212dcc91ad5f2d084e10adedfb4c Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 08:55:09 -0600
 Subject: [PATCH] PlaitOS: Send nearby (LocalSend) in the selection bar
@@ -53,10 +53,10 @@ index 0000000..dda58a3
 +    </group>
 +</vector>
 diff --git a/res/flag(com.android.documentsui.flags.use_material3)/menu/action_mode_menu_m3.xml b/res/flag(com.android.documentsui.flags.use_material3)/menu/action_mode_menu_m3.xml
-index 7156edb..d4c13c7 100644
+index f87aaf2..403a2ca 100644
 --- a/res/flag(com.android.documentsui.flags.use_material3)/menu/action_mode_menu_m3.xml
 +++ b/res/flag(com.android.documentsui.flags.use_material3)/menu/action_mode_menu_m3.xml
-@@ -44,6 +44,13 @@
+@@ -50,6 +50,13 @@
              android:icon="@drawable/ic_menu_share_m3"
              android:title="@string/menu_share"
              app:showAsAction="always" />
@@ -85,10 +85,10 @@ index 135cfa2..46582c7 100644
      <plurals name="plait_items_to_move">
          <item quantity="one">%1$d item to move</item>
 diff --git a/src/com/android/documentsui/ActionHandler.java b/src/com/android/documentsui/ActionHandler.java
-index c562fcc..b559434 100644
+index fb66758..fdb51c5 100644
 --- a/src/com/android/documentsui/ActionHandler.java
 +++ b/src/com/android/documentsui/ActionHandler.java
-@@ -215,6 +215,9 @@ public interface ActionHandler {
+@@ -220,6 +220,9 @@ public interface ActionHandler {
  
      void shareSelectedDocuments();
  
@@ -99,10 +99,10 @@ index c562fcc..b559434 100644
       * Called when initial activity setup is complete. Implementations
       * should override this method to set the initial location of the
 diff --git a/src/com/android/documentsui/MenuManager.java b/src/com/android/documentsui/MenuManager.java
-index ae5e9a9..32cea8f 100644
+index 3943d46..db3d428 100644
 --- a/src/com/android/documentsui/MenuManager.java
 +++ b/src/com/android/documentsui/MenuManager.java
-@@ -102,6 +102,13 @@ public abstract class MenuManager {
+@@ -132,6 +132,13 @@ public abstract class MenuManager {
          updateOpenWith(menu.findItem(getRes(R.id.action_menu_open_with)), selection);
          updateDelete(menu.findItem(getRes(R.id.action_menu_delete)), selection);
          updateShare(menu.findItem(getRes(R.id.action_menu_share)), selection);
@@ -116,7 +116,7 @@ index ae5e9a9..32cea8f 100644
          updateRename(menu.findItem(getRes(R.id.action_menu_rename)), selection);
          updateCompress(menu.findItem(getRes(R.id.action_menu_compress)), selection);
          updateExtractTo(menu.findItem(getRes(R.id.action_menu_extract_to)), selection);
-@@ -554,6 +561,11 @@ public abstract class MenuManager {
+@@ -608,6 +615,11 @@ public abstract class MenuManager {
          Menus.setEnabledAndVisible(share, false);
      }
  
@@ -126,8 +126,8 @@ index ae5e9a9..32cea8f 100644
 +    }
 +
      protected void updateDelete(MenuItem delete, SelectionDetails selectionDetails) {
-         boolean enabled = selectionDetails.canDelete();
-         Menus.setEnabledAndVisible(delete, enabled);
+         boolean canDelete = selectionDetails.canDelete();
+         if (!isTrashFlowEnabled()) {
 diff --git a/src/com/android/documentsui/PlaitCompose.kt b/src/com/android/documentsui/PlaitCompose.kt
 index f898dd9..d02b6a9 100644
 --- a/src/com/android/documentsui/PlaitCompose.kt
@@ -148,10 +148,10 @@ index f898dd9..d02b6a9 100644
              .sortedBy { primary.keys.indexOf(it.itemId) }
              .map { row(it, primary.getValue(it.itemId)) }
 diff --git a/src/com/android/documentsui/dirlist/DirectoryFragment.java b/src/com/android/documentsui/dirlist/DirectoryFragment.java
-index dd70ef2..0276ddd 100644
+index 71fa0aa..0d27ee6 100644
 --- a/src/com/android/documentsui/dirlist/DirectoryFragment.java
 +++ b/src/com/android/documentsui/dirlist/DirectoryFragment.java
-@@ -1494,6 +1494,9 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
+@@ -1677,6 +1677,9 @@ public class DirectoryFragment extends Fragment implements SwipeRefreshLayout.On
          } else if (id == getRes(R.id.action_menu_share) || id == getRes(R.id.dir_menu_share)) {
              mActions.shareSelectedDocuments();
              return true;
@@ -162,10 +162,10 @@ index dd70ef2..0276ddd 100644
              // deleteDocuments will end action mode if the documents are deleted.
              // It won't end action mode if user cancels the delete.
 diff --git a/src/com/android/documentsui/files/ActionHandler.java b/src/com/android/documentsui/files/ActionHandler.java
-index 1ff9074..25f4fce 100644
+index 835e47e..30c08c7 100644
 --- a/src/com/android/documentsui/files/ActionHandler.java
 +++ b/src/com/android/documentsui/files/ActionHandler.java
-@@ -609,6 +609,34 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
+@@ -651,6 +651,34 @@ public class ActionHandler<T extends FragmentActivity & AbstractActionHandler.Co
          mActivity.startActivity(chooserIntent);
      }
  
@@ -201,10 +201,10 @@ index 1ff9074..25f4fce 100644
      public void loadDocumentsForCurrentStack() {
          super.loadDocumentsForCurrentStack();
 diff --git a/src/com/android/documentsui/files/MenuManager.java b/src/com/android/documentsui/files/MenuManager.java
-index e30bd34..573d200 100644
+index b6d2174..82c5906 100644
 --- a/src/com/android/documentsui/files/MenuManager.java
 +++ b/src/com/android/documentsui/files/MenuManager.java
-@@ -313,6 +313,11 @@ public final class MenuManager extends com.android.documentsui.MenuManager {
+@@ -350,6 +350,11 @@ public final class MenuManager extends com.android.documentsui.MenuManager {
          Menus.setEnabledAndVisible(deselectAll, visible);
      }
  

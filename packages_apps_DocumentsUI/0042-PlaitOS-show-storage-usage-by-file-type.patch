@@ -1,7 +1,7 @@
-From 4b48c314669530df9e463f4bb7e68ff60bb2acc3 Mon Sep 17 00:00:00 2001
+From 8ac729e6a650c80dea689e65959ec173bd7b212b Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Mon, 30 Nov 2026 22:20:52 -0600
-Subject: [PATCH 42/42] PlaitOS: show storage usage by file type
+Subject: [PATCH] PlaitOS: show storage usage by file type
 
 ---
  src/com/android/documentsui/PlaitCleaning.kt | 88 +++++++++++++++++++-

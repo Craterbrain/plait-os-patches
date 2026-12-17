@@ -1,7 +1,7 @@
-From 4a49c43c4dc8007c54060a886c174d4cd839b219 Mon Sep 17 00:00:00 2001
+From b7138aac40f11dfc329ad62b86d8ac62980089a7 Mon Sep 17 00:00:00 2001
 From: Pranav Vashi <neobuddy89@gmail.com>
 Date: Sat, 12 Oct 2024 18:36:01 +0530
-Subject: [PATCH 60/78] core: Use blue area for pocket mode illustration
+Subject: [PATCH] core: Use blue area for pocket mode illustration
 
 Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
 
@@ -23,5 +23,5 @@ index b263d8a37..3b55a10cb 100644
          android:pathData="M0 163c0-52.5 42.5-95 95-95h760c52.5 0 95 42.5 95 95v258H0V163z" />
  </vector>
 -- 
-2.56.0
+2.56.1
 

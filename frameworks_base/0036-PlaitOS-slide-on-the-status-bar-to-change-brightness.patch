@@ -1,7 +1,7 @@
-From 94951eb77555a5a8b1b0ce9c655c4b11c1944d4f Mon Sep 17 00:00:00 2001
+From cff9e3438b41874619771591b456c94e9a9f8fc2 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Sat, 14 Nov 2026 21:29:02 -0600
-Subject: [PATCH 36/78] PlaitOS: slide on the status bar to change brightness
+Subject: [PATCH] PlaitOS: slide on the status bar to change brightness
 
 Port of crDroid's status bar brightness control as it stands after its
 fixes (crDroid frameworks_base 16.0):
@@ -53,10 +53,10 @@ Claude-Session: https://claude.ai/code/session_01WNZzm3ssZ7eH5QDg4P9AiP
  6 files changed, 177 insertions(+), 1 deletion(-)
 
 diff --git a/packages/SystemUI/src/com/android/systemui/shade/NotificationPanelViewController.java b/packages/SystemUI/src/com/android/systemui/shade/NotificationPanelViewController.java
-index e6a7eced5..6b9a436fe 100644
+index 3cc9628de..5d9937023 100644
 --- a/packages/SystemUI/src/com/android/systemui/shade/NotificationPanelViewController.java
 +++ b/packages/SystemUI/src/com/android/systemui/shade/NotificationPanelViewController.java
-@@ -67,6 +67,8 @@ import android.os.Bundle;
+@@ -66,6 +66,8 @@ import android.os.Bundle;
  import android.os.Handler;
  import android.os.PowerManager;
  import android.os.Trace;
@@ -65,7 +65,7 @@ index e6a7eced5..6b9a436fe 100644
  import android.util.IndentingPrintWriter;
  import android.util.Log;
  import android.util.MathUtils;
-@@ -364,6 +366,12 @@ public final class NotificationPanelViewController implements
+@@ -368,6 +370,12 @@ public final class NotificationPanelViewController implements
      private int mBarState;
      private FlingAnimationUtils mFlingAnimationUtils;
      private int mStatusBarMinHeight;
@@ -78,7 +78,7 @@ index e6a7eced5..6b9a436fe 100644
      private int mStatusBarHeaderHeightKeyguard;
      private float mOverStretchAmount;
      private float mDownX;
-@@ -3024,7 +3032,8 @@ public final class NotificationPanelViewController implements
+@@ -3034,7 +3042,8 @@ public final class NotificationPanelViewController implements
          return !isDirectionUpwards(x, y);
      }
  
@@ -88,7 +88,7 @@ index e6a7eced5..6b9a436fe 100644
          fling(vel, expand, 1.0f /* collapseSpeedUpFactor */, expandBecauseOfFalsing);
      }
  
-@@ -3997,6 +4006,11 @@ public final class NotificationPanelViewController implements
+@@ -4011,6 +4020,11 @@ public final class NotificationPanelViewController implements
                      return true;
                  }
                  mLastTouchDownTime = event.getDownTime();
@@ -100,7 +100,7 @@ index e6a7eced5..6b9a436fe 100644
              }
  
              if (mQsController.isFullyExpandedAndTouchesDisallowed()) {
-@@ -4022,6 +4036,10 @@ public final class NotificationPanelViewController implements
+@@ -4036,6 +4050,10 @@ public final class NotificationPanelViewController implements
              if (event.getAction() == MotionEvent.ACTION_UP
                      || event.getAction() == MotionEvent.ACTION_CANCEL) {
                  mBlockingExpansionForCurrentTouch = false;
@@ -111,7 +111,7 @@ index e6a7eced5..6b9a436fe 100644
              }
              // When touch focus transfer happens, ACTION_DOWN->ACTION_UP may happen immediately
              // without any ACTION_MOVE event.
-@@ -4060,11 +4078,28 @@ public final class NotificationPanelViewController implements
+@@ -4074,11 +4092,28 @@ public final class NotificationPanelViewController implements
              }
              if (!mHeadsUpTouchHelper.isTrackingHeadsUp() && mQsController.handleTouch(
                      event, isFullyCollapsed(), isShadeOrQsHeightAnimationRunning())) {
@@ -201,7 +201,7 @@ index e29f3c73f..0a623d894 100644
 +    default void cancelBrightnessControl() {}
  }
 diff --git a/packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesImpl.java b/packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesImpl.java
-index b7876bfc2..b771a3e7d 100644
+index 450074459..22cc0d958 100644
 --- a/packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesImpl.java
 +++ b/packages/SystemUI/src/com/android/systemui/statusbar/phone/CentralSurfacesImpl.java
 @@ -26,6 +26,9 @@ import static android.view.View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS;
@@ -232,7 +232,7 @@ index b7876bfc2..b771a3e7d 100644
  import android.view.SurfaceControl;
  import android.view.ThreadedRenderer;
  import android.view.View;
-@@ -241,6 +247,21 @@ import javax.inject.Named;
+@@ -244,6 +250,21 @@ import javax.inject.Named;
  public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
  
      private static final int MSG_LAUNCH_TRANSITION_TIMEOUT = 1003;
@@ -254,7 +254,7 @@ index b7876bfc2..b771a3e7d 100644
      // 1020-1040 reserved for BaseStatusBar
  
      private static final UiEventLogger sUiEventLogger = new UiEventLoggerImpl();
-@@ -725,6 +746,9 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
+@@ -731,6 +752,9 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
                  data -> mCommandQueueCallbacks.animateExpandSettingsPanel(data.mSubpanel));
          mMessageRouter.subscribeTo(MSG_LAUNCH_TRANSITION_TIMEOUT,
                  id -> onLaunchTransitionTimeout());
@@ -264,7 +264,7 @@ index b7876bfc2..b771a3e7d 100644
  
          mDeviceStateManager = deviceStateManager;
          wiredChargingRippleController.registerCallbacks();
-@@ -960,6 +984,11 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
+@@ -966,6 +990,11 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
          getNotificationShadeWindowView().setOnTouchListener(getStatusBarWindowTouchListener());
          mWallpaperController.setRootView(getNotificationShadeWindowView());
  
@@ -276,7 +276,7 @@ index b7876bfc2..b771a3e7d 100644
          mDemoModeController.addCallback(mDemoModeCallback);
          mCommandQueueCallbacks = mCommandQueueCallbacksLazy.get();
          mCommandQueue.addCallback(mCommandQueueCallbacks);
-@@ -1519,6 +1548,98 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
+@@ -1539,6 +1568,98 @@ public class CentralSurfacesImpl implements CoreStartable, CentralSurfaces {
  
      @Override
      @Deprecated
@@ -376,5 +376,5 @@ index b7876bfc2..b771a3e7d 100644
          return mDisplayMetrics.widthPixels;
      }
 -- 
-2.56.0
+2.56.1
 

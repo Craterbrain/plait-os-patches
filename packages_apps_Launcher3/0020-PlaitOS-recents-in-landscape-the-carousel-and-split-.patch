@@ -1,4 +1,4 @@
-From 78cc98c8ebd5107c2fa115bfa6aa575df1a782f5 Mon Sep 17 00:00:00 2001
+From 191f43bb67facadd22e0f3de7e5a521a57d33ddf Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Mon, 14 Dec 2026 22:19:21 -0600
 Subject: [PATCH] PlaitOS: recents in landscape, the carousel and split pairs
@@ -19,7 +19,7 @@ Subject: [PATCH] PlaitOS: recents in landscape, the carousel and split pairs
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
 ---
- quickstep/AndroidManifest.xml                 |  2 +-
+ AndroidManifest.xml                           |  2 +-
  .../res/layout/overview_actions_container.xml |  8 ++
  quickstep/res/layout/task_grouped.xml         |  7 ++
  quickstep/res/values/plait_recents.xml        |  6 ++
@@ -35,24 +35,24 @@ Claude-Session: https://claude.ai/code/session_01WNZzm1UWKuoVedMTB5RPHC
  13 files changed, 316 insertions(+), 35 deletions(-)
  create mode 100644 quickstep/src/com/android/quickstep/views/PlaitCloseAllStrip.kt
 
-diff --git a/quickstep/AndroidManifest.xml b/quickstep/AndroidManifest.xml
-index 50c31b5..f46f369 100644
---- a/quickstep/AndroidManifest.xml
-+++ b/quickstep/AndroidManifest.xml
-@@ -24,7 +24,7 @@
- <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-      xmlns:tools="http://schemas.android.com/tools"
-      package="com.android.launcher3"
--     android:versionCode="3706">
-+     android:versionCode="3715">
+diff --git a/AndroidManifest.xml b/AndroidManifest.xml
+index 887fc0c..89be00e 100644
+--- a/AndroidManifest.xml
++++ b/AndroidManifest.xml
+@@ -19,7 +19,7 @@
+ -->
+ <manifest
+     xmlns:android="http://schemas.android.com/apk/res/android"
+-    package="com.android.launcher3" android:versionCode="3706">
++    package="com.android.launcher3" android:versionCode="3715">
  
-     <uses-permission android:name="android.permission.BROADCAST_CLOSE_SYSTEM_DIALOGS" />
-     <uses-permission android:name="android.permission.CONTROL_REMOTE_APP_TRANSITION_ANIMATIONS"/>
+     <!--
+     Manifest entries specific to Launcher3. This is merged with AndroidManifest-common.xml.
 diff --git a/quickstep/res/layout/overview_actions_container.xml b/quickstep/res/layout/overview_actions_container.xml
-index ead7834..b309653 100644
+index d71a76d..0740849 100644
 --- a/quickstep/res/layout/overview_actions_container.xml
 +++ b/quickstep/res/layout/overview_actions_container.xml
-@@ -58,6 +58,14 @@
+@@ -50,4 +50,12 @@
  
      </LinearLayout>
  
@@ -64,14 +64,13 @@ index ead7834..b309653 100644
 +        android:layout_gravity="bottom|left"
 +        android:visibility="gone" />
 +
-     <!-- Currently, the only "group action button" is this save app pair button. If more are added,
-     a new LinearLayout may be needed to contain them, but beware of increased memory usage. -->
-     <Button
+ </com.android.quickstep.views.OverviewActionsView>
+\ No newline at end of file
 diff --git a/quickstep/res/layout/task_grouped.xml b/quickstep/res/layout/task_grouped.xml
-index 7d4129e..3608a5d 100644
+index 7fb1be0..3464e89 100644
 --- a/quickstep/res/layout/task_grouped.xml
 +++ b/quickstep/res/layout/task_grouped.xml
-@@ -52,6 +52,13 @@
+@@ -52,5 +52,12 @@
          android:id="@+id/bottomRight_icon"
          layout="@layout/icon_app_chip_view" />
  
@@ -83,8 +82,8 @@ index 7d4129e..3608a5d 100644
 +        layout="@layout/plait_task_header" />
 +
      <include layout="@layout/task_dismiss_button" />
- 
-     <ViewStub
+ </com.android.quickstep.views.GroupedTaskView>
+\ No newline at end of file
 diff --git a/quickstep/res/values/plait_recents.xml b/quickstep/res/values/plait_recents.xml
 index caf0aa6..b252612 100644
 --- a/quickstep/res/values/plait_recents.xml
@@ -104,10 +103,10 @@ index caf0aa6..b252612 100644
      <dimen name="plait_task_icon_size">46dp</dimen>
      <dimen name="plait_task_button_size">32dp</dimen>
 diff --git a/quickstep/src/com/android/quickstep/BaseContainerInterface.java b/quickstep/src/com/android/quickstep/BaseContainerInterface.java
-index 99cd028..c503379 100644
+index 8fd60df..6620b30 100644
 --- a/quickstep/src/com/android/quickstep/BaseContainerInterface.java
 +++ b/quickstep/src/com/android/quickstep/BaseContainerInterface.java
-@@ -392,7 +392,9 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
+@@ -464,7 +464,9 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
              float maxScale = res.getFloat(R.dimen.overview_max_scale);
              int taskMargin = dp.getOverviewProfile().getTaskMarginPx();
              // In fake orientation, OverviewActions is hidden and we only leave a margin there.
@@ -117,7 +116,7 @@ index 99cd028..c503379 100644
                      ? dp.getOverviewActionsClaimedSpace()
                      : dp.getOverviewProfile().getActionsTopMarginPx();
              calculateTaskSizeInternal(
-@@ -411,6 +413,11 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
+@@ -483,6 +485,11 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
      private void calculateLargeTileSize(Context context, DeviceProfile dp, Rect outRect) {
          Resources res = context.getResources();
          float maxScale = res.getFloat(R.dimen.overview_max_scale);
@@ -129,7 +128,7 @@ index 99cd028..c503379 100644
          Rect gridRect = new Rect();
          calculateGridSize(dp, gridRect);
          // PlaitOS compact recents: on a phone the large tile is narrower than the grid; the grid's
-@@ -503,16 +510,17 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
+@@ -583,16 +590,17 @@ public abstract class BaseContainerInterface<STATE_TYPE extends BaseState<STATE_
       */
      public final void calculateGridSize(DeviceProfile dp, Rect outRect) {
          Rect insets = dp.getInsets();
@@ -202,10 +201,10 @@ index 54a862e..d1219d8 100644
      @JvmStatic
      fun addButtonListener(listener: Runnable) {
 diff --git a/quickstep/src/com/android/quickstep/TaskShortcutFactory.java b/quickstep/src/com/android/quickstep/TaskShortcutFactory.java
-index 026f8e5..a42f5f7 100644
+index c941352..ff90de2 100644
 --- a/quickstep/src/com/android/quickstep/TaskShortcutFactory.java
 +++ b/quickstep/src/com/android/quickstep/TaskShortcutFactory.java
-@@ -509,6 +509,12 @@ public interface TaskShortcutFactory {
+@@ -446,6 +446,12 @@ public interface TaskShortcutFactory {
              return Collections.singletonList(
                      new KillAppSystemShortcut(container, taskContainer));
          }
@@ -218,7 +217,7 @@ index 026f8e5..a42f5f7 100644
      };
  
      class KillAppSystemShortcut extends SystemShortcut<RecentsViewContainer> {
-@@ -540,7 +546,14 @@ public interface TaskShortcutFactory {
+@@ -477,7 +483,14 @@ public interface TaskShortcutFactory {
              TaskView taskView = mTaskContainer.getTaskView();
              RecentsView recentsView = taskView.getRecentsView();
              if (recentsView != null) {
@@ -235,10 +234,10 @@ index 026f8e5..a42f5f7 100644
          }
      }
 diff --git a/quickstep/src/com/android/quickstep/views/OverviewActionsView.java b/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
-index 9b9f8a7..1fb09fc 100644
+index 6119fd2..de39ebb 100644
 --- a/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
 +++ b/quickstep/src/com/android/quickstep/views/OverviewActionsView.java
-@@ -19,6 +19,9 @@ package com.android.quickstep.views;
+@@ -19,12 +19,16 @@ package com.android.quickstep.views;
  import android.content.Context;
  import android.content.res.Configuration;
  import android.graphics.Rect;
@@ -248,17 +247,26 @@ index 9b9f8a7..1fb09fc 100644
  import android.util.AttributeSet;
  import android.util.Log;
  import android.view.KeyEvent;
-@@ -151,6 +154,8 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
-     private Button mSaveAppPairButton;
+ import android.view.View;
+ import android.view.View.OnClickListener;
+ import android.widget.FrameLayout;
++import android.widget.Button;
+ import android.widget.LinearLayout;
+ 
+ import androidx.annotation.IntDef;
+@@ -127,7 +131,9 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+     /** Container for the action buttons below a focused, non-split Overview tile. */
+     protected LinearLayout mActionButtons;
      /** PlaitOS compact recents: Close all, shown instead of Screenshot on a phone grid. */
-     private Button mPlaitCloseAllButton;
+-    private View mPlaitCloseAllButton;
++    private Button mPlaitCloseAllButton;
 +    /** PlaitOS recents in landscape: Close all as a tall pill along the camera's edge. */
 +    private PlaitCloseAllStrip mPlaitCloseAllStrip;
      @Nullable
      private View.OnClickListener mPlaitCloseAllAction;
  
-@@ -219,6 +224,68 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
-         mSaveAppPairButton.setOnClickListener(this);
+@@ -175,6 +181,68 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+         screenshotButton.setOnClickListener(this);
          mPlaitCloseAllButton = findViewById(R.id.action_plait_close_all);
          mPlaitCloseAllButton.setOnClickListener(this);
 +        mPlaitCloseAllStrip = findViewById(R.id.action_plait_close_all_strip);
@@ -326,7 +334,7 @@ index 9b9f8a7..1fb09fc 100644
      }
  
      /** PlaitOS compact recents: what Close all (in the actions row on a phone grid) does. */
-@@ -238,7 +305,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+@@ -194,7 +262,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
      @Override
      public void onClick(View view) {
          int id = view.getId();
@@ -335,7 +343,7 @@ index 9b9f8a7..1fb09fc 100644
              if (mPlaitCloseAllAction != null) mPlaitCloseAllAction.onClick(view);
              return;
          }
-@@ -265,6 +332,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+@@ -217,6 +285,7 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
          mInsets.set(insets);
          updateVerticalMargin(DisplayController.getNavigationMode(getContext()));
          updatePadding();
@@ -343,26 +351,7 @@ index 9b9f8a7..1fb09fc 100644
      }
  
      public void updateHiddenFlags(@ActionsHiddenFlags int visibilityFlags, boolean enable) {
-@@ -318,10 +386,14 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
-         // Update flags to see if split button should be hidden.
-         updateSplitButtonHiddenFlags(FLAG_SMALL_SCREEN_HIDE_SPLIT,
-                 !mDp.getDeviceProperties().isLargeScreen());
--        // PlaitOS compact recents: on a phone grid the row is Close all; Screenshot is in the task menu
--        boolean phoneGrid = com.android.quickstep.PlaitRecents.isPhoneGrid(mDp);
--        findViewById(R.id.action_screenshot).setVisibility(phoneGrid ? GONE : VISIBLE);
--        mPlaitCloseAllButton.setVisibility(phoneGrid ? VISIBLE : GONE);
-+        // PlaitOS recents: on a phone (grid or carousel) the row is Close all; Screenshot is in the task menu
-+        boolean plaitCards = com.android.quickstep.PlaitRecents.hasPlaitCards(mDp);
-+        findViewById(R.id.action_screenshot).setVisibility(plaitCards ? GONE : VISIBLE);
-+        // In landscape Close all is the strip along the camera's edge instead (updatePlaitStrip)
-+        boolean strip = com.android.quickstep.PlaitRecents.hasCloseAllStrip(mDp);
-+        mPlaitCloseAllButton.setVisibility(plaitCards && !strip ? VISIBLE : GONE);
-+        updatePadding();
-+        updatePlaitStrip();
-         updateActionButtonsVisibility();
-     }
- 
-@@ -407,7 +479,9 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+@@ -292,7 +361,9 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
       */
      private void updatePadding() {
          // If taskbar is in overview, overview action has dedicated space above nav buttons
@@ -373,6 +362,22 @@ index 9b9f8a7..1fb09fc 100644
      }
  
      /** Updates vertical margins for different navigation mode or configuration changes. */
+@@ -340,9 +411,12 @@ public class OverviewActionsView<T extends OverlayUICallbacks> extends FrameLayo
+      */
+     public void updateDimension(DeviceProfile dp, Rect taskSize) {
+         mDp = dp;
+-        boolean phoneGrid = com.android.quickstep.PlaitRecents.isPhoneGrid(dp);
+-        findViewById(R.id.action_screenshot).setVisibility(phoneGrid ? GONE : VISIBLE);
+-        mPlaitCloseAllButton.setVisibility(phoneGrid ? VISIBLE : GONE);
++        boolean plaitCards = com.android.quickstep.PlaitRecents.hasPlaitCards(dp);
++        findViewById(R.id.action_screenshot).setVisibility(plaitCards ? GONE : VISIBLE);
++        boolean strip = com.android.quickstep.PlaitRecents.hasCloseAllStrip(dp);
++        mPlaitCloseAllButton.setVisibility(plaitCards && !strip ? VISIBLE : GONE);
++        updatePadding();
++        updatePlaitStrip();
+         mTaskSize.set(taskSize);
+         updateVerticalMargin(DisplayController.getNavigationMode(getContext()));
+         requestLayout();
 diff --git a/quickstep/src/com/android/quickstep/views/PlaitCloseAllStrip.kt b/quickstep/src/com/android/quickstep/views/PlaitCloseAllStrip.kt
 new file mode 100644
 index 0000000..af37165
@@ -589,10 +594,10 @@ index 1597f31..a0f3e00 100644
 +    }
  }
 diff --git a/quickstep/src/com/android/quickstep/views/RecentsView.java b/quickstep/src/com/android/quickstep/views/RecentsView.java
-index b27e7da..6fa037a 100644
+index bbfb786..81208bf 100644
 --- a/quickstep/src/com/android/quickstep/views/RecentsView.java
 +++ b/quickstep/src/com/android/quickstep/views/RecentsView.java
-@@ -2144,11 +2144,12 @@ public abstract class RecentsView<
+@@ -2165,11 +2165,12 @@ public abstract class RecentsView<
          DeviceProfile dp = mContainer.getDeviceProfile();
          setOverviewGridEnabled(
                  getStateManager().getState().displayOverviewTasksAsGrid(dp));
@@ -608,7 +613,7 @@ index b27e7da..6fa037a 100644
          setPageSpacing(dp.getOverviewProfile().getPageSpacing());
  
          // Propagate DeviceProfile change event.
-@@ -5086,6 +5087,9 @@ public abstract class RecentsView<
+@@ -5123,6 +5124,9 @@ public abstract class RecentsView<
      }
  
      public void setDisallowScrollToClearAll(boolean disallowScrollToClearAll) {
@@ -619,10 +624,10 @@ index b27e7da..6fa037a 100644
              mDisallowScrollToClearAll = disallowScrollToClearAll;
              updateMinAndMaxScrollX();
 diff --git a/quickstep/src/com/android/quickstep/views/TaskMenuView.kt b/quickstep/src/com/android/quickstep/views/TaskMenuView.kt
-index 9c13dff..9d611c8 100644
+index 407dea6..85991a2 100644
 --- a/quickstep/src/com/android/quickstep/views/TaskMenuView.kt
 +++ b/quickstep/src/com/android/quickstep/views/TaskMenuView.kt
-@@ -192,10 +192,10 @@ constructor(context: Context?, attrs: AttributeSet?, defStyleAttr: Int = 0) :
+@@ -196,10 +196,10 @@ constructor(context: Context?, attrs: AttributeSet?, defStyleAttr: Int = 0) :
          )
          val insets = recentsViewContainer.dragLayer.insets
          val params = layoutParams as BaseDragLayer.LayoutParams
@@ -636,10 +641,10 @@ index 9c13dff..9d611c8 100644
                  else R.dimen.task_thumbnail_icon_menu_expanded_width
              )
 diff --git a/quickstep/src/com/android/quickstep/views/TaskView.kt b/quickstep/src/com/android/quickstep/views/TaskView.kt
-index 273f4e2..1f2d9c3 100644
+index bd401d6..b472f2f 100644
 --- a/quickstep/src/com/android/quickstep/views/TaskView.kt
 +++ b/quickstep/src/com/android/quickstep/views/TaskView.kt
-@@ -852,10 +852,19 @@ constructor(
+@@ -864,10 +864,19 @@ constructor(
              findViewById<View>(R.id.plait_task_header)?.let {
                  PlaitTaskHeader(this, it, ::showTaskMenu, ::confirmSecondSplitSelectApp)
              }
@@ -660,14 +665,15 @@ index 273f4e2..1f2d9c3 100644
  
      fun onIntersectScreenEdgeChanged(intersectsScreenEdge: Boolean) {
          systemGestureExclusionRects =
-@@ -1260,11 +1269,11 @@ constructor(
-             if (state is TaskData.Data) {
-                 setIcon(container.iconView, state.icon)
+@@ -1288,12 +1297,12 @@ constructor(
+                 setAppChipIcon(container.iconView, state.icon)
+                 setAppChipClickEnabled(container.iconView, true)
                  container.iconView.setText(state.title)
 -                plaitHeader?.bind(container, state.icon)
 +                plaitHeaderFor(container)?.bind(container, state.icon)
              } else {
-                 setIcon(container.iconView, null)
+                 setAppChipIcon(container.iconView, null)
+                 setAppChipClickEnabled(container.iconView, false)
                  container.iconView.setText(null)
 -                plaitHeader?.bind(container, null)
 +                plaitHeaderFor(container)?.bind(container, null)

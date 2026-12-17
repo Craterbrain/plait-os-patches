@@ -355,3 +355,10 @@ folder_shared = folder_shared
 
 arrow_selector_tool = arrow_selector_tool
 volume_off = volume_off
+# mail (Plait Inbox bundles and sweep, after Google Inbox)
+flight = flight
+payments = payments
+flag = flag
+forum = forum
+sell = sell
+done_all = done_all

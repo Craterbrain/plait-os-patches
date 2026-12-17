@@ -1,4 +1,4 @@
-From 4730d8785ec20740daec4e0fe7c347ae1975b4ee Mon Sep 17 00:00:00 2001
+From 9f0bf11b32638d6e13cda5299d09ba6392b3a5f5 Mon Sep 17 00:00:00 2001
 From: Craterbrain <58347640+Craterbrain@users.noreply.github.com>
 Date: Fri, 27 Nov 2026 08:09:37 -0600
 Subject: [PATCH] PlaitOS: Files matched to the FX mock in every mode
@@ -27,14 +27,14 @@ Claude-Session: https://claude.ai/code/session_017VXjYUWzBqMCeUoJD2Suc4
  .../documentsui/NavigationViewManager.java    |  33 +++++-
  src/com/android/documentsui/PlaitCompose.kt   | 101 ++++++++++++------
  src/com/android/documentsui/PlaitPathBar.kt   |  15 +--
- .../documentsui/SelectionBarController.kt     |  44 ++++++--
+ .../documentsui/SelectionBarController.kt     |  46 ++++++--
  .../documentsui/clipping/DocumentClipper.java |  10 ++
  .../clipping/RuntimeDocumentClipper.java      |  14 +++
  .../documentsui/files/FilesActivity.java      |   9 +-
  .../documentsui/picker/PickActivity.java      |  12 ++-
  .../documentsui/picker/PickFilesFragment.kt   |   6 +-
  .../documentsui/picker/PlaitPickerFooter.kt   |  44 ++++++--
- 12 files changed, 246 insertions(+), 73 deletions(-)
+ 12 files changed, 247 insertions(+), 74 deletions(-)
 
 diff --git a/res/values/plait_files.xml b/res/values/plait_files.xml
 index 83c5bb4..135cfa2 100644
@@ -79,10 +79,10 @@ index 83c5bb4..135cfa2 100644
 +    <string name="plait_sort_smallest">Smallest first</string>
  </resources>
 diff --git a/src/com/android/documentsui/BaseActivity.java b/src/com/android/documentsui/BaseActivity.java
-index d4b3615..0c7af55 100644
+index ba7d471..2c46249 100644
 --- a/src/com/android/documentsui/BaseActivity.java
 +++ b/src/com/android/documentsui/BaseActivity.java
-@@ -1354,7 +1354,8 @@ public abstract class BaseActivity
+@@ -1420,7 +1420,8 @@ public abstract class BaseActivity
       * name and selection will get updated.
       */
      public final void refreshCurrentRootAndDirectoryWithoutSearch(int anim) {
@@ -394,7 +394,7 @@ index 0f6717e..d323996 100644
          row.addView(crumb(null, context.getDrawable(app.plait.design.R.drawable.ps_home), home,
              context.getString(R.string.plait_home), parts.isEmpty()))
 diff --git a/src/com/android/documentsui/SelectionBarController.kt b/src/com/android/documentsui/SelectionBarController.kt
-index 4d17928..91d5e24 100644
+index ee92251..b6068d0 100644
 --- a/src/com/android/documentsui/SelectionBarController.kt
 +++ b/src/com/android/documentsui/SelectionBarController.kt
 @@ -15,6 +15,7 @@
@@ -405,7 +405,7 @@ index 4d17928..91d5e24 100644
  import android.view.MenuItem
  import android.view.View
  import androidx.core.view.MenuCompat
-@@ -87,8 +88,10 @@ class SelectionBarController(
+@@ -98,8 +99,10 @@ class SelectionBarController(
              plaitActions?.clear()
              return
          }
@@ -418,7 +418,7 @@ index 4d17928..91d5e24 100644
  
          val quantity: Int = selectedItems.size()
          val title: String =
-@@ -96,7 +99,8 @@ class SelectionBarController(
+@@ -107,7 +110,8 @@ class SelectionBarController(
                  .getResources()
                  .getQuantityString(getRes(R.plurals.elements_selected), quantity, quantity)
          selectionBar.title = title
@@ -426,9 +426,9 @@ index 4d17928..91d5e24 100644
 +        selectionBar.setNavigationIcon(
 +            if (plaitActions != null) app.plait.design.R.drawable.ps_close else getRes(R.drawable.ic_cancel))
          selectionBar.setNavigationContentDescription(R.string.clear_selection)
-         selectionBar.setOnMenuItemClickListener { menuItemClicker?.accept(it) == true }
-         selectionBar.setNavigationOnClickListener {
-@@ -106,19 +110,43 @@ class SelectionBarController(
+         // We still need this setOnMenuItemClickListener() even after adding the custom menu below
+         // (injectOverflowMenuToToolbar() in updateSelectionMenu()) because the new
+@@ -118,8 +122,37 @@ class SelectionBarController(
          updateSelectionMenu()
      }
  
@@ -466,9 +466,18 @@ index 4d17928..91d5e24 100644
          val isMenuInflated = selectionBar.menu != null && selectionBar.menu.isNotEmpty()
          if (!isMenuInflated) {
              selectionBar.inflateMenu(getRes(R.menu.action_mode_menu))
-             MenuCompat.setGroupDividerEnabled(selectionBar.menu, true)
-         }
+@@ -133,18 +166,13 @@ class SelectionBarController(
          menuManager.updateActionMenu(selectionBar.menu, selectionDetails)
+         // For selection bar the onPrepareOptionsMenu callback is not required, just pass an empty
+         // callback.
+-        if (plaitActions == null && isUseCustomMenuEnabled()) {
++        if (isUseCustomMenuEnabled()) {
+             menuManager.popupMenuController?.injectOverflowMenuToToolbar(
+                 selectionBar,
+                 { menuItemClicker?.accept(it) == true },
+                 /* onPrepareOptionsMenu= */ { true },
+             )
+         }
 -        if (!selectedItems.isEmpty) {
 -            plaitActions?.show(selectionBar.title.toString(), selectionBar.menu, ::closeSelectionBar) {
 -                menuItemClicker?.accept(it)
@@ -478,10 +487,10 @@ index 4d17928..91d5e24 100644
  
      fun invalidate() {
 diff --git a/src/com/android/documentsui/clipping/DocumentClipper.java b/src/com/android/documentsui/clipping/DocumentClipper.java
-index 9dc4a49..3641c4a 100644
+index 03a4a72..dcb63dd 100644
 --- a/src/com/android/documentsui/clipping/DocumentClipper.java
 +++ b/src/com/android/documentsui/clipping/DocumentClipper.java
-@@ -47,6 +47,16 @@ public interface DocumentClipper {
+@@ -60,6 +60,16 @@ public interface DocumentClipper {
      boolean hasItemsToPaste();
  
      /** Checks operation metadata for the paste footer without reading clipboard contents. */
@@ -499,10 +508,10 @@ index 9dc4a49..3641c4a 100644
          return false;
      }
 diff --git a/src/com/android/documentsui/clipping/RuntimeDocumentClipper.java b/src/com/android/documentsui/clipping/RuntimeDocumentClipper.java
-index d915107..4dffc76 100644
+index 33bb141..7dfbfcd 100644
 --- a/src/com/android/documentsui/clipping/RuntimeDocumentClipper.java
 +++ b/src/com/android/documentsui/clipping/RuntimeDocumentClipper.java
-@@ -104,6 +104,20 @@ final class RuntimeDocumentClipper implements DocumentClipper {
+@@ -123,6 +123,20 @@ final class RuntimeDocumentClipper implements DocumentClipper {
                  || operation == FileOperationService.OPERATION_MOVE;
      }
  
@@ -524,10 +533,10 @@ index d915107..4dffc76 100644
          return uri != null && DocumentsContract.isDocumentUri(mContext, uri);
      }
 diff --git a/src/com/android/documentsui/files/FilesActivity.java b/src/com/android/documentsui/files/FilesActivity.java
-index 38527a4..068735a 100644
+index 68450bb..8388b9b 100644
 --- a/src/com/android/documentsui/files/FilesActivity.java
 +++ b/src/com/android/documentsui/files/FilesActivity.java
-@@ -378,8 +378,13 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
+@@ -410,8 +410,13 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
                  && mPlaitClipper.hasDocumentOperation() && canCreateDirectory();
          mPlaitPaste.setVisibility(visible ? View.VISIBLE : View.GONE);
          if (!visible) return;
@@ -542,7 +551,7 @@ index 38527a4..068735a 100644
                  () -> {
                      mDismissedPaste = true;
                      directory.pasteFromClipboard();
-@@ -387,7 +392,7 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
+@@ -419,7 +424,7 @@ public class FilesActivity extends BaseActivity implements AbstractActionHandler
                  }, () -> {
                      mDismissedPaste = true;
                      updatePlaitPaste();
@@ -552,10 +561,10 @@ index 38527a4..068735a 100644
  
      private PlaitSelectionActions addPlaitSelectionActions() {
 diff --git a/src/com/android/documentsui/picker/PickActivity.java b/src/com/android/documentsui/picker/PickActivity.java
-index 32cc334..f10bf7a 100644
+index ed5fc98..4e5eeaa 100644
 --- a/src/com/android/documentsui/picker/PickActivity.java
 +++ b/src/com/android/documentsui/picker/PickActivity.java
-@@ -345,7 +345,17 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
+@@ -355,7 +355,17 @@ public class PickActivity extends BaseActivity implements ActionHandler.Addons {
          try {
              android.content.pm.PackageManager packages = getPackageManager();
              CharSequence label = packages.getApplicationInfo(requester, 0).loadLabel(packages);
@@ -575,12 +584,12 @@ index 32cc334..f10bf7a 100644
              // A caller from a different profile may not have a visible package label here.
          }
 diff --git a/src/com/android/documentsui/picker/PickFilesFragment.kt b/src/com/android/documentsui/picker/PickFilesFragment.kt
-index 7edb7bf..b2c081c 100644
+index 587b5be..2a8750c 100644
 --- a/src/com/android/documentsui/picker/PickFilesFragment.kt
 +++ b/src/com/android/documentsui/picker/PickFilesFragment.kt
-@@ -79,11 +79,13 @@ class PickFilesFragment : Fragment() {
-             showDestination(
-                 getString(R.string.menu_select), count > 0,
+@@ -87,11 +87,13 @@ class PickFilesFragment : Fragment() {
+                 getString(R.string.menu_select), count > 0 &&
+                     (!isPickerFilterShowsGrayedOutEnabled() || isSelectionPickable(state)),
                  if (showCancel) getString(android.R.string.cancel) else null,
 +                // "2 files chosen" / "Tap files to add them", like the mock
                  if (count > 0) resources.getQuantityString(

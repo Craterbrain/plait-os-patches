@@ -1,8 +1,7 @@
-From 4d7fe7d44135ede20dbcfb3c1aad873284a0a98c Mon Sep 17 00:00:00 2001
+From 43b7e3d57c71fefbcf84865d39dfaf136218eed8 Mon Sep 17 00:00:00 2001
 From: Pranav Vashi <neobuddy89@gmail.com>
 Date: Mon, 16 Nov 2026 01:00:28 +0530
-Subject: [PATCH 14/15] Launcher3: Fix icon-pack support for recents/splash
- icon
+Subject: [PATCH] Launcher3: Fix icon-pack support for recents/splash icon
 
 * The icon cache honors the selected icon pack (via ThirdPartyIconProvider), so it must
   be used instead of the raw task-description icon when an icon pack overrides this
@@ -13,14 +12,14 @@ Signed-off-by: Pranav Vashi <neobuddy89@gmail.com>
 
 [PlaitOS: ported from crDroid packages_apps_Launcher3 17.0]
 ---
- quickstep/src/com/android/quickstep/TaskIconCache.kt | 8 ++++++--
- 1 file changed, 6 insertions(+), 2 deletions(-)
+ quickstep/src/com/android/quickstep/TaskIconCache.kt | 12 ++++++++----
+ 1 file changed, 8 insertions(+), 4 deletions(-)
 
 diff --git a/quickstep/src/com/android/quickstep/TaskIconCache.kt b/quickstep/src/com/android/quickstep/TaskIconCache.kt
-index 78465ac..e20ae24 100644
+index 98b7b48..36513e1 100644
 --- a/quickstep/src/com/android/quickstep/TaskIconCache.kt
 +++ b/quickstep/src/com/android/quickstep/TaskIconCache.kt
-@@ -39,8 +39,10 @@ import com.android.launcher3.icons.BaseIconFactory.IconOptions
+@@ -40,8 +40,10 @@ import com.android.launcher3.icons.BaseIconFactory.IconOptions
  import com.android.launcher3.icons.BitmapInfo
  import com.android.launcher3.icons.IconCache
  import com.android.launcher3.icons.cache.AppInfoCachingLogic
@@ -31,7 +30,7 @@ index 78465ac..e20ae24 100644
  import com.android.launcher3.util.DaggerSingletonTracker
  import com.android.launcher3.util.Executors.MAIN_EXECUTOR
  import com.android.launcher3.util.Executors.SimpleThreadFactory
-@@ -258,10 +260,12 @@ constructor(
+@@ -287,9 +289,11 @@ constructor(
          val key = task.key
  
          val user = UserHandle.of(key.userId)
@@ -40,12 +39,34 @@ index 78465ac..e20ae24 100644
 +            IconPackManager.get(context).resolve(ComponentKey(key.component, user)) != null
  
          // Load icon
--        val icon = getIcon(desc, key.userId)
 -        val userInfo = UserCache.INSTANCE.get(context).getUserInfo(user)
-+        val icon = if (iconPackOverridesComponent) null else getIcon(desc, key.userId)
  
+         if (shouldUseTaskDescription(key.packageName)) {
+             val activityInfo =
+@@ -297,7 +301,7 @@ constructor(
+                     ?: return ic.getDefaultIcon(user)
+             val appInfo = activityInfo.applicationInfo
+ 
+-            var iconDrawableFromDescription: Drawable? = desc?.let {
++            val iconDrawableFromDescription: Drawable? = if (iconPackOverridesComponent) null else desc?.let {
+                 getIconDrawable(it, key.userId)
+             }
+             val iconDrawable =
+@@ -332,12 +336,12 @@ constructor(
+             }
+         }
+ 
+-        val icon = desc?.let { getIcon(it, key.userId) }
++        val icon = if (iconPackOverridesComponent) null else desc?.let { getIcon(it, key.userId) }
          if (icon != null) {
              return ic.iconFactory.use {
+                 it.createBadgedIconBitmap(
+                     icon.toDrawable(context.resources),
+-                    IconOptions().setUser(userInfo).setWrapperBackgroundColor(desc.primaryColor),
++                    IconOptions().setUser(userInfo).setWrapperBackgroundColor(desc?.primaryColor ?: 0),
+                 )
+             }
+         }
 -- 
-2.56.0
+2.56.1
 

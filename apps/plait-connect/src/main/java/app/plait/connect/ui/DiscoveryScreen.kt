@@ -6,11 +6,17 @@ package app.plait.connect.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Scaffold
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -47,62 +53,80 @@ internal fun DiscoveryScreen(
     onRefresh: () -> Unit
 ) {
     val colors = MaterialTheme.colorScheme
-    Column(Modifier.fillMaxSize().background(colors.surface).safeDrawingPadding()) {
-        PlaitTopBar(stringResource(R.string.kde_connect),
-            subtitle = stringResource(R.string.connect_this_device, phoneName)) {
-            PlaitIconButton(PlaitIcon.Info, stringResource(R.string.about), about)
+    Scaffold(
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
+        containerColor = colors.surface,
+        topBar = {
+            PlaitTopBar(stringResource(R.string.kde_connect),
+                modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(
+                    WindowInsetsSides.Top + WindowInsetsSides.Horizontal)).testTag("discovery_header"),
+                subtitle = stringResource(R.string.connect_this_device, phoneName),
+                showAppVersion = true) {
+                PlaitActionTile(PlaitIcon.Info, stringResource(R.string.about), about)
+                PlaitActionTile(PlaitIcon.Settings, stringResource(R.string.settings), settings)
+            }
+        },
+        bottomBar = {
+            Row(Modifier.fillMaxWidth().background(colors.surfaceContainerLow)
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal))
+                .height(80.dp).testTag("discovery_bar").padding(horizontal = 12.dp),
+                horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                if (uiState.isRefreshing) {
+                    val searching = stringResource(R.string.connect_searching)
+                    Box(Modifier.size(48.dp).semantics {
+                        contentDescription = searching
+                        liveRegion = LiveRegionMode.Polite
+                    }, contentAlignment = Alignment.Center) { PlaitSpinner(size = 24.dp) }
+                } else {
+                    PlaitActionTile(PlaitIcon.Refresh, stringResource(R.string.refresh), onRefresh,
+                        Modifier.testTag("refresh"), main = true)
+                }
+            }
         }
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+    ) { padding ->
+        LazyColumn(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding),
+            contentPadding = PaddingValues(vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)) {
             if (!uiState.hasLocalNetworkPermission)
-                Hint(PlaitIcon.Lan, R.string.connect_network, onLocalNetworkPermissionClick)
+                item { Hint(PlaitIcon.Lan, R.string.connect_network, onLocalNetworkPermissionClick) }
             if (!uiState.hasNotificationsPermission)
-                Hint(PlaitIcon.Notifications, R.string.connect_notification, onNotificationSettingsClick)
+                item { Hint(PlaitIcon.Notifications, R.string.connect_notification, onNotificationSettingsClick) }
             if (!uiState.isWifiAvailable && uiState.available.isEmpty() && uiState.connected.isEmpty())
-                Hint(PlaitIcon.Wifi, R.string.no_wifi, onWifiSettingsClick)
+                item { Hint(PlaitIcon.Wifi, R.string.no_wifi, onWifiSettingsClick) }
             else if (!uiState.isTrustedNetwork)
-                Hint(PlaitIcon.Shield, R.string.on_non_trusted_message, trusted)
-            if (uiState.hasDuplicateNames) Hint(PlaitIcon.Warning, R.string.pairing_duplicate_names)
+                item { Hint(PlaitIcon.Shield, R.string.on_non_trusted_message, trusted) }
+            if (uiState.hasDuplicateNames) item { Hint(PlaitIcon.Warning, R.string.pairing_duplicate_names) }
             val groups = listOf(
                 R.string.category_connected_devices to uiState.connected,
                 R.string.connect_nearby to uiState.available,
                 R.string.category_remembered_devices to uiState.remembered
             )
             if (groups.all { it.second.isEmpty() }) {
-                Spacer(Modifier.height(72.dp))
-                PlaitEmptyState(PlaitIcon.Radar, stringResource(R.string.connect_empty),
-                    text = stringResource(R.string.connect_hint))
+                item {
+                    PlaitEmptyState(PlaitIcon.Radar, stringResource(R.string.connect_empty),
+                        text = stringResource(R.string.connect_hint))
+                }
             }
             for ((label, peers) in groups) {
                 if (peers.isEmpty()) continue
-                SectionLabel(stringResource(label))
-                SettingsGroup {
-                    for (peer in peers.sortedBy { it.name.lowercase() }) row {
-                        val status = when {
-                            peer.id in bridge.invitations -> R.string.connect_invitation
-                            peer.summaryRes != 0 -> peer.summaryRes
-                            !peer.isReachable -> R.string.connect_offline_label
-                            peer.isPaired -> R.string.connect_online
-                            else -> R.string.request_pairing
+                item(key = label) {
+                    SectionLabel(stringResource(label))
+                    SettingsGroup {
+                        for (peer in peers.sortedBy { it.name.lowercase() }) row {
+                            val status = when {
+                                peer.id in bridge.invitations -> R.string.connect_invitation
+                                peer.summaryRes != 0 -> peer.summaryRes
+                                !peer.isReachable -> R.string.connect_offline_label
+                                peer.isPaired -> R.string.connect_online
+                                else -> R.string.request_pairing
+                            }
+                            ListRow(peer.name, subtitle = stringResource(status),
+                                lead = { TonalTile(bridge.types[peer.id].glyph(), active = peer.isReachable) },
+                                trailing = { PlaitIcon(PlaitIcon.ChevronRight, null, tint = colors.onSurfaceVariant) },
+                                onClick = { bridge.select(peer.id) })
                         }
-                        ListRow(peer.name, subtitle = stringResource(status),
-                            lead = { TonalTile(bridge.types[peer.id].glyph(), active = peer.isReachable) },
-                            trailing = { PlaitIcon(PlaitIcon.ChevronRight, null, tint = colors.onSurfaceVariant) },
-                            onClick = { bridge.select(peer.id) })
                     }
                 }
-            }
-            Spacer(Modifier.height(20.dp))
-        }
-        PlaitBottomStrip {
-            PlaitTonalButton(settings, Modifier.weight(1f)) {
-                PlaitIcon(PlaitIcon.Settings, null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.settings))
-            }
-            PlaitFilledButton(onRefresh, Modifier.weight(1f), enabled = !uiState.isRefreshing) {
-                if (uiState.isRefreshing) PlaitSpinner(size = 20.dp) else PlaitIcon(PlaitIcon.Refresh, null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(if (uiState.isRefreshing) R.string.connect_searching else R.string.refresh))
             }
         }
     }
@@ -113,8 +137,10 @@ internal fun DiscoveryScreen(
 
 @Composable
 private fun Hint(icon: Int, message: Int, action: (() -> Unit)? = null) {
-    PlaitCard(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), onClick = action) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+    val tone = if (icon == PlaitIcon.Warning || icon == PlaitIcon.Shield) Tone.Warning else Tone.Accent
+    NoticeCard(tone, Modifier.padding(horizontal = 12.dp)) {
+        val target = if (action == null) Modifier else Modifier.clickable(onClick = action)
+        Row(target.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             TonalTile(icon)
             Text(stringResource(message), Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
@@ -169,10 +195,14 @@ private fun PairingSheet(
         if (peer.error != null && peer.reachable) {
             val message = if (peer.error == stringResource(R.string.error_timed_out))
                 stringResource(R.string.connect_timeout) else peer.error
-            Text(message, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, color = colors.error)
+            NoticeCard(Tone.Danger, Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+                Text(message, Modifier.padding(16.dp), style = MaterialTheme.typography.bodyMedium)
+            }
         }
-        if (!peer.reachable && peer.state == PairState.Paired) {
-            PlaitTextButton(stringResource(R.string.device_menu_unpair), forget, destructive = true)
+        if (!peer.reachable && peer.state == PairState.Paired && peer.name != null) {
+            val confirming = rememberSaveable(peer.id) { mutableStateOf(false) }
+            PlaitTextButton(stringResource(R.string.device_menu_unpair), { confirming.value = true }, destructive = true)
+            if (confirming.value) UnpairDialog(peer.name, { confirming.value = false }, forget)
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             when {
